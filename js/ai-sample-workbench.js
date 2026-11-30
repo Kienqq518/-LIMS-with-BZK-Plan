@@ -22,7 +22,7 @@
     { code: 'EN 50306-2:2020', nm: '铁路机车车辆电缆', stage: 3, q: 0, done: 0, st: '已定稿' }
   ];
 
-  var S = { answers: {}, collapsed: {}, chat: [], run: 0, task: 0, generated: 0, qopen: 0, stage: 'f1', notified: 0, auth: 0 };
+  var S = { answers: {}, collapsed: {}, chat: [], run: 0, task: 0, generated: 0, qopen: 0, stage: 'f1', notified: 0, auth: 0, qstage: '' };
   function mode(id) { var a = S.answers[id]; return a ? (a.mode || 'answer') : ''; }
   function cnt(f) { var n = 0; for (var k in S.answers) if (f(S.answers[k])) n++; return n; }
   function rawLeft() { var n = 0; RAW.forEach(function (q) { if (!S.answers[q.id]) n++; }); return n; }
@@ -78,6 +78,29 @@
 
   /* 切任务 = 把这个任务自己的状态灌进流水线：料、稿件版本、问答处置、对话记录。
      不再有"演示任务能跑、别的任务只读"这回事。 */
+  /* 出稿前必须确认完：必答没答完、字段级没处置、指派给别人还没回，都算没确认 */
+  function publishBlock() {
+    var un = 0, other = 0;
+    RAW.forEach(function (q) {
+      if (S.answers[q.id]) return;
+      un++;
+      if (global.SH && SH.assignedElsewhere(q.id)) other++;
+    });
+    return un ? { n: un, other: other } : null;
+  }
+  /* 必答答完 → 自动把字段级摊开并给默认值，不再要人再点一次 */
+  function afterAnswer() {
+    if (S.qstage !== 'scope') return;
+    if (SCOPE.some(function (q) { return !S.answers[q.id]; })) return;
+    S.qstage = 'field'; save();
+    var blk = publishBlock();
+    say('ai', 'AI 助手', '必答答完了。剩下 <b>' + (blk ? blk.n : 0) + '</b> 处字段级我都给了默认值——' +
+      '逐条改，或者<b>一键同意系统默认</b>，我就出稿。' +
+      '<div class="rc-a"><button class="ra" onclick="WB.adoptAll()">一键同意默认并出稿</button>' +
+      '<button class="ra" onclick="WB.openArt(\'inbox\')">逐条看</button></div>');
+    paintChat();
+  }
+
   function hydrate(t) {
     var outs = t.outputs || [];
     var top = outs[0] || {};
@@ -106,6 +129,13 @@
       }
       return m && m.text ? { who: m.who, name: m.name || NAME[m.who] || 'AI 助手', text: m.text, at: m.at || '' } : null;
     }).filter(Boolean);
+    /* 问题是有没有"长出来"：种子脚本里没有收件箱卡，切进来就看不到问题 */
+    var need = S.qopen || S.generated;
+    var has = (t.chat || []).some(function (m) {
+      var txt = Array.isArray(m) ? m[1] : (m && m.text) || '';
+      return /wb-art|问题收件箱/.test(String(txt));
+    });
+    if (need && !has) { OPEN.inbox = 1; S.chat.push({ who: 'ai', name: 'AI 助手', at: '', text: artShell('inbox', {}, 1) }); }
     save();
   }
   var NAME = { ai: 'AI 助手', me: '我', sys: '系统' };
@@ -518,8 +548,11 @@
         idsOf(m).forEach(function (id) { if (!S.answers[id]) { S.answers[id] = { choice: o[0], other: '', batch: 1 }; n++; } });
       });
       SCOPE.forEach(function (q) { var o = optsOf(q); if (o.length && !S.answers[q.id]) { S.answers[q.id] = { choice: o[0], batch: 1 }; n++; } });
-      say('sys', '系统', '<b>全部采纳默认值</b>，落定 ' + n + ' 条。低置信度的条目已在卡片上标红，建议抽查后再定稿。');
+      S.qstage = 'field';
+      say('sys', '系统', '<b>已同意系统默认</b>，落定 ' + n + ' 条。低置信度的条目在卡片上标了色，建议抽查。');
       save(); render();
+      if (global.DEMO && !WB.status().generated) DEMO.publish();
+      else if (global.DEMO) DEMO.publish();
     },
     loc: function (sh, row, col) {
       if (global.F2 && F2.locate(sh, row, col)) {
@@ -555,6 +588,7 @@
     },
     run: function () {
       if (SCOPE.some(function (q) { return !S.answers[q.id]; })) return;
+      if (global.DEMO) { DEMO.publish(); return; }
       var el = document.getElementById('wbRun'); el.classList.add('show');
       var stages = [['识别标准文件', 'DL/T 802.3—2023 · 命中库内 v3 成果'],
       ['任务发现', '1 个任务 · 2 个样品 / 8 个型号'],
@@ -850,6 +884,7 @@
     return function (id, v, fromF3) {
       orig(id, v);
       renderF3();          // 写操作计划跟着答案实时重算
+      afterAnswer(id);
     };
   })(WB.pick);
 
@@ -1010,6 +1045,9 @@
   WB.counts = counts4;
   WB.sideKey = function () { return S.side || ''; };
   WB.demo = function () { return global.TS ? TS.live() : true; };
+  WB.publishBlock = function () { return publishBlock(); };
+  WB.qOpen = function () { S.qopen = 1; save(); };
+  WB.qStage = function (v) { if (v === undefined) return S.qstage; S.qstage = v; save(); };
   WB.syncStats = function () { renderInbox(); renderArtNav(); };
   WB.qopen = function () { return S.qopen ? 1 : 0; };
   WB.refreshInbox = function () { renderInbox(); paintChat(); };
@@ -1054,6 +1092,16 @@
       say('sys', '系统', '已记录你的逐条授权：<b>' + (function () { var p = alignPlan(), q = function (k) { return (p.by[k] || {}).n || 0; }; return q('变更') + ' 处变更 / ' + q('停用') + ' 处停用'; })() +
         '</b>，写入审计日志。开始分块入库。');
       paintChat(); WB.importRun(); return;
+    }
+    if (/(同意).*(默认)|默认.*(同意|采纳|采纳默认)/.test(t)) {
+      say('me', '我', esc(t)); paintChat(); _wb.adoptAll(); return;
+    }
+    if (/(立马|马上|直接|先|立刻).*(出稿|出初稿|初稿|稿件)|^(先)?出稿/.test(t)) {
+      say('me', '我', esc(t));
+      var b0 = publishBlock();
+      if (!S.qopen && !S.generated) { say('ai', 'AI 助手', '还没开始拆。说「生成初版稿件」我就拆。'); paintChat(); return; }
+      if (b0) { paintChat(); DEMO.publish(); return; }
+      paintChat(); DEMO.publish(); return;
     }
     if (/(确认入库|授权入库|可以入库|执行入库|入库吧|帮我入库|把.*入库)/.test(t) && !/怎么|如何|为什么/.test(t)) {
       say('me', '我', esc(t));

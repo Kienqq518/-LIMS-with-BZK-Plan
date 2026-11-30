@@ -11,7 +11,8 @@
   };
   var D = { files: [], parsed: 0, manuscript: null, ver: 'v1-draft' };
   var ATT = [];
-  var BLOBS = {};                      // 文件名 → { url, type }：只存内存，刷新即清                       // 输入框里挂着的附件/图片
+  var BLOBS = {};
+  var BUSY = 0;   // 自动续跑用：同一件事不能被触发两次                      // 文件名 → { url, type }：只存内存，刷新即清                       // 输入框里挂着的附件/图片
   function renderChips() {
     var el = document.getElementById('attChips'); if (!el) return;
     el.innerHTML = ATT.map(function (a, i) {
@@ -222,11 +223,16 @@
         added.push(it);
       });
       if (global.TS) TS.addFiles(added);
-      WB.say('sys', '系统', '收到 <b>' + added.length + '</b> 份，已挂到 <b>' + esc(TS.sel().code) + '</b>。' +
-        (TS.missing().length ? '还缺 <b>' + TS.missing().join('</b> 和 <b>') + '</b>，齐了才能拆。'
-          : '料齐了，说「生成初版稿件」或点上面的按钮我就开始拆。'));
+      WB.say('sys', '系统', '上传了 <b>' + added.length + '</b> 份，挂到 <b>' + esc(TS.sel().code) + '</b>：' +
+        added.map(function (a) { return '<code>' + esc(a.name) + '</code>'; }).join(' ') +
+        (TS.missing().length ? ' 还缺 <b>' + TS.missing().join('</b> 和 <b>') + '</b>，齐了我自动往下拆。' : ''));
       render();
       if (global.WB) { WB.renderF1(); WB.paintChatNow(); WB.syncStats(); }
+      /* 补齐最后一份料 → 直接开始拆，不再等人下一句指令 */
+      if (!TS.missing().length && !WB.status().generated && !DEMO.busy()) {
+        WB.say('ai', 'AI 助手', '料齐了，我直接开始拆。');
+        setTimeout(function () { DEMO.f1(); }, 800);
+      }
     },
     pickImages: function (fl) {
       var added = [];
@@ -253,6 +259,7 @@
     list: function () { return D.files.slice(); },
     /* 文件名跟着任务走，别永远写死 802.3 */
     code: function () { return global.TS ? TS.fileCode() : 'DLT-802.3-2023'; },
+    busy: function () { return !!BUSY; },
     /* 从文件名猜正文标准号：DLT 802.3-2023 xxx.pdf → DL/T 802.3—2023 */
     guessStd: function (name) {
       var base = String(name || '').replace(/\.[a-z]+$/i, '').trim()
@@ -297,33 +304,51 @@
         '按能力范围裁剪：' + counts(),
         '逐 sheet 生成 ' + sheetCount() + ' 张，不确定项转成 ' + (global.INBOX_SEED || []).length + ' 条待处置问题'
       ];
+      BUSY = 1;
       think(lines, function () {
-        // 新任务：先认标准号改名，再拼文件卡——不然下载到的还是"新任务"
+        BUSY = 0;
+        /* 新任务：先认标准号改名 */
         var me0 = global.TS ? TS.sel() : null, guess0 = '';
         if (me0 && /^新任务/.test(me0.code) && std) {
           guess0 = DEMO.guessStd(std.name);
           if (guess0) TS.identify(guess0, '待补充样品名');
         }
-        var sheets = manuscript();
-        D.manuscript = sheets;
-        var bytes = XLSX.build(sheets), blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-        D.url = URL.createObjectURL(blob); D.size = blob.size;
-        WB.say('ai', 'AI 助手',
-          '<div class="file" id="fileCard"><span class="ic"><i class="fa fa-file-excel-o"></i></span>' +
-          '<span class="fn">' + DEMO.code() + '_' + D.ver + '.xlsx</span>' +
-          '<span class="fs">' + sheets.length + ' sheet · ' + kb(D.size) + '</span>' +
-          '<a class="dl" download="' + DEMO.code() + '_' + D.ver + '.xlsx" href="' + D.url + '"><i class="fa fa-download"></i> 下载</a>' +
-          '<button class="pv" onclick="DEMO.preview()">看内容</button></div>' +
-          '范围级 ' + (WB.scopeLeft ? WB.scopeLeft() : 0) + ' 条必答，答完才能定稿入库。');
         if (guess0) WB.say('sys', '系统', '正文识别出标准号 <b>' + esc(guess0) + '</b>，任务已改名。');
+        if (global.WB) { WB.qOpen(); WB.qStage('scope'); }
         WB.openArt('inbox');
-        if (WB.markGenerated) WB.markGenerated();   // 稿件已出，顶栏与进度节点必须跟着翻篇
-        if (global.WB) WB.renderF1();            // 任务发现与拆解进度只在出稿后才成立
-        if (global.TS) TS.addOutput({ ver: D.ver, state: '初稿', sheets: sheets.length, size: D.size,
-          rows: counts(), at: new Date().toLocaleString('zh-CN', { hour12: false }).slice(0, 16),
-          hits: ['命中库内成果 v3-final'] });
+        WB.say('ai', 'AI 助手', '拆完了，但<b>先不出稿</b>：有 <b>' + (WB.scopeLeft ? WB.scopeLeft() : 0) +
+          '</b> 条必答（范围级），它们会直接改变拆出来的结构。答完我才会往下走。');
+        if (global.WB) WB.renderF1();
         render();
       });
+    },
+    /* 出稿：问题没确认完就不出。指派给别人还没回的，同样算没确认 */
+    publish: function () {
+      var blk = global.WB ? WB.publishBlock() : null;
+      if (blk) {
+        WB.say('ai', 'AI 助手', '还有 <b>' + blk.n + '</b> 个问题没确认，现在出稿会拆错，我先不出。' +
+          (blk.other ? '其中 <b>' + blk.other + '</b> 条指派在别人手上，还没人回。' : '') +
+          '<div class="rc-a"><button class="ra" onclick="WB.adoptAll()">一键同意系统默认</button>' +
+          '<button class="ra" onclick="WB.openArt(\'inbox\')">逐条看</button></div>');
+        return 0;
+      }
+    var sheets = manuscript();
+      D.manuscript = sheets;
+      var bytes = XLSX.build(sheets), blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      D.url = URL.createObjectURL(blob); D.size = blob.size;
+      WB.say('ai', 'AI 助手',
+        '<div class="file" id="fileCard"><span class="ic"><i class="fa fa-file-excel-o"></i></span>' +
+        '<span class="fn">' + DEMO.code() + '_' + D.ver + '.xlsx</span>' +
+        '<span class="fs">' + sheets.length + ' sheet · ' + kb(D.size) + '</span>' +
+        '<a class="dl" download="' + DEMO.code() + '_' + D.ver + '.xlsx" href="' + D.url + '"><i class="fa fa-download"></i> 下载</a>' +
+        '<button class="pv" onclick="DEMO.preview()">看内容</button></div>' +
+        '可以下载给专家线下看，也可以继续校稿。');
+      if (WB.markGenerated) WB.markGenerated();   // 稿件已出，顶栏与进度节点必须跟着翻篇
+      if (global.WB) { WB.renderF1(); WB.qStage('done'); }
+      if (global.TS) TS.addOutput({ ver: D.ver, state: '初稿', sheets: sheets.length, size: D.size,
+        rows: counts(), at: new Date().toLocaleString('zh-CN', { hour12: false }).slice(0, 16),
+        hits: ['命中库内成果 v3-final'] });
+      render();
     },
     preview: function () {
       if (!D.manuscript) return;
