@@ -32,25 +32,31 @@
     { k: 'cap', re: /能力|范围|CNAS/, ti: '检测能力范围表', must: 1 },
     { k: 'std', re: /标准|技术条件|GB|DL|IEC|EN/, ti: '检测依据标准文件', must: 1 }
   ];
-  /* 标准成果库里已经走完入库的标准：新任务认出同一个标准号时，
-     可以跳过 F1，直接从 F2 改稿 + F3 入库；能力裁剪沿用这一版的裁剪结果。 */
-  var LIB_DONE = {
-    'EN 50264-1': { ver: 'v2-final', importedAt: '2026-11-20 14:07', cutVer: 'v3-final',
-      cutAt: '2026-11-18', cover: '3 样品 · 8 型号 · 17 试验项 · 158 参数 · 44 判定条件', qa: 6 },
-    'EN 50264-3-1': { ver: 'v1-final', importedAt: '2026-10-30 10:12', cutVer: 'v3-final',
-      cutAt: '2026-10-28', cover: '2 样品 · 9 型号 · 19 试验项 · 186 参数', qa: 4 },
-    'DL/T 802.3': { ver: 'v1-final', importedAt: '2026-11-02 09:30', cutVer: 'v3-final',
-      cutAt: '2026-11-01', cover: '2 样品 · 8 型号 · 16 试验项 · 166 参数 · 42 判定条件', qa: 7 }
-  };
+  /* "已经拆过并入库"不是写死一张表，而是看任务列表里有没有别的任务把这份标准走到了入库。
+     这样第一个任务（DL/T 802.3）保持"没拆过"的样子，能一路跑完 F1→F2→F3；
+     跑完之后新建任务再传同一份 802.3，才会出现"跨任务续改"的选择。 */
   function normCode(c) {
     return String(c || '').replace(/[—–:]/g, ' ').replace(/\s+(19|20)\d{2}\s*$/, '').replace(/\s+/g, ' ').trim();
   }
+  function sameStd(a, b) {
+    var x = normCode(a), y = normCode(b);
+    if (!x || !y) return false;
+    return x === y || x.indexOf(y) === 0 || y.indexOf(x) === 0;
+  }
   function libDone(code) {
-    var k = normCode(code);
-    if (LIB_DONE[k]) return LIB_DONE[k];
-    var keys = Object.keys(LIB_DONE);
-    for (var i = 0; i < keys.length; i++) {
-      if (k.indexOf(keys[i]) === 0 || keys[i].indexOf(k) === 0) return LIB_DONE[keys[i]];
+    if (!global.TS || !TS.all) return null;
+    var list = TS.all();
+    for (var i = 0; i < list.length; i++) {
+      var t = list[i];
+      if (t === TS.sel()) continue;                     // 当前任务自己不算
+      if (!sameStd(t.code, code)) continue;
+      var imp = (t.outputs || []).filter(function (o) { return o.imported; })[0];
+      if (!imp) continue;
+      var hit = (t.hits || [])[0] || '';
+      var m = hit.match(/v\d+-final/);
+      return { ver: imp.ver, importedAt: imp.impAt || imp.at || '', cutVer: m ? m[0] : imp.ver,
+        cutAt: (imp.at || '').slice(0, 10), cover: imp.rows || '', task: t.code,
+        qa: (t.hits || []).length };
     }
     return null;
   }
@@ -211,7 +217,8 @@
     rows.push(['上传文件', D.files.map(function (f) { return f.name; }).join(' | '), '']);
     if (global.WB && WB.qskip && WB.qskip()) {
       rows.push(['本次路径', '跨任务续改（跳过 F1 拆解与问题确认）', '起点=库内已入库版本']);
-      rows.push(['能力裁剪来源', '沿用库内 v3-final 那次的裁剪结果', '能力表本次未重传']);
+      rows.push(['能力裁剪来源', '沿用 ' + ((global.TS ? TS.sel().cutLib || {} : {}).cutVer || '库内已入库版本') +
+        ' 那次的裁剪结果', '能力表本次未重传']);
     }
     rows.push(['待定项', (global.INBOX_SEED || []).length + ' 条', '已处置 ' + Object.keys(st).length + ' 条']);
     rows.push(['']);
