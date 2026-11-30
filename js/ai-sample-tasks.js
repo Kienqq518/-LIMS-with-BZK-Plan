@@ -4,7 +4,7 @@
  */
 (function (global) {
   'use strict';
-  var KEY = 'lims.wb.tasks.v7';   // 种子（问题条数/指派/对话）改过，必须升版本，否则老浏览器里读到的还是旧种子
+  var KEY = 'lims.wb.tasks.v8';   // 种子（问题条数/指派/对话/归档分组）改过，必须升版本，否则老浏览器里读到的还是旧种子
   var esc = function (v) {
     return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
@@ -201,7 +201,27 @@
         ['ai', '<b>' + 'EN 50264-1:2020' + '</b> 这个任务已经走完。一个任务对应一份标准文件——' +
           '要拆新的标准，<b>新开一个任务（新对话）</b>，别把两份标准混在这里，否则稿件版本与入库回执会串。' +
           '<div class="rc-a"><button class="ra" onclick="TS.create()">新建任务拆下一份</button>' +
-          '<button class="ra" onclick="WB.ask(\'把这一版重新入库一遍\')">只看这次入库结果</button></div>']] }
+          '<button class="ra" onclick="WB.ask(\'把这一版重新入库一遍\')">只看这次入库结果</button></div>']] },
+
+    /* ── 8 归档组示例：走完入库后收进「归档任务」，内容一样可看可下载 ── */
+    { code: 'GB/T 1408.1—2016', nm: '电气绝缘材料（电气强度）', status: '已入库 · 已归档', stage: 4, ver: 1, arch: 1,
+      files: [{ name: '认可的检测能力范围(中文).pdf', size: 533504, slot: 'cap' },
+        { name: 'GB-T 1408.1-2016.pdf', size: 1512448, slot: 'std' }],
+      outputs: [{ ver: 'v1-final', state: '定稿', sheets: 23, size: 524288, skips: 0, imported: 1,
+        impAt: '2026-10-21 16:02',
+        rows: '1 样品 · 3 型号 · 6 试验项 · 41 参数 · 12 判定条件', at: '2026-10-21 15:40' }],
+      hits: ['命中库内成果 v1-final', '沉淀范围级问答 3 条'], ansN: 98, skipN: 0, pend: '',
+      samples: ['S01 电气绝缘材料 · 环氧树脂试样'],
+      chat: [
+        ['card', 'upload'],
+        ['uprec'],
+        ['ai', THINK],
+        ['card', 'inbox'],
+        ['ai', FC('GBT-1408-1-2016', 'v1-final', '512 KB', '定稿', 'final')],
+        ['ai', RC('fa fa-database', '入库完成', 'v1-final', '1 个样品块',
+          '新增 3 型号 · 挂载 6 试验项 · 复用 1 样品 · 变更 0 · 停用 0。按样品分块，一块一事务，未触发回滚。', '', 'import')],
+        ['sys', '这个任务已经<b>归档</b>：只从「进行中」移到左栏下方「归档任务」，稿件、问答处置、入库回执都保留，点开照样能看、能下载。要放回列表点任务卡右上「⋯」→「取消归档」。']]
+    }
   ];
 
   /* uprec 标记在装载时展开成真实上传记录（依赖各任务自己的 files） */
@@ -282,14 +302,18 @@
     toggleArc: function () { ARC_COL = !ARC_COL; TS.render(); },
     archive: function (i) {
       var t = T.list[i]; if (!t || t.arch) return false;
-      t.arch = 1; if (T.sel === i) T.sel = T.list.findIndex(function (x) { return !x.arch; });
-      if (T.sel < 0) T.sel = 0;
+      var was = (T.sel === i);
+      if (was && global.WB) WB.archive();            // 归档的是当前任务：先把对话存回它自己
+      t.arch = 1;
+      if (was) { var nxt = T.list.findIndex(function (x) { return !x.arch; }); T.sel = nxt < 0 ? i : nxt; }
       save(); TS.render();
+      if (was && global.WB) WB.switchTask(T.sel);    // 界面跟着换到下一个进行中任务，别留在归档掉的那个上
       return true;
     },
     unarchive: function (i) {
       var t = T.list[i]; if (!t || !t.arch) return false;
       t.arch = 0; T.sel = i; save(); TS.render();
+      if (global.WB) WB.switchTask(i);
       return true;
     },
     isArch: function (i) { return !!(T.list[i == null ? T.sel : i] || {}).arch; },
