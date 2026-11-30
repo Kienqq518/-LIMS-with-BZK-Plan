@@ -55,22 +55,32 @@
   var COUNT_SRC = ['常量', '规格参数换算'];
   function isCount(c) { return COUNT_LOGIC.indexOf(c.logic) >= 0; }
   function aggOf(c, j) {
-    if (!c.agg) c.agg = { obj: j.level || '线芯', target: (j.options || ['合格'])[0], op: '≥', n: '', src: '常量', expr: '' };
-    if (!c.agg.obj) c.agg.obj = j.level || '线芯';
+    if (!c.agg) c.agg = { obj: levelOf(j), target: (j.options || ['合格'])[0], op: '≥', n: '', src: '常量', expr: '' };
+    if (LEVELS.indexOf(c.agg.obj) < 0 || levelBlock(c.agg.obj)) c.agg.obj = levelOf(j);   // 脏值/历史值回落
     return c.agg;
   }
-  var LEVELS = ['试样', '样段', '线芯', '试验'];
-  /* 层级可用性由样品属性决定：样段要求「是否制样=是」，线芯要求「是否电缆=是」 */
+  /* 判断层级只有两档：线芯 / 试验。
+   * 「试样」「样段」自 2026-11-30 起永久下线——无论样品是否制样都不出现，
+   * 所以层级不再用「置灰」表达可用性，只剩「线芯」一档受样品「是否电缆」约束。 */
+  var LEVELS = ['线芯', '试验'];
+  /* 层级可用性：线芯要求样品「是否电缆=是」；「是否制样」不再参与层级判断 */
   function levelBlock(m) {
-    var st = TID.state || {};
-    if (m === '样段' && !st.makeSample) return '样品「是否制样=否」，不存在样段';
     if (m === '线芯' && !(TID.ctx && TID.ctx.sample && TID.ctx.sample.isCable)) return '样品「是否电缆=否」，不存在线芯';
     return '';
   }
+  /* 当前样品可用的第一档，也是新建试验项的默认层级（非电缆样品直接落到「试验」） */
+  function levelDefault() {
+    for (var i = 0; i < LEVELS.length; i++) { if (!levelBlock(LEVELS[i])) return LEVELS[i]; }
+    return LEVELS[LEVELS.length - 1];
+  }
+  /* 兜住历史值：试样 / 样段 / 被置灰的线芯，一律回落到可用档 */
+  function levelOf(j) {
+    var m = j && j.level;
+    return (LEVELS.indexOf(m) >= 0 && !levelBlock(m)) ? m : levelDefault();
+  }
   var LEVEL_HINT = {
     '线芯': '每个相别各判一个结论（合格/不合格），3 芯即产出 3 条结论',
-    '试验': '整个试验项只判一个结论',
-    '试样': '按试样逐个判结论', '样段': '按样段逐个判结论'
+    '试验': '整个试验项只判一个结论'
   };
 
   function norm() { return (TID.state.subItems || []).map(function (s) { return s.name; }).filter(Boolean); }
@@ -473,7 +483,7 @@
   function judge() {
     var st = TID.state;
     if (!st.judges) {
-      st.judges = { param: '结论', paramType: '下拉选项', options: ['合格', '不合格'], method: '系统判定', level: '线芯',
+      st.judges = { param: '结论', paramType: '下拉选项', options: ['合格', '不合格'], method: '系统判定', level: levelDefault(),
         ruleMode: hasSubs() ? '判定对比' : '试验参数对比', conditions: [], conclusions: [] };
       var seed = SEED_J[st.name];
       if (seed) { st.judges.conditions = clone(seed.conditions); st.judges.conclusions = clone(seed.conclusions); }
@@ -512,6 +522,7 @@
 
   function renderJudge() {
     var j = judge(), body = $('tidBody');
+    j.level = levelOf(j);                  // 层级清单只剩 线芯/试验，历史脏值自动纠正
     var manual = j.method === '人工判定';
     var inner = '<div class="pm-grid" style="grid-template-columns:1fr">' +
       '<div class="pm-fi"><span class="pm-lab req">判定参数：</span><span class="pm-ctl"><div class="tid-clearable">' +
@@ -560,7 +571,7 @@
     var a = aggOf(c, j), why = levelBlock(a.obj);
     return '<div class="jd-count"><div class="jd-crow">' +
       '<span class="pm-mut">计数对象</span><select onchange="TIDJ.setAgg(' + i + ',\'obj\',this.value)">' +
-      ['试样', '样段', '线芯', '试验'].map(function (o) {
+      LEVELS.map(function (o) {
         return '<option' + (o === a.obj ? ' selected' : '') + (levelBlock(o) ? ' disabled' : '') + '>' + o + '</option>';
       }).join('') + '</select>' +
       '<span class="pm-mut">目标结论值</span><select onchange="TIDJ.setAgg(' + i + ',\'target\',this.value)">' +
@@ -573,7 +584,7 @@
       (a.src === '规格参数换算' ? '<input class="jd-n" type="text" value="' + esc(a.expr) + '" placeholder="如 试样数 × 0.9" oninput="TIDJ.setAgg(' + i + ',\'expr\',this.value)" />' : '') +
       '</div>' +
       '<div class="jd-chint">' + (why ? '<i class="fa fa-triangle-o"></i> ' + esc(why) + '，已置灰；'
-        : a.obj === '线芯' ? '每相分别计数，各出一个结论；' : a.obj === '试验' ? '整个试验项计数，出一个结论；' : '按「' + esc(a.obj) + '」逐个计数；') +
+        : a.obj === '线芯' ? '每相分别计数，各出一个结论；' : '整个试验项计数，出一个结论；') +
       '读法：<b>结论「' + esc(c.value) + '」= ' + esc(a.target) + ' 的' + esc(a.obj) + '数 ' + esc(a.op) + ' ' +
       (a.src === '规格参数换算' ? esc(a.expr || '…') : esc(a.n || '…')) + '</b>' +
       '　<span class="jd-cfrom">来源：飞书 Story 第 8 项（计数型判定），真实系统待迭代</span></div></div>';
@@ -649,7 +660,7 @@
   J.setAgg = function (i, k, v) {
     var j = judge(), c = j.conclusions[i], a = aggOf(c, j);
     a[k] = v;
-    if (k === 'obj' && levelBlock(v)) { U.toast(levelBlock(v)); a.obj = '试样'; }
+    if (k === 'obj' && levelBlock(v)) { U.toast(levelBlock(v)); a.obj = levelOf(j); }
     if (k === 'src' && v === '常量') a.expr = '';
     renderJudge();
   };
