@@ -1482,6 +1482,9 @@
   };
   WB.ask = function (t) {
     t = String(t || '').trim();
+    /* 发送即清空输入框：统一在入口清，不再每条分支各清一次（之前好几条分支忘了清） */
+    var inp = document.getElementById('wbBatch');
+    if (inp && t) inp.value = '';
     if (S.authAsk && /(确认|授权|同意|按|执行)/.test(t)) {
       S.authAsk = 0; S.auth = 1; say('me', '我', esc(t));
       say('sys', '系统', '已记录你的逐条授权：<b>' + (function () { var p = alignPlan(), q = function (k) { return (p.by[k] || {}).n || 0; }; return q('变更') + ' 处变更 / ' + q('停用') + ' 处停用'; })() +
@@ -1523,13 +1526,11 @@
     }
     var atts = global.DEMO ? DEMO.staged() : [];
     if (!t && !atts.length) return;
-    var inp = document.getElementById('wbBatch');
     /* 附件是"点发送才提交"：先把这条消息发出去，再落地上传（含自动续跑） */
     if (atts.length) {
       say('me', '你', (t ? esc(t) : '（发送附件）') + '<div class="sent-att">' + atts.map(function (a) {
         return '<span><i class="fa ' + (a.slot === 'img' ? 'fa-image' : 'fa-paperclip') + '"></i> ' + esc(a.name) + '</span>';
       }).join('') + '</div>');
-      if (inp) inp.value = '';
       paintChat();
       DEMO.commit();
       /* 上传记录与自动续跑已经把"缺什么、接下来做什么"答完了；
@@ -1537,9 +1538,8 @@
       if (t && global.DEMO) DEMO.ask(t);
       return;
     }
-    if (global.DEMO && DEMO.ask(t)) { if (inp) inp.value = ''; return; }
+    if (global.DEMO && DEMO.ask(t)) return;
     if (global.ORC) ORC.ask(t); else say('sys', '系统', '编排器未加载。');
-    if (inp) inp.value = '';
   };
   global.WB = WB;
   function gate(left, why) {
