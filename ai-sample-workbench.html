@@ -119,6 +119,13 @@
 <script src="js/standard-library-data.js"></script>
 <script src="js/std-library-store.js"></script>
 <script src="js/xlsx-lite.js"></script>
+<script>
+  /* 刷新即回到初始 mock：必须在各模块脚本执行前清掉本地存储，
+     否则模块已经把旧状态读进内存，清了也不生效。
+     标准成果库的写回结果不清——那是跨页演示"复利"的证据。 */
+  ['lims.wb.inbox.v1', 'lims.wb.tasks.v3', 'lims.wb.tasks.v4', 'lims.wb.share.v1', 'lims.wb.demo.v1']
+    .forEach(function (k) { try { localStorage.removeItem(k); } catch (e) { } });
+</script>
 <script src="js/ai-sample-workbench.js"></script>
 <script src="js/ai-sample-f2.js"></script>
 <script src="js/ai-sample-orchestrator.js"></script>
@@ -128,10 +135,6 @@
 <script src="js/ai-sample-annotations.js"></script>
 <script src="js/ai-sample-demo.js"></script>
 <script>
-  /* 刷新即回到初始 mock：会话态、任务态、协作态每次加载都清掉。
-     标准成果库的写回结果不清，那是跨页演示"复利"的证据。 */
-  ['lims.wb.inbox.v1', 'lims.wb.tasks.v3', 'lims.wb.share.v1', 'lims.wb.demo.v1']
-    .forEach(function (k) { try { localStorage.removeItem(k); } catch (e) { } });
   WBInit(window.INBOX_SEED);
   WBsyncTasks();
   if (window.SHEET_SEED) F2.init(window.SHEET_SEED);

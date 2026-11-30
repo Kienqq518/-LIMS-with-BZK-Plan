@@ -22,7 +22,7 @@
     { code: 'EN 50306-2:2020', nm: '铁路机车车辆电缆', stage: 3, q: 0, done: 0, st: '已定稿' }
   ];
 
-  var S = { answers: {}, collapsed: {}, chat: [], run: 0, task: 0, generated: 0, stage: 'f1', notified: 0, auth: 0 };
+  var S = { answers: {}, collapsed: {}, chat: [], run: 0, task: 0, generated: 0, qopen: 0, stage: 'f1', notified: 0, auth: 0 };
   function mode(id) { var a = S.answers[id]; return a ? (a.mode || 'answer') : ''; }
   function cnt(f) { var n = 0; for (var k in S.answers) if (f(S.answers[k])) n++; return n; }
   function rawLeft() { var n = 0; RAW.forEach(function (q) { if (!S.answers[q.id]) n++; }); return n; }
@@ -76,161 +76,50 @@
     paintChat(); return true;
   }
 
-  function taskView() {
-    if (!global.TS) return null;
-    var t = TS.sel(); if (!t || t.cur) return null;
-    var o = t.outputs[0] || {}, imp = t.stage >= 4 || !!o.imported;
-    return { t: t, o: o, imp: imp, done: t.stage >= 3,
-      lab: imp ? (o.ver || '稿件') + ' 已入库'
-        : t.stage >= 3 ? (o.ver || '稿件') + ' 已定稿'
-        : t.stage === 2 ? 'v1-draft 校稿中' : '未生成',
-      col: imp ? '#6d28d9' : t.stage >= 3 ? '#15803d' : '#94a3b8',
-      prog: imp ? 100 : t.stage >= 3 ? 82 : t.stage === 2 ? 45 : t.files.length ? 18 : 0,
-      tail: ' · 输入 ' + t.files.length + ' 份' +
-        (t.outputs.length ? ' · 产出 ' + t.outputs.length + ' 份' : ' · 待补料') };
+  /* 切任务 = 把这个任务自己的状态灌进流水线：料、稿件版本、问答处置、对话记录。
+     不再有"演示任务能跑、别的任务只读"这回事。 */
+  function hydrate(t) {
+    var outs = t.outputs || [];
+    var top = outs[0] || {};
+    S.generated = outs.length ? 1 : 0;
+    S.finalized = /-final/.test(top.ver || '') ? 1 : 0;
+    S.imported = top.imported ? 1 : 0;
+    S.qopen = t.pend === 'answering' ? 1 : S.generated;
+    global.ORCver = t.ver || parseInt(String(top.ver || 'v1').replace(/[^0-9]/g, ''), 10) || 1;
+    if (S.generated && !/-final/.test(top.ver || '')) S.finalized = 0;
+    S.answers = {};
+    var n = Number(t.ansN || 0), sk = Number(t.skipN || 0), i = 0;
+    var ord = RAW.filter(function (q) { return q.lv === '范围'; }).concat(
+              RAW.filter(function (q) { return q.lv !== '范围'; }));
+    ord.forEach(function (q) {
+      if (i >= n) return;
+      S.answers[q.id] = { choice: String(q.cand || '').split('、')[0].trim() || '按系统现状', other: '',
+        mode: i >= n - sk ? 'skip' : 'answer' }; i++;
+    });
+    S.chat = (t.chat || []).map(function (m) { return { who: m[0], name: NAME[m[0]], text: m[1], at: m[2] || '—' }; });
+    save();
   }
-  function archStats(tv) {
-    var t = tv.t;
-    return '<div class="wb-prog"><i style="width:' + tv.prog + '%"></i></div>' +
-      '<span class="wb-prog-lab"><b>' + tv.prog + '%</b></span>' +
-      '<span class="wb-stat"><i class="fa fa-folder-o"></i>' + esc(t.status) + '</span>' +
-      '<span class="wb-stat"><i class="fa fa-upload"></i><b>' + t.files.length + '</b> 份输入</span>' +
-      (t.outputs.length ? '<span class="wb-stat"><i class="fa fa-file-excel-o"></i><b>' + t.outputs.length + '</b> 份产出</span>' : '') +
-      (tv.imp ? '<span class="wb-stat alert"><i class="fa fa-database"></i>已入库</span>'
-        : tv.done ? '<span class="wb-stat alert"><i class="fa fa-clock-o"></i>待入库</span>'
-        : '<span class="wb-stat alert"><i class="fa fa-exclamation-triangle"></i>缺料</span>');
-  }
-  function archBox(ic, ti, sub, body) {
-    return '<div class="arch"><div class="arch-h"><i class="fa ' + ic + '"></i><b>' + esc(ti) + '</b>' +
-      '<span>' + esc(sub) + '</span></div>' + body + '</div>';
-  }
-  function archRow(k, v, cls) {
-    return '<div class="arch-r"><span>' + esc(k) + '</span><b class="' + (cls || '') + '">' + esc(v) + '</b></div>';
-  }
-  function archRows(list) {
-    return '<div class="arch-b">' + list.map(function (x) { return archRow(x[0], x[1], x[2]); }).join('') + '</div>';
-  }
-  function archUpload(tv) {
-    var t = tv.t, SL = (global.TS && TS.SLOT_TI) || {};
-    var slots = t.files.map(function (f) {
-      return '<div class="slot ok"><div class="st-t">' + esc(SL[f.slot] || '输入') + '</div>' +
-        '<div class="st-f"><i class="fa fa-file-pdf-o"></i> ' + esc(f.name) + '</div>' +
-        '<span class="st-ic"><i class="fa fa-check-circle"></i></span></div>';
-    }).join('');
-    if (t.files.length < 3) slots += '<div class="slot warn"><div class="st-t">还缺的料</div>' +
-      '<div class="st-f">' + (t.files.length ? '检测依据标准文件 / 原始记录单' : '检测能力范围表 + 检测依据标准文件') + '</div></div>';
-    document.getElementById('wbF1u').innerHTML =
-      '<div class="up-slots">' + (slots || '<div class="pe">还没有上传文件</div>') + '</div>' +
-      (t.hits && t.hits.length
-        ? archBox('fa-cube', '标准成果库', '', t.hits.map(function (h) {
-            return '<div class="arch-li"><i class="fa fa-cube"></i>' + esc(h) + '</div>'; }).join(''))
-        : '');
-    syncSlots();
-  }
-  function archInbox(tv) {
-    var t = tv.t, qa = t.qa || [];
-    var cards = qa.map(function (x) {
-      return '<div class="qa-i"><div class="q">' + esc(x.q) + '</div>' +
-        '<div class="a"><i class="fa fa-check"></i>' + esc(x.a) +
-        '<span>' + esc(x.src) + '</span></div></div>';
-    }).join('');
-    document.getElementById('wbBlock').innerHTML = qa.length
-      ? '范围级 ' + qa.length + ' 条 · 已沉淀，同类任务可直接复用' : '待补料 · 问题清单未生成';
-    document.getElementById('wbBlock').className = 'wb-block' + (qa.length ? ' clear' : '');
-    var rn = document.getElementById('wbRun'); if (rn) rn.classList.remove('show');
-    document.getElementById('wbScope').innerHTML = cards ||
-      archBox('fa-inbox', '问题收件箱', t.files.length ? '缺检测依据标准文件' : '还没有上传文件', '');
-    document.getElementById('wbGroups').innerHTML = '';
-    var b = document.getElementById('btnRun');
-    if (b) { b.disabled = true; b.textContent = qa.length ? '去预检入库' : '补齐输入后可生成'; }
-    var g = document.getElementById('wbGateTxt');
-    if (g) g.textContent = qa.length ? '稿件已定稿，可直接入库' : '缺输入';
-    syncSlots();
-  }
-  function archSheet(tv) {
-    var t = tv.t, o = tv.o;
-    document.getElementById('f2Tabs').innerHTML = '';
-    document.getElementById('f2Cnt').innerHTML = o.ver
-      ? '<span>稿件 <b>' + esc(o.ver) + '</b></span><span>' + esc(o.state) + '</span>' +
-        '<span><b>' + o.sheets + '</b> 张 sheet</span><span class="lg">' + esc(o.at || '') + '</span>'
-      : '<span>稿件 <b class="warn">未生成</b></span><span class="lg">' + esc(t.status) + '</span>';
-    document.getElementById('f2Body').innerHTML = o.ver
-      ? archBox('fa-table', '稿件存档', esc(o.state) + (o.imported ? ' · 已入库' : ''), archRows([
-          ['版本', o.ver], ['状态', o.state + (o.imported ? ' · 已入库' : '')],
-          ['结构', o.sheets + ' 张 sheet'], ['内容', o.rows || '—'], ['定稿', o.at || '—']
-        ]) + '<div class="arch-act"><span class="ra" onclick="TS.dl(0)"><i class="fa fa-download"></i> 下载稿件</span>' +
-          '<a class="ra" href="sample-data-detail.html?cat=dlwz" target="_blank"><i class="fa fa-external-link"></i> 样品数据页</a>' +
-          '<a class="ra" href="standard-library.html" target="_blank"><i class="fa fa-book"></i> 标准成果库</a></div>')
-      : archBox('fa-table', '稿件存档', '', archRows([['稿件', '未生成'], ['状态', t.status]]));
-    document.getElementById('f2Gate').innerHTML = '';
-    var dr = document.getElementById('f2Drawer'); if (dr) dr.innerHTML = '';
-    syncSlots();
-  }
-  function archF3(tv) {
-    var t = tv.t, o = tv.o, blocks = t.samples || [];
-    document.getElementById('wbF3Sum').innerHTML =
-      box('真缺陷', tv.done ? '0' : '—', 'good') +
-      box('必答清零', tv.done ? '是' : '—', tv.done ? 'good' : '') +
-      box('跳过项', tv.done ? String(o.skips || 0) : '—', '') +
-      box('样品块', String(tv.imp ? blocks.length : (tv.done ? blocks.length : 0)), '');
-    var el = document.getElementById('wbF3Skip');
-    var li = function (mark, list) {
-      return list.map(function (b) {
-        return '<div class="arch-li"><i class="fa ' + mark + '"></i>' + esc(b) + '</div>'; }).join('');
-    };
-    el.innerHTML = tv.imp
-      ? '<h4>入库凭据<span class="cn">' + esc(o.ver) + ' · ' + esc(o.impAt || '') + '</span></h4>' + li('fa-check-circle', blocks)
-      : (tv.done
-        ? '<h4>待入库<span class="cn">' + esc(o.ver) + ' · 按样品分块，一块一事务</span></h4>' + li('fa-hourglass-half', blocks)
-        : '<h4>暂不可入库<span class="cn">' + esc(t.status) + '</span></h4>' +
-          archRows([['缺输入', t.files.length ? '检测依据标准文件' : '检测能力范围表 + 标准文件'], ['稿件', '未生成']]));
-    document.getElementById('wbF3Run').style.display = 'none';
-    document.getElementById('wbF3Gate').innerHTML = '<i class="fa ' + (tv.done && !tv.imp ? 'fa-unlock' : 'fa-lock') + '"></i> ' +
-      (tv.imp ? '已入库，再改请走 F2 改版重放' : tv.done ? '可入库：' + esc(o.ver) + ' 定稿无缺口' : '缺输入，不能入库');
-    var bi = document.getElementById('btnImport');
-    if (bi) { bi.disabled = !tv.done || tv.imp; bi.textContent = tv.imp ? '已入库' : '拆解入库'; }
-    var bl = document.getElementById('wbBell'); if (bl) bl.style.display = 'none';
-    syncSlots();
-  }
-  function archNote(ask) {
-    var tv = taskView(); if (!tv) return false;
-    var t = tv.t, acts = '<button class="ra" onclick="TS.tab(\'files\')"><i class="fa fa-folder-o"></i>看文件</button>';
-    if (tv.done) acts += '<button class="ra" onclick="WB.openArt(\'f3\')">去预检入库</button>';
-    if (tv.o.ver) acts += '<span class="dl" onclick="TS.dl(0)"><i class="fa fa-download"></i> 下载 ' + esc(tv.o.ver) + '</span>';
-    WB.say('ai', 'AI 助手', (ask ? '这个任务是 <b>' + esc(t.status) + '</b>，' : '已挂到 <b>' + esc(t.code) + '</b>，') +
-      (tv.done ? '稿件 ' + esc(tv.o.ver) + ' 可直接入库。' : '还缺检测依据标准文件，补齐才能往下拆。') +
-      '<div class="rc-a">' + acts + '</div>');
-    WB.paintChatNow();
-    return true;
-  }
-  function arch(kind) {
-    var tv = taskView(); if (!tv) return false;
-    if (kind === 'upload' && !tv.t.files.length) return false;   // 还没料：留拖拽上传区
-    var st = document.getElementById('wbStats'); if (st) st.innerHTML = archStats(tv);
-    if (kind === 'inbox') archInbox(tv);
-    else if (kind === 'sheet') archSheet(tv);
-    else if (kind === 'f3') archF3(tv);
-    else archUpload(tv);
-    return true;
-  }
-
+  var NAME = { ai: 'AI 助手', me: '我', sys: '系统' };
   function paintHeader() {
     var el = document.getElementById('wbDoc'); if (!el) return;
-    var tvh = taskView();
-    if (tvh) { el.innerHTML = '稿件 <b style="color:' + tvh.col + '">' + esc(tvh.lab) + '</b>' + tvh.tail; return; }
     var left = SCOPE.filter(function (q) { return !S.answers[q.id]; }).length;
     var fLeft = rawLeft(), sk = skipCnt(), ai = aiCnt(), ver = global.ORCver || 1;
     // 稿件没生成，问题就还不存在——这时候报"7 处必答"是把内存里的种子当结论
     if (!S.generated && !S.finalized && !S.imported) {
       var nf = (global.DEMO && DEMO.list) ? DEMO.list().length : 0;
-      el.innerHTML = '稿件 <b style="color:#94a3b8">未开始</b> · ' +
-        (nf ? '已收到 ' + nf + ' 份料，可以开始拆解' : '等待上传检测能力表与标准文件');
+      var miss = global.TS ? TS.missing() : [];
+      el.innerHTML = '稿件 <b style="color:#94a3b8">' + (S.qopen ? '拆解中' : '未开始') + '</b> · ' +
+        (miss.length ? '输入 ' + nf + ' 份 · 还缺 ' + esc(miss.join(' / '))
+          : S.qopen ? '问题答了一部分，答完才出稿'
+          : (nf ? '输入 ' + nf + ' 份 · 可以开始拆解' : '等待上传检测能力表与标准文件'));
       return;
     }
     // 顶栏只报一个主状态，按流水线取最高位：已入库 > 已定稿 > 已生成 > 未生成
-    var main = S.imported ? '<b style="color:#6d28d9">v' + ver + (S.imported === 2 ? ' 已重放' : ' 已入库') + (ai ? '（自决 ' + ai + ' 处已通知）' : '') + '</b>'
-      : S.finalized ? '<b style="color:#15803d">v' + ver + '-final 已定稿</b>'
-      : S.generated ? '<b style="color:#15803d">v' + ver + '-draft 已生成</b>'
+    var top = (global.TS ? (TS.sel().outputs || [])[0] : null) || {};
+    var vlab = top.ver || 'v' + ver + (S.finalized ? '-final' : '-draft');
+    var main = S.imported ? '<b style="color:#6d28d9">' + esc(vlab) + (S.imported === 2 ? ' 已重放' : ' 已入库') + (ai ? '（自决 ' + ai + ' 处已通知）' : '') + '</b>'
+      : S.finalized ? '<b style="color:#15803d">' + esc(vlab) + ' 已定稿</b>'
+      : S.generated ? '<b style="color:#15803d">' + esc(vlab) + ' 已生成</b>'
       : '<b style="color:#1e293b">未生成</b>';
     var tail = S.imported
       ? (fLeft || sk ? ' · <span style="color:#b45309">仍有 ' + (fLeft + sk) + ' 处未闭环，下次入库会再拦</span>' : ' · 待定项已闭环')
@@ -242,18 +131,26 @@
 
   function renderInbox() {
     paintHeader();
-    if (arch('inbox')) return;
-    var br = document.getElementById('btnRun'); if (br) br.textContent = '生成稿件 v1-draft';
-    if (!S.generated && !S.finalized && !S.imported) {
-      var st0 = document.getElementById('wbStats');
-      var nf0 = (global.DEMO && DEMO.list) ? DEMO.list().length : 0;
-      if (st0) st0.innerHTML = '<div class="wb-prog"><i style="width:0%"></i></div>' +
+    if (!S.qopen && !S.generated) {                  // 问题还没抛出来，别把内存里的种子当结论
+      var s0 = document.getElementById('wbStats');
+      var nf0 = (global.DEMO && DEMO.list) ? DEMO.list().length : 0, ms0 = TS.missing();
+      if (s0) s0.innerHTML = '<div class="wb-prog"><i style="width:' + (nf0 && !ms0.length ? 12 : 0) + '%"></i></div>' +
         '<span class="wb-prog-lab"><b>0</b> / 0 已处置</span>' +
-        '<span class="wb-stat"><i class="fa fa-inbox"></i>还没有问题</span>' +
-        (nf0 ? '<span class="wb-stat"><i class="fa fa-paperclip"></i><b>' + nf0 + '</b> 份料已收到</span>'
-             : '<span class="wb-stat alert"><i class="fa fa-upload"></i>等待上传</span>');
+        (ms0.length ? '<span class="wb-stat alert"><i class="fa fa-exclamation-triangle"></i>缺 ' + esc(ms0.join(' / ')) + '</span>'
+                    : '<span class="wb-stat"><i class="fa fa-inbox"></i>还没有问题</span>');
+      var sc0 = document.getElementById('wbScope');
+      if (sc0) sc0.innerHTML = '<div class="empty-q"><i class="fa fa-inbox"></i><b>' +
+        (ms0.length ? '还缺 ' + esc(ms0.join(' / ')) : '还没有问题') + '</b>' +
+        (ms0.length ? '补齐检测依据标准文件才会开始拆，拆完才会生成问题' : '说「生成初版稿件」我就开始拆，拆的过程里会把拿不准的转成问题') +
+        '</div>';
+      var gr0 = document.getElementById('wbGroups'); if (gr0) gr0.innerHTML = '';
+      var bk0 = document.getElementById('wbBlock');
+      if (bk0) { bk0.innerHTML = ms0.length ? '缺输入 · 问不了' : '还没开始拆'; bk0.className = 'wb-block'; }
+      var br0 = document.getElementById('btnRun');
+      if (br0) { br0.disabled = true; br0.textContent = ms0.length ? '补齐输入后可生成' : '生成稿件 v1-draft'; }
       return;
     }
+    var br = document.getElementById('btnRun'); if (br) br.textContent = '生成稿件 v1-draft';
     var scopeLeft = SCOPE.filter(function (q) { return !S.answers[q.id]; }).length;
     var skipN = skipCnt();
     var fieldAll = [], GROUPED = [];
@@ -352,10 +249,10 @@
       '<span class="wb-undo" onclick="WB.undo(\'' + esc(q.id) + '\')">撤销</span>' +
       (a || q.lv === '范围' ? '' : '<span class="wb-skipbtn" data-annotate="ws-skip" onclick="WB.skip(\'' + esc(q.id) + '\')">跳过</span>') +
       (q.lv === '范围' && !a ? '<span class="wb-must" data-annotate="ws-must">必答 · 不可跳过</span>' : '') +
-      (global.SH ? '<span class="wb-asg' + (SH.mine(q.id) ? ' me' : (SH.who(q.id) ? ' set' : '')) +
+      (global.SH ? '<span class="wb-asg' + (SH.mine(q.id) ? ' me' : (SH.assignee(q.id) ? ' set' : '')) +
         '" data-annotate="ws-asg" onclick="SH.assignUI(\'' + esc(q.id) + '\',event)" title="' +
-        (SH.who(q.id) ? '当前负责人：' + esc(SH.who(q.id)) + '，点击改派' : '指派给任务里的某个人') + '">' +
-        (SH.who(q.id) ? '<i class="av xs">' + esc(SH.ini(q.id)) + '</i>' + esc(SH.mine(q.id) ? '我' : SH.who(q.id))
+        (SH.assignee(q.id) ? '当前负责人：' + esc(SH.assignee(q.id)) + '，点击改派' : '指派给任务里的某个人') + '">' +
+        (SH.assignee(q.id) ? '<i class="av xs">' + esc(SH.ini(q.id)) + '</i>' + esc(SH.mine(q.id) ? '我' : SH.assignee(q.id))
           : '<i class="fa fa-user-plus"></i>指派') + '</span>' : '') + '</div>';
   }
   function paintChat() {
@@ -471,16 +368,16 @@
   /* ════════ 产物卡：F1/F2/F3 变成对话里可展开的对象 ════════ */
   var ARTS = {
     upload: { ic: 'fa-upload', ti: '上传与拆解', stage: 'wbF1u', sum: function () {
-        var tv = taskView(); return tv ? tv.t.files.length + ' 份输入' : '3 份料 · 1 个任务'; } },
+        var n = (global.DEMO && DEMO.list) ? DEMO.list().length : 0, ms = global.TS ? TS.missing() : [];
+        return ms.length ? '还缺 ' + ms.join(' / ') : (n ? n + ' 份料已齐' : '未上传'); } },
     inbox:  { ic: 'fa-inbox', ti: '问题收件箱', stage: 'wbInbox', sum: function () {
-        var tv = taskView();
-        if (tv) return tv.t.qa && tv.t.qa.length ? tv.t.qa.length + ' 条已沉淀' : '待补料';
+        if (!S.qopen && !S.generated) return '未开始';
         var l = WB.unanswered ? WB.unanswered() : 0, s = WB.scopeLeft ? WB.scopeLeft() : 0;
         return l ? l + ' 条待处置' + (s ? ' · 其中 ' + s + ' 条必答' : '') : '已全部处置'; } },
     sheet:  { ic: 'fa-table', ti: '稿件表格', stage: 'wbF2', sum: function () {
-        var tv = taskView(); return tv ? (tv.o.ver ? tv.o.sheets + ' 张 sheet · ' + tv.o.state : '未生成') : '23 张 sheet · 10 张可编辑'; } },
+        return S.generated ? '23 张 sheet · ' + (S.finalized ? '已定稿' : '待复核') : '未生成'; } },
     f3:     { ic: 'fa-database', ti: '预检与入库', stage: 'wbF3', sum: function () {
-        var tv = taskView(); return tv ? (tv.imp ? '已入库' : tv.done ? '待入库' : '不可入库') : '真缺陷 0 · 阻断 0'; } }
+        return S.imported ? '已入库' : S.finalized ? '待入库' : '不可入库'; } }
   };
   var OPEN = {};
   function artShell(kind, opt, open) {
@@ -522,7 +419,7 @@
   function remount() { if (BUSY) return; BUSY = true; try { syncSlots(); } finally { BUSY = false; } }
   function renderStage(k) {
     if (k === 'inbox') renderInbox();
-    else if (k === 'sheet') { if (!arch('sheet') && global.F2) F2.render(); }
+    else if (k === 'sheet' && global.F2) F2.render();
     else if (k === 'f3') renderF3();
     else if (k === 'upload') renderF1u();
     syncSlots();
@@ -648,7 +545,6 @@
       S.pending = null; save(); render();
     },
     run: function () {
-      if (taskView()) { archNote(true); return; }
       if (SCOPE.some(function (q) { return !S.answers[q.id]; })) return;
       var el = document.getElementById('wbRun'); el.classList.add('show');
       var stages = [['识别标准文件', 'DL/T 802.3—2023 · 命中库内 v3 成果'],
@@ -800,7 +696,6 @@
   }
 
   function renderF3() {
-    if (arch('f3')) return;
     renderAlign();
     var pend = skippedMembers().length, ai = aiCnt();
     var pl = alignPlan(), g = function (k) { return (pl.by[k] || {}).n || 0; };
@@ -898,24 +793,21 @@
   }
   WB.importRun = function () {
     if (!ok('import')) { noPerm('import'); return; }
-    var tv = taskView();
-    if (tv) { if (!tv.done || tv.imp) return; }
-    else if (importBlock()) { renderF3(); return; }
+    if (importBlock()) { renderF3(); return; }
+    var t = global.TS ? TS.sel() : null, o = (t && t.outputs[0]) || {};
     var el = document.getElementById('wbF3Run'); el.style.display = '';
-    var ver = tv ? (tv.o.ver || 'v1-final')
-      : 'v' + (global.ORCver || 1) + (S.finalized ? '-final' : '-draft');
-    var rows = tv ? (tv.o.rows || tv.o.sheets + ' 张 sheet') : 0;
-    if (!tv && global.SHEET_SEED) {
+    var ver = o.ver || 'v' + (global.ORCver || 1) + (S.finalized ? '-final' : '-draft');
+    var rows = o.rows || '';
+    if (!rows && global.SHEET_SEED) {
       var sd = SHEET_SEED, gc = function (k) { return ((sd[k] || {}).rows || []).length; };
       rows = gc('20_样品') + ' 样品 · ' + gc('40_型号') + ' 型号 · ' + gc('50_试验项') + ' 试验项 · ' +
         (gc('60_控制参数') + gc('70_测量参数') + gc('80_计算参数') + gc('90_标称值')) + ' 参数 · ' +
         gc('A1_判定条件') + ' 判定条件';
     }
-    var blocks = tv ? (tv.t.samples || [])
-      : ['S01 DS实壁类电缆导管_直管', 'S02 DS实壁类塑料电缆导管_带承口'];
+    var blocks = (t && t.samples) || ['S01 ' + (t ? t.nm : '样品'), 'S02 ' + (t ? t.nm : '样品') + '（续）'];
     el.innerHTML = '<h4>分块入库（按样品，一块一事务）</h4>' +
-      blocks.map(function (b, i) {
-        return '<div class="wb-stage" id="imp' + i + '"><span class="dot"></span>' + esc(b) +
+      blocks.map(function (bb, i) {
+        return '<div class="wb-stage" id="imp' + i + '"><span class="dot"></span>' + esc(bb) +
           '<span class="out"></span></div>';
       }).join('');
     var i = 0;
@@ -923,20 +815,18 @@
       if (i > 0) { document.getElementById('imp' + (i - 1)).className = 'wb-stage done';
         document.getElementById('imp' + (i - 1)).querySelector('.out').textContent = '已入库 · 可回滚本块'; }
       if (i >= blocks.length) {
-        if (!tv) { S.imported = 1; writeback('import'); save(); }
+        S.imported = 1; writeback('import'); save();
         renderF3(); renderArtNav();
         if (global.TS) TS.markImported();
-        if (tv) { renderF3(); paintHeader(); renderArtNav(); }   // 存档任务：入库完顶栏/进度要跟着翻篇
-        var f = global.DEMO ? (tv ? DEMO.forTask(tv.t, tv.o) : DEMO.download()) : null;
+        paintHeader(); TS.render();
+        var f = global.DEMO ? DEMO.download() : null;
+        var p = alignPlan(), q = function (k) { return (p.by[k] || {}).n || 0; };
         receipt('<div class="rc-t"><i class="fa fa-database"></i>入库完成 <b>' + blocks.length + ' 个样品块</b>' +
           '<span class="rc-m">' + ver + '</span></div>' +
           '<div class="rc-l">写入 ' + rows + '。按样品分块，一块一事务，本次未触发回滚。' +
-          (tv ? '' : (function () { var p = alignPlan(), q = function (k) { return (p.by[k] || {}).n || 0; };
-            return '新建 ' + (q('新建') + q('挂载')) + ' · 复用 ' + q('复用') +
-              ' · 变更 ' + q('变更') + ' · 停用 ' + q('停用') + '。'; })()) +
-          (tv ? '该任务的 ' + ((tv.o.skips || 0)) + ' 处跳过项已在定稿前闭环。'
-            : (aiCnt() ? '<b>' + aiCnt() + '</b> 处由 AI 自决落库，自决清单已推送到站内消息，' +
-              '每条写明落库取值、依据与回改路径。' : '全部数据来自人工确认的稿件。')) +
+          '新建 ' + (q('新建') + q('挂载')) + ' · 复用 ' + q('复用') + ' · 变更 ' + q('变更') + ' · 停用 ' + q('停用') + '。' +
+          (aiCnt() ? '<b>' + aiCnt() + '</b> 处由 AI 自决落库，自决清单已推送到站内消息，' +
+            '每条写明落库取值、依据与回改路径。' : '全部数据来自人工确认的稿件。') +
             '拆解成果已回写标准成果库。</div>',
           '<a class="ra" href="sample-data-detail.html?cat=dlwz" target="_blank"><i class="fa fa-external-link"></i> 打开样品数据页</a>' +
           (f ? '<a class="dl" download="' + f.name + '" href="' + f.url + '"><i class="fa fa-download"></i> 下载稿件</a>' : '') +
@@ -1015,7 +905,6 @@
   /* 上传卡完全由真实输入驱动：没料就只有一个拖拽区，不许出现任何"已解析"的假象 */
   function renderF1u() {
     var el = document.getElementById('wbF1u'); if (!el) return;
-    if (arch('upload')) return;
     var fs = (global.DEMO && DEMO.list) ? DEMO.list() : [];
     var st = WB.status ? WB.status() : { generated: 0 };
     var bySlot = { cap: [], std: [], rec: [] };
@@ -1029,13 +918,20 @@
         '</div>';
     }
     if (st.generated) {
+      var tk0 = global.TS ? TS.sel() : { code: 'DL/T 802.3—2023', hits: [] };
+      var lib = (tk0.hits && tk0.hits.length) ? tk0.hits[0] : '已存档 · 未拆解';
       html += '<div class="f1-sec"><h4>任务发现<span class="sh">一个任务 = 一份标准文件</span></h4>' +
         '<table class="task-tbl"><tr><th>标准文件</th><th>层级角色</th><th>覆盖样品 / 型号</th><th>库状态</th><th>建议</th><th></th></tr>' +
-        task('DL/T 802.3—2023', '子标准（802.1 点名的实壁类）', '2 个样品 / 8 个型号', '已存档 · 已拆解 v3', '独立成任务', 1) +
-        task('DL/T 802.1—2023', '总标准（集合型，不直接产数据）', '电缆保护管全类型索引', '已存档 · 未拆解', '只建分类节点，不建任务', 0) +
-        task('DL/T 802.4—2023', '子标准（波纹型，802.1 点名）', '能力表未覆盖', '未上传', '本次不拆', 0) +
-        '</table><div class="f1-note">能力表只覆盖实壁类，所以只生成 1 个任务；' +
-        '若波纹型也要拆，需要补传 DL/T 802.4—2023，我会另开一个任务。</div></div>' +
+        task(tk0.code, '本次拆解依据', '2 个样品 / 8 个型号', lib, '独立成任务', 1);
+      if (/802\\.3/.test(tk0.code)) {
+        html += task('DL/T 802.1—2023', '总标准（集合型，不直接产数据）', '电缆保护管全类型索引', '已存档 · 未拆解', '只建分类节点，不建任务', 0) +
+          task('DL/T 802.4—2023', '子标准（波纹型，802.1 点名）', '能力表未覆盖', '未上传', '本次不拆', 0);
+      }
+      html += '</table><div class="f1-note">' +
+        (/802\\.3/.test(tk0.code)
+          ? '能力表只覆盖实壁类，所以只生成 1 个任务；若波纹型也要拆，需要补传 DL/T 802.4—2023，我会另开一个任务。'
+          : '这次只生成 1 个任务：' + tk0.code + '。能力表若还覆盖别的标准，说一声我按每份标准各开一个任务。') +
+        '</div></div>' +
         '<div class="f1-sec"><h4>拆解进度</h4><div id="f1Stages">' +
         ['识别标准文件|DL/T 802.3—2023 · 规范化编号 + 年号',
          '命中库|元数据命中 · 文件本体按客户隔离 · 拆解成果可复用',
@@ -1104,11 +1000,12 @@
   }
   WB.counts = counts4;
   WB.sideKey = function () { return S.side || ''; };
-  WB.demo = function () { return global.TS ? !!TS.sel().cur : true; };
+  WB.demo = function () { return global.TS ? TS.live() : true; };
+  WB.syncStats = function () { renderInbox(); renderArtNav(); };
+  WB.qopen = function () { return S.qopen ? 1 : 0; };
   WB.refreshInbox = function () { renderInbox(); paintChat(); };
   WB.renderF1 = function () { renderF1u(); syncSlots(); };
   WB.askImport = function () { SH.askImport(); paintChat(); };
-  WB.archNote = function (ask) { return archNote(ask); };
   WB.renderF3 = function () { renderF3(); };
   WB.status = function () { return { generated: !!S.generated, finalized: !!S.finalized, imported: !!S.imported, ver: global.ORCver || 1 }; };
   WB.finalize = function () {
@@ -1118,11 +1015,12 @@
       say('ai', 'AI 助手', '还有 <b>' + c.un + '</b> 条没处置，不能定稿。' + artShell('inbox', { su: c.un + ' 条未处置' }, 1));
       paintChat(); return;
     }
-    var ver = 'v' + (global.ORCver = (global.ORCver || 1) + 1) + '-final';
+    var ver = 'v' + (global.ORCver || 1) + '-final';
     WB.markFinal();
     var f = global.DEMO ? DEMO.emit(ver) : null;
     if (global.TS && f) TS.addOutput({ ver: ver, state: '定稿', sheets: f.sheets, size: f.size,
       rows: counts4().sk + ' 处待 F3 再问', at: now(), hits: [] });
+    paintHeader(); renderArtNav();          // 新版本一落地，顶栏与左栏立刻换
     if (global.F2) F2.render();
     renderF3(); renderArtNav();
     receipt('<div class="rc-t"><i class="fa fa-lock"></i>稿件已定稿 <b>' + ver + '</b>' +
@@ -1136,12 +1034,38 @@
     if (global.DEMO) DEMO.mountQuick();
   };
   WB.markGenerated = function () {
-    S.generated = 1; if (S.imported) S.imported = 2; save();
+    S.generated = 1; S.qopen = 1; if (S.imported) S.imported = 2; save();
     // 出稿这一刻问题才真实存在：收件箱、上传卡、顶栏必须一起翻过来
     renderInbox(); renderF1u(); paintHeader(); paintChat();
   };
   WB.ask = function (t) {
     t = String(t || '').trim();
+    if (S.authAsk && /(确认|授权|同意|按|执行)/.test(t)) {
+      S.authAsk = 0; S.auth = 1; say('me', '我', esc(t));
+      say('sys', '系统', '已记录你的逐条授权：<b>' + (function () { var p = alignPlan(), q = function (k) { return (p.by[k] || {}).n || 0; }; return q('变更') + ' 处变更 / ' + q('停用') + ' 处停用'; })() +
+        '</b>，写入审计日志。开始分块入库。');
+      paintChat(); WB.importRun(); return;
+    }
+    if (/(确认入库|授权入库|可以入库|执行入库|入库吧|帮我入库|把.*入库)/.test(t) && !/怎么|如何|为什么/.test(t)) {
+      say('me', '我', esc(t));
+      if (!S.finalized && !S.generated) { say('ai', 'AI 助手', '还没有稿件可以入库。先「生成初版稿件」，校完定稿再入库。'); paintChat(); return; }
+      var pl0 = alignPlan(), q0 = function (k) { return (pl0.by[k] || {}).n || 0; };
+      if (q0('待确认')) { paintChat(); WB.openArt('f3'); say('ai', 'AI 助手', '还有 <b>' + q0('待确认') + '</b> 处系统对齐没定，写操作算不出来。先答完必答。'); WB.paintChatNow(); return; }
+      if ((q0('变更') + q0('停用')) && !S.auth) {
+        paintChat(); WB.openArt('f3');
+        say('ai', 'AI 助手', '这次会动到已在流转的数据：<b>' + q0('变更') + ' 处变更、' + q0('停用') + ' 处停用</b>。' +
+          '我不会替你按。在预检页勾掉那条逐条确认，或者直接回我一句「<b>确认授权入库</b>」，我就执行。');
+        WB.paintChatNow(); S.authAsk = 1; return;
+      }
+      S.auth = 1; paintChat(); WB.importRun(); return;
+    }
+    if (S.authAsk && /确认授权|授权|确认|同意/.test(t)) { S.authAsk = 0; S.auth = 1; say('me', '我', esc(t)); WB.importRun(); return; }
+    if (/(定稿|锁定|锁版)/.test(t) && !/怎么|如何|什么是|为什么|能不能|可不可以/.test(t)) {
+      say('me', '我', esc(t));
+      if (!S.generated) { say('ai', 'AI 助手', '还没有稿件可定稿。先说「生成初版稿件」，或点上面那个按钮。'); paintChat(); return; }
+      if (S.finalized) { say('ai', 'AI 助手', '这一版 <b>v' + (global.ORCver || 1) + '-final</b> 已经定稿了，定稿不可变。要再改我就开新版本。'); paintChat(); return; }
+      paintChat(); WB.finalize(); return;
+    }
     var atts = global.DEMO ? DEMO.attachments() : [];
     if (!t && !atts.length) return;
     var inp = document.getElementById('wbBatch');
@@ -1151,12 +1075,10 @@
       }).join('') + '</div>');
       DEMO.clearAttachments();
       if (inp) inp.value = '';
-      if (taskView()) { archNote(!!t); return; }
       if (!t) { say('ai', 'AI 助手', '附件收到了。说一句要我做什么都行——比对判定条件、补参数、改可选项都可以。'); paintChat(); return; }
       if (global.ORC) ORC.ask(t, 1);
       paintChat(); return;
     }
-    if (taskView()) { archNote(true); return; }
     if (global.DEMO && DEMO.ask(t)) { if (inp) inp.value = ''; return; }
     if (global.ORC) ORC.ask(t); else say('sys', '系统', '编排器未加载。');
     if (inp) inp.value = '';
@@ -1170,6 +1092,10 @@
 
   global.WBInit = function (raw) {
     RAW = raw; build();
+    if (global.TS) {                                  // 首屏就是"当前任务"的样子
+      if (global.DEMO && DEMO.hydrate) DEMO.hydrate(TS.sel());
+      hydrate(TS.sel());
+    }
     var d = load(); S.answers = d.a || {}; S.collapsed = d.c || {}; S.chat = d.ch || [];
     if (!S.chat.length) { WB.boot(); return; }
     WB.restore(d); render();
@@ -1184,31 +1110,21 @@
   WB.switchTask = function (i) {
     var t = TS.all()[i];
     document.getElementById('wbTaskName').textContent = t.code;
-    var st = t.st || {};
-    S.generated = st.gen || 0; S.finalized = st.fin || 0; S.imported = st.imp || 0;
-    global.ORCver = st.ver || 1;
-    S.chat = []; OPEN = { upload: 1 };
-    if (t.chat && t.chat.length) {                 // 回来时恢复原对话与处置
-      S.chat = t.chat; S.answers = t.answers || {};
+    if (global.DEMO && DEMO.hydrate) DEMO.hydrate(t);   // 料与稿件跟着任务走
+    hydrate(t);                                          // 版本、问答处置、对话记录一起换
+    OPEN = { upload: 1 };
+    if (S.chat.length) {                       // 种子脚本或上次离开时的对话，原样恢复
       paintChat(); render(); paintArts();
       if (global.DEMO) DEMO.mountQuick(); return;
     }
-    if (t.cur) { S.answers = t.answers || {}; WB.boot(); paintArts(); return; }
-    S.answers = {};
-    var cards = artShell('upload', { su: t.files.length + ' 份输入' }, 1) +
-      artShell('inbox', { su: (t.qa && t.qa.length) ? t.qa.length + ' 条已沉淀' : '待补料' });
-    if (t.outputs.length) cards += artShell('sheet', { su: t.outputs[0].ver + ' · ' + t.outputs[0].state }) +
-      artShell('f3', { su: t.stage >= 4 ? '已入库' : '待入库' });
-    say('ai', 'AI 助手', '<b>' + esc(t.code) + '</b> · ' + esc(t.nm) + ' · <b>' + esc(t.status) + '</b>。' +
-      (t.hits.length ? esc(t.hits[0]) + '。' : '尚未命中库内成果。') +
-      (t.outputs.length ? '稿件可直接入库，或下载后线下改。' : '补齐检测依据标准文件，我按 F1 拆。') + cards);
-    paintChat(); render(); paintArts();
-    if (global.DEMO) DEMO.mountQuick();      // 按钮文案跟着任务换
+    WB.boot(); paintArts();
   };
   function paintArts() { ['upload', 'inbox', 'sheet', 'f3'].forEach(renderStage); }
   WB.newTask = function () {
     if (!ok('task.create')) { noPerm('task.create'); return; }
-    S.answers = {};
+    if (global.DEMO && DEMO.hydrate) DEMO.hydrate(TS.sel());
+    hydrate(TS.sel());
+    S.answers = {}; S.qopen = 0;
     S.chat = []; S.answers = {}; OPEN = { upload: 1 }; S.generated = 0; S.finalized = 0; S.imported = 0;
     say('ai', 'AI 助手', '新任务已建。先上传<b>检测能力范围表</b>和<b>检测依据标准文件</b>，' +
       '我从正文识别标准号并判断该拆几个任务。' + artShell('upload', { su: '拖拽或点击上传' }, 1));

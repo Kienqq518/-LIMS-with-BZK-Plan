@@ -215,17 +215,18 @@
   var DEMO = {
     pick: function (fl) {
       var added = [];
-      var demo = !global.WB || WB.demo();
       Array.prototype.forEach.call(fl, function (f) {
         var it = { name: f.name, size: f.size, slot: slotOf(f.name) };
-        if (demo) D.files.push(it);
+        D.files.push(it);
         try { BLOBS[f.name] = { url: URL.createObjectURL(f), type: f.type || '' }; } catch (e) { }
         added.push(it);
       });
       if (global.TS) TS.addFiles(added);
-      if (!demo && added.length) WB.archNote(false);
+      WB.say('sys', '系统', '收到 <b>' + added.length + '</b> 份，已挂到 <b>' + esc(TS.sel().code) + '</b>。' +
+        (TS.missing().length ? '还缺 <b>' + TS.missing().join('</b> 和 <b>') + '</b>，齐了才能拆。'
+          : '料齐了，说「生成初版稿件」或点上面的按钮我就开始拆。'));
       render();
-      if (demo && global.WB) WB.renderF1();      // 料变了，上传卡必须跟着变
+      if (global.WB) { WB.renderF1(); WB.paintChatNow(); WB.syncStats(); }
     },
     pickImages: function (fl) {
       var added = [];
@@ -250,13 +251,37 @@
     resetState: function () { D.files = []; D.manuscript = null; D.ver = 'v1-draft'; ATT = []; renderChips(); render(); },
     attachments: function () { return ATT.slice(); },
     list: function () { return D.files.slice(); },
+    /* 文件名跟着任务走，别永远写死 802.3 */
+    code: function () { return global.TS ? TS.fileCode() : 'DLT-802.3-2023'; },
+    /* 从文件名猜正文标准号：DLT 802.3-2023 xxx.pdf → DL/T 802.3—2023 */
+    guessStd: function (name) {
+      var base = String(name || '').replace(/\.[a-z]+$/i, '').trim()
+        .replace(/[／｜]/g, '/').replace(/[－—–]/g, '-').replace(/[：]/g, ':');
+      var at = base.search(/\d/);
+      if (at <= 0 || at > 8) return '';
+      var pre = base.slice(0, at).toUpperCase().replace(/[^A-Z]/g, '');
+      if (!pre) return '';
+      if (/(DL|GB|MT|SJ|HB|YD|JG|JB|CJ)T$/.test(pre)) pre = pre.slice(0, -1) + '/T';
+      var m = base.slice(at).match(/^(\d{2,5}(?:[.\-]\d+?)*?)[ \t]*[-—:]?[ \t]*(\d{4})(?![\d])/);
+      if (!m) { m = base.slice(at).match(/^(\d{2,5}(?:[.\-]\d+)*)/); if (!m) return ''; }
+      var joiner = /^(IEC|EN|NF|BS|ISO|DIN|VDE)$/.test(pre) ? ':' : '—';
+      return pre + ' ' + m[1] + (m[2] ? joiner + m[2] : '');
+    },
+    /* 切任务 = 换一桌料：任务已有的稿件也真的端上来，F2/F3 才不会说"没有稿件" */
+    hydrate: function (t) {
+      D.files = (t.files || []).map(function (f) { return { name: f.name, size: f.size, slot: f.slot || 'std' }; });
+      D.manuscript = null; D.url = ''; D.size = 0;
+      var top = (t.outputs || [])[0];
+      D.ver = top ? top.ver : 'v1-draft';
+      if (top) DEMO.rebuild();
+      render();
+    },
     blob: function (n) { return BLOBS[n] || null; },
     sheetCount: sheetCount,
     paint: render,
     clearAttachments: function () { ATT = []; renderChips(); },
     /* F1：流式思考 → 产出真实 xlsx */
     f1: function () {
-      if (global.WB && !WB.demo()) return WB.openArt('upload');
       if (!D.files.length) {
         WB.say('ai', 'AI 助手', '还没有料。先把<b>检测能力范围表</b>和<b>检测依据标准文件</b>放进来——可以拖进上面的区域，也可以点输入框左边的回形针。');
         WB.openArt('upload'); return;
@@ -273,17 +298,24 @@
         '逐 sheet 生成 ' + sheetCount() + ' 张，不确定项转成 ' + (global.INBOX_SEED || []).length + ' 条待处置问题'
       ];
       think(lines, function () {
+        // 新任务：先认标准号改名，再拼文件卡——不然下载到的还是"新任务"
+        var me0 = global.TS ? TS.sel() : null, guess0 = '';
+        if (me0 && /^新任务/.test(me0.code) && std) {
+          guess0 = DEMO.guessStd(std.name);
+          if (guess0) TS.identify(guess0, '待补充样品名');
+        }
         var sheets = manuscript();
         D.manuscript = sheets;
         var bytes = XLSX.build(sheets), blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
         D.url = URL.createObjectURL(blob); D.size = blob.size;
         WB.say('ai', 'AI 助手',
           '<div class="file" id="fileCard"><span class="ic"><i class="fa fa-file-excel-o"></i></span>' +
-          '<span class="fn">DLT-802.3-2023_' + D.ver + '.xlsx</span>' +
+          '<span class="fn">' + DEMO.code() + '_' + D.ver + '.xlsx</span>' +
           '<span class="fs">' + sheets.length + ' sheet · ' + kb(D.size) + '</span>' +
-          '<a class="dl" download="DLT-802.3-2023_' + D.ver + '.xlsx" href="' + D.url + '"><i class="fa fa-download"></i> 下载</a>' +
+          '<a class="dl" download="' + DEMO.code() + '_' + D.ver + '.xlsx" href="' + D.url + '"><i class="fa fa-download"></i> 下载</a>' +
           '<button class="pv" onclick="DEMO.preview()">看内容</button></div>' +
           '范围级 ' + (WB.scopeLeft ? WB.scopeLeft() : 0) + ' 条必答，答完才能定稿入库。');
+        if (guess0) WB.say('sys', '系统', '正文识别出标准号 <b>' + esc(guess0) + '</b>，任务已改名。');
         WB.openArt('inbox');
         if (WB.markGenerated) WB.markGenerated();   // 稿件已出，顶栏与进度节点必须跟着翻篇
         if (global.WB) WB.renderF1();            // 任务发现与拆解进度只在出稿后才成立
@@ -303,26 +335,30 @@
     },
     /* F2：打开表格编辑，改完可下载新稿件 */
     f2: function () {
-      if (global.WB && !WB.demo()) return WB.openArt('sheet');
       if (!D.manuscript) {
         WB.say('ai', 'AI 助手', '这个任务还没有稿件可校。先生成初版稿件，或者上传线下改完的稿件直接和上一版比差异。');
         WB.openArt('upload'); return;
       }
       WB.openArt('sheet');
       if (D.manuscript) DEMO.rebuild();            // 带上人工改动，下载拿到的才是最新的
-      WB.say('ai', 'AI 助手', '表格已展开，点任意单元格直接改。改完再点 F2 重新出稿件，下载拿到的就是最新的那份。');
+      var pd = global.TS ? TS.pend() : '';
+      WB.say('ai', 'AI 助手', pd === 'f2-open'
+        ? '这版我拆完了，<b>你要改哪儿？</b>可以直接点表格里的格子改，也可以告诉我——比如「把 90_标称值 里 SN4 的下限改成 95」、' +
+          '「61_映射明细 缺数据行那几条按型号各拆一条」。说完我改稿件、开新版本，你确认再定稿。'
+        : '表格已展开，点任意单元格直接改；改完告诉我，我重算派生列并开新版本。');
     },
     /* F3：预检 → 分块入库 */
     f3: function () {
-      if (global.WB && !WB.demo()) return WB.openArt('f3');
       if (!D.manuscript) {
         WB.say('ai', 'AI 助手', '没有稿件可以入库。先生成初版稿件。');
         WB.openArt('upload'); return;
       }
       var left = WB.unanswered ? WB.unanswered() : 0, sl = WB.scopeLeft ? WB.scopeLeft() : 0;
       if (sl) { WB.openArt('inbox'); WB.say('ai', 'AI 助手', '范围级还有 <b>' + sl + '</b> 条必答，先答完才能入库。'); return; }
+      if (!WB.status().finalized) { WB.say('ai', 'AI 助手', '这一版还没定稿。定稿是不可变的入库依据——先说「把这一版定稿」。'); WB.openArt('sheet'); return; }
       think(['整包预检：38 条规则', '真缺陷 0 · 阻断 ' + (left ? left + ' 条待处置' : '0'),
-        '按样品分块写入：S01 直管', 'S02 带承口', '回写标准成果库：拆解成果更新'], function () {
+        '按样品分块写入：' + ((global.TS ? TS.sel().samples : null) || ['S01', 'S02']).join(' / '),
+        '回写标准成果库：拆解成果更新'], function () {
         WB.openArt('f3');
         if (WB.importRun) WB.importRun();
         render();
@@ -331,13 +367,16 @@
     ask: function (t) {
       if (!t) return;
       var low = String(t).toLowerCase();
-      if (/上传|拆一下|生成|能力表|开始/.test(low) && !D.files.length) {
-        WB.say('me', '你', esc(t));
-        WB.say('ai', 'AI 助手', '先把文件放进来——拖到上面的区域，或者点下面的 F1 按钮旁边选择文件。');
+      if (/(拆一下|生成|开始|拆这份|拆它|初版|初稿|拆解)/.test(low) && !D.files.length) {
+        WB.say('me', '我', esc(t));
+        WB.say('ai', 'AI 助手', '先把<b>检测能力范围表</b>和<b>检测依据标准文件</b>放进来——拖进上面的区域，' +
+          '或者点输入框左边的回形针。传完我会立刻告诉你还缺哪一份。');
+        WB.openArt('upload');
         return 1;
       }
+      if (/(拆一下|生成|初版|初稿|开始拆|拆解)/.test(low)) { WB.say('me', '我', esc(t)); DEMO.f1(); return 1; }
       if (/下载|导出|给我文件/.test(low)) {
-        if (!D.manuscript) DEMO.f1(); else { WB.say('me', '你', esc(t)); WB.say('ai', 'AI 助手', '点这个就能拿：<a class="dl in" download="DLT-802.3-2023_' + D.ver + '.xlsx" href="' + D.url + '"><i class="fa fa-download"></i> DLT-802.3-2023_' + D.ver + '.xlsx</a>'); }
+        if (!D.manuscript) DEMO.f1(); else { WB.say('me', '你', esc(t)); WB.say('ai', 'AI 助手', '点这个就能拿：<a class="dl in" download="' + DEMO.code() + '_' + D.ver + '.xlsx" href="' + D.url + '"><i class="fa fa-download"></i> ' + DEMO.code() + '_' + D.ver + '.xlsx</a>'); }
         return 1;
       }
       if (/入库|落到系统/.test(low)) { WB.say('me', '你', esc(t)); DEMO.f3(); return 1; }
@@ -361,13 +400,13 @@
       D.manuscript = manuscript();
       var bl = new Blob([XLSX.build(D.manuscript)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
       D.url = URL.createObjectURL(bl); D.size = bl.size;
-      return { url: D.url, name: 'DLT-802.3-2023_' + D.ver + '.xlsx', size: D.size, sheets: D.manuscript.length };
+      return { url: D.url, name: DEMO.code() + '_' + D.ver + '.xlsx', size: D.size, sheets: D.manuscript.length };
     },
     emit: function (ver) {
       D.ver = ver; DEMO.rebuild();
-      return { url: D.url, name: 'DLT-802.3-2023_' + ver + '.xlsx', size: D.size, sheets: D.manuscript.length };
+      return { url: D.url, name: DEMO.code() + '_' + ver + '.xlsx', size: D.size, sheets: D.manuscript.length };
     },
-    download: function () { return D.manuscript ? { url: D.url, name: 'DLT-802.3-2023_' + D.ver + '.xlsx', size: D.size, sheets: D.manuscript.length } : DEMO.rebuild(); }
+    download: function () { return D.manuscript ? { url: D.url, name: DEMO.code() + '_' + D.ver + '.xlsx', size: D.size, sheets: D.manuscript.length } : DEMO.rebuild(); }
   };
   global.DEMO = DEMO;
   global.DEMO.mountQuick = function () {

@@ -222,7 +222,7 @@
         var e = document.getElementById('shAssign'); if (e) e.remove();
       }, { once: true }); }, 0);
     },
-    who: function (qid) { var t = tk(); return t.assign[qid] ? user(t.assign[qid]).nm : ''; },
+    assignee: function (qid) { var t = tk(); return t.assign[qid] ? user(t.assign[qid]).nm : ''; },
     mine: function (qid) { return tk().assign[qid] === D.me; },
     ini: function (qid) { var u = tk().assign[qid]; return u ? user(u).ini : ''; },
     open: function () { var m = document.getElementById('shMask'); if (m) m.classList.add('show'); panel(); },
