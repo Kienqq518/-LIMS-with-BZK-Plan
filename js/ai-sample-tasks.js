@@ -4,7 +4,7 @@
  */
 (function (global) {
   'use strict';
-  var KEY = 'lims.wb.tasks.v5';   // 种子对话/顺序改过，必须升版本，否则老浏览器里读到的还是旧种子
+  var KEY = 'lims.wb.tasks.v6';   // 种子（问题条数/指派/对话）改过，必须升版本，否则老浏览器里读到的还是旧种子
   var esc = function (v) {
     return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
@@ -71,10 +71,10 @@
         ['ai', '料齐了，4 份。我自动开始拆 <b>GB/T 12706.2—2020</b>。'],
         ['ai', THINK],
         ['card', 'inbox'],
-        ['ai', '拆完了，<b>先不出稿</b>：有 <b>7 条必答</b>（范围级）会直接改变拆出来的结构，答完我才会往下走。' +
+        ['ai', '拆完了，<b>先不出稿</b>：有 <b>6 条必答</b>（范围级）会直接改变拆出来的结构，答完我才会往下走。' +
           '<div class="rc-a"><button class="ra" onclick="WB.openArt(\'inbox\')">去答必答</button></div>'],
-        ['me', '必答第一条按「先按公司基线取骨架再对齐本客户环境」，其余必答按你给的默认。'],
-        ['sys', '范围级 7 条已落定。剩下 <b>92</b> 处字段级我都配了默认值——逐条改，' +
+        ['me', '必答里环刚度归属按「保持挂样品层」，计数对象按「样段」，其余必答按你给的默认。'],
+        ['sys', '范围级 6 条已落定。剩下 <b>64</b> 处字段级我都配了默认值——逐条改，' +
           '或者<b>一键同意系统默认</b>，我就出稿。'],
         ['ai', '<div class="rc-a"><button class="ra" onclick="WB.adoptAll()">一键同意默认并出稿</button>' +
           '<button class="ra" onclick="WB.openArt(\'inbox\')">逐条看</button></div>']] },
@@ -86,14 +86,14 @@
         { name: 'EN50306.docm', size: 96256, slot: 'rec' }],
       outputs: [{ ver: 'v1-draft', state: '初稿', sheets: 23, size: 638976,
         rows: '3 样品 · 11 型号 · 24 试验项 · 208 参数', at: '2026-11-25 10:12' }],
-      hits: ['命中库内成果 v3-final', '沉淀范围级问答 5 条'], ansN: 99, skipN: 0, pend: '',
+      hits: ['命中库内成果 v3-final', '沉淀范围级问答 5 条'], ansN: 98, skipN: 0, pend: '',
       samples: ['S01 EN 50306-2 · 无卤低烟聚烯烃绝缘电缆', 'S02 EN 50306-2 · 交联聚烯烃绝缘电缆', 'S03 EN 50306-2 · 乙丙橡胶绝缘软电缆'],
       chat: [
         ['card', 'upload'],
         ['uprec'],
         ['ai', THINK],
         ['card', 'inbox'],
-        ['sys', '范围级 7 条必答已落定；字段级 92 处已处置（其中 41 处同意系统默认）。问题清零后我才出稿。'],
+        ['sys', '范围级 6 条必答已落定；字段级 92 处已处置（其中 41 处同意系统默认）。问题清零后我才出稿。'],
         ['ai', FC('EN-50306-2-2020', 'v1-draft', '624 KB', '初稿 · 待复核') +
           '稿件<b>不在线编辑</b>：① 直接告诉我要改哪儿，我重出一版；② 下载线下改完，点<b>「上传线下改好的稿件」</b>，' +
           '我把两版差异列给你，再问你要不要定稿。'],
@@ -106,7 +106,7 @@
         { name: 'EN50264.docm', size: 108544, slot: 'rec' }],
       outputs: [{ ver: 'v1-draft', state: '初稿', sheets: 23, size: 642048,
         rows: '2 样品 · 9 型号 · 19 试验项 · 186 参数', at: '2026-11-26 09:41' }],
-      hits: ['命中库内成果 v2-final', '沉淀范围级问答 4 条'], ansN: 99, skipN: 0, pend: 'f2-open',
+      hits: ['命中库内成果 v2-final', '沉淀范围级问答 4 条'], ansN: 98, skipN: 0, pend: 'f2-open',
       samples: ['S01 EN 50264-3-1 · 柔性无卤低烟电缆', 'S02 EN 50264-3-1 · 屏蔽型柔性电缆'],
       chat: [
         ['card', 'upload'],
@@ -130,14 +130,14 @@
         { ver: 'v1-draft', state: '初稿', sheets: 23, size: 648192,
         rows: '1 样品 · 5 型号 · 6 试验项 · 58 参数 · 54 判定条件', at: '2026-11-27 13:52' }],
       hits: ['命中库内成果 v2-final', '沉淀范围级问答 4 条', '报告 RC20260500101 已回读比对'],
-      ansN: 99, skipN: 0, pend: 'await-finalize',
+      ansN: 98, skipN: 0, pend: 'await-finalize',
       samples: ['S01 铁路机车用通讯电缆'],
       chat: [
         ['card', 'upload'],
         ['uprec'],
         ['ai', THINK],
         ['card', 'inbox'],
-        ['sys', '99 条问题全部处置完，这才出稿。'],
+        ['sys', '98 条问题全部处置完，这才出稿。'],
         ['ai', FC('IEC-61156-5-2012', 'v1-draft', '633 KB', '初稿')],
         ['me', '特性阻抗的判定区间改成 85~115，衰减 100MHz 的上限按 20.0 dB/100m。'],
         ['sys', '解析出 <b>2 处</b>稿件补丁 → 90_标称值 <code>S01-T02-N03</code> 区间 [85,150] → <b>[85,115]</b>；' +
@@ -154,7 +154,7 @@
         { name: 'EN50382 原始记录单.doc', size: 87040, slot: 'rec' }],
       outputs: [{ ver: 'v2-final', state: '定稿', sheets: 23, size: 655360, skips: 0,
         rows: '2 样品 · 7 型号 · 14 试验项 · 132 参数 · 38 判定条件', at: '2026-11-27 15:20' }],
-      hits: ['命中库内成果 v1-final', '沉淀范围级问答 3 条'], ansN: 99, skipN: 0, pend: 'await-import',
+      hits: ['命中库内成果 v1-final', '沉淀范围级问答 3 条'], ansN: 98, skipN: 0, pend: 'await-import',
       samples: ['S01 EN 50382-2 · 无卤低烟阻燃电缆', 'S02 EN 50382-2 · 耐高温硅橡胶绝缘电缆'],
       chat: [
         ['card', 'upload'],
@@ -165,7 +165,7 @@
         ['card', 'sheet'],
         ['me', '把这一版定稿。'],
         ['ai', RC('fa fa-lock', '稿件已定稿', 'v2-final', '23 sheet · 640 KB',
-          '定稿不可变，再改会自动开新版本。99 条问题全部人工确认，没有跳过项。拆解成果已回写标准成果库。', '', 'final')],
+          '定稿不可变，再改会自动开新版本。98 条问题全部人工确认，没有跳过项。拆解成果已回写标准成果库。', '', 'final')],
         ['ai', '要入库就说<b>「帮我入库」</b>，或点<b>预检入库</b>。这次新建 4 个型号、挂载 11 个试验项、复用 2 个样品，' +
           '<b>系统里人工配过的数据一条都不动</b>。'],
         ['card', 'f3']] },
@@ -178,14 +178,14 @@
       outputs: [{ ver: 'v2-final', state: '定稿', sheets: 23, size: 658432, skips: 0, imported: 1,
         impAt: '2026-11-20 14:07',
         rows: '3 样品 · 8 型号 · 17 试验项 · 158 参数 · 44 判定条件', at: '2026-11-20 11:34' }],
-      hits: ['命中库内成果 v2-final', '沉淀范围级问答 5 条'], ansN: 99, skipN: 0, pend: '',
+      hits: ['命中库内成果 v2-final', '沉淀范围级问答 5 条'], ansN: 98, skipN: 0, pend: '',
       samples: ['S01 EN 50264-1 · 交联聚烯烃绝缘电缆', 'S02 EN 50264-1 · 乙丙橡胶绝缘电缆', 'S03 EN 50264-1 · 硅橡胶绝缘软电缆'],
       chat: [
         ['card', 'upload'],
         ['uprec'],
         ['ai', THINK],
         ['card', 'inbox'],
-        ['sys', '99 条问题全部处置完（必答 7 条逐条回答，其余同意系统默认），这才出稿。'],
+        ['sys', '98 条问题全部处置完（必答 6 条逐条回答，其余同意系统默认），这才出稿。'],
         ['ai', FC('EN-50264-1-2020', 'v1-draft', '631 KB', '初稿')],
         ['card', 'sheet'],
         ['me', '这版没问题，定稿。'],

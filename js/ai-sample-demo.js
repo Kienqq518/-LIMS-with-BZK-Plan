@@ -373,23 +373,14 @@
         '<div class="file" id="fileCard" data-anchor="draft"><span class="ic"><i class="fa fa-file-excel-o"></i></span>' +
         '<span class="fn">' + DEMO.code() + '_' + D.ver + '.xlsx</span>' +
         '<span class="fs">' + sheets.length + ' sheet · ' + kb(D.size) + '</span>' +
-        '<a class="dl" download="' + DEMO.code() + '_' + D.ver + '.xlsx" href="' + D.url + '"><i class="fa fa-download"></i> 下载</a>' +
-        '<button class="pv" onclick="DEMO.preview()">看内容</button></div>' +
-        '可以下载给专家线下看，也可以继续校稿。');
+        '<a class="dl" download="' + DEMO.code() + '_' + D.ver + '.xlsx" href="' + D.url + '"><i class="fa fa-download"></i> 下载</a></div>' +
+        '稿件内容请下载后查看；要改就告诉我改哪儿，或者线下改完传回来。');
       if (WB.markGenerated) WB.markGenerated();   // 稿件已出，顶栏与进度节点必须跟着翻篇
       if (global.WB) { WB.renderF1(); WB.qStage('done'); }
       if (global.TS) TS.addOutput({ ver: D.ver, state: '初稿', sheets: sheets.length, size: D.size,
         rows: counts(), at: new Date().toLocaleString('zh-CN', { hour12: false }).slice(0, 16),
         hits: ['命中库内成果 v3-final'] });
       render();
-    },
-    preview: function () {
-      if (!D.manuscript) return;
-      var s = D.manuscript[1] || D.manuscript[0];
-      var html = D.manuscript.map(function (x) {
-        return '<div class="pv-s"><b>' + esc(x.name) + '</b><span>' + (x.rows.length - 1) + ' 行 × ' + (x.rows[0] || []).length + ' 列</span></div>';
-      }).join('');
-      WB.say('ai', 'AI 助手', '<div class="pv-box"><div class="pv-t">稿件内 sheet</div>' + html + '</div>');
     },
     /* 上传线下改好的稿件 → 列两版差异 → 问是否定稿 */
     pickRev: function (fl) {
@@ -398,15 +389,16 @@
       if (!D.manuscript) DEMO.rebuild();
       F2.openDiff();
       var list = F2.diffList ? F2.diffList() : [];
-      WB.say('ai', 'AI 助手', '对比出来了：这版相对上一版改了 <b>' + list.length + '</b> 处。' +
-        list.slice(0, 4).map(function (x) {
-          return '<div class="dline"><code>' + esc(x.sheet) + ' · ' + esc(x.row) + '</code>' +
-            '<del>' + esc(x.prev) + '</del><i class="fa fa-long-arrow-right"></i><b>' + esc(x.next) + '</b>' +
-            (x.kind === '冲突' ? '<span class="kd c">与标准文件冲突</span>' : '') + '</div>';
+      WB.say('ai', 'AI 助手', '对比出来了：这版相对上一版一共改了 <b>' + list.length + '</b> 处，全部列在这里。' +
+        list.map(function (x) {
+          return '<div class="dline"><code>' + esc(x.sheet) + ' · ' + esc(x.row) + ' · ' + esc(x.col) + '</code>' +
+            '<del>' + esc(x.prev || '∅') + '</del><i class="fa fa-long-arrow-right"></i><b>' + esc(x.next) + '</b>' +
+            '<span class="kd ' + (x.kind === '冲突' ? 'c' : 'h') + '">' + esc(x.kind) + '</span>' +
+            (x.why ? '<span class="dwhy">' + esc(x.why) + '</span>' : '') + '</div>';
         }).join('') +
-        (list.length > 4 ? '<div class="dmore">其余 ' + (list.length - 4) + ' 处见完整对比</div>' : '') +
-        '<div class="rc-a"><button class="ra" onclick="WB.confirmFinalize()">按这一版定稿</button>' +
-        '<button class="ra" onclick="F2.openDiff()">看完整对比</button></div>');
+        (list.filter(function (x) { return x.kind === '冲突'; }).length
+          ? '<div class="dmore">其中与检测依据标准文件冲突的条目不默认采用，需要逐条裁决（回退，或改成问题）。</div>' : '') +
+        '<div class="rc-a"><button class="ra" onclick="WB.confirmFinalize()">按这一版定稿</button></div>');
       WB.paintChatNow();
     },
     /* F2：稿件只读预览 */

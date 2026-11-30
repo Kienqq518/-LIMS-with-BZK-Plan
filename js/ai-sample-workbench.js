@@ -222,16 +222,7 @@
     GROUPS.forEach(function (g) { g.members.forEach(function (m) { m.items.forEach(function (q) { fieldAll.push(q); }); }); });
     var fAns = answeredCount(fieldAll);
 
-    var done = SCOPE.length - scopeLeft + fAns;
-    var total = SCOPE.length + fieldAll.length;
-    document.getElementById('wbStats').innerHTML =
-      '<div class="wb-prog"><i style="width:' + (total ? Math.round(done * 100 / total) : 0) + '%"></i></div>' +
-      '<span class="wb-prog-lab"><b>' + done + '</b> / ' + total + ' 已处置</span>' +
-      (scopeLeft ? '<span class="wb-stat alert"><i class="fa fa-lock"></i><b>' + scopeLeft + '</b> 条必答</span>' : '') +
-      (skipCnt() ? '<span class="wb-stat alert"><i class="fa fa-clock-o"></i><b>' + skipCnt() + '</b> 条待 F3</span>' : '') +
-      (aiCnt() ? '<span class="wb-stat alert"><i class="fa fa-magic"></i><b>' + aiCnt() + '</b> 处 AI 自决</span>' : '') +
-      (S.generated ? '<span class="wb-stat alert" style="color:var(--ok);background:var(--ok-soft)"><i class="fa fa-check"></i><b style="color:var(--ok)">v' + (global.ORCver || 1) + '</b> 稿件</span>' : '') +
-      (S.imported ? '<span class="wb-stat alert" style="color:var(--acc);background:var(--acc-soft)"><i class="fa fa-database"></i><b style="color:var(--acc)">已入库</b></span>' : '');
+    statsInto(document.getElementById('wbStats'), scopeLeft, answeredCount(fieldAll), SCOPE.length + fieldAll.length);
 
     document.getElementById('wbBlock').innerHTML = scopeLeft
       ? '范围级 ' + scopeLeft + ' 条必答' : '范围级已答完';
@@ -243,7 +234,35 @@
       (SCOPE_G.map(scopeCard).join('') || '<div class="wb-hint">本次没有范围级问题。</div>');
     document.getElementById('wbGroups').innerHTML = GROUPS.map(groupCard).join('');
   }
-  function render() { renderInbox(); renderF1u(); paintChat(); }
+  function render(keep) { renderInbox(); renderF1u(); paintChat(keep); }
+  /* 统计条单独重算：卡片外的东西，改了不动输入焦点 */
+  function statsInto(el, scopeLeft, fAns, total) {
+    if (!el) return;
+    var done = SCOPE.length - scopeLeft + fAns;
+    el.innerHTML =
+      '<div class="wb-prog"><i style="width:' + (total ? Math.round(done * 100 / total) : 0) + '%"></i></div>' +
+      '<span class="wb-prog-lab"><b>' + done + '</b> / ' + total + ' 已处置</span>' +
+      (scopeLeft ? '<span class="wb-stat alert"><i class="fa fa-lock"></i><b>' + scopeLeft + '</b> 条必答</span>' : '') +
+      (skipCnt() ? '<span class="wb-stat alert"><i class="fa fa-clock-o"></i><b>' + skipCnt() + '</b> 条待 F3</span>' : '') +
+      (aiCnt() ? '<span class="wb-stat alert"><i class="fa fa-magic"></i><b>' + aiCnt() + '</b> 处 AI 自决</span>' : '') +
+      (S.generated ? '<span class="wb-stat alert" style="color:var(--ok);background:var(--ok-soft)"><i class="fa fa-check"></i><b style="color:var(--ok)">v' + (global.ORCver || 1) + '</b> 稿件</span>' : '') +
+      (S.imported ? '<span class="wb-stat alert" style="color:var(--acc);background:var(--acc-soft)"><i class="fa fa-database"></i><b style="color:var(--acc)">已入库</b></span>' : '');
+  }
+  function fieldAnswered() {
+    var all = []; GROUPS.forEach(function (g) { g.members.forEach(function (m) { m.items.forEach(function (q) { all.push(q); }); }); });
+    return answeredCount(all);
+  }
+  /* 只刷数字与进度节点，不重绘对话、不搬卡片：正在输入时也能安全调用 */
+  function statsOnly() {
+    var sl = SCOPE.filter(function (q) { return !S.answers[q.id]; }).length;
+    statsInto(document.getElementById('wbStats'), sl, fieldAnswered(), SCOPE.length + RAW.length - SCOPE.length);
+    paintHeader(); renderArtNav();
+  }
+  /* 收件箱内容 + 卡片副本一起刷新（用于点选项这类不新增对话消息的操作），
+     但不重建消息，所以视口留在原地 */
+  function syncInbox() {
+    renderInbox(); paintHeader(); syncSlots(); renderArtNav();
+  }
   function stat(lab, val, cls, sub) {
     return '<div class="wb-stat">' + lab + '<b class="' + cls + '">' + esc(val) + '</b>' +
       '<span style="font-size:11px">' + esc(sub) + '</span></div>';
@@ -297,10 +316,11 @@
         ' onchange="WB.pick(\'' + esc(q.id) + '\',\'' + esc(x).replace(/'/g, '') + '\')" />' + esc(x) +
         (i === 0 ? '<span class="def">默认</span>' : '') + '</label>';
     }).join('') +
-      '<label class="wb-opt"><input type="radio" name="o_' + esc(q.id) + '" ' + (a && a.other ? 'checked' : '') +
-      ' onchange="WB.otherOn(\'' + esc(q.id) + '\')" />其他</label>' +
-      '<div class="wb-other' + (a && (a.other || a.open) ? ' show' : '') + '" id="oth_' + esc(q.id) + '">' +
-      '<input placeholder="补充说明：" value="' + esc(a ? a.other : '') + '" oninput="WB.other(\'' + esc(q.id) + '\',this.value)" /></div></div>';
+      '<label class="wb-opt wb-opt-other" data-annotate="ws-other"><input type="radio" name="o_' + esc(q.id) + '" ' + (a && a.other ? 'checked' : '') +
+      ' onchange="WB.otherOn(\'' + esc(q.id) + '\')" />其他' +
+      '<input class="oth" id="oth_' + esc(q.id) + '" placeholder="自己写一条：" value="' + esc(a ? a.other : '') +
+      '" oninput="WB.otherFill(\'' + esc(q.id) + '\',this.value,this)" ' +
+      'onclick="this.parentNode.querySelector(\'input[type=radio]\').checked=true" /></label></div>';
   }
   function optRow(q, o) { return optInner(q, o); }
   function qFoot(q) {
@@ -320,11 +340,15 @@
         (SH.assignee(q.id) ? '<i class="av xs">' + esc(SH.ini(q.id)) + '</i>' + esc(SH.mine(q.id) ? '我' : SH.assignee(q.id))
           : '<i class="fa fa-user-plus"></i>指派') + '</span>' : '') + '</div>';
   }
-  function paintChat() {
+  /* keep=true：在收件箱里点选项、展开收起、整组采纳时，只刷新内容，
+     不许把视口甩到页面最下方（用户正在逐条答，跳走就找不到位置了）。 */
+  function paintChat(keep) {
+    var b = document.querySelector('.wb-body');
+    var y = b ? b.scrollTop : 0;
     var el = document.getElementById('wbChat');
     el.innerHTML = S.chat.map(chatRow).join('');
     remount(); renderArtNav();
-    var b = document.querySelector('.wb-body'); if (b) b.scrollTop = b.scrollHeight;
+    if (b) b.scrollTop = keep ? y : b.scrollHeight;
   }
   var AV = { ai: '<i class="fa fa-magic"></i>', sys: '<i class="fa fa-circle-notch"></i>' };
   function chatRow(c) {
@@ -514,19 +538,51 @@
     }
   };
   var WB = {
-    toggle: function (sh) { S.collapsed[sh] = !S.collapsed[sh]; save(); render(); },
-    rows: function (k) { var e = document.getElementById('rows_' + k); if (e) e.classList.toggle('show'); },
+    toggle: function (sh) { S.collapsed[sh] = !S.collapsed[sh]; save(); render(true); },
+    rows: function (k) {
+      /* 展开/收起是纯本地状态，别重绘对话，否则视口会被甩到底 */
+      var e = document.querySelectorAll('#rows_' + CSS.escape(k));
+      if (!e.length) { var one = document.getElementById('rows_' + k); if (one) one.classList.toggle('show'); return; }
+      [].forEach.call(e, function (x) { x.classList.toggle('show'); });
+    },
     pick: function (id, v) {
       var q = RAW.filter(function (x) { return x.id === id; })[0];
       groupOf(id).forEach(function (x) { S.answers[x] = { choice: v, other: '', mode: 'answer' }; });
-      say('me', '业务专家', esc(q ? q.q.slice(0, 34) : id) + '… → <b>' + esc(v) + '</b>');
-      save(); paintCard(id); paintChat();
+      /* 选答案就是选答案，不在对话里冒充一条人工发言：卡片上已经写了落定值 */
+      save(); paintCard(id); syncInbox();
+      afterAnswer(id);
     },
     otherOn: function (id) {
       groupOf(id).forEach(function (x) { S.answers[x] = { choice: '', other: '', open: 1 }; });
-      save(); render();
-      var e = document.getElementById('oth_' + id);
-      if (e) e.querySelector('input').focus();
+      save();
+      /* 只把焦点交给"其他"后面的输入框，不重绘整页 */
+      var box = document.getElementById('q_' + id) || document.getElementById('oth_' + id);
+      var inp = box ? box.querySelector('.wb-other input') : null;
+      if (inp) { inp.focus(); }
+      var f = document.querySelector('#q_' + id + ' .wb-q-f'); if (f) f.innerHTML = qFoot(RAW.filter(function (x) { return x.id === id; })[0]);
+    },
+    /* 输入即作答：不用先点单选，也不用重绘整页 */
+    otherFill: function (id, v, el) {
+      var val = String(v || '');
+      groupOf(id).forEach(function (x) {
+        S.answers[x] = S.answers[x] || { choice: '', other: '', open: 1 };
+        S.answers[x].other = val; S.answers[x].open = 1;
+        if (!val) delete S.answers[x];
+      });
+      save();
+      var q = RAW.filter(function (x) { return x.id === id; })[0];
+      /* 只就地更新这一条的落定状态与统计数字，不搬卡片，输入焦点不丢。
+         对话里的卡片是副本、id 被剥掉了，所以优先用事件元素往上找。 */
+      var card = el && el.closest ? (el.closest('.wb-q') || el.closest('.wb-group')) : null;
+      if (card) { var cf = card.querySelector('.wb-q-f'); if (cf) cf.innerHTML = qFoot(q); }
+      else {
+        var fs = document.querySelectorAll('#q_' + id + ' .wb-q-f, #wbScope .wb-q-f');
+        [].forEach.call(fs, function (f) {
+          var t = f.parentNode && f.parentNode.querySelector('.wb-q-t');
+          if (q && t && t.textContent.slice(0, 12) === String(q.q).slice(0, 12)) f.innerHTML = qFoot(q);
+        });
+      }
+      statsOnly();
     },
     other: function (id, v) {
       groupOf(id).forEach(function (x) {
@@ -547,14 +603,14 @@
       var n = groupOf(id).length;
       groupOf(id).forEach(function (x) { S.answers[x] = { choice: '', other: '', mode: 'skip' }; });
       mini('skip', n, { v: (optsOf(q)[0] || '—'), c: n });
-      save(); render();
+      save(); render(true);
     },
     undo: function (id) {
       groupOf(id).forEach(function (x) { delete S.answers[x]; });
       say('sys', '系统', '撤销了这一类问题的回答（共 ' + groupOf(id).length + ' 处）'); save();
       var q = RAW.filter(function (x) { return x.id === id; })[0];
-      if (q && q.lv === '范围') { render(); } else { paintCard(id); }
-      paintChat();
+      if (q && q.lv === '范围') { render(true); } else { paintCard(id); syncInbox(); }
+      paintChat(true);
     },
     adoptGroup: function (ev, sh) {
       ev.stopPropagation();
@@ -565,7 +621,7 @@
       });
       say('sys', '系统', '<b>整组采纳</b>「' + esc(sh) + '」默认值，落定 ' + n + ' 条（' + g.members.length + ' 类问题合并处理）' +
         '<span class="tg">可撤销</span>');
-      save(); render();
+      save(); render(true);
     },
     adoptAll: function () {
       /* 第一道门：必答（范围级）必须逐条回答，一键默认不覆盖它们 */
@@ -766,8 +822,8 @@
       return '<span class="wchip ' + VERB[k].c + '"><i class="fa ' + VERB[k].ic + '"></i>' + k + '<b>' + pl.by[k].n + '</b></span>';
     }).join('');
     var ann = ' data-annotate="ws-verbs"'; 
-    el.innerHTML = '<h4>写操作计划<span class="cn">' + pl.n + ' 个实体 · 对齐基准：' +
-      (S.answers['Q095'] ? esc(S.answers['Q095'].other || S.answers['Q095'].choice) : '未选') + '</span></h4>' +
+    el.innerHTML = '<h4>写操作计划<span class="cn">' + pl.n + ' 个实体 · 对齐基准：先按公司基线取骨架，再逐实体对齐本客户环境' +
+      '<span class="cn2">系统已有编码一律沿用，不重编、不覆盖人工配置</span></span></h4>' +
       '<div class="wdist"' + ann + '>' + dist + '</div>' +
       '<div class="verb-legend">' + ks.filter(function (k) { return pl.by[k]; }).map(function (k) {
         return '<div class="vl ' + VERB[k].c + '"><b><i class="fa ' + VERB[k].ic + '"></i> ' + k + '</b>' +
@@ -781,7 +837,7 @@
       collideHtml(global.TS ? TS.sel() : null, 'v' + (global.ORCver || 1) + (S.finalized ? '-final' : '-draft')) +
       (pl.risky.length ? '<div class="wsec">动到已有数据的条目（' + pl.risky.length + '）——这些不会静默执行</div>' +
         pl.risky.map(function (x) { return riskyRow(x[0], x[1]); }).join('') +
-        (S.answers['Q095'] && !pl.by['待确认']
+        (!pl.by['待确认']
           ? '<label class="wauth' + (ok('import.auth') ? '' : ' off') + '" data-annotate="ws-auth"><input type="checkbox" id="cbAuth" ' +
             (S.auth ? 'checked' : '') + (ok('import.auth') ? '' : ' disabled') +
             ' onchange="WB.authorize(this.checked)" /> 我已逐条确认以上 ' +
@@ -813,8 +869,7 @@
         (ai ? '<h4 style="margin-top:16px">AI 自决清单（已通知客户）<span class="cn" style="margin-left:8px;font-size:11.5px;color:#6d28d9">' +
           aiMembers().length + ' 类 / ' + ai + ' 处</span></h4>' + aiMembers().map(noticeRow).join('') : '');
     }
-    var why = !S.answers['Q095'] ? '先答范围级「对齐基准」'
-      : hold ? '还有 ' + hold + ' 处系统对齐没定，写操作动词算不出来'
+    var why = hold ? '还有 ' + hold + ' 处系统对齐没定，写操作动词算不出来'
       : (risky && !S.auth) ? risky + ' 处变更/停用动到在流转的数据，需逐条授权'
       : pend ? '还有 ' + pend + ' 类跳过项未二次处置（V24）' : '';
     var gate = why || (ai ? '可入库：' + ai + ' 处将由 AI 自决落库，入库后推送自决清单'
@@ -880,7 +935,6 @@
   };
   function importBlock() {
     var pl = alignPlan(), g = function (k) { return (pl.by[k] || {}).n || 0; };
-    if (!S.answers['Q095']) return '先答范围级「对齐基准」';
     if (g('待确认')) return g('待确认') + ' 处系统对齐没定';
     if ((g('变更') + g('停用')) && !S.auth) return '变更/停用未逐条授权';
     if (skippedMembers().length) return '跳过项未二次处置';

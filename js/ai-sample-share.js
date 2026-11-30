@@ -47,7 +47,7 @@
       0: { members: [{ id: 'u_li', role: 'owner', canImport: 1 },
                      { id: 'u_zhang', role: 'reviewer', canImport: 1 },
                      { id: 'u_wang', role: 'editor', canImport: 0 }],
-           assign: { Q001: 'u_wang', Q002: 'u_wang', Q024: 'u_zhang' }, req: [] },
+           assign: {}, req: [] },
       1: { members: [{ id: 'u_li', role: 'owner', canImport: 1 }, { id: 'u_zhang', role: 'viewer', canImport: 0 }],
            assign: {}, req: [] },
       2: { members: [{ id: 'u_zhang', role: 'owner', canImport: 1 }, { id: 'u_li', role: 'editor', canImport: 0 }],
