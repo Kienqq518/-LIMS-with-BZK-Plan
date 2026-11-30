@@ -4,7 +4,7 @@
  */
 (function (global) {
   'use strict';
-  var KEY = 'lims.wb.tasks.v8';   // 种子（问题条数/指派/对话/归档分组）改过，必须升版本，否则老浏览器里读到的还是旧种子
+  var KEY = 'lims.wb.tasks.v9';   // 种子（问题条数/指派/对话/归档分组）改过，必须升版本，否则老浏览器里读到的还是旧种子
   var esc = function (v) {
     return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
@@ -44,18 +44,19 @@
   }
   var SEED = [
     /* ── 1 待补料：只传了能力表，缺检测依据标准文件（对话里留着沟通记录） ── */
-    { code: 'DL/T 802.3—2023', nm: '实壁类塑料电缆导管', status: '待补料', stage: 1,
+    { code: '新任务 · 待识别标准号', nm: '尚未上传标准文件', status: '待补料', stage: 1,
       files: [{ name: '认可的检测能力范围(中文).pdf', size: 533504, slot: 'cap' }],
-      outputs: [], hits: ['库里已有该标准，未拆解'], ansN: 0, skipN: 0, pend: '',
+      outputs: [], hits: ['标准号待正文识别 · 认出来才知道库里有没有这份标准'], ansN: 0, skipN: 0, pend: '',
       samples: ['S01 DS实壁类电缆导管_直管', 'S02 DS实壁类塑料电缆导管_带承口'],
       chat: [
         ['ai', '把<b>检测能力范围表</b>和<b>检测依据标准文件</b>放进来，我拆成可下载的 Excel 稿件，再落进样品数据。'],
         ['card', 'upload'],
         ['uprec'],
         ['me', '（点快捷按钮「生成初版稿件」）先按能力表给我拆一版。'],
-        ['ai', '这一版拆不了：只有能力表，<b>缺检测依据标准文件</b>。判定条件的来源都在标准正文里，' +
-          '没有它我只能靠推断填，出错要整批回改。把 <code>DLT 802.3-2023 ….pdf</code> 传进来就行。'],
-        ['sys', '已记下这个卡点：标准文件一到，我自动跑 <b>拆解分析 → 问题箱 → 生成初稿</b>，中途不再等你指令。']] },
+        ['ai', '现在还拆不了：只有能力表，<b>缺检测依据标准文件</b>。能力表只告诉我能做哪些试验项、量到哪一档，' +
+          '判定条件的出处在标准正文里，没有它我只能靠推断填，出错要整批回改。<b>把标准文件传进来，我从正文认标准号</b>，' +
+          '认出来之后这个任务就按那份标准命名，同时去标准成果库查有没有拆过。'],
+        ['sys', '已记下这个卡点：标准文件一到，我自动跑 <b>认标准号 → 拆解分析 → 问题箱 → 生成初稿</b>，中途不再等你指令。']] },
 
     /* ── 2 拆解中：问题已抛出，必答答完，字段级等一键默认，稿件还没出 ── */
     { code: 'GB/T 12706.2—2020', nm: '中压电力电缆（6kV~30kV）', status: '拆解中', stage: 1,
@@ -284,6 +285,9 @@
     saveSession: function (chat, answers, st) {
       var t = T.list[T.sel]; t.chat = chat; t.answers = answers; if (st) t.st = st; save();
     },
+    /* 留痕归任务所有：切走时存下本任务的动作史，切回来还在 */
+    saveTraces: function (list) { var t = T.list[T.sel]; if (t) { t.traces = list; save(); } },
+    tracesOf: function (i) { return (T.list[i == null ? T.sel : i] || {}).traces || null; },
     create: function () {
       T.list.push({ code: '新任务 · 待识别标准号', nm: '尚未上传标准文件', status: '待补料', stage: 1, cur: 0,
         files: [], outputs: [], hits: [], qa: [], samples: [] });
@@ -333,6 +337,8 @@
         list.innerHTML = taskGrp('进行中', rows.filter(function (o) { return !o.t.arch; }), false, false) +
           taskGrp('已归档', rows.filter(function (o) { return o.t.arch; }), ARC_COL, true);
       }
+      var tn = document.getElementById('wbTaskName');
+      if (tn) tn.textContent = T.list[T.sel] ? T.list[T.sel].code : '';   // 顶栏任务名跟着选中任务走
       panel();
       progress();
       if (global.SH) SH.paint();
@@ -434,18 +440,20 @@
     P('上传料', 'fa-upload', '#art_upload',
       !nf ? ['todo', '未上传'] : (miss.length ? ['blocked', '还缺 ' + miss.join(' / ')] : ['done', nf + ' 份料已齐']));
     var qsk = WB.qskip ? WB.qskip() : 0;
-    P('拆解分析', 'fa-search-plus', A('think'),
-      qsk ? ['skip', '跳过 · 复用库内拆解成果']
-        : miss.length ? ['todo', '等料齐'] : (qo || gen ? ['done', '问题已抛出'] : ['cur', '可以开始拆']));
-    if (qo || gen) {
-      var un = c ? c.un : 0, sc = c ? c.scope : 0;
-      P('问题箱', 'fa-inbox', '#art_inbox',
-        qsk ? ['skip', '跳过 · 问答已沉淀在库内']
-          : un ? (sc ? ['blocked', sc + ' 条必答 · 共剩 ' + un] : ['cur', un + ' 条待处置']) : ['done', '全部处置完']);
+    /* 跨任务续改：拆解与问答这一步根本没发生，就别摆两格"跳过"占位置——
+       直接从上传料接到续改稿，口径写在生成初稿那一行里 */
+    if (!qsk) {
+      P('拆解分析', 'fa-search-plus', A('think'),
+        miss.length ? ['todo', '等料齐'] : (qo || gen ? ['done', '问题已抛出'] : ['cur', '可以开始拆']));
+      if (qo || gen) {
+        var un = c ? c.un : 0, sc = c ? c.scope : 0;
+        P('问题箱', 'fa-inbox', '#art_inbox',
+          un ? (sc ? ['blocked', sc + ' 条必答 · 共剩 ' + un] : ['cur', un + ' 条待处置']) : ['done', '全部处置完']);
+      }
     }
     var firstDraft = (t.outputs || []).filter(function (x) { return /-draft/.test(x.ver || ''); }).pop() || {};
     P('生成初稿', 'fa-file-excel-o', A('draft'),
-      gen ? ['done', (firstDraft.ver || o.ver || ver + '-draft') + (qsk ? ' 续改版已就绪' : ' 已出')]
+      gen ? ['done', (firstDraft.ver || o.ver || ver + '-draft') + (qsk ? ' 续改版' : ' 已出')]
         : (qo ? ['blocked', un ? '还有 ' + un + ' 条没确认' : '问题确认完才出稿'] : ['todo', '未生成']));
     if (gen) {
       P('校稿', 'fa-comment-o', A('draft'),

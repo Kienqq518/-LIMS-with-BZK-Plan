@@ -151,6 +151,25 @@
       }
       return m && m.text ? { who: m.who, name: m.name || NAME[m.who] || 'AI 助手', text: m.text, at: m.at || '' } : null;
     }).filter(Boolean);
+    /* 留痕：任务自己存过的用它自己的；否则从它的稿件版本反推出动作史 */
+    if (global.ORC && ORC.loadTraces) {
+      var saved = global.TS && TS.tracesOf ? TS.tracesOf() : null;   // 不带参数 = 当前选中任务
+      if (saved && saved.length) ORC.loadTraces(saved);
+      else {
+        var hist = [];
+        (t.outputs || []).slice().reverse().forEach(function (o) {
+          var fin = /-final/.test(o.ver || '');
+          if (!fin) hist.push({ intent: '出稿', kind: 'draft', at: o.at || '', text: '拆解产出 ' + o.ver + '（' + (o.sheets || 23) +
+            ' sheet · ' + (o.rows || '') + '）', patches: [], blocks: [], who: 'AI 助手 · 内部档' });
+          else hist.push({ intent: '定稿', kind: 'finalize', at: o.at || '',
+            text: '锁定 ' + o.ver + ' 不可变，拆解成果与范围级问答回写标准成果库', patches: [], blocks: [], who: '李工 · 负责人' });
+          if (o.imported) hist.push({ intent: '入库', kind: 'import', at: o.impAt || o.at || '',
+            text: '按定稿分块写入系统 · ' + (t.samples ? t.samples.length : 1) + ' 个样品块 · ' + o.ver,
+            patches: [], blocks: (t.samples || []).slice(), who: '李工 · 负责人' });
+        });
+        ORC.loadTraces(hist);
+      }
+    }
     /* 种子脚本没写卡片占位时兜底补一张收件箱卡，保证问题看得见 */
     var need = S.qopen || S.generated;
     var has = S.chat.some(function (m) { return /wb-art|问题收件箱/.test(String(m.text || '')); });
@@ -412,7 +431,7 @@
   /* 拆解成果是复利来源：生成 / 定稿 / 入库都必须回写标准成果库，两边读写同一份数据 */
   function writeback(kind) {
     if (!global.STDLib) return;
-    var code = (global.WBTasks && WBTasks[0] && WBTasks[0].code) || 'DL/T 802.3-2023';
+    var code = (global.TS ? TS.fileCode() : ((global.WBTasks && WBTasks[0] && WBTasks[0].code) || ''));
     var st = (global.SHEET_SEED || {}), cnt = function (sh) { return (st[sh] && st[sh].rows.length) || 0; };
     var nparam = cnt('60_控制参数') + cnt('70_测量参数') + cnt('80_计算参数') + cnt('90_标称值');
     var cover = '2 个样品 / 8 个型号 / ' + (st.tests ? Object.keys(st.tests).length : 16) + ' 个试验项 / ' +
@@ -1130,6 +1149,8 @@
           '<a class="ra" href="sample-data-detail.html?cat=dlwz" target="_blank"><i class="fa fa-external-link"></i> 打开样品数据页</a>' +
           (f ? '<a class="dl" download="' + f.name + '" href="' + f.url + '"><i class="fa fa-download"></i> 下载稿件</a>' : '') +
           '<button class="ra" onclick="ORC.panel()">看编排留痕</button>', 'import');
+        if (global.ORC && ORC.trace) ORC.trace({ intent: '入库', kind: 'import',
+          text: '按定稿分块写入系统 · ' + blocks.length + ' 个样品块 · ' + ver, blocks: blocks });
         if (global.DEMO) DEMO.mountQuick();
         return;
       }
@@ -1233,9 +1254,9 @@
           }).join('') + (x.patches.length > 4 ? '<div class="mo">…共 ' + x.patches.length + ' 处</div>' : '') + '</div>' : '') +
           (x.rolled ? '' : '<div class="op"><button class="btn-outline xs" onclick="WB.closeTrace();ORC.fast(\'' +
             (x.planId || 'P0') + '\')"><i class="fa fa-play-circle"></i> 重放这次编排</button></div>') + '</article>';
-      }).join('') : '<p class="trc-none"><i class="fa fa-code-fork"></i><b>还没有跨阶段编排记录。</b><br>' +
-        '说一句「系统里 维卡软化温度下限 那条是错的，改成 95」并确认执行，这里就会留下第一条；' +
-        '每一次定稿的稿件在上方「定稿与稿件版本」里都能下载。</p>') + '</section>';
+      }).join('') : '<p class="trc-none"><i class="fa fa-code-fork"></i><b>这个任务还没有跨阶段动作。</b><br>' +
+        '改稿开新版、定稿、入库、跨任务续改、线下改稿采用——这些一旦发生就按时间倒序记在这里，' +
+        '每条都能回放或回滚。只拆了一版稿、还没动过数据，这里是空的，属正常。</p>') + '</section>';
     document.getElementById('trcMask').classList.add('show');
   };
   WB.closeTrace = function () { document.getElementById('trcMask').classList.remove('show'); };
@@ -1259,8 +1280,17 @@
         slot('检测报告 / 原始记录单', bySlot.rec, bySlot.rec.length ? '用于补型号与参数命名' : '可选 · 缺了会降低置信度') +
         '</div>';
     }
-    if (st.generated) {
-      var tk0 = global.TS ? TS.sel() : { code: 'DL/T 802.3—2023', hits: [] };
+    /* 跨任务续改：F1 没跑，就别摆任务发现 / 拆解进度 / 进收件箱这些 F1 专属块 */
+    if (st.generated && global.TS && TS.sel().cutLib) {
+      var c9 = TS.sel().cutLib;
+      html += '<div class="f1-sec"><h4>拆解与问答<span class="sh">本次跳过 · 复用库内成果</span></h4>' +
+        '<div class="f1-note">这份 <b>' + esc(TS.sel().code) + '</b> 在标准成果库里已经有 <b>' + esc(c9.ver) +
+        '</b> 并入过库（' + esc(c9.importedAt || '') + '）。本次不重跑拆解、不重新提问：' +
+        '能力裁剪沿用 <b>' + esc(c9.cutVer) + '</b> 那次结果（' + esc(c9.cover || '') + '），' +
+        '问答按库里已确认的口径直接落定。要改数据直接说改动，或者线下改完传回来。</div>' +
+        '<div class="f1-acts"><button class="btn-outline" onclick="WB.redoF1()">还是要重新拆解（跑完整 F1）</button></div></div>';
+    } else if (st.generated) {
+      var tk0 = global.TS ? TS.sel() : { code: '', hits: [] };
       var lib = (tk0.hits && tk0.hits.length) ? tk0.hits[0] : '已存档 · 未拆解';
       html += '<div class="f1-sec"><h4>任务发现<span class="sh" data-annotate="ws-crosstask">一个任务 = 一份标准文件（同一份标准可开新任务续改）</span></h4>' +
         '<table class="task-tbl"><tr><th>标准文件</th><th>层级角色</th><th>覆盖样品 / 型号</th><th>库状态</th><th>建议</th><th></th></tr>' +
@@ -1275,7 +1305,7 @@
           : '这次只生成 1 个任务：' + tk0.code + '。能力表若还覆盖别的标准，说一声我按每份标准各开一个任务。') +
         '</div></div>' +
         '<div class="f1-sec"><h4>拆解进度</h4><div id="f1Stages">' +
-        ['识别标准文件|DL/T 802.3—2023 · 规范化编号 + 年号',
+        ['识别标准文件|' + (tk0.code || '待正文识别') + ' · 规范化编号 + 年号',
          '命中库|元数据命中 · 文件本体按客户隔离 · 拆解成果可复用',
          '任务发现|1 个任务 · 2 个样品 / 8 个型号',
          '系统对齐|33 个实体 · 公司基线取骨架 → 本客户环境逐实体比对',
@@ -1465,6 +1495,8 @@
     paintHeader(); renderArtNav();          // 新版本一落地，顶栏与左栏立刻换
     if (global.F2) F2.render();
     renderF3(); renderArtNav();
+    if (global.ORC && ORC.trace) ORC.trace({ intent: '定稿', kind: 'finalize',
+      text: '把这一版定稿，锁 ' + ver + ' 不可变；问答与拆解成果回写标准成果库' });
     receipt('<div class="rc-t"><i class="fa fa-lock"></i>稿件已定稿 <b>' + ver + '</b>' +
       (f ? '<span class="rc-m">' + f.sheets + ' sheet · ' + Math.round(f.size / 1024) + ' KB</span>' : '') + '</div>' +
       '<div class="rc-l">定稿不可变，再改会自动开新版本。' +
@@ -1564,6 +1596,7 @@
   WB.archive = function () {
     if (global.TS) TS.saveSession(S.chat, S.answers,
       { gen: S.generated, fin: S.finalized, imp: S.imported, ver: global.ORCver || 1 });
+    if (global.TS && TS.saveTraces && global.ORC && ORC.getTraces) TS.saveTraces(ORC.getTraces());
   };
   WB.switchTask = function (i) {
     var t = TS.all()[i];

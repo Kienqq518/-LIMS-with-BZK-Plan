@@ -329,6 +329,20 @@
       if (WB.stage) WB.stage('f2');
     },
     gotoF2: function () { jump('f2'); WB.say('sys', '系统', '已切到 F2 表格，选中一行后可以直接改，改完我会接着走预检。'); },
+    /* 载入某个任务自己的留痕（切任务时看到的是这条标准的动作史，不是上一个任务的） */
+    loadTraces: function (list) {
+      TRACES = (list || []).slice(0, 40);
+      TRACES.forEach(function (x, i) { if (!x.id) x.id = 'T' + (TRACES.length - i); });
+      if (WB.setTraces) WB.setTraces(TRACES);
+    },
+    getTraces: function () { return TRACES.slice(); },
+    /* 跨阶段动作都要留痕，不只"一句话编排"这一种：定稿、入库、跨任务续改、
+       线下改稿采用，各记一条，面板里按时间倒序看得到 */
+    trace: function (o) {
+      if (!o || !o.intent) return;
+      rec({ text: o.text || o.intent, intent: o.intent, patches: o.patches || [],
+            kind: o.kind || 'stage', blocks: o.blocks || [], rolled: false });
+    },
     quick: function (el) { ORC.ask(el.textContent); },
     classify: classify, plan: plan,
     traces: function () { return TRACES; },

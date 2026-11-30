@@ -39,6 +39,7 @@
     return String(c || '').replace(/[—–:]/g, ' ').replace(/\s+(19|20)\d{2}\s*$/, '').replace(/\s+/g, ' ').trim();
   }
   function sameStd(a, b) {
+    if (/^新任务/.test(String(a)) || /^新任务/.test(String(b))) return false;   // 没认出标准号的不参与比对
     var x = normCode(a), y = normCode(b);
     if (!x || !y) return false;
     return x === y || x.indexOf(y) === 0 || y.indexOf(x) === 0;
@@ -97,7 +98,9 @@
       '<div class="s">能力范围表 · 检测依据标准文件 · 报告或原始记录单</div>' +
       (rows ? '<div class="fz-list">' + rows + '</div>' : '') + '</div>' +
       '<div class="fz-foot"><span class="ms">' + (miss.length ? '还缺 ' + miss.join(' / ') : '料齐了') + '</span>' +
-      '<button class="btn-save" data-run="f1"' + (miss.length ? ' disabled' : '') + '>生成初版 Excel</button></div>';
+      (WB.status().generated
+        ? '<button class="btn-outline" data-run="f2">上传线下改好的稿件</button>'
+        : '<button class="btn-save" data-run="f1"' + (miss.length ? ' disabled' : '') + '>生成初版 Excel</button>') + '</div>';
   }
   /* 展开位是副本、没有监听器，事件一律走 document 委托 */
   document.addEventListener('click', function (e) {
@@ -255,7 +258,7 @@
       var cr = [['问题ID', '任务键', '问题层级', '目标sheet', '目标行键', '目标列', '置信度', '问题文本', '候选项', '人工回答', '处置状态']];
       inbox.forEach(function (q) {
         var a = st[q.id];
-        cr.push([q.id, 'DLT 802.3-2023', q.lv, q.sheet, q.row, q.col, q.conf, q.q, q.cand,
+        cr.push([q.id, DEMO.code(), q.lv, q.sheet, q.row, q.col, q.conf, q.q, q.cand,
           a ? (a.other || a.choice) : '', a ? (a.mode === 'skip' ? '已跳过' : a.mode === 'ai' ? 'AI自决落库' : '已答') : '待答']);
       });
       sheets.push({ name: 'C0_待定项', rows: cr });
@@ -482,6 +485,8 @@
         '<a class="dl" download="' + DEMO.code() + '_' + D.ver + '.xlsx" href="' + D.url + '"><i class="fa fa-download"></i> 下载</a></div>' +
         '<b>v' + nv + '-draft</b> 已就绪（起点：库内 ' + esc(cut.ver || 'vN-final') + '）。' +
         '要改就说哪儿，比如「把 90_标称值 里 SN4 的下限改成 95」；改完我重算派生列开新版本，你确认再定稿入库。');
+      if (global.ORC && ORC.trace) ORC.trace({ intent: '跨任务续改', kind: 'resume',
+        text: '跳过 F1 拆解与问题确认，取库内 ' + (cut.ver || 'vN-final') + ' 当基线，开 ' + D.ver });
       if (WB.markGenerated) WB.markGenerated();
       if (global.TS) TS.addOutput({ ver: D.ver, state: '续改稿', sheets: sheets.length, size: D.size,
         rows: counts(), at: new Date().toLocaleString('zh-CN', { hour12: false }).slice(0, 16),

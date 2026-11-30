@@ -491,6 +491,9 @@
     var scope = Object.keys(bySh).map(function (k) { return k + ' ' + bySh[k] + ' 处'; }).join('、');
     ST.diff = null; ST.dFilter = '全部';
     var dEl = document.getElementById('f2Diff'); if (dEl) dEl.classList.remove('show');
+    if (global.ORC && ORC.trace) ORC.trace({ intent: '线下改稿采用', kind: 'patch',
+      text: '采用线下稿件的 ' + acc.length + ' 处改动，开新版本并重算派生列（' + scope + '）',
+      patches: acc.map(function (x) { return { sheet: x.sheet, row: x.row, col: x.col, from: x.prev, to: x.next }; }) });
     if (WB.say) {
       WB.say('sys', '系统', '已采用本次上传的改动并生成新版本：采用 <b>' + acc.length + '</b> 处（' + esc(scope) + '）；' +
         '上一版保留可对比，派生列已联动重算。');
