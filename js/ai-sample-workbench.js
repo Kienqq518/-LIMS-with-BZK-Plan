@@ -96,7 +96,16 @@
       S.answers[q.id] = { choice: String(q.cand || '').split('、')[0].trim() || '按系统现状', other: '',
         mode: i >= n - sk ? 'skip' : 'answer' }; i++;
     });
-    S.chat = (t.chat || []).map(function (m) { return { who: m[0], name: NAME[m[0]], text: m[1], at: m[2] || '—' }; });
+    // 种子对话是 [谁, 文本] 数组，离开时存下来的是消息对象。
+    // 注意数组也是 object，必须用 Array.isArray 分辨，否则 m.at 会拿到原生 Array.prototype.at。
+    S.chat = (t.chat || []).map(function (m) {
+      if (Array.isArray(m)) {
+        var who = m[0] === 'me' ? whoMe() : null;   // 种子脚本里的"我"就是当前这个人
+        return { who: m[0], name: who ? who.nm : (NAME[m[0]] || 'AI 助手'),
+          ini: who ? who.ini : '', text: m[1], at: m[2] || '' };
+      }
+      return m && m.text ? { who: m.who, name: m.name || NAME[m.who] || 'AI 助手', text: m.text, at: m.at || '' } : null;
+    }).filter(Boolean);
     save();
   }
   var NAME = { ai: 'AI 助手', me: '我', sys: '系统' };
@@ -265,7 +274,7 @@
   function chatRow(c) {
     var av = c.who === 'me' ? '<span class="av who">' + esc(c.ini || (c.name || '我').slice(0, 1)) + '</span>'
       : '<span class="av">' + (AV[c.who] || 'AI') + '</span>';
-    var head = c.who === 'ai' ? '' : '<div class="who">' + esc(c.name) + ' · ' + esc(c.at) + '</div>';
+    var head = c.who === 'ai' ? '' : '<div class="who">' + esc(c.name) + (c.at ? ' · ' + esc(c.at) : '') + '</div>';
     return '<div class="wb-msg ' + c.who + '">' + av + '<div class="col">' + head +
       '<div class="bd">' + c.text + '</div></div></div>';
   }
