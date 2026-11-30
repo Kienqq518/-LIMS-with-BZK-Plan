@@ -60,25 +60,11 @@
         <div class="wb-block" id="wbBlock"></div>
         <div class="wb-run" id="wbRun"><div class="wb-run-h">拆解进行中</div><div id="wbStages"></div></div>
         <div id="wbScope"></div>
+        <div id="wbGroupsHead" data-annotate="ws-adoptall"></div>
         <div id="wbGroups"></div>
         <div class="wb-inbox-foot"><span class="fg" id="wbGateTxt"></span>
+          <button class="btn-outline" id="btnFinal" style="display:none" onclick="WB.finalize()">按这一版定稿</button>
           <button class="btn-save" id="btnRun" disabled onclick="WB.run()">生成稿件 v1-draft</button></div>
-      </div>
-      <div id="wbF2" data-annotate="ws-f2">
-        <div class="f2-tabs"><span id="f2Tabs" style="display:flex;gap:6px"></span>
-          <span style="flex:1"></span>
-          <button class="btn-outline" data-annotate="ws-diff" onclick="F2.openDiff()" title="线下改完传回来的稿件，和上一版稿件逐格比差异"><i class="fa fa-exchange"></i> 对比上一版稿件</button>
-          <button class="btn-outline" onclick="WB.say('sys','系统','已导出稿件（23 张 sheet）');WB.toast&&0">下载稿件</button>
-        </div>
-        <div class="f2-wrap">
-          <div class="f2-main">
-            <div class="f2-cnt" id="f2Cnt"></div>
-            <div id="f2Diff" class="f2-diff"></div>
-            <div class="f2-scroll" id="f2Body"></div>
-          </div>
-          <aside class="f2-drawer" id="f2Drawer"></aside>
-        </div>
-        <div class="f2-gate" id="f2Gate" data-annotate="ws-gate"></div>
       </div>
       <div id="wbF3" data-annotate="ws-f3">
         <div class="wb-f3sum" id="wbF3Sum"></div>
@@ -124,7 +110,7 @@
   /* 刷新即回到初始 mock：必须在各模块脚本执行前清掉本地存储，
      否则模块已经把旧状态读进内存，清了也不生效。
      标准成果库的写回结果不清——那是跨页演示"复利"的证据。 */
-  ['lims.wb.inbox.v1', 'lims.wb.tasks.v3', 'lims.wb.tasks.v4', 'lims.wb.tasks.v5', 'lims.wb.tasks.v6', 'lims.wb.share.v1', 'lims.wb.demo.v1']
+  ['lims.wb.inbox.v1', 'lims.wb.tasks.v3', 'lims.wb.tasks.v4', 'lims.wb.tasks.v5', 'lims.wb.tasks.v6', 'lims.wb.tasks.v7', 'lims.wb.share.v1', 'lims.wb.demo.v1']
     .forEach(function (k) { try { localStorage.removeItem(k); } catch (e) { } });
 </script>
 <script src="js/ai-sample-workbench.js"></script>

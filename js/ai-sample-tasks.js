@@ -4,7 +4,7 @@
  */
 (function (global) {
   'use strict';
-  var KEY = 'lims.wb.tasks.v6';   // 种子（问题条数/指派/对话）改过，必须升版本，否则老浏览器里读到的还是旧种子
+  var KEY = 'lims.wb.tasks.v7';   // 种子（问题条数/指派/对话）改过，必须升版本，否则老浏览器里读到的还是旧种子
   var esc = function (v) {
     return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
@@ -96,8 +96,8 @@
         ['sys', '范围级 6 条必答已落定；字段级 92 处已处置（其中 41 处同意系统默认）。问题清零后我才出稿。'],
         ['ai', FC('EN-50306-2-2020', 'v1-draft', '624 KB', '初稿 · 待复核') +
           '稿件<b>不在线编辑</b>：① 直接告诉我要改哪儿，我重出一版；② 下载线下改完，点<b>「上传线下改好的稿件」</b>，' +
-          '我把两版差异列给你，再问你要不要定稿。'],
-        ['card', 'sheet']] },
+          '我把两版差异列给你，再问你要不要定稿。']
+      ] },
 
     /* ── 4 一键同意默认后出稿，等用户提改动 ── */
     { code: 'EN 50264-3-1:2020', nm: '铁路机车车辆用电缆（柔性）', status: '待校稿', stage: 2,
@@ -117,8 +117,8 @@
         ['sys', '已同意系统默认并出稿 <b>v1-draft</b>。'],
         ['ai', FC('EN-50264-3-1-2020', 'v1-draft', '627 KB', '初稿 · 待复核') +
           '这版有 <b>3 处</b>我按推断填的（环刚度归属层级、低温冲击取样数、成束燃烧供火类别），色标是「AI推断」。' +
-          '<b>你要改哪儿？</b>直接说，比如「把 90_标称值 里 SN4 的下限改成 95」，我改完重新出一版。'],
-        ['card', 'sheet']] },
+          '<b>你要改哪儿？</b>直接说，比如「把 90_标称值 里 SN4 的下限改成 95」，我改完重新出一版。']
+      ] },
 
     /* ── 5 已按用户的话出第二版，等一句"定稿" ── */
     { code: 'IEC 61156-5:2012', nm: '铁路机车用通讯电缆（数据线）', status: '校稿中', stage: 2, ver: 2,
@@ -144,8 +144,8 @@
           'A1_判定条件 <code>S01-T01-N09@100MHz</code> ≤22.0 → <b>≤20.0</b>'],
         ['ai', FC('IEC-61156-5-2012', 'v2-draft', '636 KB', '二稿', 'draft2') +
           '派生列已联动重算，D0 校验真缺陷 0。<b>要按这一版定稿吗？</b>' +
-          '<div class="rc-a"><button class="ra" onclick="WB.confirmFinalize()">按 v2-draft 定稿</button></div>'],
-        ['card', 'sheet']] },
+          '<div class="rc-a"><button class="ra" onclick="WB.confirmFinalize()">按 v2-draft 定稿</button></div>']
+      ] },
 
     /* ── 6 已定稿，待入库 ── */
     { code: 'EN 50382-2:2020', nm: '铁路机车车辆用无卤低烟电缆', status: '已定稿待入库', stage: 3, ver: 2,
@@ -162,7 +162,7 @@
         ['ai', THINK],
         ['card', 'inbox'],
         ['ai', FC('EN-50382-2-2020', 'v1-draft', '638 KB', '初稿')],
-        ['card', 'sheet'],
+
         ['me', '把这一版定稿。'],
         ['ai', RC('fa fa-lock', '稿件已定稿', 'v2-final', '23 sheet · 640 KB',
           '定稿不可变，再改会自动开新版本。98 条问题全部人工确认，没有跳过项。拆解成果已回写标准成果库。', '', 'final')],
@@ -187,7 +187,7 @@
         ['card', 'inbox'],
         ['sys', '98 条问题全部处置完（必答 6 条逐条回答，其余同意系统默认），这才出稿。'],
         ['ai', FC('EN-50264-1-2020', 'v1-draft', '631 KB', '初稿')],
-        ['card', 'sheet'],
+
         ['me', '这版没问题，定稿。'],
         ['ai', RC('fa fa-lock', '稿件已定稿', 'v2-final', '23 sheet · 643 KB',
           '定稿不可变，再改会自动开新版本。拆解成果已回写标准成果库。', '', 'final')],
@@ -385,7 +385,7 @@
       gen ? ['done', (firstDraft.ver || o.ver || ver + '-draft') + ' 已出']
         : (qo ? ['blocked', un ? '还有 ' + un + ' 条没确认' : '问题确认完才出稿'] : ['todo', '未生成']));
     if (gen) {
-      P('校稿', 'fa-comment-o', '#art_sheet',
+      P('校稿', 'fa-comment-o', A('draft'),
         fin ? ['done', '稿件已锁定'] : ['cur', '对话改 或 线下改完上传']);
       P('定稿生成', 'fa-lock', A('final'),
         fin ? ['done', (o.ver || ver) + ' 已定稿'] : ['todo', '未定稿']);
@@ -455,7 +455,7 @@
     return tabs + '<div class="pv-none"><i class="fa fa-file-excel-o"></i>' +
       '<p><b>' + esc(f.name) + '</b> 是 Office 文档，浏览器里不做原件渲染。' +
       '正式环境要"所见即原件"需自部署 OnlyOffice Document Server；' +
-      '稿件本身的结构与色标在「稿件表格」里已经可以逐格看。</p>' +
+      '稿件的结构与色标请下载后用 Excel 打开查看——页内不展示稿件格子。</p>' +
       '<a class="dl" href="' + bl.url + '" download="' + esc(f.name) + '"><i class="fa fa-download"></i> 下载原件</a></div>';
   }
   var PVI = 0;

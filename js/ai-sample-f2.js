@@ -429,6 +429,8 @@
     return { list: list, file: 'DS实壁类塑料电缆导管_稿件_专家线下.xlsx',
       at: new Date().toLocaleString('zh-CN', { hour12: false }) };
   }
+  /* 页内对比面板已下线（稿件细节不在页面展示）。openDiff/diffList 仍然负责算差异，
+     结果由 AI 写进对话；这里只保留元素缺失时的保护。 */
   function renderDiff() {
     var el = document.getElementById('f2Diff'); if (!el) return;
     var d = ST.diff;
@@ -488,7 +490,7 @@
     acc.forEach(function (x) { applyExternalAt(x.sheet, x.ri, x.col, x.next); bySh[x.sheet] = (bySh[x.sheet] || 0) + 1; });
     var scope = Object.keys(bySh).map(function (k) { return k + ' ' + bySh[k] + ' 处'; }).join('、');
     ST.diff = null; ST.dFilter = '全部';
-    document.getElementById('f2Diff').classList.remove('show');
+    var dEl = document.getElementById('f2Diff'); if (dEl) dEl.classList.remove('show');
     if (WB.say) {
       WB.say('sys', '系统', '已采用本次上传的改动并生成新版本：采用 <b>' + acc.length + '</b> 处（' + esc(scope) + '）；' +
         '上一版保留可对比，派生列已联动重算。');

@@ -401,21 +401,20 @@
         '<div class="rc-a"><button class="ra" onclick="WB.confirmFinalize()">按这一版定稿</button></div>');
       WB.paintChatNow();
     },
-    /* F2：稿件只读预览 */
+    /* F2：校稿 = 说话改 或 线下改完传回来。页内不摊开稿件细节 */
     f2: function () {
       if (!D.manuscript) {
-        WB.say('ai', 'AI 助手', '这个任务还没有稿件可校。先生成初版稿件，或者上传线下改完的稿件直接和上一版比差异。');
+        WB.say('ai', 'AI 助手', '这个任务还没有稿件可校。先把问题确认完我才出稿；或者上传线下改完的稿件，直接和上一版比差异。');
         WB.openArt('upload'); return;
       }
-      WB.openArt('sheet');
-      if (D.manuscript) DEMO.rebuild();            // 带上人工改动，下载拿到的才是最新的
+      DEMO.rebuild();                              // 带上人工改动，下载拿到的才是最新的
       var pd = global.TS ? TS.pend() : '';
       WB.say('ai', 'AI 助手', pd === 'f2-open'
         ? '这版我拆完了，<b>你要改哪儿？</b>两条路：<b>①</b> 直接告诉我，比如「把 90_标称值 里 SN4 的下限改成 95」' +
           '「61_映射明细 缺数据行那几条按型号各拆一条」，我改稿件、开新版本；<b>②</b> 下载后在线下 Excel 改，' +
           '改完点<b>「上传线下改好的稿件」</b>，我把两版差异列给你。两条都不在原稿上直接改，定稿要你确认。'
-        : '表格已展开，<b>只读</b>。要改就告诉我要改哪儿（我重出一版），或者线下改完点<b>「上传线下改好的稿件」</b>，' +
-          '我把改动列清楚再问你是否定稿。');
+        : '稿件不在页内展开细节——<b>要看就下载</b>。要改就告诉我要改哪儿（我重出一版），' +
+          '或者线下改完点<b>「上传线下改好的稿件」</b>，我把两版改动全列出来再问你是否定稿。');
     },
     /* F3：预检 → 分块入库 */
     f3: function () {
@@ -425,7 +424,7 @@
       }
       var left = WB.unanswered ? WB.unanswered() : 0, sl = WB.scopeLeft ? WB.scopeLeft() : 0;
       if (sl) { WB.openArt('inbox'); WB.say('ai', 'AI 助手', '范围级还有 <b>' + sl + '</b> 条必答，先答完才能入库。'); return; }
-      if (!WB.status().finalized) { WB.say('ai', 'AI 助手', '这一版还没定稿。定稿是不可变的入库依据——先说「把这一版定稿」。'); WB.openArt('sheet'); return; }
+      if (!WB.status().finalized) { WB.say('ai', 'AI 助手', '这一版还没定稿。定稿是不可变的入库依据——先说「把这一版定稿」，或点收件箱底部的定稿按钮。'); return; }
       think(['整包预检：38 条规则', '真缺陷 0 · 阻断 ' + (left ? left + ' 条待处置' : '0'),
         '按样品分块写入：' + ((global.TS ? TS.sel().samples : null) || ['S01', 'S02']).join(' / '),
         '回写标准成果库：拆解成果更新'], function () {

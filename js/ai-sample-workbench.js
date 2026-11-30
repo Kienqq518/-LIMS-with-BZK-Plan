@@ -227,12 +227,38 @@
     document.getElementById('wbBlock').innerHTML = scopeLeft
       ? '范围级 ' + scopeLeft + ' 条必答' : '范围级已答完';
     document.getElementById('wbBlock').className = 'wb-block' + (scopeLeft ? '' : ' clear');
-    gate(scopeLeft, '先答完 ' + scopeLeft + ' 条必答');
+    var unAll = RAW.filter(function (q) { return !S.answers[q.id]; }).length;
+    gate(unAll, unAll ? ('还有 ' + unAll + ' 条没确认（含必答 ' + scopeLeft + ' 条），确认完才能出稿') : '');
+    /* 页内不再摊开稿件，定稿入口就放在收件箱底部：出稿前是"生成稿件"，出稿后换成"按这一版定稿" */
+    var bf = document.getElementById('btnFinal'), br2 = document.getElementById('btnRun');
+    if (bf && br2) {
+      if (S.generated) {
+        bf.style.display = ''; bf.textContent = S.finalized ? '已定稿 · 下载定稿' : '按这一版定稿 v' + (global.ORCver || 1) + '-final';
+        bf.onclick = S.finalized ? function () { var f = global.DEMO ? DEMO.download() : null; if (f) { var a = document.createElement('a'); a.href = f.url; a.download = f.name; a.click(); } } : WB.finalize;
+        bf.className = 'btn-save' + (S.finalized ? ' done' : '');
+        br2.style.display = 'none';
+      } else { bf.style.display = 'none'; br2.style.display = ''; br2.textContent = '生成稿件 v1-draft'; }
+    }
+    var gh = document.getElementById('wbGroupsHead');
+    if (gh) gh.innerHTML = fieldHeadHtml();
 
     document.getElementById('wbScope').innerHTML =
       (global.SH ? SH.bar() : '') +
       (SCOPE_G.map(scopeCard).join('') || '<div class="wb-hint">本次没有范围级问题。</div>');
     document.getElementById('wbGroups').innerHTML = GROUPS.map(groupCard).join('');
+  }
+  /* 字段级总闸口：一个按钮管全部，不用一组一组点 */
+  function fieldHeadHtml() {
+    var fieldAll = [];
+    GROUPS.forEach(function (g) { g.members.forEach(function (m) { m.items.forEach(function (q) { fieldAll.push(q); }); }); });
+    var un = fieldAll.filter(function (q) { return !S.answers[q.id]; }).length;
+    var sk = fieldAll.filter(function (q) { return mode(q.id) === 'skip'; }).length;
+    if (!fieldAll.length) return '';
+    return '<div class="fg-head' + (un ? '' : ' clear') + '"><b>非必答（字段级）' + fieldAll.length + ' 处</b>' +
+      '<span>' + (un ? '<b class="warn-n">' + un + '</b> 处还没确认' : '已全部确认' + (sk ? '（其中 ' + sk + ' 处显式跳过，F3 再问）' : '')) + '</span>' +
+      (un ? '<button class="btn-save" data-annotate="ws-adoptfield" onclick="WB.adoptAll()">一键采用全部默认值并出稿</button>'
+          : '<button class="btn-save" onclick="DEMO.publish()">生成稿件 v1-draft</button>') +
+      '</div>';
   }
   function render(keep) { renderInbox(); renderF1u(); paintChat(keep); }
   /* 统计条单独重算：卡片外的东西，改了不动输入焦点 */
@@ -326,7 +352,7 @@
   function qFoot(q) {
     var a = S.answers[q.id];
     return '<div class="wb-q-f"><span class="src">' + esc(q.src) + '</span>' +
-      '<span class="wb-loc" onclick="WB.loc(\'' + esc(q.sheet) + '\',\'' + esc(q.row) + '\',\'' + esc(q.col) + '\')">定位到表格</span>' +
+      '<span class="wb-loc" onclick="WB.loc(\'' + esc(q.sheet) + '\',\'' + esc(q.row) + '\',\'' + esc(q.col) + '\')">这一格在哪</span>' +
       (a && a.mode !== 'skip'
         ? '<span class="wb-ans"><i class="fa fa-check"></i> ' + esc(a.other || a.choice) + '</span>' +
           (a.mode === 'ai' ? '<span class="wb-ai">AI 自决落库</span>' : '')
@@ -463,8 +489,6 @@
         if (!S.qopen && !S.generated) return '未开始';
         var l = WB.unanswered ? WB.unanswered() : 0, s = WB.scopeLeft ? WB.scopeLeft() : 0;
         return l ? l + ' 条待处置' + (s ? ' · 其中 ' + s + ' 条必答' : '') : '已全部处置'; } },
-    sheet:  { ic: 'fa-table', ti: '稿件表格', stage: 'wbF2', sum: function () {
-        return S.generated ? '23 张 sheet · ' + (S.finalized ? '已定稿' : '待复核') : '未生成'; } },
     f3:     { ic: 'fa-database', ti: '预检与入库', stage: 'wbF3', sum: function () {
         return S.imported ? '已入库' : S.finalized ? '待入库' : '不可入库'; } }
   };
@@ -508,7 +532,6 @@
   function remount() { if (BUSY) return; BUSY = true; try { syncSlots(); } finally { BUSY = false; } }
   function renderStage(k) {
     if (k === 'inbox') renderInbox();
-    else if (k === 'sheet' && global.F2) F2.render();
     else if (k === 'f3') renderF3();
     else if (k === 'upload') renderF1u();
     syncSlots();
@@ -652,16 +675,12 @@
       save(); render();
       if (global.DEMO) DEMO.publish();
     },
+    /* 页内不展示稿件格子，所以没有"定位到表格"：给到 sheet · 行 · 列 的坐标，让用户在下载稿里一眼找到 */
     loc: function (sh, row, col) {
-      if (global.F2 && F2.locate(sh, row, col)) {
-        WB.stage('f2');
-        say('sys', '系统', '已定位 <span class="tg">' + esc(sh) + '</span><span class="tg">' + esc(row) +
-          '</span><span class="tg">' + esc(col) + '</span> 并高亮该格。');
-        return;
-      }
-      say('sys', '系统', '该问题的目标数据不在已接入的两张 sheet（90_标称值 / A1_判定条件）里，' +
-        '定位 <span class="tg">' + esc(sh) + '</span><span class="tg">' + esc(row) + '</span> 需等其余 sheet 接入。');
-      render();
+      say('sys', '系统', '这一条落在稿件的 <span class="tg">' + esc(sh) + '</span><span class="tg">' + esc(row) +
+        '</span><span class="tg">' + esc(col) + '</span>。稿件不在页内展示细节，' +
+        (S.generated ? '点稿件卡上的<b>下载</b>就能看到这一格（色标与这里一致）。' : '出稿后点稿件卡上的<b>下载</b>就能看到这一格。'));
+      paintChat(true);
     },
     batch: function (val) {
       var p = parseBatch(val);
@@ -685,7 +704,7 @@
       S.pending = null; save(); render();
     },
     run: function () {
-      if (SCOPE.some(function (q) { return !S.answers[q.id]; })) return;
+      /* 必答没答完、字段级没确认完，都交给 publish 说清楚为什么不出稿 */
       if (global.DEMO) { DEMO.publish(); return; }
       var el = document.getElementById('wbRun'); el.classList.add('show');
       var stages = [['识别标准文件', 'DL/T 802.3—2023 · 命中库内 v3 成果'],
@@ -922,7 +941,7 @@
   /* 旧三 tab 时代的 stage 语义保留为别名：F1→收件箱，F2→表格，F3→预检 */
   WB.stage = function (k, focusId) {
     S.stage = k;
-    var map = { f1: 'inbox', f2: 'sheet', f3: 'f3', upload: 'upload' };
+    var map = { f1: 'inbox', f2: 'inbox', f3: 'f3', upload: 'upload' };
     WB.openArt(map[k] || 'inbox');
     if (focusId) setTimeout(function () {
       var g = groupOf(focusId)[0], c = document.getElementById('q_' + g);
@@ -1241,8 +1260,7 @@
       (c.sk ? '其中 <b>' + c.sk + '</b> 处是跳过——按口径不阻塞定稿，F3 入库前会再问一次。' : '全部问题均已人工确认。') +
       (c.ai ? ' 已有 <b>' + c.ai + '</b> 处 AI 自决落库。' : '') + '拆解成果已回写标准成果库。</div>',
       (f ? '<a class="dl" download="' + f.name + '" href="' + f.url + '"><i class="fa fa-download"></i> 下载定稿</a>' : '') +
-      '<button class="ra" onclick="WB.openArt(\'f3\')">去预检入库</button>' +
-      '<button class="ra" onclick="WB.openArt(\'sheet\')">看稿件表格</button>', 'final');
+      '<button class="ra" onclick="WB.openArt(\'f3\')">去预检入库</button>', 'final');
     if (global.DEMO) DEMO.mountQuick();
   };
   WB.markGenerated = function () {
@@ -1340,7 +1358,7 @@
     }
     WB.boot(); paintArts();
   };
-  function paintArts() { ['upload', 'inbox', 'sheet', 'f3'].forEach(renderStage); }
+  function paintArts() { ['upload', 'inbox', 'f3'].forEach(renderStage); }
   WB.newTask = function () {
     if (!ok('task.create')) { noPerm('task.create'); return; }
     if (global.DEMO && DEMO.hydrate) DEMO.hydrate(TS.sel());
