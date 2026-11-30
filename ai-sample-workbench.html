@@ -35,7 +35,7 @@
       <span class="wb-title" id="wbTaskName">DL/T 802.3—2023</span>
       <span class="wb-spacer"></span>
       <span id="peerBar" class="wb-peers" data-annotate="ws-peers"></span>
-      <button class="btn-outline" onclick="ORC.panel()">编排留痕 <b id="trcN">0</b></button>
+      <button class="btn-outline" data-annotate="ws-trace" onclick="ORC.panel()">编排留痕 <b id="trcN">0</b></button>
       <span class="wb-bell" id="wbBell" style="display:none" onclick="WB.openArt('f3')">
         <i class="fa fa-bell-o"></i><span id="wbBellN">0</span></span>
       <span id="wbDoc" data-annotate="ws-doc"></span>
@@ -140,7 +140,7 @@ window.REV_MODE = 0;</script>
 </div>
 <div class="trc-mask" id="trcMask" onclick="if(event.target===this)WB.closeTrace()">
   <div class="trc-box">
-    <div class="trc-h"><b>编排留痕</b><span>每次跨阶段执行的原话、补丁、稿件版本、预检结果与入库块，可回放可回滚</span>
+    <div class="trc-h"><b>编排留痕</b><span>每一次定稿的稿件都在这里（可单份下载、全部下载），下面是每次跨阶段执行的原话、补丁、预检结果与入库块，可回放可回滚</span>
       <i class="fa fa-times" onclick="WB.closeTrace()"></i></div>
     <div class="trc-b" id="trcList"></div>
   </div>

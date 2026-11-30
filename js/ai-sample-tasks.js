@@ -279,31 +279,55 @@
       return code;
     },
     pend: function () { return (TS.sel() || {}).pend || ''; },
+    toggleArc: function () { ARC_COL = !ARC_COL; TS.render(); },
+    archive: function (i) {
+      var t = T.list[i]; if (!t || t.arch) return false;
+      t.arch = 1; if (T.sel === i) T.sel = T.list.findIndex(function (x) { return !x.arch; });
+      if (T.sel < 0) T.sel = 0;
+      save(); TS.render();
+      return true;
+    },
+    unarchive: function (i) {
+      var t = T.list[i]; if (!t || !t.arch) return false;
+      t.arch = 0; T.sel = i; save(); TS.render();
+      return true;
+    },
+    isArch: function (i) { return !!(T.list[i == null ? T.sel : i] || {}).arch; },
     recount: recount,
 
     render: function () {
       var list = document.getElementById('taskList');
-      if (list) list.innerHTML = T.list.map(function (t, i) {
-        var bar = [1, 2, 3].map(function (k) {
-          return '<i class="' + (k < t.stage ? 'done' : k === t.stage ? 'cur' : '') + '"></i>';
-        }).join('');
-        var td = global.SH ? SH.todo(i) : 0;
-        return '<div class="wb-task' + (i === T.sel ? ' on' : '') + '" onclick="TS.pick(' + i + ')">' +
-          '<div class="code">' + esc(t.code) +
-          '<span class="tmore" title="更多" onclick="SH.menu(' + i + ',event)"><i class="fa fa-ellipsis-h"></i></span></div>' +
-          '<div class="nm">' + esc(t.nm) + '</div>' +
-          '<div class="bar">' + bar + '</div>' +
-          '<div class="meta"><span class="st">' + esc(t.status) + '</span>' +
-          '<span class="rf">' + (t.files.length ? t.files.length + ' 份料' : '—') +
-          (t.outputs.length ? ' · ' + t.outputs.length + ' 产出' : '') + '</span>' +
-          (td ? '<span class="todo">待我 ' + td + '</span>' : '') + '</div></div>';
-      }).join('');
+      if (list) {
+        var rows = T.list.map(function (t, i) { return { t: t, i: i }; });
+        list.innerHTML = taskGrp('进行中任务', rows.filter(function (o) { return !o.t.arch; }), false) +
+          taskGrp('归档任务', rows.filter(function (o) { return o.t.arch; }), ARC_COL);
+      }
       panel();
       progress();
       if (global.SH) SH.paint();
     }
   };
 
+  /* 左栏分两组：进行中 / 归档。归档只是从列表收起，稿件、问答、入库回执都还在，
+     点开照样能看，也不会重跑流水线。 */
+  var ARC_COL = false;
+  function taskCard(t, i) {
+    var td = global.SH ? SH.todo(i) : 0;
+    return '<div class="wb-task' + (i === T.sel ? ' on' : '') + (t.arch ? ' arc' : '') + '" onclick="TS.pick(' + i + ')">' +
+      '<div class="code">' + esc(t.code) +
+      '<span class="tmore" title="更多" onclick="SH.menu(' + i + ',event)"><i class="fa fa-ellipsis-h"></i></span></div>' +
+      '<div class="nm">' + esc(t.nm) + '</div>' +
+      '<div class="meta"><span class="st">' + esc(t.status) + '</span>' +
+      '<span class="rf">' + (t.files.length ? t.files.length + ' 份料' : '—') +
+      (t.outputs.length ? ' · ' + t.outputs.length + ' 产出' : '') + '</span>' +
+      (td ? '<span class="todo">待我 ' + td + '</span>' : '') + '</div></div>';
+  }
+  function taskGrp(ti, arr, collapsed) {
+    var h = '<div class="tg-h' + (collapsed ? ' col' : '') + '" onclick="TS.toggleArc()">' +
+      '<i class="fa fa-caret-down"></i><b>' + ti + '</b><span>' + arr.length + '</span></div>';
+    if (!arr.length) return collapsed ? '' : h + '<div class="tg-e">任务卡右上「⋯」→「归档任务」，归档后移到这里。</div>';
+    return h + (collapsed ? '' : '<div class="tg-b">' + arr.map(function (o) { return taskCard(o.t, o.i); }).join('') + '</div>');
+  }
   /* ── 右侧面板：文件 / 预览 ── */
   var PTAB = 'files';
   function panel() {

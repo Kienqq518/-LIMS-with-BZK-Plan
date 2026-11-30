@@ -22,7 +22,9 @@
     { code: 'EN 50306-2:2020', nm: '铁路机车车辆电缆', stage: 3, q: 0, done: 0, st: '已定稿' }
   ];
 
-  var S = { answers: {}, collapsed: {}, chat: [], run: 0, task: 0, generated: 0, qopen: 0, stage: 'f1', notified: 0, auth: 0, qstage: '' };
+  /* dec.c: 命中已有编码的样品 → 'new' 新增一条 / 'patch' 在已有样品上直接改
+     dec.s: 停用条目 → 'keep' 保留（默认）/ 'del' 删除 */
+  var S = { answers: {}, collapsed: {}, chat: [], run: 0, task: 0, generated: 0, qopen: 0, stage: 'f1', notified: 0, auth: 0, qstage: '', dec: { c: {}, s: {} } };
   function mode(id) { var a = S.answers[id]; return a ? (a.mode || 'answer') : ''; }
   function cnt(f) { var n = 0; for (var k in S.answers) if (f(S.answers[k])) n++; return n; }
   function rawLeft() { var n = 0; RAW.forEach(function (q) { if (!S.answers[q.id]) n++; }); return n; }
@@ -41,16 +43,6 @@
   function nameCollisions(t) {
     var list = (t && t.samples) || [];
     return list.filter(function (x) { var n = bareName(x); return SYS_SAMPLES.some(function (y) { return bareName(y) === n; }); });
-  }
-  function collideHtml(t, ver) {
-    var c = nameCollisions(t);
-    if (!c.length) return '';
-    return '<div class="wsec">样品名与系统里人工配置的<b>重名 ' + c.length + ' 个</b>——按<b>新增入库</b>处理，不覆盖、不删除：' +
-      c.map(function (x) { return '<div class="wrow"><span class="wv good"><i class="fa fa-plus"></i>新增</span>' +
-        '<span class="wn">' + esc(bareName(x)) + '</span><span class="wz">原名保留，AI 这条落库为 <code>' +
-        esc(aiName(x, ver)) + '</code></span></div>'; }).join('') +
-      '<div class="wname-rule">命名规则：样品名 = 稿件里的名称 + <b>（AI拆解·稿件版本）</b>；' +
-      '同单位再次入库时版本号递增，后缀只增不改，人工配置那条永远不动。</div>';
   }
 
   /* ── 同因合并：把「某某」这类实例名抹掉后同形的问题并成一条 ── */
@@ -769,7 +761,7 @@
   }
 
   function save() {
-    try { localStorage.setItem(KEY, JSON.stringify({ a: S.answers, c: S.collapsed, ch: S.chat.slice(-40), o: OPEN, d: global.DEMO ? DEMO.state() : null })); } catch (e) { }
+    try { localStorage.setItem(KEY, JSON.stringify({ a: S.answers, c: S.collapsed, ch: S.chat.slice(-40), o: OPEN, dc: S.dec, d: global.DEMO ? DEMO.state() : null })); } catch (e) { }
   }
   function load() { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } }
 
@@ -795,12 +787,13 @@
   /* ── 系统对齐：F1 的产出不是"新建"，是"对齐"。
      每个实体最终落到哪个写操作动词，由对齐基准 + 人工答案共同决定。 ── */
   var VERB = {
-    新建: { ic: 'fa-plus', c: '', ti: '新建', d: '系统里没有这个实体，按稿件创建一条', mv: '不动已有数据' },
-    挂载: { ic: 'fa-paper-plane-o', c: '', ti: '挂载', d: '父节点已存在，只把新子节点挂上去', mv: '不动已有数据' },
-    复用: { ic: 'fa-link', c: 'good', ti: '复用', d: '命中系统已有编码，直接引用，不写、不重编、不覆盖', mv: '不动已有数据' },
-    变更: { ic: 'fa-exchange', c: 'bad', ti: '变更', d: '改已有配置的值，只来自「改已入库」的人工意图', mv: '动已有数据 · 需逐条授权' },
-    停用: { ic: 'fa-pause', c: 'bad', ti: '停用', d: '已有配置标注为不在能力范围，不删除记录', mv: '动已有数据 · 需逐条授权' },
-    待确认: { ic: 'fa-question-circle', c: 'bad', ti: '待确认', d: '对齐还没定，动词算不出来', mv: '阻塞入库' }
+    新建: { ic: 'fa-plus', c: '', ti: '新建', d: '系统里没有这个样品，按稿件新增一条', mv: '不动已有数据' },
+    挂载: { ic: 'fa-paper-plane-o', c: '', ti: '挂载', d: '上级样品已存在，只把新的型号 / 试验项挂上去', mv: '不动已有数据' },
+    复用: { ic: 'fa-link', c: 'good', ti: '复用', d: '命中系统已有编码，沿用不重编；<b>命中的是样品时要你确认</b>：新增一条，还是在已有样品上直接改', mv: '样品需逐条确认' },
+    变更: { ic: 'fa-exchange', c: 'bad', ti: '变更', d: '在系统已有的样品/配置上直接改值（你选了「直接改」或走了「改已入库」）', mv: '动已有数据 · 需逐条授权' },
+    停用: { ic: 'fa-pause', c: 'bad', ti: '停用', d: '已有配置标注为不在能力范围，<b>默认保留不删除</b>，要删由你点', mv: '动已有数据 · 需逐条确认' },
+    删除: { ic: 'fa-trash-o', c: 'bad', ti: '删除', d: '按你的选择删掉这条已有配置；AI 不会自己删，默认是保留', mv: '动已有数据 · 人工显式选择' },
+    待确认: { ic: 'fa-question-circle', c: 'bad', ti: '待确认', d: '等你点一下才定得下来', mv: '阻塞入库' }
   };
   /* 人工答案 → 写操作动词。答完才定得下来，所以动词是算出来的不是存出来的 */
   function verbOf(r) {
@@ -818,21 +811,81 @@
   }
   function alignPlan() {
     var blk = (global.SHEET_SEED || {})['05_系统对齐'];
-    if (!blk) return { n: 0, by: {}, risky: [] };
-    var by = {}, risky = [];
+    if (!blk) return { n: 0, by: {}, risky: [], need: [], safe: [], undecided: 0 };
+    var by = {}, risky = [], need = [], safe = [], pending = 0;
     blk.rows.forEach(function (r) {
-      var v = verbOf(r);
+      var v = verbOf(r), key = r['实体键'] || (r['实体类型'] + '|' + r['实体名称']);
+      var isSample = r['实体类型'] === '样品';
+      if (v === '复用' && isSample) {
+        var c = S.dec.c[key];
+        if (c === 'patch') v = '变更'; else if (c === 'new') v = '新建'; else { v = '待确认'; pending++; }
+        need.push([r, v, key, 'sample', !c]);
+      } else if (v === '停用') {
+        var st = S.dec.s[key];
+        v = st === 'del' ? '删除' : '停用';
+        if (!st) pending++;
+        need.push([r, v, key, 'stop', !st]);
+      } else if (v === '待确认') { need.push([r, v, key, 'align', true]); pending++; }
+      else safe.push([r, v]);
       (by[v] = by[v] || { n: 0, rows: [] }); by[v].n++; by[v].rows.push([r, v]);
-      if (v === '变更' || v === '停用' || v === '待确认') risky.push([r, v]);
+      if (v === '变更' || v === '停用' || v === '删除' || v === '待确认') risky.push([r, v]);
     });
-    return { n: blk.rows.length, by: by, risky: risky };
+    return { n: blk.rows.length, by: by, risky: risky, need: need, safe: safe, undecided: pending };
   }
-  function riskyRow(r, v) {
-    var verb = VERB[v];
-    return '<div class="wrow"><span class="wv ' + verb.c + '"><i class="fa ' + verb.ic + '"></i>' + v + '</span>' +
+  function riskyRow(r, v, safe) {
+    var verb = VERB[v] || VERB['复用'];
+    return '<div class="wrow' + (safe ? ' sf' : '') + '"><span class="wv ' + verb.c + '"><i class="fa ' + verb.ic + '"></i>' + v + '</span>' +
       '<span class="wn">' + esc(r['实体类型']) + ' · ' + esc(r['实体名称']) + '</span>' +
       '<span class="wb">' + esc(r['对齐目标编码'] || '—') + '</span>' +
       '<span class="wz">' + esc(r['对齐依据']) + '</span></div>';
+  }
+  function kAttr(k) { return String(k).replace(/[^A-Za-z0-9_\-]/g, '_'); }
+  /* 需要确认的行：命中已有样品 → 新增 / 直接改；停用 → 保留（默认）/ 删除；还没定的 → 去回答 */
+  function needRow(r, v, key, kind, todo) {
+    var cur = kind === 'sample' ? (S.dec.c[key] || '') : kind === 'stop' ? (S.dec.s[key] || '') : '';
+    var ver = 'v' + (global.ORCver || 1) + (S.finalized ? '-final' : '-draft');
+    var btns, note, lab;
+    if (kind === 'sample') {
+      lab = '命中已有样品';
+      btns = '<button class="db' + (cur === 'new' ? ' on' : ' df') + '" onclick="WB.decideConflict(\'' + esc(key) + '\',\'new\')">新增一条' +
+        (cur === 'new' ? '' : '（默认）') + '</button>' +
+        '<button class="db' + (cur === 'patch' ? ' on' : '') + '" onclick="WB.decideConflict(\'' + esc(key) + '\',\'patch\')">在已有样品上直接改</button>';
+      note = cur === 'patch' ? '已选：在 <code>' + esc(r['对齐目标编码'] || '—') + '</code> 上直接改；当前版本基线 Excel 已存档，可回滚'
+        : cur === 'new' ? '已选：另起新增 <code>' + esc(aiName(r['实体名称'], ver)) + '</code>，人工那条不动'
+        : '系统里已有同名样品 <code>' + esc(r['对齐目标编码'] || '—') + '</code>，等你选：新增一条，还是在已有样品上直接改';
+    } else if (kind === 'stop') {
+      lab = '停用项';
+      btns = '<button class="db' + (cur === 'keep' ? ' on' : ' df') + '" onclick="WB.decideStop(\'' + esc(key) + '\',\'keep\')">保留（默认）</button>' +
+        '<button class="db bad' + (cur === 'del' ? ' on' : '') + '" onclick="WB.decideStop(\'' + esc(key) + '\',\'del\')">删除</button>';
+      note = cur === 'del' ? '已选：删除这条已有配置（人工显式决定，AI 不会自己删）'
+        : cur === 'keep' ? '已选：保留——只标注不在能力范围，记录与历史数据都不动'
+        : '这条配置不在本实验室能力范围：保留还是删除？默认保留，不删任何记录';
+    } else {
+      lab = '还没定';
+      btns = '<button class="db" onclick="WB.stage(\'f1\')">去回答问题</button>';
+      note = esc(r['对齐依据'] || '对齐还没定，回答完才定得下来');
+    }
+    return '<div class="wrow need' + (todo ? '' : ' ok') + '"><span class="wv ' + (VERB[v] ? VERB[v].c : 'bad') +
+      '"><i class="fa ' + (VERB[v] ? VERB[v].ic : 'fa-question-circle') + '"></i>' + lab +
+      (todo ? '' : ' · 已确认') + '</span>' +
+      '<span class="wn">' + esc(r['实体类型']) + ' · ' + esc(r['实体名称']) + '</span>' +
+      '<span class="wb">' + esc(r['对齐目标编码'] || '—') + '</span>' +
+      '<span class="wd">' + btns + '<span class="wnote">' + note + '</span></span></div>';
+  }
+
+  /* 一键按默认：命中样品=新增；停用=保留 */
+  function decideDefaults() {
+    var blk = ((global.SHEET_SEED || {})['05_系统对齐'] || {}).rows || [];
+    var n = 0;
+    blk.forEach(function (r) {
+      var v = verbOf(r), key = r['实体键'] || (r['实体类型'] + '|' + r['实体名称']);
+      if (v === '复用' && r['实体类型'] === '样品' && !S.dec.c[key]) { S.dec.c[key] = 'new'; n++; }
+      if (v === '停用' && !S.dec.s[key]) { S.dec.s[key] = 'keep'; n++; }
+    });
+    save();
+    say('sys', '系统', '<b>已按默认处理 ' + n + ' 处</b>：命中已有样品的<b>另起新增</b>（样品名带「AI拆解·稿件版本」后缀，人工配置那条不动），' +
+      '停用项<b>保留不删除</b>。要改哪一处，点该行按钮即可。变更/停用仍要下面那条逐条授权才放行入库。');
+    renderF3(); paintChat();
   }
   function renderAlign() {
     var el = document.getElementById('wbF3W'); if (!el) return;
@@ -841,41 +894,50 @@
       return '<span class="wchip ' + VERB[k].c + '"><i class="fa ' + VERB[k].ic + '"></i>' + k + '<b>' + pl.by[k].n + '</b></span>';
     }).join('');
     var ann = ' data-annotate="ws-verbs"'; 
-    el.innerHTML = '<h4>写操作计划<span class="cn">' + pl.n + ' 个实体 · 对齐基准：先按公司基线取骨架，再逐实体对齐本客户环境' +
-      '<span class="cn2">系统已有编码一律沿用，不重编、不覆盖人工配置</span></span></h4>' +
+    el.innerHTML = '<h4>写操作计划<span class="cn">' + pl.n + ' 个样品 / 条目 · 对齐基准：先按公司基线取骨架，再逐个对齐本客户环境' +
+      '<span class="cn2">系统已有编码一律沿用、不重编；命中已有样品和停用项都要你点头，AI 不替你决定</span></span></h4>' +
       '<div class="wdist"' + ann + '>' + dist + '</div>' +
       '<div class="verb-legend">' + ks.filter(function (k) { return pl.by[k]; }).map(function (k) {
         return '<div class="vl ' + VERB[k].c + '"><b><i class="fa ' + VERB[k].ic + '"></i> ' + k + '</b>' +
           '<span>' + esc(VERB[k].d) + '</span><em>' + esc(VERB[k].mv) + '</em></div>';
       }).join('') + '</div>' +
       '<div class="rule-banner" data-annotate="ws-noverify"><i class="fa fa-shield"></i> ' +
-      '<b>AI 拆解入库只做新增</b>：命中系统里人工配置过的数据一律<b>复用</b>或<b>另起新增</b>，' +
-      '不覆盖、不删除。要把人工配置换成 AI 的值，只能你自己删掉再重跑；' +
-      '要改人工配置的数据请说<b>「改已入库」</b>——我先生成该样品单位的<b>当前版本基线 Excel</b>，' +
-      '再按你说的改稿件、开新版本、只重放受影响的块，这种覆盖是允许的（有人工意图 + 可回滚基线）。</div>' +
-      collideHtml(global.TS ? TS.sel() : null, 'v' + (global.ORCver || 1) + (S.finalized ? '-final' : '-draft')) +
-      (pl.risky.length ? '<div class="wsec">动到已有数据的条目（' + pl.risky.length + '）——这些不会静默执行</div>' +
-        pl.risky.map(function (x) { return riskyRow(x[0], x[1]); }).join('') +
-        (!pl.by['待确认']
-          ? '<label class="wauth' + (ok('import.auth') ? '' : ' off') + '" data-annotate="ws-auth"><input type="checkbox" id="cbAuth" ' +
-            (S.auth ? 'checked' : '') + (ok('import.auth') ? '' : ' disabled') +
-            ' onchange="WB.authorize(this.checked)" /> 我已逐条确认以上 ' +
-            ((pl.by['变更'] || {}).n || 0) + ' 处变更与 ' + ((pl.by['停用'] || {}).n || 0) + ' 处停用会影响在流转的检测任务</label>'
-          : '')
-        : '<div class="wsec">本次只新建与复用，不改系统已有配置</div>');
+      '<b>AI 拆解入库默认只新增</b>：命中系统里人工配置过的<b>样品</b>时我不自动写，会停下来让你二选一——' +
+      '<b>新增一条</b>（样品名带「AI拆解·稿件版本」后缀，人工那条不动）或<b>在已有样品上直接改</b>（我先生成当前版本基线 Excel 再改，可回滚）。' +
+      '停用项<b>默认保留不删除</b>，要删由你点。AI 永远不会自己删人工配置的数据。</div>' +
+      '<div class="wsplit">' +
+        '<div class="wcol safe"><h5><i class="fa fa-check-circle"></i> 不用确认 · ' + pl.safe.length + ' 处</h5>' +
+        '<p>只往系统里加东西，或沿用系统已有编码的非样品条目，不会动到已有数据，不用逐条看。</p>' +
+        '<div class="wgrp">' + ['新建', '挂载', '复用'].filter(function (k) { return pl.by[k]; }).map(function (k) {
+          return '<span class="wchip ' + VERB[k].c + '"><i class="fa ' + VERB[k].ic + '"></i>' + k + '<b>' + pl.by[k].n + '</b></span>';
+        }).join('') + '</div>' +
+        '<div class="wlist">' + pl.safe.slice(0, 3).map(function (x) { return riskyRow(x[0], x[1], 1); }).join('') +
+        (pl.safe.length > 3 ? '<div class="wmore">其余 ' + (pl.safe.length - 3) + ' 处同样不动已有数据，展开下载稿件可逐条看</div>' : '') + '</div></div>' +
+        '<div class="wcol need"><h5><i class="fa fa-exclamation-circle"></i> 需要你确认 · ' + pl.need.length + ' 处' +
+        (pl.need.length ? '<button class="btn-outline xs" data-annotate="ws-decide" onclick="WB.decideDefaults()">一键按默认处理（新增 + 保留）</button>' : '') + '</h5>' +
+        '<p>命中已有样品的写回方式、停用项要不要删除、对齐还没定的条目——这些我不会替你决定。</p>' +
+        (pl.need.length ? pl.need.map(function (x) { return needRow(x[0], x[1], x[2], x[3], x[4]); }).join('')
+          : '<div class="wdone">这一批没有需要你确认的条目，全部只往系统里加东西。</div>') +
+        (!pl.by['待确认'] ? '<label class="wauth' + (ok('import.auth') ? '' : ' off') + '" data-annotate="ws-auth"><input type="checkbox" id="cbAuth" ' +
+          (S.auth ? 'checked' : '') + (ok('import.auth') ? '' : ' disabled') +
+          ' onchange="WB.authorize(this.checked)" /> 我已逐条确认以上 ' +
+          ((pl.by['变更'] || {}).n || 0) + ' 处变更' + (((pl.by['停用'] || {}).n || 0) + ((pl.by['删除'] || {}).n || 0)) +
+          ' 处停用/删除会影响在流转的检测任务</label>' : '') + '</div>' +
+      '</div>';
   }
 
   function renderF3() {
     renderAlign();
     var pend = skippedMembers().length, ai = aiCnt();
     var pl = alignPlan(), g = function (k) { return (pl.by[k] || {}).n || 0; };
-    var risky = g('变更') + g('停用'), hold = g('待确认');
+    var risky = g('变更') + g('停用') + g('删除'), hold = pl.undecided;
     document.getElementById('wbF3Sum').innerHTML =
       box('真缺陷', '0', 'good', '契约 / 转换层问题') +
-      box('新建 / 挂载', String(g('新建') + g('挂载')), '', '系统里没有的，按稿件创建') +
-      box('复用 / 变更 / 停用', g('复用') + ' / ' + g('变更') + ' / ' + g('停用'), risky && !S.auth ? 'bad' : '',
-        '复用不动系统 · 变更停用需授权') +
-      box('跳过待二次确认', String(pend + hold), (pend + hold) ? 'bad' : 'good', '本轮再问一次');
+      box('新建 / 挂载', String(g('新建') + g('挂载')), '', '系统里没有这个样品，按稿件新增') +
+      box('复用 / 变更 / 停用 / 删除', g('复用') + ' / ' + g('变更') + ' / ' + g('停用') + ' / ' + g('删除'),
+        risky && !S.auth ? 'bad' : '', '命中样品要确认 · 变更停用删除需授权') +
+      box('要你确认', String(pl.undecided + pend), (pl.undecided + pend) ? 'bad' : 'good',
+        pl.undecided ? '命中样品 / 停用删不删 / 对齐没定' : (pend ? pend + ' 类跳过项本轮再问' : '没确认不能入库'));
     var el = document.getElementById('wbF3Skip');
     if (!pend && !ai) {
       el.innerHTML = '<h4>跳过项二次确认</h4><p>本次没有跳过的问题，直接预检入库。</p>';
@@ -888,11 +950,12 @@
         (ai ? '<h4 style="margin-top:16px">AI 自决清单（已通知客户）<span class="cn" style="margin-left:8px;font-size:11.5px;color:#6d28d9">' +
           aiMembers().length + ' 类 / ' + ai + ' 处</span></h4>' + aiMembers().map(noticeRow).join('') : '');
     }
-    var why = hold ? '还有 ' + hold + ' 处系统对齐没定，写操作动词算不出来'
+    var why = hold ? '还有 ' + hold + ' 处要你确认（命中已有样品 / 停用要不要删 / 对齐还没定）'
       : (risky && !S.auth) ? risky + ' 处变更/停用动到在流转的数据，需逐条授权'
       : pend ? '还有 ' + pend + ' 类跳过项未二次处置（V24）' : '';
     var gate = why || (ai ? '可入库：' + ai + ' 处将由 AI 自决落库，入库后推送自决清单'
-      : '可入库：新建 ' + (g('新建') + g('挂载')) + ' · 复用 ' + g('复用') + ' · 变更 ' + g('变更') + ' · 停用 ' + g('停用'));
+      : '可入库：新增 ' + (g('新建') + g('挂载')) + ' · 复用 ' + g('复用') + ' · 变更 ' + g('变更') +
+        ' · 停用 ' + g('停用') + (g('删除') ? ' · 删除 ' + g('删除') : ''));
     document.getElementById('wbF3Gate').innerHTML = '<i class="fa ' + (why ? 'fa-lock' : 'fa-unlock') + '"></i> ' + gate;
     document.getElementById('btnImport').disabled = !!why;
     var bell = document.getElementById('wbBell');
@@ -948,12 +1011,31 @@
       if (c) { c.scrollIntoView({ block: 'center' }); c.classList.add('flash'); setTimeout(function () { c.classList.remove('flash'); }, 1400); }
     }, 260);
   };
+  WB.decideConflict = function (key, val) {
+    S.dec.c[key] = val; save();
+    var blk = ((global.SHEET_SEED || {})['05_系统对齐'] || {}).rows || [];
+    var row = blk.filter(function (r) { return (r['实体键'] || (r['实体类型'] + '|' + r['实体名称'])) === key; })[0] || {};
+    say('sys', '系统', val === 'patch'
+      ? '这条命中已有样品，按你的选择<b>在已有样品上直接改</b>：我先把当前版本导出成基线 Excel（可回滚），再写入新值。'
+      : '这条命中已有样品，按你的选择<b>另起新增一条</b>：' + esc(aiName(row['实体名称'] || key,
+        'v' + (global.ORCver || 1) + (S.finalized ? '-final' : '-draft'))) + '，人工配置那条不改不删。');
+    renderF3(); paintChat(true);
+  };
+  WB.decideStop = function (key, val) {
+    S.dec.s[key] = val; save();
+    say('sys', '系统', val === 'del'
+      ? '按你的选择<b>删除</b>这条已有配置——这是人工显式决定的删除，不是我自动删的。'
+      : '这条<b>保留</b>：只标注不在本实验室能力范围，记录和历史数据都不动。');
+    renderF3(); paintChat(true);
+  };
+  WB.decideDefaults = decideDefaults;
   WB.authorize = function (v) {
     if (v && !ok('import.auth')) { noPerm('import.auth'); renderF3(); return; }
     S.auth = v ? 1 : 0; save(); renderF3();
   };
   function importBlock() {
     var pl = alignPlan(), g = function (k) { return (pl.by[k] || {}).n || 0; };
+    if (pl.undecided) return pl.undecided + ' 处要你确认（命中已有样品怎么落、停用项要不要删、对齐还没定的）';
     if (g('待确认')) return g('待确认') + ' 处系统对齐没定';
     if ((g('变更') + g('停用')) && !S.auth) return '变更/停用未逐条授权';
     if (skippedMembers().length) return '跳过项未二次处置';
@@ -986,12 +1068,20 @@
         receipt('<div class="rc-t"><i class="fa fa-database"></i>入库完成 <b>' + blocks.length + ' 个样品块</b>' +
           '<span class="rc-m">' + ver + '</span></div>' +
           '<div class="rc-l">写入 ' + rows + '。按样品分块，一块一事务，本次未触发回滚。' +
-          '新建 ' + (q('新建') + q('挂载')) + ' · 复用 ' + q('复用') + ' · 变更 ' + q('变更') + ' · 停用 ' + q('停用') + '。' +
-          (function () { var c = nameCollisions(t); return c.length
-            ? '<b>' + c.length + '</b> 个样品名与人工配置重名，按新增入库为 ' +
-              c.map(function (x) { return '<code>' + esc(aiName(x, ver)) + '</code>'; }).join('、') +
-              '，人工配置那条未改、未删。'
-            : '本次没有与人工配置重名的样品，全部按新增写入。'; })() +
+          '新增 ' + (q('新建') + q('挂载')) + ' · 复用 ' + q('复用') + ' · 变更 ' + q('变更') + ' · 停用 ' + q('停用') +
+          (q('删除') ? ' · 删除 ' + q('删除') : '') + '。' +
+          (function () {
+            var blk = ((global.SHEET_SEED || {})['05_系统对齐'] || {}).rows || [];
+            var news = blk.filter(function (r) { return r['实体类型'] === '样品' && S.dec.c[r['实体键']] === 'new'; });
+            var pat = blk.filter(function (r) { return r['实体类型'] === '样品' && S.dec.c[r['实体键']] === 'patch'; });
+            var del = blk.filter(function (r) { return S.dec.s[r['实体键']] === 'del'; });
+            var out = [];
+            if (news.length) out.push('<b>' + news.length + '</b> 个命中已有编码的样品按你的选择<b>另起新增</b>：' +
+              news.map(function (r) { return '<code>' + esc(aiName(r['实体名称'], ver)) + '</code>'; }).join('、') + '，人工配置那条未改、未删');
+            if (pat.length) out.push('<b>' + pat.length + '</b> 个按你的选择<b>在已有样品上直接改</b>（当前版本基线 Excel 已存档，可回滚）');
+            if (del.length) out.push('<b>' + del.length + '</b> 处停用项按你的选择<b>删除</b>（人工显式决定，AI 不自动删）');
+            return out.length ? out.join('；') + '。' : '本次没有需要确认的命中项，全部按新增写入。';
+          })() +
           (aiCnt() ? '<b>' + aiCnt() + '</b> 处由 AI 自决落库，自决清单已推送到站内消息，' +
             '每条写明落库取值、依据与回改路径。' : '全部数据来自人工确认的稿件。') +
             '拆解成果已回写标准成果库。</div>',
@@ -1044,9 +1134,35 @@
   /* ═════ 编排留痕面板 ═════ */
   var TRC = [];
   WB.setTraces = function (t) { TRC = t; var e = document.getElementById('trcN'); if (e) e.textContent = t.length; };
+  /* 每次定稿都会锁一个版本，这些版本必须能在这里一次找齐并下载——
+     回滚、给第三方核对、复盘"哪一版出的问题"都靠它。 */
+  function finalsHtml() {
+    var t = global.TS ? TS.sel() : null;
+    var outs = (t && t.outputs) || [];
+    if (!outs.length) return '<div class="trc-fs"><h5>定稿与稿件版本</h5><p>这个任务还没有稿件版本。出稿、定稿后每一版都会出现在这里，可单份下载或全部下载。</p></div>';
+    var fs = outs.slice().reverse();
+    return '<div class="trc-fs"><h5>定稿与稿件版本<span>' + fs.length + ' 版 · 定稿 ' +
+      fs.filter(function (o) { return /-final/.test(o.ver); }).length + ' 版</span>' +
+      '<button class="btn-save xs" onclick="WB.dlAll()">全部下载</button></h5>' +
+      fs.map(function (o) {
+        var i = outs.indexOf(o);
+        return '<div class="trc-v' + (/-final/.test(o.ver) ? ' fin' : '') + '">' +
+          '<span class="v"><b>' + esc(o.ver) + '</b><em>' + esc(o.state || '') + '</em></span>' +
+          '<span class="m">' + (o.sheets || 23) + ' sheet · ' + Math.round((o.size || 0) / 1024) + ' KB · ' + esc(o.at || '') +
+          (o.imported ? ' · 已入库' : '') + '</span>' +
+          '<span class="d"><a class="dl" href="#" onclick="WB.dlVer(' + i + ');return false"><i class="fa fa-download"></i> 下载</a></span></div>';
+      }).join('') + '</div>';
+  }
+  WB.dlVer = function (i) { if (global.TS) TS.dl(i); };
+  WB.dlAll = function () {
+    var t = global.TS ? TS.sel() : null, outs = (t && t.outputs) || [];
+    outs.forEach(function (o, i) { setTimeout(function () { TS.dl(i); }, i * 420); });
+    say('sys', '系统', '已按版本依次导出 <b>' + outs.length + '</b> 份稿件（浏览器可能提示保存多个文件，允许即可）。');
+    paintChat();
+  };
   WB.openTrace = function (t) {
     WB.setTraces(t);
-    document.getElementById('trcList').innerHTML = (t.length ? t.map(function (x, i) {
+    document.getElementById('trcList').innerHTML = finalsHtml() + (t.length ? t.map(function (x, i) {
       return '<div class="trc-i' + (x.rolled ? ' rolled' : '') + '">' +
         '<div class="hd"><span class="tg">' + esc(x.id) + '</span><span class="at">' + esc(x.at) + '</span>' +
         '<span class="it">' + esc(x.intent) + '</span><span class="who">' + esc(x.who) + '</span></div>' +
@@ -1064,7 +1180,7 @@
         }).join('<br>') + (x.patches.length > 4 ? '<br><span class="mo">…共 ' + x.patches.length + ' 处</span>' : '') + '</div>' : '') +
         (x.rolled ? '' : '<div class="op"><button class="btn-outline xs" onclick="WB.closeTrace();ORC.fast(\'' +
           (x.planId || 'P0') + '\')">重放这次编排</button></div>') + '</div>';
-    }).join('') : '<div class="trc-e">还没有编排记录。在右下角对话里说一句「系统里 维卡软化温度下限 那条是错的，改成 95」并确认执行，这里就会留下第一条。</div>');
+    }).join('') : '<div class="trc-e">还没有跨阶段编排记录。在右下角对话里说一句「系统里 维卡软化温度下限 那条是错的，改成 95」并确认执行，这里就会留下第一条；每一次定稿的稿件在上面「定稿与稿件版本」里都能下载。</div>');
     document.getElementById('trcMask').classList.add('show');
   };
   WB.closeTrace = function () { document.getElementById('trcMask').classList.remove('show'); };
