@@ -419,8 +419,6 @@
       '<button class="padd" onclick="document.getElementById(\'fileIn\').click()"><i class="fa fa-plus"></i> 添加文件</button>' +
       files + '</div>' +
       '<div class="psec"><h5>产出<span class="n">' + t.outputs.length + '</span></h5>' + outs + '</div>' +
-      (t.hits && t.hits.length ? '<div class="psec"><h5>标准成果库</h5>' +
-        t.hits.map(function (h) { return '<div class="ph3"><i class="fa fa-cube"></i>' + esc(h) + '</div>'; }).join('') + '</div>' : '') +
       (t.outputs.length ? '<div class="psec"><a class="plink" href="sample-data-detail.html?cat=dlwz" target="_blank">' +
         '<i class="fa fa-external-link"></i> 打开样品数据页</a>' +
         '<a class="plink" href="standard-library.html" target="_blank"><i class="fa fa-book"></i> 打开标准成果库</a></div>' : '');
