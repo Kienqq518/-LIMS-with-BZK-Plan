@@ -323,8 +323,8 @@
       var list = document.getElementById('taskList');
       if (list) {
         var rows = T.list.map(function (t, i) { return { t: t, i: i }; });
-        list.innerHTML = taskGrp('进行中任务', rows.filter(function (o) { return !o.t.arch; }), false) +
-          taskGrp('归档任务', rows.filter(function (o) { return o.t.arch; }), ARC_COL);
+        list.innerHTML = taskGrp('进行中', rows.filter(function (o) { return !o.t.arch; }), false, false) +
+          taskGrp('已归档', rows.filter(function (o) { return o.t.arch; }), ARC_COL, true);
       }
       panel();
       progress();
@@ -335,22 +335,37 @@
   /* 左栏分两组：进行中 / 归档。归档只是从列表收起，稿件、问答、入库回执都还在，
      点开照样能看，也不会重跑流水线。 */
   var ARC_COL = false;
+  /* 状态用一个色点表达，文字只说状态；计数收进一行小字，避免三行信息互相抢 */
+  function dotOf(t) {
+    if (t.arch) return 'sd';
+    if (t.stage >= 4) return 's4';
+    if (t.stage >= 3) return 's3';
+    if (t.stage >= 2) return 's2';
+    return missing(t).length ? 's0' : 's1';
+  }
   function taskCard(t, i) {
     var td = global.SH ? SH.todo(i) : 0;
-    return '<div class="wb-task' + (i === T.sel ? ' on' : '') + (t.arch ? ' arc' : '') + '" onclick="TS.pick(' + i + ')">' +
-      '<div class="code">' + esc(t.code) +
-      '<span class="tmore" title="更多" onclick="SH.menu(' + i + ',event)"><i class="fa fa-ellipsis-h"></i></span></div>' +
-      '<div class="nm">' + esc(t.nm) + '</div>' +
-      '<div class="meta"><span class="st">' + esc(t.status) + '</span>' +
-      '<span class="rf">' + (t.files.length ? t.files.length + ' 份料' : '—') +
-      (t.outputs.length ? ' · ' + t.outputs.length + ' 产出' : '') + '</span>' +
-      (td ? '<span class="todo">待我 ' + td + '</span>' : '') + '</div></div>';
+    var d = dotOf(t);
+    var meta = esc(t.status) + ' · ' + esc(t.nm) + ' · ' + (t.files.length ? t.files.length + ' 份料' : '没料') +
+      (t.outputs.length ? ' · ' + t.outputs.length + ' 产出' : '');
+    return '<div class="tk ' + d + (i === T.sel ? ' on' : '') + (t.arch ? ' arc' : '') + '" role="button" tabindex="0" ' +
+      'onclick="TS.pick(' + i + ')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();TS.pick(' + i + ')}" ' +
+      'aria-label="' + esc(t.code) + ' · ' + esc(t.status) + '">' +
+      '<span class="tk-dot"></span><span class="tk-main">' +
+      '<span class="tk-t">' + esc(t.code) + (td ? '<b class="tk-badge">待我 ' + td + '</b>' : '') + '</span>' +
+      '<span class="tk-m" title="' + esc(t.nm) + '">' + meta + '</span></span>' +
+      '<button class="tk-more" aria-label="更多操作" title="更多操作" ' +
+      'onclick="event.stopPropagation();SH.menu(' + i + ',event)"><i class="fa fa-ellipsis-h"></i></button></div>';
   }
-  function taskGrp(ti, arr, collapsed) {
-    var h = '<div class="tg-h' + (collapsed ? ' col' : '') + '" onclick="TS.toggleArc()">' +
-      '<i class="fa fa-caret-down"></i><b>' + ti + '</b><span>' + arr.length + '</span></div>';
-    if (!arr.length) return collapsed ? '' : h + '<div class="tg-e">任务卡右上「⋯」→「归档任务」，归档后移到这里。</div>';
-    return h + (collapsed ? '' : '<div class="tg-b">' + arr.map(function (o) { return taskCard(o.t, o.i); }).join('') + '</div>');
+
+  function taskGrp(ti, arr, collapsed, toggle) {
+    var h = '<div class="tk-h' + (toggle ? ' tog' : '') + (collapsed ? ' col' : '') + '"' +
+      (toggle ? ' onclick="TS.toggleArc()" role="button" tabindex="0" onkeydown="if(event.key===\'Enter\'){TS.toggleArc()}"' : '') + '>' +
+      (toggle ? '<i class="fa fa-chevron-down ar"></i>' : '<i class="fa fa-circle-o dot-n"></i>') +
+      '<b>' + ti + '</b><span class="n">' + arr.length + '</span></div>';
+    if (!arr.length) return h + (collapsed ? '' : '<p class="tk-e">' +
+      (toggle ? '归档只是从「进行中」收起：任务卡右上「⋯」→「归档任务」。' : '还没有进行中的任务，点左上「新建」起一个。') + '</p>');
+    return h + (collapsed ? '' : '<div class="tk-list">' + arr.map(function (o) { return taskCard(o.t, o.i); }).join('') + '</div>');
   }
   /* ── 右侧面板：文件 / 预览 ── */
   var PTAB = 'files';

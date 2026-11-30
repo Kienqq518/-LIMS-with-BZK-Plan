@@ -788,12 +788,12 @@
      每个实体最终落到哪个写操作动词，由对齐基准 + 人工答案共同决定。 ── */
   var VERB = {
     新建: { ic: 'fa-plus', c: '', ti: '新建', d: '系统里没有这个样品，按稿件新增一条', mv: '不动已有数据' },
-    挂载: { ic: 'fa-paper-plane-o', c: '', ti: '挂载', d: '上级样品已存在，只把新的型号 / 试验项挂上去', mv: '不动已有数据' },
-    复用: { ic: 'fa-link', c: 'good', ti: '复用', d: '命中系统已有编码，沿用不重编；<b>命中的是样品时要你确认</b>：新增一条，还是在已有样品上直接改', mv: '样品需逐条确认' },
-    变更: { ic: 'fa-exchange', c: 'bad', ti: '变更', d: '在系统已有的样品/配置上直接改值（你选了「直接改」或走了「改已入库」）', mv: '动已有数据 · 需逐条授权' },
-    停用: { ic: 'fa-pause', c: 'bad', ti: '停用', d: '已有配置标注为不在能力范围，<b>默认保留不删除</b>，要删由你点', mv: '动已有数据 · 需逐条确认' },
-    删除: { ic: 'fa-trash-o', c: 'bad', ti: '删除', d: '按你的选择删掉这条已有配置；AI 不会自己删，默认是保留', mv: '动已有数据 · 人工显式选择' },
-    待确认: { ic: 'fa-question-circle', c: 'bad', ti: '待确认', d: '等你点一下才定得下来', mv: '阻塞入库' }
+    挂载: { ic: 'fa-paper-plane-o', c: '', ti: '挂载', d: '上级样品已存在，只挂新型号 / 新试验项', mv: '不动已有数据' },
+    复用: { ic: 'fa-link', c: 'good', ti: '复用', d: '命中系统已有编码，沿用不重编；命中的是样品时要你选：新增一条，还是直接改已有样品', mv: '样品需你确认' },
+    变更: { ic: 'fa-exchange', c: 'bad', ti: '变更', d: '在系统已有的样品或配置上直接改值', mv: '动已有数据 · 需授权' },
+    停用: { ic: 'fa-pause', c: 'bad', ti: '停用', d: '标注为不在本实验室能力范围，默认保留不删除', mv: '动已有数据 · 需你确认' },
+    删除: { ic: 'fa-trash-o', c: 'bad', ti: '删除', d: '按你显式选择删掉这条已有配置，AI 不自动删', mv: '动已有数据 · 需授权' },
+    待确认: { ic: 'fa-question-circle', c: 'bad', ti: '待确认', d: '对齐还没裁决，回答完才定得下来', mv: '阻塞入库' }
   };
   /* 人工答案 → 写操作动词。答完才定得下来，所以动词是算出来的不是存出来的 */
   function verbOf(r) {
@@ -844,33 +844,33 @@
   function needRow(r, v, key, kind, todo) {
     var cur = kind === 'sample' ? (S.dec.c[key] || '') : kind === 'stop' ? (S.dec.s[key] || '') : '';
     var ver = 'v' + (global.ORCver || 1) + (S.finalized ? '-final' : '-draft');
-    var btns, note, lab;
+    var title = kind === 'sample' ? '命中已有样品' : kind === 'stop' ? '停用项' : '对齐没裁决';
+    var seg, hint;
     if (kind === 'sample') {
-      lab = '命中已有样品';
-      btns = '<button class="db' + (cur === 'new' ? ' on' : ' df') + '" onclick="WB.decideConflict(\'' + esc(key) + '\',\'new\')">新增一条' +
-        (cur === 'new' ? '' : '（默认）') + '</button>' +
-        '<button class="db' + (cur === 'patch' ? ' on' : '') + '" onclick="WB.decideConflict(\'' + esc(key) + '\',\'patch\')">在已有样品上直接改</button>';
-      note = cur === 'patch' ? '已选：在 <code>' + esc(r['对齐目标编码'] || '—') + '</code> 上直接改；当前版本基线 Excel 已存档，可回滚'
-        : cur === 'new' ? '已选：另起新增 <code>' + esc(aiName(r['实体名称'], ver)) + '</code>，人工那条不动'
-        : '系统里已有同名样品 <code>' + esc(r['对齐目标编码'] || '—') + '</code>，等你选：新增一条，还是在已有样品上直接改';
+      seg = '<span class="seg' + (cur === 'patch' ? ' alt' : '') + '">' +
+        '<button class="' + (cur !== 'patch' ? 'on' : '') + '" onclick="WB.decideConflict(\'' + esc(key) + '\',\'new\')">新增一条</button>' +
+        '<button class="' + (cur === 'patch' ? 'on' : '') + '" onclick="WB.decideConflict(\'' + esc(key) + '\',\'patch\')">直接改已有样品</button>' +
+        '</span><span class="seg-def">默认新增一条</span>';
+      hint = cur === 'patch' ? '已选直接改：当前版本基线 Excel 已存档，可逐格回滚'
+        : cur === 'new' ? '已选新增：落库名 ' + esc(aiName(r['实体名称'], ver)) + '，人工那条不动'
+        : '系统里已有同名样品，两条路都不丢数据——区别只是人工那条动不动';
     } else if (kind === 'stop') {
-      lab = '停用项';
-      btns = '<button class="db' + (cur === 'keep' ? ' on' : ' df') + '" onclick="WB.decideStop(\'' + esc(key) + '\',\'keep\')">保留（默认）</button>' +
-        '<button class="db bad' + (cur === 'del' ? ' on' : '') + '" onclick="WB.decideStop(\'' + esc(key) + '\',\'del\')">删除</button>';
-      note = cur === 'del' ? '已选：删除这条已有配置（人工显式决定，AI 不会自己删）'
-        : cur === 'keep' ? '已选：保留——只标注不在能力范围，记录与历史数据都不动'
-        : '这条配置不在本实验室能力范围：保留还是删除？默认保留，不删任何记录';
+      seg = '<span class="seg' + (cur === 'del' ? ' alt' : '') + '">' +
+        '<button class="' + (cur !== 'del' ? 'on' : '') + '" onclick="WB.decideStop(\'' + esc(key) + '\',\'keep\')">保留</button>' +
+        '<button class="' + (cur === 'del' ? 'on' : '') + '" onclick="WB.decideStop(\'' + esc(key) + '\',\'del\')">删除</button>' +
+        '</span><span class="seg-def">默认保留</span>';
+      hint = cur === 'del' ? '已选删除：这条配置将从系统移除（人工显式决定）'
+        : cur === 'keep' ? '已选保留：只标注不在能力范围，记录与历史数据不动'
+        : '这条配置超出能力表量程：保留还是删除？';
     } else {
-      lab = '还没定';
-      btns = '<button class="db" onclick="WB.stage(\'f1\')">去回答问题</button>';
-      note = esc(r['对齐依据'] || '对齐还没定，回答完才定得下来');
+      seg = '<button class="seg-jump" onclick="WB.stage(\'f1\')">去回答问题<i class="fa fa-arrow-right"></i></button>';
+      hint = esc(r['对齐依据'] || '回答完这一条，动词才算得出来');
     }
-    return '<div class="wrow need' + (todo ? '' : ' ok') + '"><span class="wv ' + (VERB[v] ? VERB[v].c : 'bad') +
-      '"><i class="fa ' + (VERB[v] ? VERB[v].ic : 'fa-question-circle') + '"></i>' + lab +
-      (todo ? '' : ' · 已确认') + '</span>' +
-      '<span class="wn">' + esc(r['实体类型']) + ' · ' + esc(r['实体名称']) + '</span>' +
-      '<span class="wb">' + esc(r['对齐目标编码'] || '—') + '</span>' +
-      '<span class="wd">' + btns + '<span class="wnote">' + note + '</span></span></div>';
+    return '<div class="dec' + (todo ? '' : ' done') + '"><div class="dec-top">' +
+      '<span class="dec-kind">' + title + '</span><b class="dec-obj">' + esc(r['实体名称']) + '</b>' +
+      '<code class="dec-code">' + esc(r['对齐目标编码'] || '待生成') + '</code>' +
+      '<span class="dec-state">' + (todo ? '<em>待你确认</em>' : '<i class="fa fa-check"></i>已确认') + '</span></div>' +
+      '<div class="dec-b"><span class="dec-why">' + hint + '</span><span class="dec-act">' + seg + '</span></div></div>';
   }
 
   /* 一键按默认：命中样品=新增；停用=保留 */
@@ -889,41 +889,38 @@
   }
   function renderAlign() {
     var el = document.getElementById('wbF3W'); if (!el) return;
-    var pl = alignPlan(), ks = ['新建', '挂载', '复用', '变更', '停用', '待确认'];
-    var dist = ks.filter(function (k) { return pl.by[k]; }).map(function (k) {
-      return '<span class="wchip ' + VERB[k].c + '"><i class="fa ' + VERB[k].ic + '"></i>' + k + '<b>' + pl.by[k].n + '</b></span>';
+    var pl = alignPlan();
+    var ks = ['新建', '挂载', '复用', '变更', '停用', '删除', '待确认'].filter(function (k) { return pl.by[k]; });
+    var g = function (k) { return (pl.by[k] || {}).n || 0; };
+    var untouched = g('新建') + g('挂载') + g('复用');
+    var touched = g('变更') + g('停用') + g('删除');
+    var verbRows = ks.map(function (k) {
+      return '<li class="vb ' + (VERB[k].c || 'n') + '"><span class="v-name"><i class="fa ' + VERB[k].ic +
+        '"></i>' + k + '<b>' + pl.by[k].n + '</b></span><span class="v-desc">' + esc(VERB[k].d) +
+        '</span><span class="v-tag">' + esc(VERB[k].mv) + '</span></li>';
     }).join('');
-    var ann = ' data-annotate="ws-verbs"'; 
-    el.innerHTML = '<h4>写操作计划<span class="cn">' + pl.n + ' 个样品 / 条目 · 对齐基准：先按公司基线取骨架，再逐个对齐本客户环境' +
-      '<span class="cn2">系统已有编码一律沿用、不重编；命中已有样品和停用项都要你点头，AI 不替你决定</span></span></h4>' +
-      '<div class="wdist"' + ann + '>' + dist + '</div>' +
-      '<div class="verb-legend">' + ks.filter(function (k) { return pl.by[k]; }).map(function (k) {
-        return '<div class="vl ' + VERB[k].c + '"><b><i class="fa ' + VERB[k].ic + '"></i> ' + k + '</b>' +
-          '<span>' + esc(VERB[k].d) + '</span><em>' + esc(VERB[k].mv) + '</em></div>';
-      }).join('') + '</div>' +
-      '<div class="rule-banner" data-annotate="ws-noverify"><i class="fa fa-shield"></i> ' +
-      '<b>AI 拆解入库默认只新增</b>：命中系统里人工配置过的<b>样品</b>时我不自动写，会停下来让你二选一——' +
-      '<b>新增一条</b>（样品名带「AI拆解·稿件版本」后缀，人工那条不动）或<b>在已有样品上直接改</b>（我先生成当前版本基线 Excel 再改，可回滚）。' +
-      '停用项<b>默认保留不删除</b>，要删由你点。AI 永远不会自己删人工配置的数据。</div>' +
-      '<div class="wsplit">' +
-        '<div class="wcol safe"><h5><i class="fa fa-check-circle"></i> 不用确认 · ' + pl.safe.length + ' 处</h5>' +
-        '<p>只往系统里加东西，或沿用系统已有编码的非样品条目，不会动到已有数据，不用逐条看。</p>' +
-        '<div class="wgrp">' + ['新建', '挂载', '复用'].filter(function (k) { return pl.by[k]; }).map(function (k) {
-          return '<span class="wchip ' + VERB[k].c + '"><i class="fa ' + VERB[k].ic + '"></i>' + k + '<b>' + pl.by[k].n + '</b></span>';
-        }).join('') + '</div>' +
-        '<div class="wlist">' + pl.safe.slice(0, 3).map(function (x) { return riskyRow(x[0], x[1], 1); }).join('') +
-        (pl.safe.length > 3 ? '<div class="wmore">其余 ' + (pl.safe.length - 3) + ' 处同样不动已有数据，展开下载稿件可逐条看</div>' : '') + '</div></div>' +
-        '<div class="wcol need"><h5><i class="fa fa-exclamation-circle"></i> 需要你确认 · ' + pl.need.length + ' 处' +
-        (pl.need.length ? '<button class="btn-outline xs" data-annotate="ws-decide" onclick="WB.decideDefaults()">一键按默认处理（新增 + 保留）</button>' : '') + '</h5>' +
-        '<p>命中已有样品的写回方式、停用项要不要删除、对齐还没定的条目——这些我不会替你决定。</p>' +
-        (pl.need.length ? pl.need.map(function (x) { return needRow(x[0], x[1], x[2], x[3], x[4]); }).join('')
-          : '<div class="wdone">这一批没有需要你确认的条目，全部只往系统里加东西。</div>') +
-        (!pl.by['待确认'] ? '<label class="wauth' + (ok('import.auth') ? '' : ' off') + '" data-annotate="ws-auth"><input type="checkbox" id="cbAuth" ' +
-          (S.auth ? 'checked' : '') + (ok('import.auth') ? '' : ' disabled') +
-          ' onchange="WB.authorize(this.checked)" /> 我已逐条确认以上 ' +
-          ((pl.by['变更'] || {}).n || 0) + ' 处变更' + (((pl.by['停用'] || {}).n || 0) + ((pl.by['删除'] || {}).n || 0)) +
-          ' 处停用/删除会影响在流转的检测任务</label>' : '') + '</div>' +
-      '</div>';
+    el.innerHTML =
+      '<div class="f3-plan-h"><h4>写操作计划</h4><span class="f3-cap">' + pl.n +
+      ' 个样品 / 条目 · 对齐基准：公司基线取骨架 → 逐个对齐本客户环境</span>' +
+      '<button class="btn-outline xs" data-annotate="ws-decide" onclick="WB.decideDefaults()"' +
+      (pl.undecided ? '' : ' disabled title="没有需要你确认的条目"') + '>一键按默认处理</button></div>' +
+      '<ol class="verb-list" data-annotate="ws-verbs">' + verbRows + '</ol>' +
+      '<div class="f3-note" data-annotate="ws-noverify"><i class="fa fa-shield"></i><span>' +
+      '<b>默认只新增。</b>命中已有样品、停用项删不删，都要你点一下才落；AI 不自动覆盖，也不自动删人工配置的数据。</span></div>' +
+      (pl.need.length ? '<div class="f3-block need"><div class="f3-block-h"><i class="fa fa-exclamation-circle"></i>' +
+        '<b>需要你确认</b><span class="n">' + pl.undecided + ' 处没定</span></div>' +
+        pl.need.map(function (x) { return needRow(x[0], x[1], x[2], x[3], x[4]); }).join('') + '</div>'
+        : '<div class="f3-block ok"><div class="f3-block-h"><i class="fa fa-check-circle"></i><b>需要你确认</b>' +
+        '<span class="n">都定好了</span></div><p class="f3-inline">这一批不需要你裁决的条目。</p></div>') +
+      '<details class="f3-fold"><summary><i class="fa fa-check-circle"></i><b>不用确认</b>' +
+      '<span class="n">' + pl.safe.length + ' 处</span><span class="s">只新增、挂载或沿用已有编码的非样品条目，不动已有数据</span>' +
+      '<span class="cnt">不动 ' + untouched + ' · 要授权 ' + touched + '</span></summary>' +
+      '<div class="f3-fold-b">' + pl.safe.map(function (x) { return riskyRow(x[0], x[1], 1); }).join('') +
+      '<p class="f3-tip">逐条核对请下载稿件——页内不展示格子明细。</p></div></details>' +
+      (touched ? '<label class="wauth' + (ok('import.auth') ? '' : ' off') + '" data-annotate="ws-auth">' +
+        '<input type="checkbox" id="cbAuth" ' + (S.auth ? 'checked' : '') + (ok('import.auth') ? '' : ' disabled') +
+        ' onchange="WB.authorize(this.checked)" /><span>我已逐条确认 <b>' + g('变更') + '</b> 处变更、<b>' +
+        (g('停用') + g('删除')) + '</b> 处停用/删除会影响在流转的检测任务</span></label>' : '');
   }
 
   function renderF3() {
@@ -931,31 +928,36 @@
     var pend = skippedMembers().length, ai = aiCnt();
     var pl = alignPlan(), g = function (k) { return (pl.by[k] || {}).n || 0; };
     var risky = g('变更') + g('停用') + g('删除'), hold = pl.undecided;
+    var untouched = g('新建') + g('挂载') + g('复用');
+    var waitN = pl.undecided + pend;
     document.getElementById('wbF3Sum').innerHTML =
-      box('真缺陷', '0', 'good', '契约 / 转换层问题') +
-      box('新建 / 挂载', String(g('新建') + g('挂载')), '', '系统里没有这个样品，按稿件新增') +
-      box('复用 / 变更 / 停用 / 删除', g('复用') + ' / ' + g('变更') + ' / ' + g('停用') + ' / ' + g('删除'),
-        risky && !S.auth ? 'bad' : '', '命中样品要确认 · 变更停用删除需授权') +
-      box('要你确认', String(pl.undecided + pend), (pl.undecided + pend) ? 'bad' : 'good',
-        pl.undecided ? '命中样品 / 停用删不删 / 对齐没定' : (pend ? pend + ' 类跳过项本轮再问' : '没确认不能入库'));
+      '<div class="f3-hero' + (waitN || (risky && !S.auth) ? ' blocked' : '') + '">' +
+        '<span class="f3-badge"><i class="fa ' + (waitN || (risky && !S.auth) ? 'fa-exclamation-circle' : 'fa-check-circle') + '"></i>' +
+        (waitN ? '还差 ' + waitN + ' 处你点头' : (risky && !S.auth ? '还差逐条授权' : '可以入库')) + '</span>' +
+        '<span class="f3-pre">整包预检 <b>38</b> 条规则 · 真缺陷 <b>0</b></span>' +
+        '<span class="f3-stats">' +
+          stat('不动已有数据', String(untouched), 'ok', '新增 / 挂载 / 沿用编码') +
+          stat('动已有数据', String(risky), risky ? 'warn' : '', '变更 / 停用 / 删除 · 需授权') +
+          stat('等你确认', String(waitN), waitN ? 'bad' : 'ok', '命中样品 / 停用删不删 / 跳过项') +
+        '</span></div>';
     var el = document.getElementById('wbF3Skip');
     if (!pend && !ai) {
-      el.innerHTML = '<h4>跳过项二次确认</h4><p>本次没有跳过的问题，直接预检入库。</p>';
+      el.innerHTML = '<div class="f3-slim"><i class="fa fa-check-circle"></i><b>上一轮跳过的问题</b>' +
+        '<span>本次没有跳过的问题，整包直接进预检</span></div>';
     } else {
-      el.innerHTML = '<h4>跳过项二次确认<span class="cn" style="margin-left:8px;font-size:11.5px;color:#b45309">' +
+      el.innerHTML = '<h4>上一轮跳过的问题 · 入库前再确认一次<span class="cn">' +
         pend + ' 类 / ' + RAW.filter(function (q) { return mode(q.id) === 'skip'; }).length + ' 处</span></h4>' +
-        '<p>这些是你上一轮标记「跳过」的条目。现在再问一次：能答就答，' +
-        '仍然跳过则<b>由 AI 按自己的理解拆解落库</b>，并把自决清单通知到客户。</p>' +
-        skippedMembers().map(askCard).join('') +
+        '<p class="f3-lead">跳过不阻塞出稿与定稿（算已处置，只是先不定值），但不能把缺口带进系统。' +
+        '每条都带着 AI 的拟取值与依据：<b>选一个</b>按你的答案落库；<b>仍跳过</b>由 AI 自决落库，' +
+        '并推送自决清单（写明取值、依据、回改路径，可撤销）。</p>' +
         (ai ? '<h4 style="margin-top:16px">AI 自决清单（已通知客户）<span class="cn" style="margin-left:8px;font-size:11.5px;color:#6d28d9">' +
           aiMembers().length + ' 类 / ' + ai + ' 处</span></h4>' + aiMembers().map(noticeRow).join('') : '');
     }
     var why = hold ? '还有 ' + hold + ' 处要你确认（命中已有样品 / 停用要不要删 / 对齐还没定）'
       : (risky && !S.auth) ? risky + ' 处变更/停用动到在流转的数据，需逐条授权'
       : pend ? '还有 ' + pend + ' 类跳过项未二次处置（V24）' : '';
-    var gate = why || (ai ? '可入库：' + ai + ' 处将由 AI 自决落库，入库后推送自决清单'
-      : '可入库：新增 ' + (g('新建') + g('挂载')) + ' · 复用 ' + g('复用') + ' · 变更 ' + g('变更') +
-        ' · 停用 ' + g('停用') + (g('删除') ? ' · 删除 ' + g('删除') : ''));
+    var gate = why || (ai ? '可入库：' + ai + ' 处由 AI 自决落库，入库后推送自决清单'
+      : '可入库：写入 ' + pl.n + ' 个样品 / 条目，按样品分块，一块一事务');
     document.getElementById('wbF3Gate').innerHTML = '<i class="fa ' + (why ? 'fa-lock' : 'fa-unlock') + '"></i> ' + gate;
     document.getElementById('btnImport').disabled = !!why;
     var bell = document.getElementById('wbBell');
@@ -964,6 +966,9 @@
     syncSlots();
   }
   function box(k, v, c, s) { return '<div><div class="k">' + k + '</div><div class="v ' + c + '">' + v + '</div><div class="s">' + s + '</div></div>'; }
+  function stat(k, v, c, s) {
+    return '<span class="f3-stat ' + (c || '') + '"><b>' + v + '</b><em>' + k + '</em><i>' + s + '</i></span>';
+  }
   function askCard(m) {
     var q = m.rep, p = aiPicks(m), n = m.items.length;
     return '<div class="wb-ask"><div class="t">' + esc(q.q) +
@@ -1139,19 +1144,25 @@
   function finalsHtml() {
     var t = global.TS ? TS.sel() : null;
     var outs = (t && t.outputs) || [];
-    if (!outs.length) return '<div class="trc-fs"><h5>定稿与稿件版本</h5><p>这个任务还没有稿件版本。出稿、定稿后每一版都会出现在这里，可单份下载或全部下载。</p></div>';
+    var head = '<section class="trc-sec"><div class="trc-sec-h"><i class="fa fa-file-excel-o"></i>' +
+      '<b>定稿与稿件版本</b>';
+    if (!outs.length) return head + '<span class="n">0 版</span></div>' +
+      '<p class="trc-none">这个任务还没有稿件版本。出稿、定稿之后，每一版都会出现在这里，可单份下载，也可全部下载。</p></section>';
     var fs = outs.slice().reverse();
-    return '<div class="trc-fs"><h5>定稿与稿件版本<span>' + fs.length + ' 版 · 定稿 ' +
-      fs.filter(function (o) { return /-final/.test(o.ver); }).length + ' 版</span>' +
-      '<button class="btn-save xs" onclick="WB.dlAll()">全部下载</button></h5>' +
-      fs.map(function (o) {
-        var i = outs.indexOf(o);
-        return '<div class="trc-v' + (/-final/.test(o.ver) ? ' fin' : '') + '">' +
-          '<span class="v"><b>' + esc(o.ver) + '</b><em>' + esc(o.state || '') + '</em></span>' +
-          '<span class="m">' + (o.sheets || 23) + ' sheet · ' + Math.round((o.size || 0) / 1024) + ' KB · ' + esc(o.at || '') +
-          (o.imported ? ' · 已入库' : '') + '</span>' +
-          '<span class="d"><a class="dl" href="#" onclick="WB.dlVer(' + i + ');return false"><i class="fa fa-download"></i> 下载</a></span></div>';
-      }).join('') + '</div>';
+    var finN = fs.filter(function (o) { return /-final/.test(o.ver); }).length;
+    return head + '<span class="n">' + fs.length + ' 版 · 定稿 ' + finN + ' 版</span><span class="sp"></span>' +
+      '<button class="btn-save xs" onclick="WB.dlAll()"><i class="fa fa-download"></i> 全部下载</button></div>' +
+      '<div class="trc-vers">' + fs.map(function (o) {
+        var i = outs.indexOf(o), fin = /-final/.test(o.ver);
+        return '<div class="trc-v' + (fin ? ' fin' : '') + '"><span class="rail"></span>' +
+          '<b class="v">' + esc(o.ver) + '</b>' +
+          '<span class="tag' + (fin ? ' f' : '') + '">' + esc(o.state || (fin ? '定稿' : '草稿')) + '</span>' +
+          '<span class="m">' + (o.sheets || 23) + ' sheet · ' + Math.round((o.size || 0) / 1024) + ' KB' +
+          '<em>' + esc(o.at || '') + '</em></span>' +
+          (o.imported ? '<span class="imp"><i class="fa fa-database"></i>已入库</span>' : '') +
+          '<a class="dl" href="#" onclick="WB.dlVer(' + i + ');return false" aria-label="下载 ' + esc(o.ver) +
+          '"><i class="fa fa-download"></i>下载</a></div>';
+      }).join('') + '</div></section>';
   }
   WB.dlVer = function (i) { if (global.TS) TS.dl(i); };
   WB.dlAll = function () {
@@ -1162,25 +1173,32 @@
   };
   WB.openTrace = function (t) {
     WB.setTraces(t);
-    document.getElementById('trcList').innerHTML = finalsHtml() + (t.length ? t.map(function (x, i) {
-      return '<div class="trc-i' + (x.rolled ? ' rolled' : '') + '">' +
-        '<div class="hd"><span class="tg">' + esc(x.id) + '</span><span class="at">' + esc(x.at) + '</span>' +
-        '<span class="it">' + esc(x.intent) + '</span><span class="who">' + esc(x.who) + '</span></div>' +
-        '<div class="say">「' + esc(x.text) + '」</div>' +
-        '<div class="rl">' +
-          '<span>补丁 <b>' + (x.patches ? x.patches.length : 0) + '</b> 处</span>' +
-          '<span>稿件 <b>v' + x.ver + '</b></span>' +
-          '<span>预检 <b>' + esc(x.d0) + '</b></span>' +
-          (x.blocks && x.blocks.length ? '<span>重放块 <b>' + esc(x.blocks.join(' / ')) + '</b></span>' : '') +
-          (x.rolled ? '<span class="bad">已回滚</span>' : '') +
-        '</div>' +
-        (x.patches && x.patches.length ? '<div class="pd">' + x.patches.slice(0, 4).map(function (y) {
-          return '<code>' + esc(y.sheet) + ' · ' + esc(y.row) + ' · ' + esc(y.col) + '</code> ' +
-            '<s>' + esc(y.from) + '</s>→<b>' + esc(y.to) + '</b>';
-        }).join('<br>') + (x.patches.length > 4 ? '<br><span class="mo">…共 ' + x.patches.length + ' 处</span>' : '') + '</div>' : '') +
-        (x.rolled ? '' : '<div class="op"><button class="btn-outline xs" onclick="WB.closeTrace();ORC.fast(\'' +
-          (x.planId || 'P0') + '\')">重放这次编排</button></div>') + '</div>';
-    }).join('') : '<div class="trc-e">还没有跨阶段编排记录。在右下角对话里说一句「系统里 维卡软化温度下限 那条是错的，改成 95」并确认执行，这里就会留下第一条；每一次定稿的稿件在上面「定稿与稿件版本」里都能下载。</div>');
+    document.getElementById('trcList').innerHTML = finalsHtml() +
+      '<section class="trc-sec"><div class="trc-sec-h"><i class="fa fa-code-fork"></i><b>跨阶段编排</b>' +
+      '<span class="n">' + t.length + ' 条 · 可回放可回滚</span></div>' +
+      (t.length ? t.map(function (x, i) {
+        return '<article class="trc-i' + (x.rolled ? ' rolled' : '') + '">' +
+          '<div class="hd"><span class="tg">' + esc(x.id) + '</span><span class="it">' + esc(x.intent) + '</span>' +
+          '<span class="sp"></span><span class="at">' + esc(x.at) + '</span><span class="who">' + esc(x.who) + '</span></div>' +
+          '<div class="say">「' + esc(x.text) + '」</div>' +
+          '<div class="rl">' +
+            '<span>补丁 <b>' + (x.patches ? x.patches.length : 0) + '</b> 处</span>' +
+            '<span>稿件 <b>v' + x.ver + '</b></span>' +
+            '<span>预检 <b>' + esc(x.d0) + '</b></span>' +
+            (x.blocks && x.blocks.length ? '<span>重放块 <b>' + esc(x.blocks.join(' / ')) + '</b></span>' : '') +
+            (x.rolled ? '<span class="bad"><i class="fa fa-undo"></i>已回滚</span>' : '') +
+          '</div>' +
+          (x.patches && x.patches.length ? '<div class="pd">' +
+            '<div class="pl hd2"><code>位置</code><span>现值</span><i></i><span>改为</span></div>' +
+            x.patches.slice(0, 4).map(function (y) {
+            return '<div class="pl"><code>' + esc(y.sheet) + ' · ' + esc(y.row) + ' · ' + esc(y.col) + '</code>' +
+              '<s>' + esc(y.from) + '</s><i class="fa fa-long-arrow-right"></i><b>' + esc(y.to) + '</b></div>';
+          }).join('') + (x.patches.length > 4 ? '<div class="mo">…共 ' + x.patches.length + ' 处</div>' : '') + '</div>' : '') +
+          (x.rolled ? '' : '<div class="op"><button class="btn-outline xs" onclick="WB.closeTrace();ORC.fast(\'' +
+            (x.planId || 'P0') + '\')"><i class="fa fa-play-circle"></i> 重放这次编排</button></div>') + '</article>';
+      }).join('') : '<p class="trc-none"><i class="fa fa-code-fork"></i><b>还没有跨阶段编排记录。</b><br>' +
+        '说一句「系统里 维卡软化温度下限 那条是错的，改成 95」并确认执行，这里就会留下第一条；' +
+        '每一次定稿的稿件在上方「定稿与稿件版本」里都能下载。</p>') + '</section>';
     document.getElementById('trcMask').classList.add('show');
   };
   WB.closeTrace = function () { document.getElementById('trcMask').classList.remove('show'); };
