@@ -96,11 +96,17 @@
         return p;
       }
       p.blocks = uniq(p.patches.map(function (x) { return String(x.test || '').split('-')[0]; }));
-      p.steps = [
-        { k: '定位', t: '解析出 ' + p.patches.length + ' 处稿件补丁', state: 'ready' },
-        { k: 'F2', t: '写进稿件，生成新版本 v' + (nextVer()) + '-draft（旧版本保留可对比）', state: 'ready' },
-        { k: 'D0', t: '重跑 34 条校验；真缺陷≠0 就停住并把冲突转成问题', state: 'ready' },
-      ];
+      p.steps = [];
+      if (intent === '改已入库') {
+        p.steps.push({ k: '基线', t: global.DEMO && DEMO.download
+          ? '系统里没有这个样品单位的稿件？先把「当前版本」导出成 Excel 作为回滚基线（改坏了可以逐格退回这一版）'
+          : '先生成当前版本基线 Excel，作为回滚依据', state: 'ready' });
+        p.steps.push({ k: '口径', t: '这一类覆盖是被允许的：有人工明确意图 + 有基线可回滚。'
+          + 'AI 自己拆解的数据不会走到这里——那种情况只做新增，不覆盖人工配置', state: 'ready' });
+      }
+      p.steps.push({ k: '定位', t: '解析出 ' + p.patches.length + ' 处稿件补丁', state: 'ready' });
+      p.steps.push({ k: 'F2', t: '写进稿件，生成新版本 v' + (nextVer()) + '-draft（旧版本保留可对比）', state: 'ready' });
+      p.steps.push({ k: 'D0', t: '重跑 34 条校验；真缺陷≠0 就停住并把冲突转成问题', state: 'ready' });
       if (intent === '改已入库') {
         p.steps.push({ k: 'F3', t: '只重放受影响的 ' + p.blocks.length + ' 个样品块（' + p.blocks.join(' / ') +
           '），一块一事务，失败回滚本块', state: 'ready' });
@@ -269,8 +275,9 @@
     if (p.kind === 'import') return '<b>入库完成</b>：预检通过，2 个样品块写入系统，未触发回滚。';
     if (p.kind === 'finalize') return '<b>稿件已定稿</b>，版本不可变；再改会自动开新版本。';
     if (p.intent === '改已入库') {
-      return '<b>改已入库数据完成</b>：' + p.patches.length + ' 处补丁写入稿件 → 预检通过 → 重放 ' +
-        p.blocks.length + ' 个样品块。全程留痕，可回放可回滚。';
+      return '<b>改已入库数据完成</b>：当前版本基线 Excel 已存档 → ' + p.patches.length +
+        ' 处补丁写入稿件 → 预检通过 → 重放 ' + p.blocks.length +
+        ' 个样品块。这是人工意图的覆盖，允许；AI 拆解的数据不会覆盖人工配置，只会新增。全程留痕，可回放可回滚。';
     }
     return '<b>稿件补丁已生效</b>：' + p.patches.length + ' 处写入新版本稿件，预检通过。数据尚未入库，入库时再走 F3。';
   }

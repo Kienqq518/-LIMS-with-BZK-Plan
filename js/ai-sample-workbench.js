@@ -30,6 +30,29 @@
   function aiCnt() { return RAW.filter(function (q) { return mode(q.id) === 'ai'; }).length; }
   var RAW = [], GROUPS = [], SCOPE = [], SCOPE_G = [], MERGE = {};
 
+  /* ── 数据安全第一原则：AI 拆解的数据只新增，不覆盖人工配置 ──
+     判定口径 = 样品名称完全一致。命中重名时 AI 另起一条新增记录，
+     命名规则：原样品名 + （AI拆解·稿件版本），版本递增、后缀只增不改。
+     人工配置的数据 AI 永不删除；要替换由用户自己删，或走「改已入库」（F2 改稿 + F3 重放）。 */
+  var SYS_SAMPLES = ['DS实壁类电缆导管_直管', '中压电力电缆_交联聚乙烯绝缘',
+    'EN 50382-2 · 无卤低烟阻燃电缆', 'EN 50264-1 · 交联聚烯烃绝缘电缆', '铁路机车用通讯电缆'];
+  function bareName(s) { return String(s || '').replace(/^S\d+\s*/, '').replace(/\s*（AI拆解[^）]*）/, '').trim(); }
+  function aiName(name, ver) { return bareName(name) + '（AI拆解·' + (ver || 'v1-draft') + '）'; }
+  function nameCollisions(t) {
+    var list = (t && t.samples) || [];
+    return list.filter(function (x) { var n = bareName(x); return SYS_SAMPLES.some(function (y) { return bareName(y) === n; }); });
+  }
+  function collideHtml(t, ver) {
+    var c = nameCollisions(t);
+    if (!c.length) return '';
+    return '<div class="wsec">样品名与系统里人工配置的<b>重名 ' + c.length + ' 个</b>——按<b>新增入库</b>处理，不覆盖、不删除：' +
+      c.map(function (x) { return '<div class="wrow"><span class="wv good"><i class="fa fa-plus"></i>新增</span>' +
+        '<span class="wn">' + esc(bareName(x)) + '</span><span class="wz">原名保留，AI 这条落库为 <code>' +
+        esc(aiName(x, ver)) + '</code></span></div>'; }).join('') +
+      '<div class="wname-rule">命名规则：样品名 = 稿件里的名称 + <b>（AI拆解·稿件版本）</b>；' +
+      '同单位再次入库时版本号递增，后缀只增不改，人工配置那条永远不动。</div>';
+  }
+
   /* ── 同因合并：把「某某」这类实例名抹掉后同形的问题并成一条 ── */
   function causeKey(q) { return String(q || '').replace(/「[^」]*」/g, '◎').replace(/\d+/g, 'n').slice(0, 90); }
   function build() {
@@ -70,9 +93,14 @@
   function ok(act) { return global.SH ? SH.can(act) : true; }
   function noPerm(act) {
     if (!global.SH) return false;
+    var oid = SH.ownerId ? SH.ownerId() : '';
+    var swap = (oid && oid !== SH.myId())
+      ? '<button class="ra" onclick="SH.switchMe(\'' + oid + '\')">切到负责人（原型演示）</button>' : '';
     say('sys', '系统', '<span class="np"><i class="fa fa-user-times"></i>' + SH.why(act) + '</span>' +
       (act === 'import' || act === 'import.auth'
-        ? '<div class="rc-a"><button class="ra" onclick="WB.askImport()">申请入库权</button></div>' : ''));
+        ? '<div class="rc-a"><button class="ra" onclick="WB.askImport()">申请入库权</button>' + swap + '</div>'
+        : act === 'finalize'
+          ? '<div class="rc-a"><button class="ra" onclick="SH.askFinalize()">请负责人定稿</button>' + swap + '</div>' : ''));
     paintChat(); return true;
   }
 
@@ -122,6 +150,7 @@
     // 种子对话是 [谁, 文本] 数组，离开时存下来的是消息对象。
     // 注意数组也是 object，必须用 Array.isArray 分辨，否则 m.at 会拿到原生 Array.prototype.at。
     S.chat = (t.chat || []).map(function (m) {
+      if (Array.isArray(m) && m[0] === 'card') return { who: 'ai', name: 'AI 助手', at: '', text: artShell(m[1], {}, 1) };
       if (Array.isArray(m)) {
         var who = m[0] === 'me' ? whoMe() : null;   // 种子脚本里的"我"就是当前这个人
         return { who: m[0], name: who ? who.nm : (NAME[m[0]] || 'AI 助手'),
@@ -129,12 +158,9 @@
       }
       return m && m.text ? { who: m.who, name: m.name || NAME[m.who] || 'AI 助手', text: m.text, at: m.at || '' } : null;
     }).filter(Boolean);
-    /* 问题是有没有"长出来"：种子脚本里没有收件箱卡，切进来就看不到问题 */
+    /* 种子脚本没写卡片占位时兜底补一张收件箱卡，保证问题看得见 */
     var need = S.qopen || S.generated;
-    var has = (t.chat || []).some(function (m) {
-      var txt = Array.isArray(m) ? m[1] : (m && m.text) || '';
-      return /wb-art|问题收件箱/.test(String(txt));
-    });
+    var has = S.chat.some(function (m) { return /wb-art|问题收件箱/.test(String(m.text || '')); });
     if (need && !has) { OPEN.inbox = 1; S.chat.push({ who: 'ai', name: 'AI 助手', at: '', text: artShell('inbox', {}, 1) }); }
     save();
   }
@@ -542,17 +568,33 @@
       save(); render();
     },
     adoptAll: function () {
+      /* 第一道门：必答（范围级）必须逐条回答，一键默认不覆盖它们 */
+      var sl = SCOPE.filter(function (q) { return !S.answers[q.id]; }).length;
+      if (sl) {
+        say('sys', '系统', '<b>还有 ' + sl + ' 条必答没回答，一键默认管不到它们。</b>' +
+          '必答决定拆出来的结构（任务范围、对齐基准、归属层级、计数对象），' +
+          '答错整批数据要回改，所以只能逐条选。');
+        S.qstage = 'scope'; save(); render(); paintChat();
+        if (global.DEMO) DEMO.publish();      // 顺带把"还有几条没确认"报出来
+        return;
+      }
+      var blk = publishBlock();
+      if (blk && blk.other) {
+        say('sys', '系统', '<b>' + blk.other + '</b> 条指派在别人手上还没人回，默认值不能替他们答。' +
+          '等回执，或者改派回你自己答。' +
+          '<div class="rc-a"><button class="ra" onclick="WB.reassignToMe()">把这几条改派回我</button>' +
+          '<button class="ra" onclick="WB.openArt(\'inbox\')">逐条看</button></div>');
+        save(); render(); paintChat(); return;
+      }
       var n = 0;
       allMembers().forEach(function (m) {
         var o = optsOf(m.rep); if (!o.length) return;
         idsOf(m).forEach(function (id) { if (!S.answers[id]) { S.answers[id] = { choice: o[0], other: '', batch: 1 }; n++; } });
       });
-      SCOPE.forEach(function (q) { var o = optsOf(q); if (o.length && !S.answers[q.id]) { S.answers[q.id] = { choice: o[0], batch: 1 }; n++; } });
       S.qstage = 'field';
-      say('sys', '系统', '<b>已同意系统默认</b>，落定 ' + n + ' 条。低置信度的条目在卡片上标了色，建议抽查。');
+      say('sys', '系统', '<b>已同意系统默认</b>，落定 ' + n + ' 条字段级问题。低置信度的条目卡片上有颜色标记，建议抽查。');
       save(); render();
-      if (global.DEMO && !WB.status().generated) DEMO.publish();
-      else if (global.DEMO) DEMO.publish();
+      if (global.DEMO) DEMO.publish();
     },
     loc: function (sh, row, col) {
       if (global.F2 && F2.locate(sh, row, col)) {
@@ -678,12 +720,12 @@
   /* ── 系统对齐：F1 的产出不是"新建"，是"对齐"。
      每个实体最终落到哪个写操作动词，由对齐基准 + 人工答案共同决定。 ── */
   var VERB = {
-    新建: { ic: 'fa-plus', c: '', ti: '新建', d: '系统里没有，按稿件创建' },
-    挂载: { ic: 'fa-paper-plane-o', c: '', ti: '挂载', d: '父节点已存在，只挂新子节点' },
-    复用: { ic: 'fa-link', c: 'good', ti: '复用', d: '命中系统已有编码，不写、不重编' },
-    变更: { ic: 'fa-exchange', c: 'bad', ti: '变更', d: '改已有配置，作用到在流转的检测任务' },
-    停用: { ic: 'fa-pause', c: 'bad', ti: '停用', d: '不删除，标注不在能力范围' },
-    待确认: { ic: 'fa-question-circle', c: 'bad', ti: '待确认', d: '对齐不确定，必须先答' }
+    新建: { ic: 'fa-plus', c: '', ti: '新建', d: '系统里没有这个实体，按稿件创建一条', mv: '不动已有数据' },
+    挂载: { ic: 'fa-paper-plane-o', c: '', ti: '挂载', d: '父节点已存在，只把新子节点挂上去', mv: '不动已有数据' },
+    复用: { ic: 'fa-link', c: 'good', ti: '复用', d: '命中系统已有编码，直接引用，不写、不重编、不覆盖', mv: '不动已有数据' },
+    变更: { ic: 'fa-exchange', c: 'bad', ti: '变更', d: '改已有配置的值，只来自「改已入库」的人工意图', mv: '动已有数据 · 需逐条授权' },
+    停用: { ic: 'fa-pause', c: 'bad', ti: '停用', d: '已有配置标注为不在能力范围，不删除记录', mv: '动已有数据 · 需逐条授权' },
+    待确认: { ic: 'fa-question-circle', c: 'bad', ti: '待确认', d: '对齐还没定，动词算不出来', mv: '阻塞入库' }
   };
   /* 人工答案 → 写操作动词。答完才定得下来，所以动词是算出来的不是存出来的 */
   function verbOf(r) {
@@ -727,6 +769,16 @@
     el.innerHTML = '<h4>写操作计划<span class="cn">' + pl.n + ' 个实体 · 对齐基准：' +
       (S.answers['Q095'] ? esc(S.answers['Q095'].other || S.answers['Q095'].choice) : '未选') + '</span></h4>' +
       '<div class="wdist"' + ann + '>' + dist + '</div>' +
+      '<div class="verb-legend">' + ks.filter(function (k) { return pl.by[k]; }).map(function (k) {
+        return '<div class="vl ' + VERB[k].c + '"><b><i class="fa ' + VERB[k].ic + '"></i> ' + k + '</b>' +
+          '<span>' + esc(VERB[k].d) + '</span><em>' + esc(VERB[k].mv) + '</em></div>';
+      }).join('') + '</div>' +
+      '<div class="rule-banner" data-annotate="ws-noverify"><i class="fa fa-shield"></i> ' +
+      '<b>AI 拆解入库只做新增</b>：命中系统里人工配置过的数据一律<b>复用</b>或<b>另起新增</b>，' +
+      '不覆盖、不删除。要把人工配置换成 AI 的值，只能你自己删掉再重跑；' +
+      '要改人工配置的数据请说<b>「改已入库」</b>——我先生成该样品单位的<b>当前版本基线 Excel</b>，' +
+      '再按你说的改稿件、开新版本、只重放受影响的块，这种覆盖是允许的（有人工意图 + 可回滚基线）。</div>' +
+      collideHtml(global.TS ? TS.sel() : null, 'v' + (global.ORCver || 1) + (S.finalized ? '-final' : '-draft')) +
       (pl.risky.length ? '<div class="wsec">动到已有数据的条目（' + pl.risky.length + '）——这些不会静默执行</div>' +
         pl.risky.map(function (x) { return riskyRow(x[0], x[1]); }).join('') +
         (S.answers['Q095'] && !pl.by['待确认']
@@ -840,13 +892,7 @@
     var t = global.TS ? TS.sel() : null, o = (t && t.outputs[0]) || {};
     var el = document.getElementById('wbF3Run'); el.style.display = '';
     var ver = o.ver || 'v' + (global.ORCver || 1) + (S.finalized ? '-final' : '-draft');
-    var rows = o.rows || '';
-    if (!rows && global.SHEET_SEED) {
-      var sd = SHEET_SEED, gc = function (k) { return ((sd[k] || {}).rows || []).length; };
-      rows = gc('20_样品') + ' 样品 · ' + gc('40_型号') + ' 型号 · ' + gc('50_试验项') + ' 试验项 · ' +
-        (gc('60_控制参数') + gc('70_测量参数') + gc('80_计算参数') + gc('90_标称值')) + ' 参数 · ' +
-        gc('A1_判定条件') + ' 判定条件';
-    }
+    var rows = o.rows || dataRows();
     var blocks = (t && t.samples) || ['S01 ' + (t ? t.nm : '样品'), 'S02 ' + (t ? t.nm : '样品') + '（续）'];
     el.innerHTML = '<h4>分块入库（按样品，一块一事务）</h4>' +
       blocks.map(function (bb, i) {
@@ -868,12 +914,17 @@
           '<span class="rc-m">' + ver + '</span></div>' +
           '<div class="rc-l">写入 ' + rows + '。按样品分块，一块一事务，本次未触发回滚。' +
           '新建 ' + (q('新建') + q('挂载')) + ' · 复用 ' + q('复用') + ' · 变更 ' + q('变更') + ' · 停用 ' + q('停用') + '。' +
+          (function () { var c = nameCollisions(t); return c.length
+            ? '<b>' + c.length + '</b> 个样品名与人工配置重名，按新增入库为 ' +
+              c.map(function (x) { return '<code>' + esc(aiName(x, ver)) + '</code>'; }).join('、') +
+              '，人工配置那条未改、未删。'
+            : '本次没有与人工配置重名的样品，全部按新增写入。'; })() +
           (aiCnt() ? '<b>' + aiCnt() + '</b> 处由 AI 自决落库，自决清单已推送到站内消息，' +
             '每条写明落库取值、依据与回改路径。' : '全部数据来自人工确认的稿件。') +
             '拆解成果已回写标准成果库。</div>',
           '<a class="ra" href="sample-data-detail.html?cat=dlwz" target="_blank"><i class="fa fa-external-link"></i> 打开样品数据页</a>' +
           (f ? '<a class="dl" download="' + f.name + '" href="' + f.url + '"><i class="fa fa-download"></i> 下载稿件</a>' : '') +
-          '<button class="ra" onclick="ORC.panel()">看编排留痕</button>');
+          '<button class="ra" onclick="ORC.panel()">看编排留痕</button>', 'import');
         if (global.DEMO) DEMO.mountQuick();
         return;
       }
@@ -1009,11 +1060,19 @@
 
   WB.markFinal = function () { S.finalized = 1; S.generated = 1; writeback('final'); save(); paintHeader(); };
   /* 回执：写动作必须在对话里留下可点的凭据，而不是只弹一句系统提示 */
-  function receipt(html, acts) {
-    say('ai', 'AI 助手', '<div class="rc">' + html + (acts ? '<div class="rc-a">' + acts + '</div>' : '') + '</div>');
+  function receipt(html, acts, anchor) {
+    say('ai', 'AI 助手', '<div class="rc"' + (anchor ? ' data-anchor="' + anchor + '"' : '') + '>' +
+      html + (acts ? '<div class="rc-a">' + acts + '</div>' : '') + '</div>');
     paintChat();
   }
   WB.receipt = receipt;
+  /* 稿件里的真实数据量，入库回执与产出列表都用它，不再写死 */
+  function dataRows() {
+    var sd = global.SHEET_SEED || {}, g = function (k) { return ((sd[k] || {}).rows || []).length; };
+    return g('20_样品') + ' 样品 · ' + g('40_型号') + ' 型号 · ' + g('50_试验项') + ' 试验项 · ' +
+      (g('60_控制参数') + g('70_测量参数') + g('80_计算参数') + g('90_标称值')) + ' 参数 · ' +
+      g('A1_判定条件') + ' 判定条件';
+  }
   function counts4() {
     var un = 0, sk = 0;
     RAW.forEach(function (q) { var a = S.answers[q.id]; if (!a) un++; else if (a.mode === 'skip') sk++; });
@@ -1046,7 +1105,59 @@
   WB.sideKey = function () { return S.side || ''; };
   WB.demo = function () { return global.TS ? TS.live() : true; };
   WB.publishBlock = function () { return publishBlock(); };
+  /* 进度节点点下去应该回到"当时那一段对话"，而不是再生成一张一模一样的卡 */
+  WB.jumpTo = function (sel, label) {
+    /* token → 选择器：anchor:xxx 找对话里带锚点的那一条，其余是产物卡 */
+    var kind = /^anchor:/.test(sel) ? sel.replace('anchor:', '') : '';
+    if (kind) sel = '#wbChat [data-anchor=' + kind + ']';
+    var host = document.getElementById('wbChat');
+    var el = host ? host.querySelector(sel) : null;
+    /* 产物卡类节点：这一步已经做过但卡片没展开过，就把它展开（同一张卡，不新造记录） */
+    if (!el && /^#art_/.test(sel)) {
+      var k = sel.replace('#art_', '');
+      var done = { upload: 1, inbox: !!S.qopen, sheet: !!S.generated, f3: !!(S.finalized || S.imported) }[k];
+      if (done) { _wb.openArt(k); el = document.getElementById(k === 'upload' ? 'art_upload' : 'art_' + k); }
+    }
+    if (!el) {
+      say('ai', 'AI 助手', '<b>' + esc(label) + '</b>这一步在这个任务里还没发生，对话里没有对应记录，' +
+        '所以我不能跳。做完上一步它会自动出现在这里。');
+      paintChat(); return;
+    }
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    el.classList.remove('jumped'); void el.offsetWidth; el.classList.add('jumped');
+    setTimeout(function () { el.classList.remove('jumped'); }, 1800);
+  };
+  /* 轻提示：只用来解释"为什么不能在这里改"，不替代对话留痕 */
+  WB.toast = function (msg) {
+    var el = document.getElementById('wbToast');
+    if (!el) { el = document.createElement('div'); el.id = 'wbToast'; el.className = 'wb-toast'; document.body.appendChild(el); }
+    el.textContent = msg; el.classList.add('show');
+    clearTimeout(el._t); el._t = setTimeout(function () { el.classList.remove('show'); }, 2800);
+  };
+  WB.reassignToMe = function () {
+    if (!global.SH) return;
+    var n = 0;
+    RAW.forEach(function (q) {
+      if (S.answers[q.id] || !SH.assignedElsewhere(q.id)) return;
+      SH.assign(q.id, SH.myId()); n++;
+    });
+    say('sys', '系统', '已把 <b>' + n + '</b> 条改派回你名下。现在可以自己答，' +
+      '答完（或一键同意默认）我就出稿。');
+    save(); render(); paintChat();
+    setTimeout(function () { if (global.DEMO) DEMO.publish(); }, 220);
+  };
   WB.qOpen = function () { S.qopen = 1; save(); };
+  WB.confirmFinalize = function () { WB.finalize(); };
+  /* 已经入库的任务再喊"拆/生成"，是另一件事了：提醒开新任务，别把两个标准混在一个任务里 */
+  function doneTaskHint(t) {
+    if (!S.imported) return false;
+    say('ai', 'AI 助手', '<b>' + esc(t.code) + '</b> 已经拆解并入库完成了。一个任务对应一份标准文件，' +
+      '要拆新的标准请点左上<b>「新建」</b>开一个任务（或新开一个对话），别把两份标准混在这里。' +
+      '<div class="rc-a"><button class="ra" onclick="TS.create()">新建任务</button>' +
+      '<button class="ra" onclick="WB.ask(\'把这一版重新入库一遍\')">只看这次入库结果</button></div>');
+    paintChat(); return true;
+  }
+  WB.doneHint = doneTaskHint;
   WB.qStage = function (v) { if (v === undefined) return S.qstage; S.qstage = v; save(); };
   WB.syncStats = function () { renderInbox(); renderArtNav(); };
   WB.qopen = function () { return S.qopen ? 1 : 0; };
@@ -1066,7 +1177,7 @@
     WB.markFinal();
     var f = global.DEMO ? DEMO.emit(ver) : null;
     if (global.TS && f) TS.addOutput({ ver: ver, state: '定稿', sheets: f.sheets, size: f.size,
-      rows: counts4().sk + ' 处待 F3 再问', at: now(), hits: [] });
+      rows: dataRows(), skips: c.sk, at: now(), hits: [] });
     paintHeader(); renderArtNav();          // 新版本一落地，顶栏与左栏立刻换
     if (global.F2) F2.render();
     renderF3(); renderArtNav();
@@ -1077,7 +1188,7 @@
       (c.ai ? ' 已有 <b>' + c.ai + '</b> 处 AI 自决落库。' : '') + '拆解成果已回写标准成果库。</div>',
       (f ? '<a class="dl" download="' + f.name + '" href="' + f.url + '"><i class="fa fa-download"></i> 下载定稿</a>' : '') +
       '<button class="ra" onclick="WB.openArt(\'f3\')">去预检入库</button>' +
-      '<button class="ra" onclick="WB.openArt(\'sheet\')">看稿件表格</button>');
+      '<button class="ra" onclick="WB.openArt(\'sheet\')">看稿件表格</button>', 'final');
     if (global.DEMO) DEMO.mountQuick();
   };
   WB.markGenerated = function () {
@@ -1093,15 +1204,14 @@
         '</b>，写入审计日志。开始分块入库。');
       paintChat(); WB.importRun(); return;
     }
+    if (S.imported && /(拆|生成|初稿|重新拆)/.test(t) && !/入库|回执|结果/.test(t)) { doneTaskHint(TS.sel()); return; }
     if (/(同意).*(默认)|默认.*(同意|采纳|采纳默认)/.test(t)) {
       say('me', '我', esc(t)); paintChat(); _wb.adoptAll(); return;
     }
     if (/(立马|马上|直接|先|立刻).*(出稿|出初稿|初稿|稿件)|^(先)?出稿/.test(t)) {
-      say('me', '我', esc(t));
-      var b0 = publishBlock();
+      say('me', '我', esc(t) + '<span class="trg">触发：对话</span>');
       if (!S.qopen && !S.generated) { say('ai', 'AI 助手', '还没开始拆。说「生成初版稿件」我就拆。'); paintChat(); return; }
-      if (b0) { paintChat(); DEMO.publish(); return; }
-      paintChat(); DEMO.publish(); return;
+      paintChat(); DEMO.publish(); return;      // 没确认完就只报"还有几条没确认"，不出稿
     }
     if (/(确认入库|授权入库|可以入库|执行入库|入库吧|帮我入库|把.*入库)/.test(t) && !/怎么|如何|为什么/.test(t)) {
       say('me', '我', esc(t));

@@ -89,7 +89,7 @@
       var r = myRole();
       if (act === 'import' || act === 'import.auth') return '当前身份「' + ROLE[r].ti + '」无入库权，可向负责人申请';
       if (act === 'cell.edit') return '「' + ROLE[r].ti + '」不改稿件单元格，需要改动请批注或让执行角色处理';
-      if (act === 'finalize') return '定稿由负责人或校稿专家操作';
+      if (act === 'finalize') return '定稿由负责人或校稿专家操作——本任务的负责人是 ' + SH.ownerNm();
       if (act === 'share.manage') return '只有负责人能管理成员';
       return '当前身份没有该权限';
     },
@@ -225,6 +225,21 @@
     assignee: function (qid) { var t = tk(); return t.assign[qid] ? user(t.assign[qid]).nm : ''; },
     assignedElsewhere: function (qid) { var t = tk(); return !!t.assign[qid] && t.assign[qid] !== D.me; },
     mine: function (qid) { return tk().assign[qid] === D.me; },
+    myId: function () { return D.me; },
+    ownerNm: function () {
+      var m = tk().members.filter(function (x) { return x.role === 'owner'; })[0];
+      return m ? user(m.id).nm : '未指派';
+    },
+    ownerId: function () {
+      var m = tk().members.filter(function (x) { return x.role === 'owner'; })[0];
+      return m ? m.id : '';
+    },
+    askFinalize: function () {
+      if (!global.WB) return;
+      WB.say('sys', '系统', '已向负责人 <b>' + (global.SH ? SH.ownerNm() : '负责人') + '</b> 发出定稿请求，'
+        + '对方在任务列表里会看到「待我 N」。原型演示可以直接切到负责人身份继续走。');
+      WB.paintChatNow();
+    },
     ini: function (qid) { var u = tk().assign[qid]; return u ? user(u).ini : ''; },
     open: function () { var m = document.getElementById('shMask'); if (m) m.classList.add('show'); panel(); },
     close: function () { var m = document.getElementById('shMask'); if (m) m.classList.remove('show'); },

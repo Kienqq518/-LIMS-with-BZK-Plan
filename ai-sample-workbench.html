@@ -45,7 +45,7 @@
 
     <div class="wb-body">
       <div class="wb-cols">
-        <div class="wb-conv" id="wbChat"></div>
+        <div class="wb-conv" id="wbChat" data-annotate="ws-log"></div>
         <aside class="wb-side" id="side" data-annotate="ws-side">
           <div class="wb-side-h"><div class="wb-side-tabs" id="sideTabs"></div>
             <span class="wb-spacer"></span><i class="fa fa-times" onclick="WB.closeSide()"></i></div>
@@ -108,6 +108,7 @@
         <button class="btn-save" onclick="WB.ask(document.getElementById('wbBatch').value)"><i class="fa fa-arrow-right"></i></button>
       </div>
       <input type="file" id="imgIn" accept="image/*" multiple hidden />
+      <input type="file" id="revIn" accept=".xlsx,.xls" hidden />
       <button class="wb-adoptall" data-annotate="ws-adoptall" onclick="WB.adoptAll()">全部采纳默认值</button>
       <div class="wb-preview" id="wbPreview"></div>
     </div>
@@ -123,7 +124,7 @@
   /* 刷新即回到初始 mock：必须在各模块脚本执行前清掉本地存储，
      否则模块已经把旧状态读进内存，清了也不生效。
      标准成果库的写回结果不清——那是跨页演示"复利"的证据。 */
-  ['lims.wb.inbox.v1', 'lims.wb.tasks.v3', 'lims.wb.tasks.v4', 'lims.wb.share.v1', 'lims.wb.demo.v1']
+  ['lims.wb.inbox.v1', 'lims.wb.tasks.v3', 'lims.wb.tasks.v4', 'lims.wb.tasks.v5', 'lims.wb.share.v1', 'lims.wb.demo.v1']
     .forEach(function (k) { try { localStorage.removeItem(k); } catch (e) { } });
 </script>
 <script src="js/ai-sample-workbench.js"></script>
@@ -132,6 +133,8 @@
 <script src="js/ai-sample-tasks.js"></script>
 <script src="js/ai-sample-share.js"></script>
 <script src="js/prototype-annotation.js"></script>
+<script>/* 上传线下改好的稿件：走独立入口，别和拆解的三件料混在一起 */
+window.REV_MODE = 0;</script>
 <script src="js/ai-sample-annotations.js"></script>
 <script src="js/ai-sample-demo.js"></script>
 <script>
@@ -141,6 +144,7 @@
   TS.render(); SH.paint(); PrototypeAnnotation.init({ annotations: window.WB_ANNOTATIONS || [] });
   document.getElementById('fileIn').addEventListener('change', function (e) { DEMO.pick(e.target.files); this.value = ''; });
   document.getElementById('imgIn').addEventListener('change', function (e) { DEMO.pickImages(e.target.files); this.value = ''; });
+  document.getElementById('revIn').addEventListener('change', function (e) { DEMO.pickRev(e.target.files); this.value = ''; });
 </script>
 <div class="sh-mask" id="shMask" onclick="if(event.target===this)SH.close()">
   <div class="sh-box">

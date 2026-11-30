@@ -868,3 +868,36 @@ a.dl.in { margin-left: 0; display: inline-block; }
 .empty-q b { display: block; font-size: 14px; color: var(--ink); margin: 0 0 5px; font-weight: 600; }
 .empty-q i { font-size: 20px; color: var(--acc); opacity: .5; display: block; margin-bottom: 9px; }
 
+
+
+/* ═════ 对话里的留痕：上传记录、触发方式、进度跳转高亮 ═════ */
+.upl { display: flex; align-items: center; gap: 8px; margin: 5px 0; font-size: 12px; color: var(--ink-2); }
+.upl i { color: var(--acc); width: 14px; text-align: center; }
+.upl code { font-family: var(--mono); font-size: 11.5px; color: var(--ink); background: var(--line-2); padding: 1px 6px; border-radius: 3px; }
+.up-sz { color: var(--ink-3); font-family: var(--mono); font-size: 11px; }
+.up-slot { color: var(--acc-d); background: var(--acc-soft); border: 1px solid var(--acc-line); border-radius: 3px; padding: 1px 6px; font-size: 11px; }
+.up-miss { margin-top: 6px; font-size: 12px; color: #b45309; background: var(--warn-soft); border-left: 2px solid var(--warn); padding: 5px 8px; border-radius: 0 3px 3px 0; }
+.up-ok { margin-top: 6px; font-size: 12px; color: #15803d; background: var(--ok-soft); border-left: 2px solid var(--ok); padding: 5px 8px; border-radius: 0 3px 3px 0; }
+.trg { display: inline-block; margin-left: 6px; font-size: 10.5px; color: var(--ink-3); border: 1px solid var(--line); border-radius: 3px; padding: 0 5px; vertical-align: 1px; }
+#wbChat [data-anchor].jumped, #wbChat .wb-art.jumped { outline: 2px solid var(--acc); outline-offset: 3px; border-radius: 4px; transition: outline-color .3s; }
+.pg-i { cursor: pointer; }
+
+/* ═════ 入库六种处理结果的释义 + 数据安全第一原则 ═════ */
+.verb-legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 14px; margin: 10px 0 4px; }
+.verb-legend .vl { font-size: 11.5px; color: var(--ink-2); line-height: 1.5; border-left: 2px solid var(--line); padding-left: 8px; }
+.verb-legend .vl.good { border-left-color: var(--ok); }
+.verb-legend .vl.bad { border-left-color: var(--bad); }
+.verb-legend .vl b { display: inline-block; color: var(--ink); font-weight: 600; margin-right: 5px; }
+.verb-legend .vl b i { color: var(--acc); margin-right: 3px; }
+.verb-legend .vl em { display: block; font-style: normal; color: var(--ink-3); font-size: 11px; }
+.rule-banner { margin: 12px 0 4px; padding: 9px 11px; font-size: 11.5px; line-height: 1.65; color: var(--acc-d);
+  background: var(--acc-soft); border: 1px solid var(--acc-line); border-radius: 5px; }
+.rule-banner b { color: var(--acc-d); }
+.wname-rule { margin-top: 6px; font-size: 11px; color: var(--ink-3); }
+.wrow code { font-family: var(--mono); font-size: 11px; color: var(--acc-d); background: #fff; border: 1px solid var(--acc-line); border-radius: 3px; padding: 0 5px; }
+.ro-note { margin-top: 6px; font-size: 11.5px; color: #b45309; }
+
+.wb-toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%) translateY(8px); z-index: 60;
+  background: rgba(27,29,33,.92); color: #fff; font-size: 12.5px; padding: 8px 14px; border-radius: 6px;
+  opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s; max-width: 60vw; text-align: center; }
+.wb-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }

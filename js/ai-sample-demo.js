@@ -11,8 +11,9 @@
   };
   var D = { files: [], parsed: 0, manuscript: null, ver: 'v1-draft' };
   var ATT = [];
-  var BLOBS = {};
-  var BUSY = 0;   // 自动续跑用：同一件事不能被触发两次                      // 文件名 → { url, type }：只存内存，刷新即清                       // 输入框里挂着的附件/图片
+  var BLOBS = {};   // 文件名 → { url, type }：只存内存，刷新即清
+  var BUSY = 0;     // 自动续跑用：同一件事不能被触发两次
+  // ATT：输入框里挂着的附件/图片
   function renderChips() {
     var el = document.getElementById('attChips'); if (!el) return;
     el.innerHTML = ATT.map(function (a, i) {
@@ -43,6 +44,10 @@
     '51_试验依据', '52_试验子项', '60_控制参数', '61_映射明细', '62_条件规则', '70_测量参数', '71_参数可选项',
     '80_计算参数', '90_标称值', 'A0_判定配置', 'A1_判定条件', 'A2_结论映射', 'B0_采集配置', 'C0_待定项', 'D0_校验规则'];
 
+  function triggerDl(f) {
+    var a = document.createElement('a'); a.href = f.url; a.download = f.name;
+    document.body.appendChild(a); a.click(); setTimeout(function () { a.remove(); }, 300);
+  }
   function kb(n) { return n > 1024 * 1024 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
 
   /* ── 上传区 ── */
@@ -68,7 +73,19 @@
     var del = e.target.closest('[data-del]');
     if (del) { e.stopPropagation(); DEMO.del(+del.getAttribute('data-del')); return; }
     var run = e.target.closest('[data-run]');
-    if (run && !run.disabled) { e.stopPropagation(); DEMO[run.getAttribute('data-run')](); return; }
+    if (run && !run.disabled) {
+      e.stopPropagation();
+      var k = run.getAttribute('data-run');
+      /* 校稿这颗按钮 = 把线下改好的稿件传回来；已定稿后变成下载 */
+      if (k === 'f2') {
+        var st = WB.status();
+        if (st.finalized) { var f = DEMO.download(); if (f) triggerDl(f); return; }
+        if (st.generated) { document.getElementById('revIn').click(); return; }
+        WB.say('ai', 'AI 助手', '还没有稿件可校。先「生成初版稿件」，问题确认完我就出稿。');
+        WB.paintChatNow(); return;
+      }
+      DEMO[k](); return;
+    }
     if (e.target.closest('#fz') && !e.target.closest('.fz-foot')) document.getElementById('fileIn').click();
   });
   document.addEventListener('dragover', function (e) {
@@ -94,18 +111,13 @@
   }
   /* 快捷按钮报的是「当前选中任务」的状态，不是全局演示状态——
      否则切到已入库的任务，按钮还挂着上一个任务的"已定稿"。 */
-  function quickState() {
-    if (!global.TS) return WB.status();
-    var t = TS.sel();
-    if (!t || t.cur) return WB.status();
-    var o = t.outputs[0] || {};
-    return { finalized: t.stage >= 3 || !!o.ver, imported: t.stage >= 4 || !!o.imported, ver: o.ver || '' };
-  }
+  /* 状态只有一个来源：切任务时 hydrate 已把该任务的版本/定稿/入库灌进来 */
+  function quickState() { return WB.status(); }
   function quick() {
     var st = quickState();
     return '<button class="qk" data-run="f1"><i class="fa fa-magic"></i>生成初版稿件</button>' +
-      '<button class="qk" data-run="f2"><i class="fa fa-table"></i>' +
-      (st.finalized ? '已定稿 · 下载定稿' : '校稿与定稿') + '</button>' +
+      '<button class="qk" data-run="f2"><i class="fa fa-upload"></i>' +
+      (st.finalized ? '已定稿 · 下载定稿' : '上传线下改好的稿件') + '</button>' +
       '<button class="qk" data-run="f3"><i class="fa fa-database"></i>' +
       (st.imported ? '已入库 · 看回执' : '预检入库') + '</button>';
   }
@@ -116,7 +128,7 @@
     var st = { done: false, lines: [], cur: '' };
     var msg = WB.pushMsg('ai', 'AI 助手', '');
     function shell() {
-      return '<div class="th' + (st.done ? ' ok' : '') + '"><div class="th-h">' +
+      return '<div class="th' + (st.done ? ' ok' : '') + '" data-anchor="think"><div class="th-h">' +
         (st.done ? '<i class="fa fa-check"></i>已完成 · ' + lines.length + ' 步'
                  : '<i class="fa fa-circle-o-notch fa-spin"></i>思考中') + '</div><div class="th-b">' +
         st.lines.map(function (l) { return '<div class="th-l">' + l + '</div>'; }).join('') +
@@ -223,15 +235,25 @@
         added.push(it);
       });
       if (global.TS) TS.addFiles(added);
-      WB.say('sys', '系统', '上传了 <b>' + added.length + '</b> 份，挂到 <b>' + esc(TS.sel().code) + '</b>：' +
-        added.map(function (a) { return '<code>' + esc(a.name) + '</code>'; }).join(' ') +
-        (TS.missing().length ? ' 还缺 <b>' + TS.missing().join('</b> 和 <b>') + '</b>，齐了我自动往下拆。' : ''));
+      var SLOT_TI = { cap: '检测能力范围表', std: '检测依据标准文件', rec: '检测报告 / 原始记录单', img: '截图 / 图片' };
+      WB.say('me', '我', '（上传了 ' + added.length + ' 份）' +
+        added.map(function (a) { return '<code>' + esc(a.name) + '</code>'; }).join(' '));
+      WB.say('sys', '系统', '<b>上传记录</b> · 已挂到 ' + esc(TS.sel().code) + '：' +
+        added.map(function (a) {
+          return '<div class="upl"><i class="fa fa-paperclip"></i><code>' + esc(a.name) + '</code>' +
+            '<span class="up-sz">' + kb(a.size) + '</span>' +
+            '<span class="up-slot">归为 ' + esc(SLOT_TI[a.slot] || '输入') + '</span></div>';
+        }).join('') +
+        (TS.missing().length ? '<div class="up-miss">还缺 <b>' + TS.missing().join('</b> 和 <b>') +
+          '</b>。齐了我自动往下拆，不用再喊我。</div>'
+          : '<div class="up-ok">必需的两份料齐了，我自动接着往下拆。</div>'));
       render();
       if (global.WB) { WB.renderF1(); WB.paintChatNow(); WB.syncStats(); }
       /* 补齐最后一份料 → 直接开始拆，不再等人下一句指令 */
       if (!TS.missing().length && !WB.status().generated && !DEMO.busy()) {
-        WB.say('ai', 'AI 助手', '料齐了，我直接开始拆。');
-        setTimeout(function () { DEMO.f1(); }, 800);
+        WB.say('ai', 'AI 助手', '料齐了，<b>我自动开始拆</b>：拆解分析 → 抛问题 → 问题确认完才出稿。');
+        WB.paintChatNow();
+        setTimeout(function () { DEMO.f1('auto'); }, 900);
       }
     },
     pickImages: function (fl) {
@@ -288,7 +310,14 @@
     paint: render,
     clearAttachments: function () { ATT = []; renderChips(); },
     /* F1：流式思考 → 产出真实 xlsx */
-    f1: function () {
+    f1: function (how, txt) {
+      if (how === 'auto') {
+        WB.say('sys', '系统', '触发方式：<b>补齐标准文件后自动续跑</b>，不需要你再下指令。');
+      } else if (how === 'ask') {
+        WB.say('me', '我', esc(txt || '生成初版稿件') + '<span class="trg">触发：对话</span>');
+      } else {
+        WB.say('me', '我', '（点快捷按钮「生成初版稿件」）<span class="trg">触发：快捷按钮</span>');
+      }
       if (!D.files.length) {
         WB.say('ai', 'AI 助手', '还没有料。先把<b>检测能力范围表</b>和<b>检测依据标准文件</b>放进来——可以拖进上面的区域，也可以点输入框左边的回形针。');
         WB.openArt('upload'); return;
@@ -326,10 +355,14 @@
     publish: function () {
       var blk = global.WB ? WB.publishBlock() : null;
       if (blk) {
-        WB.say('ai', 'AI 助手', '还有 <b>' + blk.n + '</b> 个问题没确认，现在出稿会拆错，我先不出。' +
-          (blk.other ? '其中 <b>' + blk.other + '</b> 条指派在别人手上，还没人回。' : '') +
-          '<div class="rc-a"><button class="ra" onclick="WB.adoptAll()">一键同意系统默认</button>' +
-          '<button class="ra" onclick="WB.openArt(\'inbox\')">逐条看</button></div>');
+        var sl = WB.scopeLeft ? WB.scopeLeft() : 0;
+        WB.say('ai', 'AI 助手', '还有 <b>' + blk.n + '</b> 个问题没确认，<b>请处理</b>——现在出稿会拆错，我先不出。' +
+          (sl ? '其中 <b>' + sl + '</b> 条是必答（范围级），只能逐条回答，一键默认管不到。' : '') +
+          (blk.other ? '另有 <b>' + blk.other + '</b> 条指派在别人手上，对方还没操作，我也不能替他们落定——'
+            + '要不等回执，要么改派回你自己答。' : '') +
+          '<div class="rc-a">' + (blk.other ? '<button class="ra" onclick="WB.reassignToMe()">把这几条改派回我</button>' : '') +
+          '<button class="ra" onclick="WB.openArt(\'inbox\')">逐条看</button>' +
+          (sl ? '' : '<button class="ra" onclick="WB.adoptAll()">一键同意默认并出稿</button>') + '</div>');
         return 0;
       }
     var sheets = manuscript();
@@ -337,7 +370,7 @@
       var bytes = XLSX.build(sheets), blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
       D.url = URL.createObjectURL(blob); D.size = blob.size;
       WB.say('ai', 'AI 助手',
-        '<div class="file" id="fileCard"><span class="ic"><i class="fa fa-file-excel-o"></i></span>' +
+        '<div class="file" id="fileCard" data-anchor="draft"><span class="ic"><i class="fa fa-file-excel-o"></i></span>' +
         '<span class="fn">' + DEMO.code() + '_' + D.ver + '.xlsx</span>' +
         '<span class="fs">' + sheets.length + ' sheet · ' + kb(D.size) + '</span>' +
         '<a class="dl" download="' + DEMO.code() + '_' + D.ver + '.xlsx" href="' + D.url + '"><i class="fa fa-download"></i> 下载</a>' +
@@ -358,7 +391,25 @@
       }).join('');
       WB.say('ai', 'AI 助手', '<div class="pv-box"><div class="pv-t">稿件内 sheet</div>' + html + '</div>');
     },
-    /* F2：打开表格编辑，改完可下载新稿件 */
+    /* 上传线下改好的稿件 → 列两版差异 → 问是否定稿 */
+    pickRev: function (fl) {
+      var f = fl && fl[0]; if (!f) return;
+      WB.say('me', '我', '上传了线下改好的稿件 <code>' + esc(f.name) + '</code>');
+      if (!D.manuscript) DEMO.rebuild();
+      F2.openDiff();
+      var list = F2.diffList ? F2.diffList() : [];
+      WB.say('ai', 'AI 助手', '对比出来了：这版相对上一版改了 <b>' + list.length + '</b> 处。' +
+        list.slice(0, 4).map(function (x) {
+          return '<div class="dline"><code>' + esc(x.sheet) + ' · ' + esc(x.row) + '</code>' +
+            '<del>' + esc(x.prev) + '</del><i class="fa fa-long-arrow-right"></i><b>' + esc(x.next) + '</b>' +
+            (x.kind === '冲突' ? '<span class="kd c">与标准文件冲突</span>' : '') + '</div>';
+        }).join('') +
+        (list.length > 4 ? '<div class="dmore">其余 ' + (list.length - 4) + ' 处见完整对比</div>' : '') +
+        '<div class="rc-a"><button class="ra" onclick="WB.confirmFinalize()">按这一版定稿</button>' +
+        '<button class="ra" onclick="F2.openDiff()">看完整对比</button></div>');
+      WB.paintChatNow();
+    },
+    /* F2：稿件只读预览 */
     f2: function () {
       if (!D.manuscript) {
         WB.say('ai', 'AI 助手', '这个任务还没有稿件可校。先生成初版稿件，或者上传线下改完的稿件直接和上一版比差异。');
@@ -368,9 +419,11 @@
       if (D.manuscript) DEMO.rebuild();            // 带上人工改动，下载拿到的才是最新的
       var pd = global.TS ? TS.pend() : '';
       WB.say('ai', 'AI 助手', pd === 'f2-open'
-        ? '这版我拆完了，<b>你要改哪儿？</b>可以直接点表格里的格子改，也可以告诉我——比如「把 90_标称值 里 SN4 的下限改成 95」、' +
-          '「61_映射明细 缺数据行那几条按型号各拆一条」。说完我改稿件、开新版本，你确认再定稿。'
-        : '表格已展开，点任意单元格直接改；改完告诉我，我重算派生列并开新版本。');
+        ? '这版我拆完了，<b>你要改哪儿？</b>两条路：<b>①</b> 直接告诉我，比如「把 90_标称值 里 SN4 的下限改成 95」' +
+          '「61_映射明细 缺数据行那几条按型号各拆一条」，我改稿件、开新版本；<b>②</b> 下载后在线下 Excel 改，' +
+          '改完点<b>「上传线下改好的稿件」</b>，我把两版差异列给你。两条都不在原稿上直接改，定稿要你确认。'
+        : '表格已展开，<b>只读</b>。要改就告诉我要改哪儿（我重出一版），或者线下改完点<b>「上传线下改好的稿件」</b>，' +
+          '我把改动列清楚再问你是否定稿。');
     },
     /* F3：预检 → 分块入库 */
     f3: function () {
@@ -393,13 +446,13 @@
       if (!t) return;
       var low = String(t).toLowerCase();
       if (/(拆一下|生成|开始|拆这份|拆它|初版|初稿|拆解)/.test(low) && !D.files.length) {
-        WB.say('me', '我', esc(t));
+        WB.say('me', '我', esc(t) + '<span class="trg">触发：对话</span>');
         WB.say('ai', 'AI 助手', '先把<b>检测能力范围表</b>和<b>检测依据标准文件</b>放进来——拖进上面的区域，' +
           '或者点输入框左边的回形针。传完我会立刻告诉你还缺哪一份。');
         WB.openArt('upload');
         return 1;
       }
-      if (/(拆一下|生成|初版|初稿|开始拆|拆解)/.test(low)) { WB.say('me', '我', esc(t)); DEMO.f1(); return 1; }
+      if (/(拆一下|生成|初版|初稿|开始拆|拆解)/.test(low)) { DEMO.f1('ask', t); return 1; }
       if (/下载|导出|给我文件/.test(low)) {
         if (!D.manuscript) DEMO.f1(); else { WB.say('me', '你', esc(t)); WB.say('ai', 'AI 助手', '点这个就能拿：<a class="dl in" download="' + DEMO.code() + '_' + D.ver + '.xlsx" href="' + D.url + '"><i class="fa fa-download"></i> ' + DEMO.code() + '_' + D.ver + '.xlsx</a>'); }
         return 1;

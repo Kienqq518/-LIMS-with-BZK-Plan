@@ -4,107 +4,210 @@
  */
 (function (global) {
   'use strict';
-  var KEY = 'lims.wb.tasks.v4';
+  var KEY = 'lims.wb.tasks.v5';   // 种子对话/顺序改过，必须升版本，否则老浏览器里读到的还是旧种子
   var esc = function (v) {
     return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
     });
   };
   var SLOT_TI = { cap: '检测能力范围表', std: '检测依据标准文件', rec: '检测报告 / 原始记录单', img: '截图 / 图片' };
+  var NEED = [{ k: 'cap', ti: '检测能力范围表' }, { k: 'std', ti: '检测依据标准文件' }];
+  /* 对话里每一步都要留下可点回去的锚点（data-anchor），左下进度节点靠它跳转 */
+  var THINK = '<div class="th ok" data-anchor="think"><div class="th-h"><i class="fa fa-check"></i>已完成 · 5 步</div><div class="th-b">' +
+    '<div class="th-l">读取料：能力表 + 检测依据标准文件 + 报告/记录单</div>' +
+    '<div class="th-l">正文识别标准号 → 规范化编号</div>' +
+    '<div class="th-l">任务发现：1 个任务（一个任务 = 一份标准文件）</div>' +
+    '<div class="th-l">系统对齐：公司基线取骨架 → 本客户环境逐实体比对</div>' +
+    '<div class="th-l">按能力范围裁剪量程，拿不准的转成问题（先不出稿）</div></div></div>';
+  var FC = function (code, ver, size, tag, anchor) {
+    return '<div class="file" data-anchor="' + (anchor || 'draft') + '"><span class="ic"><i class="fa fa-file-excel-o"></i></span>' +
+      '<span class="fn">' + code + '_' + ver + '.xlsx</span><span class="fs">23 sheet · ' + size +
+      '</span><span class="fs">' + tag + '</span></div>';
+  };
+  var RC = function (ic, ti, ver, meta, body, acts, anchor) {
+    return '<div class="rc"' + (anchor ? ' data-anchor="' + anchor + '"' : '') +
+      '><div class="rc-t"><i class="fa ' + ic + '"></i>' + ti + ' <b>' + ver + '</b>' +
+      '<span class="rc-m">' + meta + '</span></div><div class="rc-l">' + body + '</div>' +
+      (acts ? '<div class="rc-a">' + acts + '</div>' : '') + '</div>';
+  };
+  /* 上传记录：谁在什么时候传了哪份料、归到哪个料位、还缺什么，全部留在对话里 */
+  function upRec(t) {
+    var lines = t.files.map(function (f) {
+      return '<div class="upl"><i class="fa ' + icon(f.slot) + '"></i><code>' + esc(f.name) + '</code>' +
+        '<span class="up-sz">' + kb(f.size) + '</span><span class="up-slot">' + esc(SLOT_TI[f.slot] || '输入') + '</span></div>';
+    }).join('');
+    var ms = missing(t);
+    return '<b>上传记录</b> · ' + t.files.length + ' 份已挂到 ' + esc(t.code) +
+      (lines ? '<div class="upl-wrap">' + lines + '</div>' : '') +
+      (ms.length ? '<div class="up-miss">还缺 <b>' + esc(ms.join(' / ')) + '</b>。补齐后我<b>自动往下拆</b>，不用再喊我。</div>'
+        : '<div class="up-ok">料齐了。我<b>自动接着拆</b>，不用你再下指令。</div>');
+  }
   var SEED = [
-    /* ── 1 料没齐：只传了能力表，缺检测依据标准文件 ── */
+    /* ── 1 待补料：只传了能力表，缺检测依据标准文件（对话里留着沟通记录） ── */
     { code: 'DL/T 802.3—2023', nm: '实壁类塑料电缆导管', status: '待补料', stage: 1,
       files: [{ name: '认可的检测能力范围(中文).pdf', size: 533504, slot: 'cap' }],
       outputs: [], hits: ['库里已有该标准，未拆解'], ansN: 0, skipN: 0, pend: '',
-      chat: [['ai', '把<b>检测能力范围表</b>和<b>检测依据标准文件</b>放进来，我拆成可下载的 Excel 稿件，再落进样品数据。']] },
+      samples: ['S01 DS实壁类电缆导管_直管', 'S02 DS实壁类塑料电缆导管_带承口'],
+      chat: [
+        ['ai', '把<b>检测能力范围表</b>和<b>检测依据标准文件</b>放进来，我拆成可下载的 Excel 稿件，再落进样品数据。'],
+        ['card', 'upload'],
+        ['uprec'],
+        ['me', '（点快捷按钮「生成初版稿件」）先按能力表给我拆一版。'],
+        ['ai', '这一版拆不了：只有能力表，<b>缺检测依据标准文件</b>。判定条件的来源都在标准正文里，' +
+          '没有它我只能靠推断填，出错要整批回改。把 <code>DLT 802.3-2023 ….pdf</code> 传进来就行。'],
+        ['sys', '已记下这个卡点：标准文件一到，我自动跑 <b>拆解分析 → 问题箱 → 生成初稿</b>，中途不再等你指令。']] },
 
-    /* ── 2 料齐了，拆解中：问题已抛出，答了一部分，稿件还没出 ── */
+    /* ── 2 拆解中：问题已抛出，必答答完，字段级等一键默认，稿件还没出 ── */
     { code: 'GB/T 12706.2—2020', nm: '中压电力电缆（6kV~30kV）', status: '拆解中', stage: 1,
-      files: [{ name: '认可的检测能力范围(中文).pdf', size: 533504, slot: 'cap' }, { name: 'GB-T 12706.2-2020.pdf', size: 3211264, slot: 'std' },
-        { name: 'SLCL-01-03电线电缆直流电阻试验数据记录单.doc', size: 61440, slot: 'rec' }, { name: 'SLCL-01-07热延伸试验记录单.doc', size: 49152, slot: 'rec' }],
+      files: [{ name: '认可的检测能力范围(中文).pdf', size: 533504, slot: 'cap' },
+        { name: 'GB-T 12706.2-2020.pdf', size: 3211264, slot: 'std' },
+        { name: 'SLCL-01-03电线电缆直流电阻试验数据记录单.doc', size: 61440, slot: 'rec' },
+        { name: 'SLCL-01-07热延伸试验记录单.doc', size: 49152, slot: 'rec' }],
       outputs: [], hits: ['命中库内元数据 · 拆解成果未生成'], ansN: 34, skipN: 0, pend: 'answering',
-      chat: [['ai', '料齐了，4 份。我开始拆 <b>GB/T 12706.2—2020</b>。'],
-        ['ai', '<div class="th ok"><div class="th-h"><i class="fa fa-check"></i>已完成 · 5 步</div><div class="th-b">'
-          + '<div class="th-l">正文识别标准号：GB-T 12706.2-2020.pdf → 规范化 GBT-12706.2-2020</div>'
-          + '<div class="th-l">命中标准成果库：元数据已有，拆解成果还没有</div>'
-          + '<div class="th-l">任务发现：1 个任务 · 中压电力电缆（6kV~30kV）</div>'
-          + '<div class="th-l">系统对齐：公司基线取骨架 → 本客户环境逐实体比对</div>'
-          + '<div class="th-l">按能力范围裁剪：砍掉 2 个做不了的量程档</div></div></div>'],
-        ['ai', '拆出 <b>99 条</b>要人定的问题，其中 <b>6 条必答</b>（范围级，不可跳过）。必答不答完，稿件出不了。'],
+      samples: ['S01 中压电力电缆_交联聚乙烯绝缘', 'S02 中压电力电缆_乙丙橡胶绝缘'],
+      chat: [
+        ['card', 'upload'],
+        ['uprec'],
+        ['ai', '料齐了，4 份。我自动开始拆 <b>GB/T 12706.2—2020</b>。'],
+        ['ai', THINK],
+        ['card', 'inbox'],
+        ['ai', '拆完了，<b>先不出稿</b>：有 <b>7 条必答</b>（范围级）会直接改变拆出来的结构，答完我才会往下走。' +
+          '<div class="rc-a"><button class="ra" onclick="WB.openArt(\'inbox\')">去答必答</button></div>'],
         ['me', '必答第一条按「先按公司基线取骨架再对齐本客户环境」，其余必答按你给的默认。'],
-        ['sys', '范围级 6 条已落定。字段级已处置 <b>34</b> 处，还剩 <b>65</b> 处——继续答，或者说「剩下的都按默认」。'] ] },
+        ['sys', '范围级 7 条已落定。剩下 <b>92</b> 处字段级我都配了默认值——逐条改，' +
+          '或者<b>一键同意系统默认</b>，我就出稿。'],
+        ['ai', '<div class="rc-a"><button class="ra" onclick="WB.adoptAll()">一键同意默认并出稿</button>' +
+          '<button class="ra" onclick="WB.openArt(\'inbox\')">逐条看</button></div>']] },
 
-    /* ── 3 初版稿件已生成，问题已答完 ── */
+    /* ── 3 初版稿件已生成（问题先确认完才出稿），等用户提改动 ── */
     { code: 'EN 50306-2:2020', nm: '铁路机车车辆电缆', status: '待校稿', stage: 2,
-      files: [{ name: '认可的检测能力范围(中文).pdf', size: 533504, slot: 'cap' }, { name: 'EN 50306-2.pdf', size: 1845760, slot: 'std' },
+      files: [{ name: '认可的检测能力范围(中文).pdf', size: 533504, slot: 'cap' },
+        { name: 'EN 50306-2.pdf', size: 1845760, slot: 'std' },
         { name: 'EN50306.docm', size: 96256, slot: 'rec' }],
-      outputs: [{ ver: 'v1-draft', state: '初稿', sheets: 23, size: 638976, rows: '3 样品 · 11 型号 · 24 试验项 · 208 参数', at: '2026-11-25 10:12' }],
+      outputs: [{ ver: 'v1-draft', state: '初稿', sheets: 23, size: 638976,
+        rows: '3 样品 · 11 型号 · 24 试验项 · 208 参数', at: '2026-11-25 10:12' }],
       hits: ['命中库内成果 v3-final', '沉淀范围级问答 5 条'], ansN: 99, skipN: 0, pend: '',
       samples: ['S01 EN 50306-2 · 无卤低烟聚烯烃绝缘电缆', 'S02 EN 50306-2 · 交联聚烯烃绝缘电缆', 'S03 EN 50306-2 · 乙丙橡胶绝缘软电缆'],
-      chat: [['ai', '拆完了，<b>99 条</b>问题已全部处置，稿件出在这一版。'],
-        ['ai', '<div class="file"><span class="ic"><i class="fa fa-file-excel-o"></i></span>'
-          + '<span class="fn">EN-50306-2-2020_v1-draft.xlsx</span><span class="fs">23 sheet · 624 KB</span>'
-          + '<span class="fs">待专家复核</span></div>'
-          + '下一步：点<b>校稿与定稿</b>逐张看，或者直接告诉我要改哪儿。'] ] },
+      chat: [
+        ['card', 'upload'],
+        ['uprec'],
+        ['ai', THINK],
+        ['card', 'inbox'],
+        ['sys', '范围级 7 条必答已落定；字段级 92 处已处置（其中 41 处同意系统默认）。问题清零后我才出稿。'],
+        ['ai', FC('EN-50306-2-2020', 'v1-draft', '624 KB', '初稿 · 待复核') +
+          '稿件<b>不在线编辑</b>：① 直接告诉我要改哪儿，我重出一版；② 下载线下改完，点<b>「上传线下改好的稿件」</b>，' +
+          '我把两版差异列给你，再问你要不要定稿。'],
+        ['card', 'sheet']] },
 
-    /* ── 4 F1 完毕，等 F2：点 F2 后 AI 问「你要改哪儿」 ── */
+    /* ── 4 一键同意默认后出稿，等用户提改动 ── */
     { code: 'EN 50264-3-1:2020', nm: '铁路机车车辆用电缆（柔性）', status: '待校稿', stage: 2,
-      files: [{ name: '认可的检测能力范围(中文).pdf', size: 533504, slot: 'cap' }, { name: 'EN 50264-3-1.pdf', size: 2411520, slot: 'std' },
+      files: [{ name: '认可的检测能力范围(中文).pdf', size: 533504, slot: 'cap' },
+        { name: 'EN 50264-3-1.pdf', size: 2411520, slot: 'std' },
         { name: 'EN50264.docm', size: 108544, slot: 'rec' }],
-      outputs: [{ ver: 'v1-draft', state: '初稿', sheets: 23, size: 642048, rows: '2 样品 · 9 型号 · 19 试验项 · 186 参数', at: '2026-11-26 09:41' }],
+      outputs: [{ ver: 'v1-draft', state: '初稿', sheets: 23, size: 642048,
+        rows: '2 样品 · 9 型号 · 19 试验项 · 186 参数', at: '2026-11-26 09:41' }],
       hits: ['命中库内成果 v2-final', '沉淀范围级问答 4 条'], ansN: 99, skipN: 0, pend: 'f2-open',
       samples: ['S01 EN 50264-3-1 · 柔性无卤低烟电缆', 'S02 EN 50264-3-1 · 屏蔽型柔性电缆'],
-      chat: [['ai', '<b>EN 50264-3-1:2020</b> 拆完，初版稿件在这里。'],
-        ['ai', '<div class="file"><span class="ic"><i class="fa fa-file-excel-o"></i></span>'
-          + '<span class="fn">EN-50264-3-1-2020_v1-draft.xlsx</span><span class="fs">23 sheet · 627 KB</span>'
-          + '<span class="fs">待专家复核</span></div>'
-          + '这版有 <b>3 处</b>我按推断填的（环刚度归属层级、低温冲击取样数、成束燃烧供火类别），色标是「AI推断」。'
-          + '你要改哪儿？说具体点我就能动手，比如「把 90_标称值 里 SN4 的下限改成 95」。'] ] },
+      chat: [
+        ['card', 'upload'],
+        ['uprec'],
+        ['ai', THINK],
+        ['card', 'inbox'],
+        ['me', '必答按你给的默认；字段级那 92 处我一键同意默认。'],
+        ['sys', '已同意系统默认并出稿 <b>v1-draft</b>。'],
+        ['ai', FC('EN-50264-3-1-2020', 'v1-draft', '627 KB', '初稿 · 待复核') +
+          '这版有 <b>3 处</b>我按推断填的（环刚度归属层级、低温冲击取样数、成束燃烧供火类别），色标是「AI推断」。' +
+          '<b>你要改哪儿？</b>直接说，比如「把 90_标称值 里 SN4 的下限改成 95」，我改完重新出一版。'],
+        ['card', 'sheet']] },
 
-    /* ── 5 已按你的话出第二版，等你说「把这一版定稿」 ── */
-    { code: 'IEC 61156-5:2012', nm: '铁路机车用通讯电缆（数据线）', status: '校稿中', stage: 2,
-      files: [{ name: '认可的检测能力范围(中文).pdf', size: 533504, slot: 'cap' }, { name: 'IEC 61156-5-2012.pdf', size: 2129920, slot: 'std' },
+    /* ── 5 已按用户的话出第二版，等一句"定稿" ── */
+    { code: 'IEC 61156-5:2012', nm: '铁路机车用通讯电缆（数据线）', status: '校稿中', stage: 2, ver: 2,
+      files: [{ name: '认可的检测能力范围(中文).pdf', size: 533504, slot: 'cap' },
+        { name: 'IEC 61156-5-2012.pdf', size: 2129920, slot: 'std' },
         { name: '数据线.docm', size: 118784, slot: 'rec' }],
-      outputs: [{ ver: 'v2-draft', state: '二稿', sheets: 23, size: 651264, rows: '1 样品 · 5 型号 · 6 试验项 · 58 参数 · 54 判定条件', at: '2026-11-27 14:08' },
-        { ver: 'v1-draft', state: '初稿', sheets: 23, size: 648192, rows: '1 样品 · 5 型号 · 6 试验项 · 58 参数 · 54 判定条件', at: '2026-11-27 13:52' }],
+      outputs: [{ ver: 'v2-draft', state: '二稿', sheets: 23, size: 651264,
+        rows: '1 样品 · 5 型号 · 6 试验项 · 58 参数 · 54 判定条件', at: '2026-11-27 14:08' },
+        { ver: 'v1-draft', state: '初稿', sheets: 23, size: 648192,
+        rows: '1 样品 · 5 型号 · 6 试验项 · 58 参数 · 54 判定条件', at: '2026-11-27 13:52' }],
       hits: ['命中库内成果 v2-final', '沉淀范围级问答 4 条', '报告 RC20260500101 已回读比对'],
-      ansN: 99, skipN: 0, pend: 'await-finalize', ver: 2,
+      ansN: 99, skipN: 0, pend: 'await-finalize',
       samples: ['S01 铁路机车用通讯电缆'],
-      chat: [['me', '特性阻抗的判定区间改成 85~115，衰减 100MHz 的上限按 20.0 dB/100m。'],
-        ['sys', '解析出 <b>2 处</b>稿件补丁 → 90_标称值 <code>S01-T02-N03</code> 区间 [85,150] → <b>[85,115]</b>；'
-          + 'A1_判定条件 <code>S01-T01-N09@100MHz</code> ≤22.0 → <b>≤20.0</b>'],
-        ['ai', '<div class="rc"><div class="rc-t"><i class="fa fa-code-fork"></i>已生成新版本 <b>v2-draft</b>'
-          + '<span class="rc-m">23 sheet · 636 KB</span></div>'
-          + '<div class="rc-l">v1-draft 保留可对比；派生列（报告展开式、计算顺序）已联动重算，D0 校验真缺陷 0。</div>'
-          + '<div class="rc-a"><span class="dl"><i class="fa fa-download"></i> 下载 v2-draft</span>'
-          + '<span class="u">确认没问题就说「把这一版定稿」</span></div></div>'] ] },
+      chat: [
+        ['card', 'upload'],
+        ['uprec'],
+        ['ai', THINK],
+        ['card', 'inbox'],
+        ['sys', '99 条问题全部处置完，这才出稿。'],
+        ['ai', FC('IEC-61156-5-2012', 'v1-draft', '633 KB', '初稿')],
+        ['me', '特性阻抗的判定区间改成 85~115，衰减 100MHz 的上限按 20.0 dB/100m。'],
+        ['sys', '解析出 <b>2 处</b>稿件补丁 → 90_标称值 <code>S01-T02-N03</code> 区间 [85,150] → <b>[85,115]</b>；' +
+          'A1_判定条件 <code>S01-T01-N09@100MHz</code> ≤22.0 → <b>≤20.0</b>'],
+        ['ai', FC('IEC-61156-5-2012', 'v2-draft', '636 KB', '二稿', 'draft2') +
+          '派生列已联动重算，D0 校验真缺陷 0。<b>要按这一版定稿吗？</b>' +
+          '<div class="rc-a"><button class="ra" onclick="WB.confirmFinalize()">按 v2-draft 定稿</button></div>'],
+        ['card', 'sheet']] },
 
-    /* ── 6 F1 F2 完成，v2-final 待入库 ── */
-    { code: 'EN 50382-2:2020', nm: '铁路机车车辆用无卤低烟电缆', status: '已定稿待入库', stage: 3,
-      files: [{ name: '认可的检测能力范围(中文).pdf', size: 533504, slot: 'cap' }, { name: 'EN 50382-2.pdf', size: 1986560, slot: 'std' },
+    /* ── 6 已定稿，待入库 ── */
+    { code: 'EN 50382-2:2020', nm: '铁路机车车辆用无卤低烟电缆', status: '已定稿待入库', stage: 3, ver: 2,
+      files: [{ name: '认可的检测能力范围(中文).pdf', size: 533504, slot: 'cap' },
+        { name: 'EN 50382-2.pdf', size: 1986560, slot: 'std' },
         { name: 'EN50382 原始记录单.doc', size: 87040, slot: 'rec' }],
-      outputs: [{ ver: 'v2-final', state: '定稿', sheets: 23, size: 655360, rows: '2 样品 · 7 型号 · 14 试验项 · 132 参数 · 38 判定条件', at: '2026-11-27 15:20', skips: 0 }],
-      hits: ['命中库内成果 v1-final', '沉淀范围级问答 3 条'], ansN: 99, skipN: 0, pend: 'await-import', ver: 2,
+      outputs: [{ ver: 'v2-final', state: '定稿', sheets: 23, size: 655360, skips: 0,
+        rows: '2 样品 · 7 型号 · 14 试验项 · 132 参数 · 38 判定条件', at: '2026-11-27 15:20' }],
+      hits: ['命中库内成果 v1-final', '沉淀范围级问答 3 条'], ansN: 99, skipN: 0, pend: 'await-import',
       samples: ['S01 EN 50382-2 · 无卤低烟阻燃电缆', 'S02 EN 50382-2 · 耐高温硅橡胶绝缘电缆'],
-      chat: [['me', '把这一版定稿。'],
-        ['ai', '<div class="rc"><div class="rc-t"><i class="fa fa-lock"></i>稿件已定稿 <b>v2-final</b>'
-          + '<span class="rc-m">23 sheet · 640 KB</span></div>'
-          + '<div class="rc-l">定稿不可变，再改会自动开新版本。99 条问题全部人工确认，没有跳过项。拆解成果已回写标准成果库。</div></div>'],
-        ['ai', '要入库就说<b>「帮我入库」</b>，或点<b>预检入库</b>。这次会新建 4 个型号、挂载 11 个试验项、复用 2 个样品，'
-          + '<b>不动</b>系统已有配置。'] ] },
+      chat: [
+        ['card', 'upload'],
+        ['uprec'],
+        ['ai', THINK],
+        ['card', 'inbox'],
+        ['ai', FC('EN-50382-2-2020', 'v1-draft', '638 KB', '初稿')],
+        ['card', 'sheet'],
+        ['me', '把这一版定稿。'],
+        ['ai', RC('fa fa-lock', '稿件已定稿', 'v2-final', '23 sheet · 640 KB',
+          '定稿不可变，再改会自动开新版本。99 条问题全部人工确认，没有跳过项。拆解成果已回写标准成果库。', '', 'final')],
+        ['ai', '要入库就说<b>「帮我入库」</b>，或点<b>预检入库</b>。这次新建 4 个型号、挂载 11 个试验项、复用 2 个样品，' +
+          '<b>系统里人工配过的数据一条都不动</b>。'],
+        ['card', 'f3']] },
 
-    /* ── 7 全部完成，已入库 ── */
-    { code: 'EN 50264-1:2020', nm: '铁路机车车辆用电缆（600/1000V）', status: '已入库', stage: 4,
-      files: [{ name: '认可的检测能力范围(中文).pdf', size: 533504, slot: 'cap' }, { name: 'EN 50264-1.pdf', size: 2211840, slot: 'std' },
+    /* ── 7 全流程走完：对话顺序 = 上传 → 拆解 → 问题箱 → 初稿 → 定稿 → 预检 → 入库 ── */
+    { code: 'EN 50264-1:2020', nm: '铁路机车车辆用电缆（600/1000V）', status: '已入库', stage: 4, ver: 2,
+      files: [{ name: '认可的检测能力范围(中文).pdf', size: 533504, slot: 'cap' },
+        { name: 'EN 50264-1.pdf', size: 2211840, slot: 'std' },
         { name: 'EN50264.docm', size: 108544, slot: 'rec' }],
-      outputs: [{ ver: 'v2-final', state: '定稿', sheets: 23, size: 658432, rows: '3 样品 · 8 型号 · 17 试验项 · 158 参数 · 44 判定条件', at: '2026-11-20 11:34', skips: 0, imported: 1, impAt: '2026-11-20 14:07' }],
-      hits: ['命中库内成果 v2-final', '沉淀范围级问答 5 条'], ansN: 99, skipN: 0, pend: '', ver: 2,
+      outputs: [{ ver: 'v2-final', state: '定稿', sheets: 23, size: 658432, skips: 0, imported: 1,
+        impAt: '2026-11-20 14:07',
+        rows: '3 样品 · 8 型号 · 17 试验项 · 158 参数 · 44 判定条件', at: '2026-11-20 11:34' }],
+      hits: ['命中库内成果 v2-final', '沉淀范围级问答 5 条'], ansN: 99, skipN: 0, pend: '',
       samples: ['S01 EN 50264-1 · 交联聚烯烃绝缘电缆', 'S02 EN 50264-1 · 乙丙橡胶绝缘电缆', 'S03 EN 50264-1 · 硅橡胶绝缘软电缆'],
-      chat: [['ai', '<div class="rc"><div class="rc-t"><i class="fa fa-database"></i>入库完成 <b>3 个样品块</b>'
-        + '<span class="rc-m">v2-final</span></div><div class="rc-l">新建 2 型号 · 挂载 9 试验项 · 复用 3 样品 · 变更 0 · 停用 0。'
-        + '按样品分块，一块一事务，本次未触发回滚。拆解成果已回写标准成果库。</div>'
-        + '<div class="rc-a"><span class="u">要改数据请说「改已入库」，我会先改稿件再只重放受影响的块</span></div></div>'] ] }
+      chat: [
+        ['card', 'upload'],
+        ['uprec'],
+        ['ai', THINK],
+        ['card', 'inbox'],
+        ['sys', '99 条问题全部处置完（必答 7 条逐条回答，其余同意系统默认），这才出稿。'],
+        ['ai', FC('EN-50264-1-2020', 'v1-draft', '631 KB', '初稿')],
+        ['card', 'sheet'],
+        ['me', '这版没问题，定稿。'],
+        ['ai', RC('fa fa-lock', '稿件已定稿', 'v2-final', '23 sheet · 643 KB',
+          '定稿不可变，再改会自动开新版本。拆解成果已回写标准成果库。', '', 'final')],
+        ['card', 'f3'],
+        ['ai', RC('fa fa-database', '入库完成', 'v2-final', '3 个样品块',
+          '新建 2 型号 · 挂载 9 试验项 · 复用 3 样品 · 变更 0 · 停用 0。' +
+          '样品名与系统里人工配置的重名，一律<b>新增入库</b>并加后缀（AI拆解·v2-final），人工配置未动、未删除。' +
+          '按样品分块，一块一事务，本次未触发回滚。拆解成果已回写标准成果库。',
+          '<span class="u">要改人工已配的数据，请说「改已入库」：我先生成当前版本基线 Excel，再改稿件、只重放受影响的块</span>' +
+          '<button class="ra" onclick="TS.create()">拆另一份标准 · 新建任务</button>', 'import')],
+        ['ai', '<b>' + 'EN 50264-1:2020' + '</b> 这个任务已经走完。一个任务对应一份标准文件——' +
+          '要拆新的标准，<b>新开一个任务（新对话）</b>，别把两份标准混在这里，否则稿件版本与入库回执会串。' +
+          '<div class="rc-a"><button class="ra" onclick="TS.create()">新建任务拆下一份</button>' +
+          '<button class="ra" onclick="WB.ask(\'把这一版重新入库一遍\')">只看这次入库结果</button></div>']] }
   ];
+
+  /* uprec 标记在装载时展开成真实上传记录（依赖各任务自己的 files） */
+  SEED.forEach(function (t) {
+    t.chat = t.chat.map(function (m) { return m[0] === 'uprec' ? ['sys', upRec(t)] : m; });
+  });
   var T = load();
   function load() {
     try { var r = localStorage.getItem(KEY); if (r) { var d = JSON.parse(r); if (d && d.list && d.list.length) return d; } } catch (e) { }
@@ -112,7 +215,6 @@
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(T)); } catch (e) { } }
   /* 三件料：能力表 + 标准文件是必需的，报告/记录单可选 */
-  var NEED = [{ k: 'cap', ti: '检测能力范围表' }, { k: 'std', ti: '检测依据标准文件' }];
   function slotCount(t, k) { return t.files.filter(function (f) { return f.slot === k; }).length; }
   function missing(t) { return NEED.filter(function (n) { return !slotCount(t, n.k); }).map(function (n) { return n.ti; }); }
   /* 没出稿的任务一律可以真跑流水线；已经出过稿的非演示任务才是只读存档 */
@@ -257,45 +359,43 @@
         '<i class="fa fa-external-link"></i> 打开样品数据页</a>' +
         '<a class="plink" href="standard-library.html" target="_blank"><i class="fa fa-book"></i> 打开标准成果库</a></div>' : '');
   }
-  /* 流程节点按实际执行顺序排，问题箱只在它该出现的地方插进来：
-     上传料 → 拆解生成 →（问题箱 · 拆解）→ 校稿 → 定稿 → 入库检查 →（问题箱 · 入库）→ 入库完成 */
+  /* 左下进度 = 真实执行顺序，点节点跳回对话里那一段记录（不再生成新的 mock）：
+     上传料 → 拆解分析 → 问题箱 → 生成初稿 → 校稿 → 定稿生成 → 入库检查 →（问题箱 · 入库）→ 入库完成
+     顺序原则：拆解只负责"分析并抛出问题"，稿件必须等问题确认完才生成。 */
   function steps(t) {
-    var live = global.WB;
-    var st = live ? WB.status() : { generated: t.stage >= 2, finalized: t.stage >= 3, imported: t.stage >= 4 };
-    var c = live && WB.counts ? WB.counts() : null;
-    var o = t.outputs[0] || {};
-    var imp = t.stage >= 4 || !!o.imported;
-    var nf = t.files.length, miss = missing(t);
-    var ver = live ? 'v' + (global.ORCver || 1) : (o.ver || '');
+    var st = WB.status(), c = WB.counts ? WB.counts() : null, o = t.outputs[0] || {};
+    var imp = !!st.imported, fin = !!st.finalized, gen = !!st.generated;
+    var nf = t.files.length, miss = missing(t), qo = WB.qopen ? WB.qopen() : 0;
+    var ver = 'v' + (global.ORCver || 1);
     var out = [];
-    var P = function (ti, ic, k, s, note) { out.push({ ti: ti, ic: ic, k: k, s: s, note: note }); };
+    var P = function (ti, ic, jump, s) { out.push({ ti: ti, ic: ic, jump: jump, s: s }); };
+    var A = function (name) { return 'anchor:' + name; };
 
-    P('上传料', 'fa-upload', 'upload',
+    P('上传料', 'fa-upload', '#art_upload',
       !nf ? ['todo', '未上传'] : (miss.length ? ['blocked', '还缺 ' + miss.join(' / ')] : ['done', nf + ' 份料已齐']));
-    var qo = live && global.WB && WB.qopen ? WB.qopen() : 0;
-    P('拆解生成', 'fa-magic', 'upload',
-      st.generated ? ['done', 'v1-draft 已出']
-        : miss.length ? ['todo', '未生成']
-        : qo ? ['cur', '拆解中 · 剩 ' + (c ? c.un : 0) + ' 条要答']
-        : ['cur', '可以开始拆解']);
-    if (st.generated) {
+    P('拆解分析', 'fa-search-plus', A('think'),
+      miss.length ? ['todo', '等料齐'] : (qo || gen ? ['done', '问题已抛出'] : ['cur', '可以开始拆']));
+    if (qo || gen) {
       var un = c ? c.un : 0, sc = c ? c.scope : 0;
-      var qa = (!live && t.qa) ? t.qa.length : 0;
-      P('问题箱 · 拆解', 'fa-inbox', 'inbox',
-        live ? (un ? (sc ? ['blocked', sc + ' 条必答 · 共剩 ' + un] : ['cur', un + ' 条待处置']) : ['done', '全部处置完'])
-          : (qa ? ['done', qa + ' 条已沉淀'] : ['todo', '没有问题']));
-      P('校稿', 'fa-table', 'sheet',
-        st.finalized ? ['done', '稿件已锁定'] : (live && un ? ['blocked', '还有 ' + un + ' 条没答'] : ['cur', '在线改或下载线下改']));
-      P('定稿生成', 'fa-lock', 'sheet',
-        st.finalized ? ['done', (live ? ver + '-final' : ver) + ' 已定稿'] : ['todo', '未定稿']);
+      P('问题箱', 'fa-inbox', '#art_inbox',
+        un ? (sc ? ['blocked', sc + ' 条必答 · 共剩 ' + un] : ['cur', un + ' 条待处置']) : ['done', '全部处置完']);
     }
-    if (st.finalized || imp) {
+    var firstDraft = (t.outputs || []).filter(function (x) { return /-draft/.test(x.ver || ''); }).pop() || {};
+    P('生成初稿', 'fa-file-excel-o', A('draft'),
+      gen ? ['done', (firstDraft.ver || o.ver || ver + '-draft') + ' 已出']
+        : (qo ? ['blocked', un ? '还有 ' + un + ' 条没确认' : '问题确认完才出稿'] : ['todo', '未生成']));
+    if (gen) {
+      P('校稿', 'fa-comment-o', '#art_sheet',
+        fin ? ['done', '稿件已锁定'] : ['cur', '对话改 或 线下改完上传']);
+      P('定稿生成', 'fa-lock', A('final'),
+        fin ? ['done', (o.ver || ver) + ' 已定稿'] : ['todo', '未定稿']);
+    }
+    if (fin || imp) {
       var pend = c ? c.sk : (o.skips || 0);
-      P('入库检查', 'fa-check-circle', 'f3',
-        imp ? ['done', '已放行'] : ['cur', '算写操作计划']);
-      if (pend) P('问题箱 · 入库', 'fa-question-circle', 'f3', ['blocked', pend + ' 处待再问']);
-      P('入库完成', 'fa-database', 'f3',
-        imp ? ['done', (t.samples ? t.samples.length : 2) + ' 块已入库'] : ['cur', '可入库']);
+      P('入库检查', 'fa-check-circle', '#art_f3', imp ? ['done', '已放行'] : ['cur', '算写操作计划']);
+      if (pend) P('问题箱 · 入库', 'fa-question-circle', '#art_f3', ['blocked', pend + ' 处待再问']);
+      P('入库完成', 'fa-database', A('import'),
+        imp ? ['done', (t.samples ? t.samples.length : 2) + ' 块已入库'] : ['cur', '待入库']);
     }
     return out;
   }
@@ -303,12 +403,16 @@
     var el = document.getElementById('artNav'); if (!el) return;
     var ns = steps(TS.sel());
     el.innerHTML = ns.map(function (n, i) {
-      return '<div class="pg-i s-' + n.s[0] + '" onclick="WB.openArt(\'' + n.k + '\')">' +
+      return '<div class="pg-i s-' + n.s[0] + '" data-jump="' + esc(n.jump) + '" data-ti="' + esc(n.ti) + '">' +
         '<span class="dot"><i class="fa ' + (n.s[0] === 'done' ? 'fa-check' : n.s[0] === 'blocked'
           ? 'fa-exclamation' : n.s[0] === 'cur' ? 'fa-play' : '') + '"></i></span>' +
         '<span class="ti"><i class="fa ' + n.ic + '"></i>' + esc(n.ti) + '</span>' +
         '<em>' + esc(n.s[1]) + '</em></div>' + (i < ns.length - 1 ? '<div class="pg-l s-' + n.s[0] + '"></div>' : '');
     }).join('');
+    /* 事件挂上去而不是写进属性：选择器里有引号，属性里塞不下 */
+    [].forEach.call(el.querySelectorAll('.pg-i'), function (x) {
+      x.onclick = function () { WB.jumpTo(x.getAttribute('data-jump'), x.getAttribute('data-ti')); };
+    });
   }
   function icon(slot) {
     return slot === 'cap' ? 'fa-file-excel-o' : slot === 'rec' ? 'fa-file-text-o' : slot === 'img' ? 'fa-file-image-o' : 'fa-file-pdf-o';

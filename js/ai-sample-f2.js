@@ -216,7 +216,7 @@
     return cs.map(function (c, ci) {
       var v = val(sh, r, c, ri), e = confOf(sh, r, c), ro = DERIVED[sh].indexOf(c) >= 0;
       var edited = ST.edits[sh + '|' + ri + '|' + c] !== undefined;
-      return '<td' + (ci === 0 ? ' class="stick"' : '') + ' data-c="' + esc(c) + '" onclick="F2.edit(event,this)"' +
+      return '<td' + (ci === 0 ? ' class="stick"' : '') + ' data-c="' + esc(c) + '" onclick="F2.edit(event,this)" title="只读：点一下告诉你怎么改（说话 / 线下改完上传）"' +
         (e ? ' title="' + esc(e.q) + '"' : '') + '>' +
         (e ? '<i class="cf" style="background:' + (DOT[e.state] || '#94a3b8') + '"></i>' : '') +
         (ro ? '<span class="ro-v">' + esc(v || (hint(sh, c, v) || '—')) + '</span>'
@@ -315,41 +315,22 @@
     sel: function (ri) { ST.sel = ri; render(); trace(ri); },
     trace: function (ev, ri) { ev.stopPropagation(); ST.sel = ri; render(); trace(ri); },
     closeDrawer: function () { document.getElementById('f2Drawer').classList.remove('show'); },
+    /* 不提供在线改稿：格子只读。两条路——说话让我重出一版，或线下改完传回来比差异 */
     edit: function (ev, td) {
       ev.stopPropagation();
-      if (td.querySelector('input')) return;
-      /* 校稿专家不改稿件正文：没有执行权就打开协作面板，让人看见是谁的活 */
-      if (global.SH && !SH.can('cell.edit')) { SH.open(); return; }
       var tr = td.parentNode, ri = +tr.getAttribute('data-ri'), sh = ST.sheet, col = td.getAttribute('data-c');
-      if (DERIVED[sh].indexOf(col) >= 0) return;
-      var cur = val(sh, rows(sh)[ri], col, ri);
-      td.innerHTML = '<input value="' + esc(cur) + '" />';
-      var inp = td.querySelector('input'); inp.focus(); inp.select();
-      var done = false;
-      function commit() {
-        if (done) return; done = true;
-        var v = inp.value.trim();
-        if (v !== cur) {
-          ST.edits[sh + '|' + ri + '|' + col] = v;
-          recomputeAll();
-          if (WB.say) {
-            var aff = affected(sh, col);
-            if (aff.nom) {
-              WB.say('sys', '系统', '联动重算报告展开式：本条标称值 <b>1</b> 处' +
-                (aff.a1 ? '，引用它的判定条件 <b>' + aff.a1 + '</b> 处'
-                        : '，引用它的判定条件 <b>0</b> 处（被对比标称值键还没解析，' +
-                          '解析后会自动跟着变；见收件箱 A1 那批问题）') +
-                '。<span class="tg">配置显示「满足」，报告打印按类型展开</span>');
-            }
-            WB.say('me', '业务专家', '直接改格 <span class="tg">' + esc(sh) + '</span><span class="tg">' +
-              esc(keyOf(sh, rows(sh)[ri])) + '</span><span class="tg">' + esc(col) + '</span> ' + esc(cur || '∅') + ' → <b>' + esc(v || '∅') + '</b>');
-            WB.say('sys', '系统', '该格来源角标转「人工确认」。');
-          }
-        }
-        setTimeout(render, 0);
-      }
-      inp.onblur = commit;
-      inp.onkeydown = function (e) { if (e.key === 'Enter') inp.blur(); if (e.key === 'Escape') { done = true; setTimeout(render, 0); } };
+      var ro = DERIVED[sh].indexOf(col) >= 0;
+      WB.toast('稿件只读。要改请说一句改哪儿，或点「上传线下改好的稿件」');
+      WB.say('ai', 'AI 助手', '这一版稿件<b>不在线编辑</b>。两条路：' +
+        '① 直接告诉我要改哪儿，比如「把 90_标称值 里 <code>' + esc(keyOf(sh, rows(sh)[ri])) + '</code> 的' +
+        (ro ? '源列' : esc(col)) + '改成 …」，我重算派生列并开新版本；' +
+        '② 下载后在线下 Excel 里改，改完点<b>「上传线下改好的稿件」</b>，我把两版改动列清楚，再问你要不要定稿。' +
+        (ro ? '<div class="ro-note"><i class="fa fa-lock"></i> 这一列是派生列（' + esc(col) +
+          '），改了也不会留——要动它请改它的源列。</div>' : '') +
+        '<div class="rc-a"><button class="ra" onclick="WB.ask(\'把 90_标称值 里 ' + esc(keyOf(sh, rows(sh)[ri])) +
+        ' 改成\')">按这条说改动</button>' +
+        '<button class="ra" onclick="document.getElementById(\'revIn\').click()">上传线下改好的稿件</button></div>');
+      WB.paintChatNow();
     },
     applyExternal: function (ri, col, v) { applyExternalAt(ST.sheet, ri, col, v); },
     applyExternalAt: function (sh, ri, col, v) { applyExternalAt(sh, ri, col, v); },
@@ -358,6 +339,7 @@
     },
     /* ── 版本对比：上一版稿件 ↔ 本次上传 ── */
     openDiff: function () { ST.diff = buildDiff(); renderDiff(); },
+    diffList: function () { return ST.diff ? ST.diff.list : []; },
     closeDiff: function () { ST.diff = null; ST.dFilter = '全部'; document.getElementById('f2Diff').classList.remove('show'); render(); },
     accept: function (i) { var d = ST.diff.list[i]; d.verdict = 'accept'; applyVerdict(d); renderDiff(); },
     revert: function (i) { var d = ST.diff.list[i]; d.verdict = 'revert'; renderDiff(); },
@@ -483,10 +465,10 @@
       }).join('') + '</table>' +
       '<div class="df-foot"><span>采用 <b class="ok">' + nAcc + '</b> · 回退上一版 <b>' + nRev + '</b>' +
       (nIss ? ' · 冲突待处置 <b class="warn">' + nIss + '</b>' : '') + '</span>' +
-      '<button class="btn-outline" onclick="F2.acceptAll()">一键确认</button>' +
+      '<button class="btn-outline" onclick="F2.acceptAll()">一键采用本次改动</button>' +
       '<button class="btn-outline" onclick="F2.revertAll()">全部回退上一版</button>' +
       '<button class="btn-save" ' + (nIss ? 'disabled title="还有 ' + nIss + ' 条与标准文件冲突，先处置"' : '') +
-      ' onclick="F2.mergeUpload()">合并成新版本</button>' +
+      ' onclick="F2.mergeUpload()">采用改动 · 生成新版本</button>' +
       '<span class="tip">默认全部采用本次上传；取消勾选即回退上一版。与检测依据标准文件冲突的不默认采用。</span></div>';
   }
   function opBtns(x, i) {
@@ -508,9 +490,13 @@
     ST.diff = null; ST.dFilter = '全部';
     document.getElementById('f2Diff').classList.remove('show');
     if (WB.say) {
-      WB.say('sys', '系统', '本次上传已合并进新版本：采用 <b>' + acc.length + '</b> 处（' + esc(scope) + '）；' +
-        '派生列已联动重算。');
-      WB.say('ai', 'AI 助手', '合并后重跑 D0 校验：真缺陷 0。要入库就说「可以入库了」，或切到 F3。');
+      WB.say('sys', '系统', '已采用本次上传的改动并生成新版本：采用 <b>' + acc.length + '</b> 处（' + esc(scope) + '）；' +
+        '上一版保留可对比，派生列已联动重算。');
+      WB.say('ai', 'AI 助手', '重跑 D0 校验：真缺陷 0。<b>要按这一版定稿吗？</b>' +
+        '定稿后才按定稿入库；不定的话继续说改动，我再出一版。' +
+        '<div class="rc-a"><button class="ra" onclick="WB.confirmFinalize()">按这一版定稿</button>' +
+        '<button class="ra" onclick="WB.ask(\'把 ' + esc((acc[0] && acc[0].name) || '环刚度下限') + ' 改成 95\')">还要再改</button></div>');
+      WB.paintChatNow && WB.paintChatNow();
     }
     render();
   }
