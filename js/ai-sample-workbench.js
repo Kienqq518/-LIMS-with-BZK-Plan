@@ -24,7 +24,7 @@
 
   /* dec.c: 命中已有编码的样品 → 'new' 新增一条 / 'patch' 在已有样品上直接改
      dec.s: 停用条目 → 'keep' 保留（默认）/ 'del' 删除 */
-  var S = { answers: {}, collapsed: {}, chat: [], run: 0, task: 0, generated: 0, qopen: 0, stage: 'f1', notified: 0, auth: 0, qstage: '', dec: { c: {}, s: {} } };
+  var S = { answers: {}, collapsed: {}, chat: [], run: 0, task: 0, generated: 0, qopen: 0, stage: 'f1', notified: 0, auth: 0, qstage: '', qskip: 0, base: '', dec: { c: {}, s: {} } };
   function mode(id) { var a = S.answers[id]; return a ? (a.mode || 'answer') : ''; }
   function cnt(f) { var n = 0; for (var k in S.answers) if (f(S.answers[k])) n++; return n; }
   function rawLeft() { var n = 0; RAW.forEach(function (q) { if (!S.answers[q.id]) n++; }); return n; }
@@ -128,6 +128,7 @@
     S.finalized = /-final/.test(top.ver || '') ? 1 : 0;
     S.imported = top.imported ? 1 : 0;
     S.qopen = t.pend === 'answering' ? 1 : S.generated;
+    S.qskip = 0; S.base = '';
     global.ORCver = t.ver || parseInt(String(top.ver || 'v1').replace(/[^0-9]/g, ''), 10) || 1;
     if (S.generated && !/-final/.test(top.ver || '')) S.finalized = 0;
     S.answers = {};
@@ -161,6 +162,15 @@
     var el = document.getElementById('wbDoc'); if (!el) return;
     var left = SCOPE.filter(function (q) { return !S.answers[q.id]; }).length;
     var fLeft = rawLeft(), sk = skipCnt(), ai = aiCnt(), ver = global.ORCver || 1;
+    /* 跨任务续改：问答沿用库内沉淀，不再报"剩几处必答"——那 92 条上一个任务已经答完了 */
+    if (S.qskip) {
+      el.innerHTML = '稿件 <b style="color:#6d28d9">跨任务续改</b> · 起点 <b>' + esc(S.base || '库内已入库版本') + '</b>' +
+        (S.generated ? ' · <b>v' + ver + (S.finalized ? '-final 已定稿' : S.imported ? '-final 已入库' : '-draft 待你说改动') + '</b>'
+                     : ' · 选「跨任务续改」即跳过 F1，直接 F2 改稿 + F3 入库') +
+        ' · 能力裁剪沿用库里那次结果，能力表不用重传';
+      var dl = document.getElementById('btnDl'); if (dl) dl.disabled = !S.generated;
+      return;
+    }
     // 稿件没生成，问题就还不存在——这时候报"7 处必答"是把内存里的种子当结论
     if (!S.generated && !S.finalized && !S.imported) {
       var nf = (global.DEMO && DEMO.list) ? DEMO.list().length : 0;
@@ -188,6 +198,22 @@
 
   function renderInbox() {
     paintHeader();
+    if (S.qskip) {
+      var s9 = document.getElementById('wbStats');
+      if (s9) s9.innerHTML = '<span class="wb-stat"><i class="fa fa-fast-forward"></i>跨任务续改 · 跳过 F1 拆解与问题确认</span>' +
+        '<span class="wb-stat">问答沿用库内 <b>' + esc(S.base || 'vN-final') + '</b> 的沉淀</span>';
+      var sc9 = document.getElementById('wbScope');
+      if (sc9) sc9.innerHTML = '<div class="empty-q"><i class="fa fa-fast-forward"></i><b>这次不重新提问</b>' +
+        '这份标准在库里已经拆过并入库（' + esc(S.base || 'vN-final') + '），92 条问答已经沉淀在标准成果库里。' +
+        '要改数据直接说改动，或者线下改完传回来；想从头重拆一遍就说「重新拆解」。</div>';
+      var gr9 = document.getElementById('wbGroups'); if (gr9) gr9.innerHTML = '';
+      var gh9 = document.getElementById('wbGroupsHead'); if (gh9) gh9.innerHTML = '';
+      var bk9 = document.getElementById('wbBlock');
+      if (bk9) { bk9.innerHTML = '跳过 · 复用库内问答'; bk9.className = 'wb-block clear'; }
+      var br9 = document.getElementById('btnRun'); if (br9) { br9.disabled = true; br9.textContent = '生成稿件 v1-draft'; }
+      gate(0, '');
+      return;
+    }
     if (!S.qopen && !S.generated) {                  // 问题还没抛出来，别把内存里的种子当结论
       var s0 = document.getElementById('wbStats');
       var nf0 = (global.DEMO && DEMO.list) ? DEMO.list().length : 0, ms0 = TS.missing();
@@ -347,7 +373,8 @@
       '<span class="wb-loc" onclick="WB.loc(\'' + esc(q.sheet) + '\',\'' + esc(q.row) + '\',\'' + esc(q.col) + '\')">这一格在哪</span>' +
       (a && a.mode !== 'skip'
         ? '<span class="wb-ans"><i class="fa fa-check"></i> ' + esc(a.other || a.choice) + '</span>' +
-          (a.mode === 'ai' ? '<span class="wb-ai">AI 自决落库</span>' : '')
+          (a.mode === 'ai' ? '<span class="wb-ai">AI 自决落库</span>' : '') +
+          (a.fromLib ? '<span class="wb-lib" title="上一个任务里人工确认过的答案，本次续改直接沿用">沿用库内确认</span>' : '')
         : (a ? '<span class="wb-skip">已跳过 · F3 会再问一次</span>' : '<span style="color:#cbd5e1">未处置</span>')) +
       '<span class="wb-undo" onclick="WB.undo(\'' + esc(q.id) + '\')">撤销</span>' +
       (a || q.lv === '范围' ? '' : '<span class="wb-skipbtn" data-annotate="ws-skip" onclick="WB.skip(\'' + esc(q.id) + '\')">跳过</span>') +
@@ -750,7 +777,7 @@
   }
 
   function save() {
-    try { localStorage.setItem(KEY, JSON.stringify({ a: S.answers, c: S.collapsed, ch: S.chat.slice(-40), o: OPEN, dc: S.dec, d: global.DEMO ? DEMO.state() : null })); } catch (e) { }
+    try { localStorage.setItem(KEY, JSON.stringify({ a: S.answers, c: S.collapsed, ch: S.chat.slice(-40), o: OPEN, dc: S.dec, qs: S.qskip, bs: S.base, d: global.DEMO ? DEMO.state() : null })); } catch (e) { }
   }
   function load() { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } }
 
@@ -1056,7 +1083,11 @@
     var el = document.getElementById('wbF3Run'); el.style.display = '';
     var ver = o.ver || 'v' + (global.ORCver || 1) + (S.finalized ? '-final' : '-draft');
     var rows = o.rows || dataRows();
-    var blocks = (t && t.samples) || ['S01 ' + (t ? t.nm : '样品'), 'S02 ' + (t ? t.nm : '样品') + '（续）'];
+    var blocks = (t && t.samples && t.samples.length) ? t.samples.slice()
+      : (((global.SHEET_SEED || {})['20_样品'] || {}).rows || []).map(function (r, i) {
+          return (r['样品键'] || ('S0' + (i + 1))) + ' ' + (r['样品名称'] || (t ? t.nm : '样品'));
+        });
+    if (!blocks.length) blocks = ['S01 ' + (t ? t.nm : '样品')];
     el.innerHTML = '<h4>分块入库（按样品，一块一事务）</h4>' +
       blocks.map(function (bb, i) {
         return '<div class="wb-stage" id="imp' + i + '"><span class="dot"></span>' + esc(bb) +
@@ -1217,7 +1248,10 @@
     var html = '<div id="fzHost"></div>';
     if (fs.length) {
       html += '<div class="up-slots">' +
-        slot('检测能力范围表', bySlot.cap, '已收到 · 待解析') +
+        slot('检测能力范围表', bySlot.cap,
+          (global.TS && TS.sel().cutLib)
+            ? '本次未传 · 沿用库内 ' + TS.sel().cutLib.cutVer + ' 那次的裁剪结果'
+            : '已收到 · 待解析') +
         slot('检测依据标准文件', bySlot.std, bySlot.std.length ? '待正文识别标准号' : '缺 · 没有依据我不能出稿') +
         slot('检测报告 / 原始记录单', bySlot.rec, bySlot.rec.length ? '用于补型号与参数命名' : '可选 · 缺了会降低置信度') +
         '</div>';
@@ -1225,7 +1259,7 @@
     if (st.generated) {
       var tk0 = global.TS ? TS.sel() : { code: 'DL/T 802.3—2023', hits: [] };
       var lib = (tk0.hits && tk0.hits.length) ? tk0.hits[0] : '已存档 · 未拆解';
-      html += '<div class="f1-sec"><h4>任务发现<span class="sh">一个任务 = 一份标准文件</span></h4>' +
+      html += '<div class="f1-sec"><h4>任务发现<span class="sh" data-annotate="ws-crosstask">一个任务 = 一份标准文件（同一份标准可开新任务续改）</span></h4>' +
         '<table class="task-tbl"><tr><th>标准文件</th><th>层级角色</th><th>覆盖样品 / 型号</th><th>库状态</th><th>建议</th><th></th></tr>' +
         task(tk0.code, '本次拆解依据', '2 个样品 / 8 个型号', lib, '独立成任务', 1);
       if (/802\\.3/.test(tk0.code)) {
@@ -1361,16 +1395,49 @@
   /* 已经入库的任务再喊"拆/生成"，是另一件事了：提醒开新任务，别把两个标准混在一个任务里 */
   function doneTaskHint(t) {
     if (!S.imported) return false;
-    say('ai', 'AI 助手', '<b>' + esc(t.code) + '</b> 已经拆解并入库完成了。一个任务对应一份标准文件，' +
-      '要拆新的标准请点左上<b>「新建」</b>开一个任务（或新开一个对话），别把两份标准混在这里。' +
-      '<div class="rc-a"><button class="ra" onclick="TS.create()">新建任务</button>' +
-      '<button class="ra" onclick="WB.ask(\'把这一版重新入库一遍\')">只看这次入库结果</button></div>');
+    var lastVer = ((t.outputs || [])[0] || {}).ver || 'vN-final';
+    say('ai', 'AI 助手', '<b>' + esc(t.code) + '</b> 这个任务已经走完 F1→F2→F3。' +
+      '<b>但任务不是标准的唯一容器</b>：一个任务只处理一份标准文件，同一份标准可以开新任务接着改。' +
+      '10 天后要改这份的数据，就<b>新建一个任务、只传标准文件（能力表不用重传，沿用库里那次的裁剪结果）</b>，' +
+      '我跳过 F1 直接进 <b>F2 改稿 + F3 入库</b>，版本从 ' + esc(lastVer) + ' 往后接着排，基线与留痕跨任务可见。' +
+      '反过来，一个任务里别混两份标准，否则稿件版本与入库回执会串。' +
+      '<div class="rc-a"><button class="ra" onclick="TS.create()">新建任务（续改这份 / 拆新标准）</button>' +
+      '<button class="ra" onclick="WB.showImportReceipt()">只看这次入库结果</button></div>');
     paintChat(); return true;
   }
   WB.doneHint = doneTaskHint;
   WB.qStage = function (v) { if (v === undefined) return S.qstage; S.qstage = v; save(); };
   WB.syncStats = function () { renderInbox(); renderArtNav(); };
   WB.qopen = function () { return S.qopen ? 1 : 0; };
+  WB.qskip = function () { return S.qskip ? 1 : 0 };
+  /* 跨任务续改入口：起点取库内已入库版本，跳过 F1，直接 F2 改稿 + F3 入库 */
+  WB.resumeF23 = function () {
+    var base = (global.DEMO && DEMO.libDone) ? DEMO.libDone(global.TS ? TS.sel().code : '') : null;
+    if (!base) {
+      say('ai', 'AI 助手', '这份标准在库里没有已入库的成果，跳不过 F1——得先拆一遍才有稿件可改。');
+      paintChat(); return;
+    }
+    S.qskip = 1; S.base = base.ver;
+    var lib = 0;
+    RAW.forEach(function (q) {
+      if (S.answers[q.id]) return;
+      S.answers[q.id] = { choice: String(q.cand || '').split('、')[0].trim() || '按库内已确认口径',
+        other: '', mode: 'answer', fromLib: 1 };
+      lib++;
+    });
+    S.qstage = 'done'; save();
+    if (lib) say('sys', '系统', '已按<b>库内沉淀的问答口径</b>落定 <b>' + lib + '</b> 条问题（上一个任务里人工确认过的答案），' +
+      '本次续改不重新提问；要改哪一条，说改动即可，我会开新版本重算派生列。');
+    if (global.DEMO) DEMO.resumeF23(base);
+    renderInbox(); paintHeader(); paintChat(); renderArtNav();
+  };
+  WB.redoF1 = function () {
+    S.qskip = 0; S.base = ''; save();
+    say('ai', 'AI 助手', '好，那按你这次上传的文件重新拆一遍：拆解分析 → 抛问题 → 问题确认完才出稿。');
+    paintChat();
+    if (global.DEMO) { DEMO.publishSkip = 1; DEMO.f1('ask', '重新拆解这份标准'); }
+  };
+  WB.showImportReceipt = function () { WB.openArt('f3'); };
   WB.refreshInbox = function () { renderInbox(); paintChat(); };
   WB.renderF1 = function () { renderF1u(); syncSlots(); };
   WB.askImport = function () { SH.askImport(); paintChat(); };
@@ -1379,9 +1446,13 @@
   WB.finalize = function () {
     if (!ok('finalize')) { noPerm('finalize'); return; }
     var c = counts4();
-    if (c.un) {
+    if (c.un && !S.qskip) {
       say('ai', 'AI 助手', '还有 <b>' + c.un + '</b> 条没处置，不能定稿。' + artShell('inbox', { su: c.un + ' 条未处置' }, 1));
       paintChat(); return;
+    }
+    if (c.un && S.qskip) {
+      say('sys', '系统', '这条标准的 <b>' + c.un + '</b> 个问答在上一个任务里已经答完并沉淀进标准成果库，' +
+        '本次续改<b>不重新提问</b>，所以这道闸口按库内记录放行。');
     }
     var ver = 'v' + (global.ORCver || 1) + '-final';
     WB.markFinal();
@@ -1394,7 +1465,8 @@
     receipt('<div class="rc-t"><i class="fa fa-lock"></i>稿件已定稿 <b>' + ver + '</b>' +
       (f ? '<span class="rc-m">' + f.sheets + ' sheet · ' + Math.round(f.size / 1024) + ' KB</span>' : '') + '</div>' +
       '<div class="rc-l">定稿不可变，再改会自动开新版本。' +
-      (c.sk ? '其中 <b>' + c.sk + '</b> 处是跳过——按口径不阻塞定稿，F3 入库前会再问一次。' : '全部问题均已人工确认。') +
+      (S.qskip ? '问答沿用库内 <b>' + esc(S.base || 'vN-final') + '</b> 那次已确认的 ' + RAW.length + ' 条，本次未重新提问。'
+        : c.sk ? '其中 <b>' + c.sk + '</b> 处是跳过——按口径不阻塞定稿，F3 入库前会再问一次。' : '全部问题均已人工确认。') +
       (c.ai ? ' 已有 <b>' + c.ai + '</b> 处 AI 自决落库。' : '') + '拆解成果已回写标准成果库。</div>',
       (f ? '<a class="dl" download="' + f.name + '" href="' + f.url + '"><i class="fa fa-download"></i> 下载定稿</a>' : '') +
       '<button class="ra" onclick="WB.openArt(\'f3\')">去预检入库</button>', 'final');
@@ -1416,6 +1488,10 @@
     if (S.imported && /(拆|生成|初稿|重新拆)/.test(t) && !/入库|回执|结果/.test(t)) { doneTaskHint(TS.sel()); return; }
     if (/(同意).*(默认)|默认.*(同意|采纳|采纳默认)/.test(t)) {
       say('me', '我', esc(t)); paintChat(); _wb.adoptAll(); return;
+    }
+    if (/(续改|接着改|不重新拆|跳过拆解|只走|跨任务|直接改已入库)/.test(t) && !S.generated) {
+      say('me', '我', esc(t) + '<span class="trg">触发：对话</span>');
+      paintChat(); WB.resumeF23(); return;
     }
     if (/(立马|马上|直接|先|立刻).*(出稿|出初稿|初稿|稿件)|^(先)?出稿/.test(t)) {
       say('me', '我', esc(t) + '<span class="trg">触发：对话</span>');

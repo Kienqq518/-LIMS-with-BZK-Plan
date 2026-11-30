@@ -1146,3 +1146,12 @@ a.dl.in { margin-left: 0; display: inline-block; }
 .ac-hint span { color: var(--bad); }
 .f3-pre em { display: block; font-style: normal; color: var(--ink-3); font-size: 10.5px; margin-top: 2px; }
 .f3-pre em b { color: var(--ink-2); font-family: var(--mono); }
+
+/* ═════ 跨任务续改：跳过的节点 + 基线稿件 ═════ */
+.pg-i.s-skip .dot { border-style: dashed; border-color: var(--ink-3); color: var(--ink-3); font-size: 8px; background: #fff; }
+.pg-i.s-skip .ti { color: var(--ink-3); }
+.pg-i.s-skip em { color: var(--ink-3); font-style: italic; }
+.pg-l.s-skip { background: repeating-linear-gradient(180deg, var(--line) 0 3px, transparent 3px 6px); }
+.file[data-anchor="base"] { border-style: dashed; }
+.file[data-anchor="base"] .ic { background: var(--line-2); color: var(--ink-2); }
+.wb-lib { font-size: 10.5px; color: #6d28d9; background: #F3EEFF; border: 1px solid #E4D8FF; border-radius: 4px; padding: 0 6px; }

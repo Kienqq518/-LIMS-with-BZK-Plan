@@ -236,7 +236,12 @@
   function save() { try { localStorage.setItem(KEY, JSON.stringify(T)); } catch (e) { } }
   /* 三件料：能力表 + 标准文件是必需的，报告/记录单可选 */
   function slotCount(t, k) { return t.files.filter(function (f) { return f.slot === k; }).length; }
-  function missing(t) { return NEED.filter(function (n) { return !slotCount(t, n.k); }).map(function (n) { return n.ti; }); }
+  /* 库里这份标准已经拆过并入库 → 能力表可以不重传，沿用那次的能力裁剪结果，
+     所以 cap 不再算必需料（跨任务续改的入口条件之一） */
+  function missing(t) {
+    var need = (t && t.cutLib) ? NEED.filter(function (n) { return n.k !== 'cap'; }) : NEED;
+    return need.filter(function (n) { return !slotCount(t, n.k); }).map(function (n) { return n.ti; });
+  }
   /* 没出稿的任务一律可以真跑流水线；已经出过稿的非演示任务才是只读存档 */
   function live() { return true; }
   function recount(t) {
@@ -317,6 +322,8 @@
       return true;
     },
     isArch: function (i) { return !!(T.list[i == null ? T.sel : i] || {}).arch; },
+    /* 这份标准库里已入库 → 记住"能力裁剪沿用哪一版"，能力表就不用重传 */
+    markCut: function (cut) { var t = T.list[T.sel]; t.cutLib = cut; save(); TS.render(); },
     recount: recount,
 
     render: function () {
@@ -426,16 +433,19 @@
 
     P('上传料', 'fa-upload', '#art_upload',
       !nf ? ['todo', '未上传'] : (miss.length ? ['blocked', '还缺 ' + miss.join(' / ')] : ['done', nf + ' 份料已齐']));
+    var qsk = WB.qskip ? WB.qskip() : 0;
     P('拆解分析', 'fa-search-plus', A('think'),
-      miss.length ? ['todo', '等料齐'] : (qo || gen ? ['done', '问题已抛出'] : ['cur', '可以开始拆']));
+      qsk ? ['skip', '跳过 · 复用库内拆解成果']
+        : miss.length ? ['todo', '等料齐'] : (qo || gen ? ['done', '问题已抛出'] : ['cur', '可以开始拆']));
     if (qo || gen) {
       var un = c ? c.un : 0, sc = c ? c.scope : 0;
       P('问题箱', 'fa-inbox', '#art_inbox',
-        un ? (sc ? ['blocked', sc + ' 条必答 · 共剩 ' + un] : ['cur', un + ' 条待处置']) : ['done', '全部处置完']);
+        qsk ? ['skip', '跳过 · 问答已沉淀在库内']
+          : un ? (sc ? ['blocked', sc + ' 条必答 · 共剩 ' + un] : ['cur', un + ' 条待处置']) : ['done', '全部处置完']);
     }
     var firstDraft = (t.outputs || []).filter(function (x) { return /-draft/.test(x.ver || ''); }).pop() || {};
     P('生成初稿', 'fa-file-excel-o', A('draft'),
-      gen ? ['done', (firstDraft.ver || o.ver || ver + '-draft') + ' 已出']
+      gen ? ['done', (firstDraft.ver || o.ver || ver + '-draft') + (qsk ? ' 续改版已就绪' : ' 已出')]
         : (qo ? ['blocked', un ? '还有 ' + un + ' 条没确认' : '问题确认完才出稿'] : ['todo', '未生成']));
     if (gen) {
       P('校稿', 'fa-comment-o', A('draft'),
@@ -458,7 +468,7 @@
     el.innerHTML = ns.map(function (n, i) {
       return '<div class="pg-i s-' + n.s[0] + '" data-jump="' + esc(n.jump) + '" data-ti="' + esc(n.ti) + '">' +
         '<span class="dot"><i class="fa ' + (n.s[0] === 'done' ? 'fa-check' : n.s[0] === 'blocked'
-          ? 'fa-exclamation' : n.s[0] === 'cur' ? 'fa-play' : '') + '"></i></span>' +
+          ? 'fa-exclamation' : n.s[0] === 'cur' ? 'fa-play' : n.s[0] === 'skip' ? 'fa-fast-forward' : '') + '"></i></span>' +
         '<span class="ti"><i class="fa ' + n.ic + '"></i>' + esc(n.ti) + '</span>' +
         '<em>' + esc(n.s[1]) + '</em></div>' + (i < ns.length - 1 ? '<div class="pg-l s-' + n.s[0] + '"></div>' : '');
     }).join('');

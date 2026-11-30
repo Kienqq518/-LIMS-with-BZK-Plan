@@ -34,6 +34,28 @@
     { k: 'cap', re: /能力|范围|CNAS/, ti: '检测能力范围表', must: 1 },
     { k: 'std', re: /标准|技术条件|GB|DL|IEC|EN/, ti: '检测依据标准文件', must: 1 }
   ];
+  /* 标准成果库里已经走完入库的标准：新任务认出同一个标准号时，
+     可以跳过 F1，直接从 F2 改稿 + F3 入库；能力裁剪沿用这一版的裁剪结果。 */
+  var LIB_DONE = {
+    'EN 50264-1': { ver: 'v2-final', importedAt: '2026-11-20 14:07', cutVer: 'v3-final',
+      cutAt: '2026-11-18', cover: '3 样品 · 8 型号 · 17 试验项 · 158 参数 · 44 判定条件', qa: 6 },
+    'EN 50264-3-1': { ver: 'v1-final', importedAt: '2026-10-30 10:12', cutVer: 'v3-final',
+      cutAt: '2026-10-28', cover: '2 样品 · 9 型号 · 19 试验项 · 186 参数', qa: 4 },
+    'DL/T 802.3': { ver: 'v1-final', importedAt: '2026-11-02 09:30', cutVer: 'v3-final',
+      cutAt: '2026-11-01', cover: '2 样品 · 8 型号 · 16 试验项 · 166 参数 · 42 判定条件', qa: 7 }
+  };
+  function normCode(c) {
+    return String(c || '').replace(/[—–:]/g, ' ').replace(/\s+(19|20)\d{2}\s*$/, '').replace(/\s+/g, ' ').trim();
+  }
+  function libDone(code) {
+    var k = normCode(code);
+    if (LIB_DONE[k]) return LIB_DONE[k];
+    var keys = Object.keys(LIB_DONE);
+    for (var i = 0; i < keys.length; i++) {
+      if (k.indexOf(keys[i]) === 0 || keys[i].indexOf(k) === 0) return LIB_DONE[keys[i]];
+    }
+    return null;
+  }
   function slotOf(name) {
     for (var i = 0; i < SLOT_OF.length; i++) if (SLOT_OF[i].re.test(name)) return SLOT_OF[i].k;
     return 'std';
@@ -188,6 +210,10 @@
     rows.push(['稿件版本', D.ver, 'F1 产出，待专家复核']);
     rows.push(['生成时间', new Date().toLocaleString('zh-CN', { hour12: false }), '']);
     rows.push(['上传文件', D.files.map(function (f) { return f.name; }).join(' | '), '']);
+    if (global.WB && WB.qskip && WB.qskip()) {
+      rows.push(['本次路径', '跨任务续改（跳过 F1 拆解与问题确认）', '起点=库内已入库版本']);
+      rows.push(['能力裁剪来源', '沿用库内 v3-final 那次的裁剪结果', '能力表本次未重传']);
+    }
     rows.push(['待定项', (global.INBOX_SEED || []).length + ' 条', '已处置 ' + Object.keys(st).length + ' 条']);
     rows.push(['']);
     rows.push([{ v: '色标说明', s: 9 }]);
@@ -251,15 +277,25 @@
       if (!opts || !opts.keep) { ATT = []; renderChips(); }
       D.files.push.apply(D.files, list);
       if (global.TS) TS.addFiles(list);
+      /* 认标准号：命中库里已入库成果 → 这份的能力表可以不传，裁剪沿用库内结果 */
+      var stdNow = list.filter(function (a) { return a.slot === 'std'; })[0];
+      var codeNow = (stdNow && DEMO.guessStd(stdNow.name)) || (global.TS ? TS.sel().code : '');
+      var cut0 = libDone(codeNow);
+      if (cut0 && !D.files.filter(function (a) { return a.slot === 'cap'; }).length && global.TS && TS.markCut) {
+        TS.markCut(cut0);
+      }
       WB.say('sys', '系统', '<b>上传记录</b> · 已挂到 ' + esc(TS.sel().code) + '：' +
         list.map(function (a) {
           return '<div class="upl"><i class="fa ' + (a.slot === 'img' ? 'fa-image' : 'fa-paperclip') + '"></i>' +
             '<code>' + esc(a.name) + '</code><span class="up-sz">' + kb(a.size) + '</span>' +
             '<span class="up-slot">归为 ' + esc(SLOT_TI[a.slot] || '输入') + '</span></div>';
         }).join('') +
-        (TS.missing().length ? '<div class="up-miss">还缺 <b>' + TS.missing().join('</b> 和 <b>') +
-          '</b>。齐了我自动往下拆，不用再喊我。</div>'
-          : '<div class="up-ok">必需的两份料齐了，我自动接着往下拆。</div>'));
+        (TS.sel().cutLib ? '<div class="up-ok">正文认出这是库里已入库的 <b>' + esc(TS.sel().cutLib.ver) +
+          '</b>，所以<b>能力表这次不用传</b>——沿用 ' + esc(TS.sel().cutLib.cutVer) + ' 那次的能力裁剪结果（' +
+          esc(TS.sel().cutLib.cover) + '）。我接着往下走。</div>'
+          : TS.missing().length ? '<div class="up-miss">还缺 <b>' + TS.missing().join('</b> 和 <b>') +
+            '</b>。齐了我自动往下拆，不用再喊我。</div>'
+            : '<div class="up-ok">必需的两份料齐了，我自动接着往下拆。</div>'));
       render();
       if (global.WB) { WB.renderF1(); WB.paintChatNow(); WB.syncStats(); }
       /* 补齐最后一份料 → 直接开始拆，不再等人下一句指令 */
@@ -298,6 +334,7 @@
     /* 文件名跟着任务走，别永远写死 802.3 */
     code: function () { return global.TS ? TS.fileCode() : 'DLT-802.3-2023'; },
     busy: function () { return !!BUSY; },
+    libDone: libDone,
     /* 从文件名猜正文标准号：DLT 802.3-2023 xxx.pdf → DL/T 802.3—2023 */
     guessStd: function (name) {
       var base = String(name || '').replace(/\.[a-z]+$/i, '').trim()
@@ -379,6 +416,19 @@
           if (guess0) TS.identify(guess0, '待补充样品名');
         }
         if (guess0) WB.say('sys', '系统', '正文识别出标准号 <b>' + esc(guess0) + '</b>，任务已改名。');
+        var done0 = libDone(global.TS ? TS.sel().code : '');
+        var outs0 = (global.TS ? (TS.sel().outputs || []) : []);
+        if (done0 && !outs0.length && !WB.status().generated) {
+          WB.say('ai', 'AI 助手', '等一下——<b>' + esc(TS.sel().code) + '</b> 在标准成果库里已经有 <b>' + esc(done0.ver) +
+            '</b> 并且入过库（' + esc(done0.importedAt) + '）。这次不用重拆也能改：' +
+            '<b>跨任务续改</b>＝跳过 F1 拆解与问题确认，拿库内版本当基线，直接 F2 改稿 + F3 入库；' +
+            '<b>重新拆解</b>＝按你这次上传的文件从头拆一遍，重新出问题清单。');
+          WB.say('ai', 'AI 助手', '<div class="rc-a"><button class="ra" onclick="WB.resumeF23()">跨任务续改（跳过 F1，直接 F2+F3）</button>' +
+            '<button class="ra" onclick="WB.redoF1()">重新拆解（跑完整 F1）</button></div>');
+          if (global.WB) WB.renderF1();
+          render();
+          return;
+        }
         if (global.WB) { WB.qOpen(); WB.qStage('scope'); }
         WB.openArt('inbox');
         var sl1 = WB.scopeLeft ? WB.scopeLeft() : 0, un1 = WB.unanswered ? WB.unanswered() : 0;
@@ -390,6 +440,48 @@
         if (global.WB) WB.renderF1();
         render();
       });
+    },
+    /* 跨任务续改：不重传能力表、不重跑拆解，从库内版本起一条新的稿件版本 */
+    resumeF23: function (base) {
+      var t = TS.sel();
+      var last = (t.outputs || [])[0] || {};
+      var nv = (parseInt(String((base && base.ver) || last.ver || 'v1').replace(/[^0-9]/g, ''), 10) || 1) + 1;
+      global.ORCver = nv;
+      D.ver = 'v' + nv + '-draft';
+      var cut = base || libDone(t.code) || {};
+      WB.say('sys', '系统', '<b>触发方式</b>：新建任务后选择<b>跨任务续改</b>——跳过 F1 拆解与问题确认，直接进 F2 + F3。');
+      WB.say('sys', '系统', '<b>上传记录</b> · 已挂到 ' + esc(t.code) + '：' +
+        D.files.map(function (a) {
+          return '<div class="upl"><i class="fa fa-paperclip"></i><code>' + esc(a.name) + '</code>' +
+            '<span class="up-sz">' + kb(a.size) + '</span><span class="up-slot">归为 ' +
+            esc((a.slot === 'cap' ? '检测能力范围表' : a.slot === 'rec' ? '检测报告 / 原始记录单' : '检测依据标准文件')) +
+            '</span></div>';
+        }).join('') +
+        '<div class="up-ok">正文识别出的标准号与库里 <b>' + esc(cut.ver || 'vN-final') + '</b> 是同一条标准，' +
+        '所以<b>能力表这次没传也可以</b>：沿用 ' + esc(cut.cutVer || '库内') + ' 那次的裁剪结果（' + esc(cut.cover || '') +
+        '，裁剪时间 ' + esc(cut.cutAt || '') + '）。这一点同时写进稿件 00_包信息。</div>');
+      WB.say('ai', 'AI 助手', '先把库内 <b>' + esc(cut.ver || 'vN-final') + '</b> 原样导出成<b>基线稿件</b>存着——' +
+        '改坏了可以逐格退回这一版；然后以它为起点开 <b>v' + nv + '-draft</b>，你直接说改哪儿就行。' +
+        '<div class="file" data-anchor="base"><span class="ic"><i class="fa fa-history"></i></span>' +
+        '<span class="fn">' + DEMO.code() + '_' + esc(cut.ver || 'vN-final') + '_基线.xlsx</span>' +
+        '<span class="fs">23 sheet · 回滚基线</span></div>');
+      var sheets = manuscript();
+      D.manuscript = sheets;
+      var blob = new Blob([XLSX.build(sheets)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      D.url = URL.createObjectURL(blob); D.size = blob.size;
+      WB.say('ai', 'AI 助手',
+        '<div class="file" data-anchor="draft"><span class="ic"><i class="fa fa-file-excel-o"></i></span>' +
+        '<span class="fn">' + DEMO.code() + '_' + D.ver + '.xlsx</span>' +
+        '<span class="fs">' + sheets.length + ' sheet · ' + kb(D.size) + '</span>' +
+        '<a class="dl" download="' + DEMO.code() + '_' + D.ver + '.xlsx" href="' + D.url + '"><i class="fa fa-download"></i> 下载</a></div>' +
+        '<b>v' + nv + '-draft</b> 已就绪（起点：库内 ' + esc(cut.ver || 'vN-final') + '）。' +
+        '要改就说哪儿，比如「把 90_标称值 里 SN4 的下限改成 95」；改完我重算派生列开新版本，你确认再定稿入库。');
+      if (WB.markGenerated) WB.markGenerated();
+      if (global.TS) TS.addOutput({ ver: D.ver, state: '续改稿', sheets: sheets.length, size: D.size,
+        rows: counts(), at: new Date().toLocaleString('zh-CN', { hour12: false }).slice(0, 16),
+        hits: ['起点：库内 ' + (cut.ver || 'vN-final'), '能力裁剪沿用 ' + (cut.cutVer || '库内')] });
+      if (global.WB) { WB.renderF1(); WB.paintChatNow(); WB.syncStats(); }
+      render();
     },
     /* 出稿：问题没确认完就不出。指派给别人还没回的，同样算没确认 */
     publish: function () {
