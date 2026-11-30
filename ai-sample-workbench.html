@@ -80,6 +80,8 @@
 
     <div class="wb-quick" id="quickBar" data-annotate="ws-quick"></div>
     <input type="file" id="fileIn" multiple hidden />
+    <!-- 选好的附件挂在输入胶囊外面，点发送才提交 -->
+    <div class="wb-chips" id="attChips"></div>
     <!-- 悬浮提问胶囊 -->
     <div class="wb-batch">
       <i class="fa fa-magic ai-ic"></i>
@@ -88,7 +90,6 @@
         <i class="fa fa-image" title="上传图片或截图" onclick="document.getElementById('imgIn').click()"></i>
       </span>
       <div class="wb-batch-in">
-        <div class="wb-chips" id="attChips"></div>
         <input id="wbBatch" data-annotate="ws-input" placeholder="问任何事，或让我改任何一处"
                onkeydown="if(event.key==='Enter'){WB.ask(this.value);}" />
         <button class="btn-save" onclick="WB.ask(document.getElementById('wbBatch').value)"><i class="fa fa-arrow-right"></i></button>

@@ -388,7 +388,7 @@
   /* keep=true：在收件箱里点选项、展开收起、整组采纳时，只刷新内容，
      不许把视口甩到页面最下方（用户正在逐条答，跳走就找不到位置了）。 */
   function paintChat(keep) {
-    var b = document.querySelector('.wb-body');
+    var b = document.querySelector('.wb-conv') || document.querySelector('.wb-body');
     var y = b ? b.scrollTop : 0;
     var el = document.getElementById('wbChat');
     el.innerHTML = S.chat.map(chatRow).join('');
@@ -634,14 +634,14 @@
       var n = groupOf(id).length;
       groupOf(id).forEach(function (x) { S.answers[x] = { choice: '', other: '', mode: 'skip' }; });
       mini('skip', n, { v: (optsOf(q)[0] || '—'), c: n });
-      save(); render(true);
+      save(); render(true); paintSkipCard(); syncSlots();
     },
     undo: function (id) {
       groupOf(id).forEach(function (x) { delete S.answers[x]; });
       say('sys', '系统', '撤销了这一类问题的回答（共 ' + groupOf(id).length + ' 处）'); save();
       var q = RAW.filter(function (x) { return x.id === id; })[0];
       if (q && q.lv === '范围') { render(true); } else { paintCard(id); syncInbox(); }
-      paintChat(true);
+      paintSkipCard(); syncSlots(); paintChat(true);
     },
     adoptGroup: function (ev, sh) {
       ev.stopPropagation();
@@ -944,6 +944,21 @@
         (g('停用') + g('删除')) + '</b> 处停用/删除会影响在流转的检测任务</span></label>' : '');
   }
 
+  /* 没有要二次确认的跳过项时整块不显示：不占位、也不写"本次没有" */
+  function paintSkipCard() {
+    var el = document.getElementById('wbF3Skip'); if (!el) return;
+    var pend = skippedMembers().length, ai = aiCnt();
+    if (!pend && !ai) { el.innerHTML = ''; el.style.display = 'none'; return; }
+    el.style.display = '';
+    el.innerHTML = '<h4>上一轮跳过的问题 · 入库前再确认一次<span class="cn">' +
+      pend + ' 类 / ' + RAW.filter(function (q) { return mode(q.id) === 'skip'; }).length + ' 处</span></h4>' +
+      '<p class="f3-lead">跳过不阻塞出稿与定稿（算已处置，只是先不定值），但不能把缺口带进系统。' +
+      '每条都带着 AI 的拟取值与依据：<b>选一个</b>按你的答案落库；<b>仍跳过</b>由 AI 自决落库，' +
+      '并推送自决清单（写明取值、依据、回改路径，可撤销）。</p>' +
+      skippedMembers().map(askCard).join('') +
+      (ai ? '<h4 style="margin-top:16px">AI 自决清单（已通知客户）<span class="cn" style="margin-left:8px;font-size:11.5px;color:#6d28d9">' +
+        aiMembers().length + ' 类 / ' + ai + ' 处</span></h4>' + aiMembers().map(noticeRow).join('') : '');
+  }
   function renderF3() {
     renderAlign();
     var pend = skippedMembers().length, ai = aiCnt();
@@ -964,19 +979,7 @@
           stat('还没裁决', String(pl.bucketC), pl.bucketC ? 'bad' : 'ok',
             '其中 ' + waitN + ' 处等你点一下') +
         '</span></div>';
-    var el = document.getElementById('wbF3Skip');
-    if (!pend && !ai) {
-      el.innerHTML = '<div class="f3-slim"><i class="fa fa-check-circle"></i><b>上一轮跳过的问题</b>' +
-        '<span>本次没有跳过的问题，整包直接进预检</span></div>';
-    } else {
-      el.innerHTML = '<h4>上一轮跳过的问题 · 入库前再确认一次<span class="cn">' +
-        pend + ' 类 / ' + RAW.filter(function (q) { return mode(q.id) === 'skip'; }).length + ' 处</span></h4>' +
-        '<p class="f3-lead">跳过不阻塞出稿与定稿（算已处置，只是先不定值），但不能把缺口带进系统。' +
-        '每条都带着 AI 的拟取值与依据：<b>选一个</b>按你的答案落库；<b>仍跳过</b>由 AI 自决落库，' +
-        '并推送自决清单（写明取值、依据、回改路径，可撤销）。</p>' +
-        (ai ? '<h4 style="margin-top:16px">AI 自决清单（已通知客户）<span class="cn" style="margin-left:8px;font-size:11.5px;color:#6d28d9">' +
-          aiMembers().length + ' 类 / ' + ai + ' 处</span></h4>' + aiMembers().map(noticeRow).join('') : '');
-    }
+    paintSkipCard();
     var why = hold ? '还有 ' + hold + ' 处要你确认（命中已有样品 / 停用要不要删 / 对齐还没定）'
       : (risky && !S.auth) ? risky + ' 处变更/停用动到在流转的数据，需逐条授权'
       : pend ? '还有 ' + pend + ' 类跳过项未二次处置（V24）' : '';

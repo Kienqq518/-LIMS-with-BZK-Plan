@@ -1155,3 +1155,14 @@ a.dl.in { margin-left: 0; display: inline-block; }
 .file[data-anchor="base"] { border-style: dashed; }
 .file[data-anchor="base"] .ic { background: var(--line-2); color: var(--ink-2); }
 .wb-lib { font-size: 10.5px; color: #6d28d9; background: #F3EEFF; border: 1px solid #E4D8FF; border-radius: 4px; padding: 0 6px; }
+
+/* 附件 chip：放在输入胶囊外面（快捷按钮行上方），只留文件名 + 归类 + 移除 */
+.wb-chips { position: absolute; left: 50%; transform: translateX(-50%); bottom: 118px; z-index: 31;
+  width: min(760px, calc(100% - 56px)); display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.wb-chips:empty { display: none; }
+
+/* ═════ 中间对话列自己滚，右侧面板固定不跟随 ═════ */
+.wb-body { overflow: hidden; padding: 8px 0 0; }
+.wb-cols { height: 100%; min-height: 0; align-items: stretch; }
+.wb-conv { height: 100%; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 10px 28px 176px; }
+.wb-side { height: 100%; max-height: 100%; }

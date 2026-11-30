@@ -320,7 +320,7 @@
             '<label class="imp"><input type="checkbox" ' + (m.canImport ? 'checked' : '') +
             ' onchange="SH.setImport(\'' + m.id + '\',this.checked)" />可入库</label>' +
             '<span class="rm" onclick="SH.remove(\'' + m.id + '\')"><i class="fa fa-times"></i></span></span>'
-          : '<span class="rl"><b>' + ROLE[m.role].ti + '</b>' + (m.canImport ? '<i class="ok">可入库</i>' : '') + '</span>');
+          : '<span class="rl"><b>' + ROLE[m.role].ti + '</b>' + (m.canImport ? '<i class="ok">可入库</i>' : '') + '</span>') + '</div>';
     }).join('');
     var rest = USERS.filter(function (u) { return !mem(u.id); });
     var out = '<div class="shsec">本任务成员<span class="n">' + t.members.length + '</span></div>' + rows +

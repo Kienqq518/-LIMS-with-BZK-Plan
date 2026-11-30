@@ -18,15 +18,13 @@
   function renderChips() {
     var el = document.getElementById('attChips'); if (!el) return;
     if (!ATT.length) { el.innerHTML = ''; return; }
-    el.innerHTML = '<div class="ac-row">' + ATT.map(function (a, i) {
+    el.innerHTML = ATT.map(function (a, i) {
       return '<span class="ac' + (a.slot === 'img' ? ' img' : '') + '" title="' + esc(a.name) + '">' +
         (a.slot === 'img' ? '<i class="fa fa-image"></i>' : '<i class="fa fa-paperclip"></i>') +
         '<b>' + esc(a.name.length > 20 ? a.name.slice(0, 19) + '…' : a.name) + '</b>' +
         '<em>' + esc(SLOT_TI[a.slot] || '输入') + '</em>' +
         '<i class="fa fa-times" role="button" aria-label="移除附件" onclick="DEMO.unattach(' + i + ')"></i></span>';
-    }).join('') + '</div>' +
-      '<div class="ac-hint"><i class="fa fa-hand-paper-o"></i> 已选好 <b>' + ATT.length + '</b> 份，' +
-      '<span>不会自动上传</span>——点右侧发送（或按 Enter）才提交给当前任务</div>';
+    }).join('');
   }
   /* 判断顺序即优先级：记录单/报告里也带标准号，先认它，否则会被归成标准文件 */
   var SLOT_OF = [
@@ -113,17 +111,18 @@
       }
       DEMO[k](); return;
     }
-    if (e.target.closest('#fz') && !e.target.closest('.fz-foot')) document.getElementById('fileIn').click();
+    /* 对话里的上传卡是副本、id 被剥掉了：一律按 class 判定，否则点「拖进来，或点击选择」没反应 */
+    if (e.target.closest('.fz') && !e.target.closest('.fz-foot')) document.getElementById('fileIn').click();
   });
   document.addEventListener('dragover', function (e) {
-    var fz = e.target.closest && e.target.closest('#fz');
+    var fz = e.target.closest && e.target.closest('.fz');
     if (fz) { e.preventDefault(); fz.classList.add('over'); }
   });
   document.addEventListener('dragleave', function (e) {
-    var fz = e.target.closest && e.target.closest('#fz'); if (fz) fz.classList.remove('over');
+    var fz = e.target.closest && e.target.closest('.fz'); if (fz) fz.classList.remove('over');
   });
   document.addEventListener('drop', function (e) {
-    var fz = e.target.closest && e.target.closest('#fz');
+    var fz = e.target.closest && e.target.closest('.fz');
     /* 拖进上传卡是明确的"往这里传"，选完即提交；输入框旁的回形针才需要点发送 */
     if (fz) { e.preventDefault(); fz.classList.remove('over'); DEMO.pickNow(e.dataTransfer.files); }
   });
@@ -164,7 +163,7 @@
     }
     function flush() {
       WB.replaceMsg(msg, shell());
-      var b = document.querySelector('.wb-body'); if (b) b.scrollTop = b.scrollHeight;
+      var b = document.querySelector('.wb-conv') || document.querySelector('.wb-body'); if (b) b.scrollTop = b.scrollHeight;
     }
     flush();
     var i = 0;
@@ -321,7 +320,7 @@
     },
     drop: function (ev) {
       ev.preventDefault(); ev.stopPropagation();
-      var el = document.getElementById('fz'); if (el) el.classList.remove('over');
+      var el = document.querySelector('.fz'); if (el) el.classList.remove('over');
       DEMO.pickNow(ev.dataTransfer.files);
     },
     del: function (i) { D.files.splice(i, 1); if (global.TS) TS.delFile(i); render();
