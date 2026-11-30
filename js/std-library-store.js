@@ -5,7 +5,7 @@
  */
 (function (global) {
   'use strict';
-  var STORAGE_KEY = 'lims.stdlib.v2';
+  var STORAGE_KEY = 'lims.stdlib.v3';
   var esc = function (v) {
     return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
@@ -28,7 +28,7 @@
         { q: '型号挂在哪个样品下？', a: '每个样品各自一套型号，同名互不隶属' },
         { q: '环刚度 2 套配置 vs 4 个型号怎么对齐？', a: '按型号各拆一条，多余配置丢弃' },
         { q: '802.1 要不要单独建任务？', a: '不建，只建分类节点' },
-        { q: '落锤冲击的计数对象按试样还是样段？', a: '样段（样段数=10 与标准统计对象一致）' }
+        { q: '落锤冲击的计数对象按试样还是样段？', a: '试样——标准统计的 10 个对象是 10 根试样（该试验项按 试样数量=10 配置），不是样段；层级只有 线芯/试验，按试样逐条计数挂在 层级=试验 下' }
       ] : [],
       reuse: x.derived ? [
         { tenant: '迈特诺技术股份有限公司检测中心', deploy: '云部署', ver: 'v3-final', at: '2026-10-12', how: '首次拆解' }
