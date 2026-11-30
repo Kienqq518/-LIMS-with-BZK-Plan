@@ -234,6 +234,7 @@
           { name: '环刚度试验', quality: '', category: '型式试验', basis: 'DLT 802.3-2023', req: '环刚度不低于标称等级', qty: 3, price: 0, on: true },
           { name: '扁平试验', quality: '', category: '型式试验', basis: 'DLT 802.3-2023', req: '压至外径 1/2 无破裂', qty: 3, price: 0, on: true },
           { name: '冲击试验', quality: '', category: '抽样试验', basis: 'DLT 802.3-2023', req: '常温冲击，通过率≥90%', qty: 5, price: 0, on: true },
+          { name: '落锤冲击', quality: 'A', category: '型式试验', basis: 'DLT 802.3-2023', req: '取10个试样，每个冲击一次，至少9个不破裂', qty: 10, price: 0, on: true },
           { name: '热变形试验', quality: '', category: '型式试验', basis: 'DLT 802.3-2023', req: '加热后无气泡、裂纹', qty: 2, price: 0, on: true }
         ],
         judges: [{ category: '例行试验', scheme: '规则判定方案-简单合格/不合格判定' }]

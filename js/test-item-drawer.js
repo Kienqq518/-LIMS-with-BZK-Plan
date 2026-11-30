@@ -73,6 +73,19 @@
       ],
       makeSample: true, sampleSegments: 1, segFlag: true, specimenQty: 1, specimenCode: '',
       coreMode: '每芯（只检测主线）'
+    },
+    /* 落锤冲击（DL/T 802.3 §6.5.4）：标准统计的 10 个对象是 10 根试样，不是样段。
+     * 制样=是、试样数量=10、样段不启用；结论按层级=试验 对这 10 条试样数据行计数。 */
+    '落锤冲击': {
+      code: 'lc', fee: '0', quality: 'A',
+      categories: ['型式试验', '抽样试验'],
+      basis: [{ std: 'DLT 802.3-2023 电力电缆导管技术条件 第3部分：实壁类塑料电缆导管', clause: '6.5.4' }],
+      deviceMode: '设备', devices: ['2412030104 电缆保护管力学性能试验机【YWDW-100】'],
+      process: '截取 (200±10) mm 试样 10 根，按规定锤型与落高各冲击一次，逐根记录是否破裂。',
+      req: '取10个试样，每个冲击一次，至少9个不破裂',
+      remark: '', hasSubItems: false, subItems: [],
+      makeSample: true, sampleSegments: 1, segFlag: false, specimenQty: 10, specimenCode: '',
+      coreMode: ''
     }
   };
 
