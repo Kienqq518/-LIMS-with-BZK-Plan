@@ -378,18 +378,8 @@
       '<span class="' + (PTAB === 'files' ? 'on' : '') + '" onclick="TS.tab(\'files\')">文件</span>' +
       '<span class="' + (PTAB === 'view' ? 'on' : '') + '" onclick="TS.tab(\'view\')">预览</span>';
     var body = document.getElementById('sideBody');
-    var sk = global.WB ? WB.sideKey() : '';
     document.getElementById('sideTabs').children[1].style.display = '';
-    if (PTAB === 'view') {
-      if (sk) {
-        body.innerHTML = '<div data-mount="' + sk + '"></div>';
-        if (global.WB && WB.renderStage) WB.renderStage(sk);
-        if (global.WB && WB.sync) WB.sync();
-        return;
-      }
-      body.innerHTML = fileView();
-      return;
-    }
+    if (PTAB === 'view') { body.innerHTML = fileView(); return; }
     var files = t.files.length ? t.files.map(function (f, i) {
       var can = global.DEMO && DEMO.blob && DEMO.blob(f.name);
       return '<div class="pf' + (can ? ' pv-ok' : '') + '"><span class="ic"><i class="fa ' + icon(f.slot) + '"></i></span>' +
@@ -522,7 +512,7 @@
       '<a class="dl" href="' + bl.url + '" download="' + esc(f.name) + '"><i class="fa fa-download"></i> 下载原件</a></div>';
   }
   var PVI = 0;
-  TS.preview = function (i) { PVI = i; if (global.WB) WB.closeSide(); PTAB = 'view'; panel(); };
+  TS.preview = function (i) { PVI = i; PTAB = 'view'; panel(); };
   TS.zoom = function () {
     var el = document.querySelector('#sideBody .pv-pdf, #sideBody .pv-img');
     if (!el) return;
@@ -536,7 +526,7 @@
   };
   TS.tab = function (t) { PTAB = t; panel(); };
   TS.progress = progress;
-  TS.sideTitle = function () { return (global.WB && WB.sideKey()) ? (TS.sel().code + ' · 稿件预览') : '文件'; };
+  TS.sideTitle = function () { return '文件'; };
   TS.dl = function (i) {
     var t = TS.sel(), o = t.outputs[i];
     if (i === 0 && TS.live(t) && global.DEMO) { var f = DEMO.download(); trigger(f.url, f.name); return; }

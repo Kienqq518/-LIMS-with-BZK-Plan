@@ -444,8 +444,6 @@ tr.skipped td { color: var(--ink-3); }
 .wb-art-h .sp { flex: 1; }
 .wb-art-h .caret { color: var(--ink-3); font-size: 11px; transition: transform .15s; }
 .wb-art.open .caret { transform: rotate(90deg); }
-.wb-art-h .go { font-size: 12px; color: var(--acc); background: none; border: none; cursor: pointer; padding: 3px 8px; border-radius: 6px; display: none; }
-.wb-art-h .go:hover { background: var(--acc-soft); }
 .wb-art.open .go { display: inline-block; }
 .wb-art-b { display: none; border-top: 1px solid var(--line-2); padding: 4px 0 0; }
 .wb-art.open .wb-art-b { display: block; }
@@ -1132,3 +1130,19 @@ a.dl.in { margin-left: 0; display: inline-block; }
   border-bottom: 1px solid var(--line); letter-spacing: .02em; }
 .trc-i .pl.hd2 code { background: none; border: 0; padding: 0; color: var(--ink-3); font-family: inherit; }
 .trc-i .pl.hd2 span { font-family: inherit; }
+
+/* ═════ 附件：选完先挂着，点发送才提交 ═════ */
+.ac-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.ac { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 4px 8px;
+  border: 1px solid var(--acc-line); border-radius: 8px; background: #fff; color: var(--ink-2); font-size: 11.5px; }
+.ac b { font-weight: 500; color: var(--ink); max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ac em { font-style: normal; font-size: 10.5px; color: var(--acc-d); background: var(--acc-soft);
+  border-radius: 4px; padding: 1px 6px; white-space: nowrap; }
+.ac > .fa-times { color: var(--ink-3); cursor: pointer; padding: 2px; border-radius: 4px; }
+.ac > .fa-times:hover { color: var(--bad); background: var(--bad-soft); }
+.ac-hint { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 11px; color: var(--ink-3); }
+.ac-hint i { color: var(--warn); }
+.ac-hint b { color: var(--ink-2); }
+.ac-hint span { color: var(--bad); }
+.f3-pre em { display: block; font-style: normal; color: var(--ink-3); font-size: 10.5px; margin-top: 2px; }
+.f3-pre em b { color: var(--ink-2); font-family: var(--mono); }

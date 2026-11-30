@@ -14,14 +14,19 @@
   var BLOBS = {};   // 文件名 → { url, type }：只存内存，刷新即清
   var BUSY = 0;     // 自动续跑用：同一件事不能被触发两次
   // ATT：输入框里挂着的附件/图片
+  var SLOT_TI = { cap: '检测能力范围表', std: '检测依据标准文件', rec: '检测报告 / 原始记录单', img: '截图 / 图片' };
   function renderChips() {
     var el = document.getElementById('attChips'); if (!el) return;
-    el.innerHTML = ATT.map(function (a, i) {
-      return '<span class="ac' + (a.slot === 'img' ? ' img' : '') + '">' +
+    if (!ATT.length) { el.innerHTML = ''; return; }
+    el.innerHTML = '<div class="ac-row">' + ATT.map(function (a, i) {
+      return '<span class="ac' + (a.slot === 'img' ? ' img' : '') + '" title="' + esc(a.name) + '">' +
         (a.slot === 'img' ? '<i class="fa fa-image"></i>' : '<i class="fa fa-paperclip"></i>') +
-        esc(a.name.length > 18 ? a.name.slice(0, 17) + '…' : a.name) +
-        '<i class="fa fa-times" onclick="DEMO.unattach(' + i + ')"></i></span>';
-    }).join('');
+        '<b>' + esc(a.name.length > 20 ? a.name.slice(0, 19) + '…' : a.name) + '</b>' +
+        '<em>' + esc(SLOT_TI[a.slot] || '输入') + '</em>' +
+        '<i class="fa fa-times" role="button" aria-label="移除附件" onclick="DEMO.unattach(' + i + ')"></i></span>';
+    }).join('') + '</div>' +
+      '<div class="ac-hint"><i class="fa fa-hand-paper-o"></i> 已选好 <b>' + ATT.length + '</b> 份，' +
+      '<span>不会自动上传</span>——点右侧发送（或按 Enter）才提交给当前任务</div>';
   }
   /* 判断顺序即优先级：记录单/报告里也带标准号，先认它，否则会被归成标准文件 */
   var SLOT_OF = [
@@ -97,7 +102,8 @@
   });
   document.addEventListener('drop', function (e) {
     var fz = e.target.closest && e.target.closest('#fz');
-    if (fz) { e.preventDefault(); fz.classList.remove('over'); DEMO.pick(e.dataTransfer.files); }
+    /* 拖进上传卡是明确的"往这里传"，选完即提交；输入框旁的回形针才需要点发送 */
+    if (fz) { e.preventDefault(); fz.classList.remove('over'); DEMO.pickNow(e.dataTransfer.files); }
   });
 
   function render() {
@@ -226,22 +232,29 @@
   }
 
   var DEMO = {
+    /* 选完只是"挂在输入框上"：不入库、不写对话、不触发拆解，等用户点发送 */
     pick: function (fl) {
       var added = [];
       Array.prototype.forEach.call(fl, function (f) {
         var it = { name: f.name, size: f.size, slot: slotOf(f.name) };
-        D.files.push(it);
         try { BLOBS[f.name] = { url: URL.createObjectURL(f), type: f.type || '' }; } catch (e) { }
         added.push(it);
       });
-      if (global.TS) TS.addFiles(added);
-      var SLOT_TI = { cap: '检测能力范围表', std: '检测依据标准文件', rec: '检测报告 / 原始记录单', img: '截图 / 图片' };
-      WB.say('me', '我', '（上传了 ' + added.length + ' 份）' +
-        added.map(function (a) { return '<code>' + esc(a.name) + '</code>'; }).join(' '));
+      if (!added.length) return;
+      ATT.push.apply(ATT, added);
+      renderChips();
+    },
+    /* 用户点发送（或拖进上传区）才真正提交：入库、留上传记录、该自动拆就自动拆 */
+    commit: function (opts) {
+      var list = ATT.slice();
+      if (!list.length) return 0;
+      if (!opts || !opts.keep) { ATT = []; renderChips(); }
+      D.files.push.apply(D.files, list);
+      if (global.TS) TS.addFiles(list);
       WB.say('sys', '系统', '<b>上传记录</b> · 已挂到 ' + esc(TS.sel().code) + '：' +
-        added.map(function (a) {
-          return '<div class="upl"><i class="fa fa-paperclip"></i><code>' + esc(a.name) + '</code>' +
-            '<span class="up-sz">' + kb(a.size) + '</span>' +
+        list.map(function (a) {
+          return '<div class="upl"><i class="fa ' + (a.slot === 'img' ? 'fa-image' : 'fa-paperclip') + '"></i>' +
+            '<code>' + esc(a.name) + '</code><span class="up-sz">' + kb(a.size) + '</span>' +
             '<span class="up-slot">归为 ' + esc(SLOT_TI[a.slot] || '输入') + '</span></div>';
         }).join('') +
         (TS.missing().length ? '<div class="up-miss">还缺 <b>' + TS.missing().join('</b> 和 <b>') +
@@ -255,7 +268,11 @@
         WB.paintChatNow();
         setTimeout(function () { DEMO.f1('auto'); }, 900);
       }
+      return list.length;
     },
+    /* 拖进上传卡：那是明确的"往这里传"，选完即提交 */
+    pickNow: function (fl) { DEMO.pick(fl); DEMO.commit(); },
+    /* 图片同理：先挂在输入框上，点发送才随消息一起提交 */
     pickImages: function (fl) {
       var added = [];
       Array.prototype.forEach.call(fl, function (f) {
@@ -263,19 +280,18 @@
         try { BLOBS[f.name] = { url: URL.createObjectURL(f), type: f.type || 'image/' + (f.name.split('.').pop() || 'png') }; } catch (e) { }
       });
       if (!added.length) return;
-      if (global.TS) TS.addFiles(added);
       ATT.push.apply(ATT, added);
       renderChips();
-      WB.say('ai', 'AI 助手', '已挂上 ' + added.length + ' 张图。说一句要我做什么都行，随消息一起发出。');
     },
     drop: function (ev) {
       ev.preventDefault(); ev.stopPropagation();
       var el = document.getElementById('fz'); if (el) el.classList.remove('over');
-      DEMO.pick(ev.dataTransfer.files);
+      DEMO.pickNow(ev.dataTransfer.files);
     },
     del: function (i) { D.files.splice(i, 1); if (global.TS) TS.delFile(i); render();
       if (global.WB) WB.renderF1(); },
     unattach: function (i) { ATT.splice(i, 1); renderChips(); },
+    staged: function () { return ATT.slice(); },
     resetState: function () { D.files = []; D.manuscript = null; D.ver = 'v1-draft'; ATT = []; renderChips(); render(); },
     attachments: function () { return ATT.slice(); },
     list: function () { return D.files.slice(); },
@@ -322,16 +338,36 @@
         WB.say('ai', 'AI 助手', '还没有料。先把<b>检测能力范围表</b>和<b>检测依据标准文件</b>放进来——可以拖进上面的区域，也可以点输入框左边的回形针。');
         WB.openArt('upload'); return;
       }
+      var st0 = WB.status();
+      /* 问题已经抛出过：这颗按钮的意思是"出稿"，走闸口，不能把拆解再跑一遍 */
+      if (!st0.generated && WB.qopen && WB.qopen()) {
+        WB.say('ai', 'AI 助手', '这一份我已经拆过了，问题都在收件箱里。<b>出稿前先把它们确认完</b>——' +
+          '我不重复拆，直接按闸口判断能不能出稿。');
+        WB.paintChatNow(); DEMO.publish(); return;
+      }
+      /* 稿件已经出了：给下一步，不再重复出稿 */
+      if (st0.generated) {
+        var c0 = WB.counts ? WB.counts() : { un: 0 };
+        WB.say('ai', 'AI 助手', '<b>v' + (st0.ver || 1) + (st0.finalized ? '-final 已定稿' : '-draft 已经生成') +
+          '</b>了，收件箱还有 <b>' + c0.un + '</b> 条没确认。要改就告诉我要改哪儿（我重出一版），' +
+          '或者线下改完点<b>「上传线下改好的稿件」</b>；确认完可以直接定稿。' +
+          '<div class="rc-a">' + (st0.finalized ? '' : '<button class="ra" onclick="WB.finalize()">按这一版定稿</button>') +
+          '<button class="ra" onclick="WB.openArt(\'inbox\')">看未确认的问题</button></div>');
+        WB.paintChatNow(); return;
+      }
       var cap = D.files.filter(function (f) { return f.slot === 'cap'; })[0];
       var std = D.files.filter(function (f) { return f.slot === 'std'; })[0];
+      var tk0 = global.TS ? TS.sel() : {};
+      var code0 = (tk0.code || '').replace(/^新任务.*$/, '') || (std ? DEMO.guessStd(std.name) : '') || '待识别标准号';
+      var hit = (tk0.hits || [])[0] || '库里没有这份标准，本次首次拆解';
       var lines = [
         '读取 ' + D.files.length + ' 份文件：' + (cap ? cap.name : '—'),
-        '正文识别标准号：' + (std ? std.name.replace(/\.[a-z]+$/i, '') : 'DL/T 802.3—2023') + ' → 规范化 DL/T 802.3-2023',
-        '命中标准成果库：已有该标准，拆解成果 v3-final 可复用',
-        '任务发现：802.1 是总标准只建分类节点，802.3 独立成 1 个任务',
-        '系统对齐：公司基线 v3-final 取骨架 → 本客户环境逐实体比对 · 33 个实体',
+        '正文识别标准号：' + (std ? std.name.replace(/\.[a-z]+$/i, '') : code0) + ' → 规范化 ' + (global.TS ? TS.fileCode() : code0),
+        '命中标准成果库：' + hit,
+        '任务发现：一个任务 = 一份标准文件 · ' + code0 + ' 独立成 1 个任务',
+        '系统对齐：公司基线取骨架 → 本客户环境逐实体比对 · 33 个样品 / 条目',
         '按能力范围裁剪：' + counts(),
-        '逐 sheet 生成 ' + sheetCount() + ' 张，不确定项转成 ' + (global.INBOX_SEED || []).length + ' 条待处置问题'
+        '逐 sheet 拆解 ' + sheetCount() + ' 张，不确定项转成 ' + (global.INBOX_SEED || []).length + ' 条待确认问题'
       ];
       BUSY = 1;
       think(lines, function () {
@@ -345,8 +381,12 @@
         if (guess0) WB.say('sys', '系统', '正文识别出标准号 <b>' + esc(guess0) + '</b>，任务已改名。');
         if (global.WB) { WB.qOpen(); WB.qStage('scope'); }
         WB.openArt('inbox');
-        WB.say('ai', 'AI 助手', '拆完了，但<b>先不出稿</b>：有 <b>' + (WB.scopeLeft ? WB.scopeLeft() : 0) +
-          '</b> 条必答（范围级），它们会直接改变拆出来的结构。答完我才会往下走。');
+        var sl1 = WB.scopeLeft ? WB.scopeLeft() : 0, un1 = WB.unanswered ? WB.unanswered() : 0;
+        WB.say('ai', 'AI 助手', '拆完了，但<b>先不出稿</b>：一共 <b>' + un1 + '</b> 条问题要你确认，' +
+          '其中 <b>' + sl1 + '</b> 条是必答（范围级），它们直接改变拆出来的结构，只能逐条回答。' +
+          (sl1 ? '<div class="rc-a"><button class="ra" onclick="WB.openArt(\'inbox\')">去答必答</button></div>'
+               : '<div class="rc-a"><button class="ra" onclick="WB.adoptAll()">一键同意默认并出稿</button>' +
+                 '<button class="ra" onclick="WB.openArt(\'inbox\')">逐条看</button></div>'));
         if (global.WB) WB.renderF1();
         render();
       });
@@ -425,7 +465,7 @@
       var left = WB.unanswered ? WB.unanswered() : 0, sl = WB.scopeLeft ? WB.scopeLeft() : 0;
       if (sl) { WB.openArt('inbox'); WB.say('ai', 'AI 助手', '范围级还有 <b>' + sl + '</b> 条必答，先答完才能入库。'); return; }
       if (!WB.status().finalized) { WB.say('ai', 'AI 助手', '这一版还没定稿。定稿是不可变的入库依据——先说「把这一版定稿」，或点收件箱底部的定稿按钮。'); return; }
-      think(['整包预检：38 条规则', '真缺陷 0 · 阻断 ' + (left ? left + ' 条待处置' : '0'),
+      think(['整包预检：' + (WB.d0Count ? WB.d0Count() : 36) + ' 条校验规则（按 sheet + 列的约束计）', '真缺陷 0 · 阻断 ' + (left ? left + ' 条待处置' : '0'),
         '按样品分块写入：' + ((global.TS ? TS.sel().samples : null) || ['S01', 'S02']).join(' / '),
         '回写标准成果库：拆解成果更新'], function () {
         WB.openArt('f3');
@@ -443,7 +483,10 @@
         WB.openArt('upload');
         return 1;
       }
-      if (/(拆一下|生成|初版|初稿|开始拆|拆解)/.test(low)) { DEMO.f1('ask', t); return 1; }
+      if (/(拆一下|生成|初版|初稿|开始拆|拆解)/.test(low)) {
+        if (DEMO.busy()) { WB.say('me', '我', esc(t)); WB.say('ai', 'AI 助手', '已经在拆了——刚传完料我就自动续跑上了，不用再说一次。'); WB.paintChatNow(); return 1; }
+        DEMO.f1('ask', t); return 1;
+      }
       if (/下载|导出|给我文件/.test(low)) {
         if (!D.manuscript) DEMO.f1(); else { WB.say('me', '你', esc(t)); WB.say('ai', 'AI 助手', '点这个就能拿：<a class="dl in" download="' + DEMO.code() + '_' + D.ver + '.xlsx" href="' + D.url + '"><i class="fa fa-download"></i> ' + DEMO.code() + '_' + D.ver + '.xlsx</a>'); }
         return 1;

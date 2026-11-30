@@ -493,7 +493,6 @@
       '<span class="ic"><i class="fa ' + a.ic + '"></i></span><span class="ti">' + esc(opt.ti || a.ti) + '</span>' +
       '<span class="su">' + esc(opt.su != null ? opt.su : a.sum()) + '</span><span class="sp"></span>' +
       (opt.pin ? '<span class="pin">' + esc(opt.pin) + '</span>' : '') +
-      '<button class="go" onclick="event.stopPropagation();WB.openSide(\'' + kind + '\')">放大</button>' +
       '<i class="fa fa-chevron-right caret"></i></div>' +
       '<div class="wb-art-b"><div data-mount="' + kind + '"></div></div></div>';
   }
@@ -508,11 +507,6 @@
         if (slot) hosts.push([slot, k]);
       }
     });
-    var side = document.getElementById('side');
-    if (side && side.classList.contains('show') && S.side) {
-      var sb = document.getElementById('sideBody');
-      if (sb) hosts.push([sb, S.side]);
-    }
     hosts.forEach(function (h) {
       var stage = document.getElementById(ARTS[h[1]].stage);
       if (!stage) return;
@@ -541,13 +535,8 @@
       renderArtNav();
     },
     jumpArt: function (k) { WB.openArt(k); },
-    openSide: function (k) {
-      S.side = k; S.sideTitle = ARTS[k].ti;
-      if (global.TS) { TS.tab('view'); TS.render(); } else { syncSlots(); }
-      renderArtNav();
-    },
+    /* 右侧只剩「文件 / 预览」两页，收起就是回到文件页签 */
     closeSide: function () {
-      S.side = null;
       if (global.TS) TS.tab('files');
       syncSlots();
     }
@@ -822,15 +811,20 @@
         need.push([r, v, key, 'sample', !c]);
       } else if (v === '停用') {
         var st = S.dec.s[key];
-        v = st === 'del' ? '删除' : '停用';
-        if (!st) pending++;
-        need.push([r, v, key, 'stop', !st]);
+        /* 还没点"保留/删除"的停用项只算进"还没裁决"，不重复算进"动已有数据" */
+        if (!st) { v = '待确认'; pending++; } else v = st === 'del' ? '删除' : '停用';
+        need.push([r, v === '待确认' ? '停用' : v, key, 'stop', !st]);
       } else if (v === '待确认') { need.push([r, v, key, 'align', true]); pending++; }
       else safe.push([r, v]);
       (by[v] = by[v] || { n: 0, rows: [] }); by[v].n++; by[v].rows.push([r, v]);
       if (v === '变更' || v === '停用' || v === '删除' || v === '待确认') risky.push([r, v]);
     });
-    return { n: blk.rows.length, by: by, risky: risky, need: need, safe: safe, undecided: pending };
+    /* 三个互不重叠的桶：A 不动已有数据 / B 动已有数据 / C 还没裁决。
+       没裁决的条目只算进 C，不再同时算进 A 或 B，所以 A+B+C 正好等于条目总数。 */
+    var g2 = function (k) { return (by[k] || {}).n || 0; };
+    return { n: blk.rows.length, by: by, risky: risky, need: need, safe: safe,
+      undecided: pending, bucketA: g2('新建') + g2('挂载') + g2('复用'),
+      bucketB: g2('变更') + g2('停用') + g2('删除'), bucketC: g2('待确认') };
   }
   function riskyRow(r, v, safe) {
     var verb = VERB[v] || VERB['复用'];
@@ -934,11 +928,14 @@
       '<div class="f3-hero' + (waitN || (risky && !S.auth) ? ' blocked' : '') + '">' +
         '<span class="f3-badge"><i class="fa ' + (waitN || (risky && !S.auth) ? 'fa-exclamation-circle' : 'fa-check-circle') + '"></i>' +
         (waitN ? '还差 ' + waitN + ' 处你点头' : (risky && !S.auth ? '还差逐条授权' : '可以入库')) + '</span>' +
-        '<span class="f3-pre">整包预检 <b>38</b> 条规则 · 真缺陷 <b>0</b></span>' +
+        '<span class="f3-pre" title="一条校验规则 = D0_校验规则 里的一个约束（按 sheet + 列计），不是按试验项计">' +
+        '整包预检 <b>' + d0Count() + '</b> 条校验规则 · 真缺陷 <b>0</b>' +
+        '<em>写操作 ' + pl.n + ' 个样品 / 条目 · 下面三个数按条目分，互不重叠，相加 = ' + pl.n + '</em></span>' +
         '<span class="f3-stats">' +
-          stat('不动已有数据', String(untouched), 'ok', '新增 / 挂载 / 沿用编码') +
-          stat('动已有数据', String(risky), risky ? 'warn' : '', '变更 / 停用 / 删除 · 需授权') +
-          stat('等你确认', String(waitN), waitN ? 'bad' : 'ok', '命中样品 / 停用删不删 / 跳过项') +
+          stat('不动已有数据', String(pl.bucketA), 'ok', '新增 / 挂载 / 沿用编码') +
+          stat('动已有数据', String(pl.bucketB), pl.bucketB ? 'warn' : '', '变更 / 停用 / 删除 · 需授权') +
+          stat('还没裁决', String(pl.bucketC), pl.bucketC ? 'bad' : 'ok',
+            '其中 ' + waitN + ' 处等你点一下') +
         '</span></div>';
     var el = document.getElementById('wbF3Skip');
     if (!pend && !ai) {
@@ -966,6 +963,12 @@
     syncSlots();
   }
   function box(k, v, c, s) { return '<div><div class="k">' + k + '</div><div class="v ' + c + '">' + v + '</div><div class="s">' + s + '</div></div>'; }
+  /* 预检规则的口径：D0_校验规则 里一条 = 一个 sheet + 列上的约束（V01…V36），
+     不是按试验项计数；它和写操作计划的"条目数"（一个样品/型号/试验项一条）是两个口径。 */
+  function d0Count() {
+    var blk = (global.SHEET_SEED || {})['D0_校验规则'];
+    return (blk && blk.rows && blk.rows.length) || 0;
+  }
   function stat(k, v, c, s) {
     return '<span class="f3-stat ' + (c || '') + '"><b>' + v + '</b><em>' + k + '</em><i>' + s + '</i></span>';
   }
@@ -1309,7 +1312,6 @@
       '<span class="u">入库后推送自决清单 · 可撤销</span></span>';
   }
   WB.counts = counts4;
-  WB.sideKey = function () { return S.side || ''; };
   WB.demo = function () { return global.TS ? TS.live() : true; };
   WB.publishBlock = function () { return publishBlock(); };
   /* 进度节点点下去应该回到"当时那一段对话"，而不是再生成一张一模一样的卡 */
@@ -1335,6 +1337,7 @@
     setTimeout(function () { el.classList.remove('jumped'); }, 1800);
   };
   /* 轻提示：只用来解释"为什么不能在这里改"，不替代对话留痕 */
+  WB.d0Count = d0Count;
   WB.toast = function (msg) {
     var el = document.getElementById('wbToast');
     if (!el) { el = document.createElement('div'); el.id = 'wbToast'; el.className = 'wb-toast'; document.body.appendChild(el); }
@@ -1439,18 +1442,21 @@
       if (S.finalized) { say('ai', 'AI 助手', '这一版 <b>v' + (global.ORCver || 1) + '-final</b> 已经定稿了，定稿不可变。要再改我就开新版本。'); paintChat(); return; }
       paintChat(); WB.finalize(); return;
     }
-    var atts = global.DEMO ? DEMO.attachments() : [];
+    var atts = global.DEMO ? DEMO.staged() : [];
     if (!t && !atts.length) return;
     var inp = document.getElementById('wbBatch');
+    /* 附件是"点发送才提交"：先把这条消息发出去，再落地上传（含自动续跑） */
     if (atts.length) {
-      say('me', '你', (t ? esc(t) : '（只发了附件）') + '<div class="sent-att">' + atts.map(function (a) {
+      say('me', '你', (t ? esc(t) : '（发送附件）') + '<div class="sent-att">' + atts.map(function (a) {
         return '<span><i class="fa ' + (a.slot === 'img' ? 'fa-image' : 'fa-paperclip') + '"></i> ' + esc(a.name) + '</span>';
       }).join('') + '</div>');
-      DEMO.clearAttachments();
       if (inp) inp.value = '';
-      if (!t) { say('ai', 'AI 助手', '附件收到了。说一句要我做什么都行——比对判定条件、补参数、改可选项都可以。'); paintChat(); return; }
-      if (global.ORC) ORC.ask(t, 1);
-      paintChat(); return;
+      paintChat();
+      DEMO.commit();
+      /* 上传记录与自动续跑已经把"缺什么、接下来做什么"答完了；
+         这句话只有落到能真干活的意图上才继续处理，不再补一句泛泛的引导 */
+      if (t && global.DEMO) DEMO.ask(t);
+      return;
     }
     if (global.DEMO && DEMO.ask(t)) { if (inp) inp.value = ''; return; }
     if (global.ORC) ORC.ask(t); else say('sys', '系统', '编排器未加载。');

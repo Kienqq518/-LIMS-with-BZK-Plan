@@ -106,7 +106,7 @@
       }
       p.steps.push({ k: '定位', t: '解析出 ' + p.patches.length + ' 处稿件补丁', state: 'ready' });
       p.steps.push({ k: 'F2', t: '写进稿件，生成新版本 v' + (nextVer()) + '-draft（旧版本保留可对比）', state: 'ready' });
-      p.steps.push({ k: 'D0', t: '重跑 34 条校验；真缺陷≠0 就停住并把冲突转成问题', state: 'ready' });
+      p.steps.push({ k: 'D0', t: '重跑 ' + (WB.d0Count ? WB.d0Count() : 36) + ' 条校验规则；真缺陷≠0 就停住并把冲突转成问题', state: 'ready' });
       if (intent === '改已入库') {
         p.steps.push({ k: 'F3', t: '只重放受影响的 ' + p.blocks.length + ' 个样品块（' + p.blocks.join(' / ') +
           '），一块一事务，失败回滚本块', state: 'ready' });
@@ -118,7 +118,7 @@
     }
     if (intent === '入库') {
       p.steps = [
-        { k: 'D0', t: '整包预检（34 条规则）', state: 'ready' },
+        { k: 'D0', t: '整包预检（' + (WB.d0Count ? WB.d0Count() : 36) + ' 条校验规则）', state: 'ready' },
         { k: 'F3', t: '按样品分块入库，2 块', state: 'ready' }];
       p.kind = 'import';
       return p;
