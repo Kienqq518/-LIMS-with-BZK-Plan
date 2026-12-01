@@ -398,7 +398,7 @@
           '</b>了，收件箱还有 <b>' + c0.un + '</b> 条没确认。要改就告诉我要改哪儿（我重出一版），' +
           '或者线下改完点<b>「上传线下改好的稿件」</b>；确认完可以直接定稿。' +
           '<div class="rc-a">' + (st0.finalized ? '' : '<button class="ra" onclick="WB.finalize()">按这一版定稿</button>') +
-          '<button class="ra" onclick="WB.openArt(\'inbox\')">看未确认的问题</button></div>');
+          '<button class="ra" onclick="WB.goNext(\'any\')">看未确认的问题</button></div>');
         WB.paintChatNow(); return;
       }
       var cap = D.files.filter(function (f) { return f.slot === 'cap'; })[0];
@@ -443,9 +443,9 @@
         var sl1 = WB.scopeLeft ? WB.scopeLeft() : 0, un1 = WB.unanswered ? WB.unanswered() : 0;
         WB.say('ai', 'AI 助手', '拆完了，但<b>先不出稿</b>：一共 <b>' + un1 + '</b> 条问题要你确认，' +
           '其中 <b>' + sl1 + '</b> 条是必答（范围级），它们直接改变拆出来的结构，只能逐条回答。' +
-          (sl1 ? '<div class="rc-a"><button class="ra" onclick="WB.openArt(\'inbox\')">去答必答</button></div>'
+          (sl1 ? '<div class="rc-a"><button class="ra" onclick="WB.goNext(\'scope\')">去答必答</button></div>'
                : '<div class="rc-a"><button class="ra" onclick="WB.adoptAll()">一键同意默认并出稿</button>' +
-                 '<button class="ra" onclick="WB.openArt(\'inbox\')">逐条看</button></div>'));
+                 '<button class="ra" onclick="WB.goNext(\'any\')">逐条看</button></div>'));
         if (global.WB) WB.renderF1();
         render();
       });
@@ -504,7 +504,7 @@
           (blk.other ? '另有 <b>' + blk.other + '</b> 条指派在别人手上，对方还没操作，我也不能替他们落定——'
             + '要不等回执，要么改派回你自己答。' : '') +
           '<div class="rc-a">' + (blk.other ? '<button class="ra" onclick="WB.reassignToMe()">把这几条改派回我</button>' : '') +
-          '<button class="ra" onclick="WB.openArt(\'inbox\')">逐条看</button>' +
+          '<button class="ra" onclick="WB.goNext(\'any\')">逐条看</button>' +
           (sl ? '' : '<button class="ra" onclick="WB.adoptAll()">一键同意默认并出稿</button>') + '</div>');
         return 0;
       }
@@ -554,7 +554,7 @@
       var pd = global.TS ? TS.pend() : '';
       WB.say('ai', 'AI 助手', pd === 'f2-open'
         ? '这版我拆完了，<b>你要改哪儿？</b>两条路：<b>①</b> 直接告诉我，比如「把 90_标称值 里 SN4 的下限改成 95」' +
-          '「61_映射明细 缺数据行那几条按型号各拆一条」，我改稿件、开新版本；<b>②</b> 下载后在线下 Excel 改，' +
+          '「把 环刚度下限 SN24 改成 25」，我改稿件、开新版本；<b>②</b> 下载后在线下 Excel 改，' +
           '改完点<b>「上传线下改好的稿件」</b>，我把两版差异列给你。两条都不在原稿上直接改，定稿要你确认。'
         : '稿件不在页内展开细节——<b>要看就下载</b>。要改就告诉我要改哪儿（我重出一版），' +
           '或者线下改完点<b>「上传线下改好的稿件」</b>，我把两版改动全列出来再问你是否定稿。');

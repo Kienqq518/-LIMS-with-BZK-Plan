@@ -73,12 +73,12 @@
         ['ai', THINK],
         ['card', 'inbox'],
         ['ai', '拆完了，<b>先不出稿</b>：有 <b>6 条必答</b>（范围级）会直接改变拆出来的结构，答完我才会往下走。' +
-          '<div class="rc-a"><button class="ra" onclick="WB.openArt(\'inbox\')">去答必答</button></div>'],
+          '<div class="rc-a"><button class="ra" onclick="WB.goNext(\'scope\')">去答必答</button></div>'],
         ['me', '必答里环刚度归属按「保持挂样品层」，计数对象按「样段」，其余必答按你给的默认。'],
         ['sys', '范围级 6 条已落定。剩下 <b>64</b> 处字段级我都配了默认值——逐条改，' +
           '或者<b>一键同意系统默认</b>，我就出稿。'],
         ['ai', '<div class="rc-a"><button class="ra" onclick="WB.adoptAll()">一键同意默认并出稿</button>' +
-          '<button class="ra" onclick="WB.openArt(\'inbox\')">逐条看</button></div>']] },
+          '<button class="ra" onclick="WB.goNext(\'any\')">逐条看</button></div>']] },
 
     /* ── 3 初版稿件已生成（问题先确认完才出稿），等用户提改动 ── */
     { code: 'EN 50306-2:2020', nm: '铁路机车车辆电缆', status: '待校稿', stage: 2,

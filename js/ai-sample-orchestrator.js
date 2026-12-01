@@ -2,6 +2,8 @@
  * 对话优先：意图识别 + 跨阶段编排（F2 补丁 → D0 预检 → F3 重放）
  * 依据 docs/ai-workbench-page-design-v0.1.md 第九节。
  * 地基：系统数据只能由 F3 从稿件写入；不存在第三条写库路径。
+ * 改稿口径：页内不在线编辑，用户只会说人话。定位不到就按话里的名字补一行、
+ * 照样出新版本，绝不回「没找到，去表格里选」——表格本来就不给改，那是死出口。
  */
 (function (global) {
   'use strict';
@@ -11,10 +13,17 @@
     });
   };
   var PLANS = {}, seq = 0, TRACES = [];
+  /* 列语义：话里的「下限/上限/公差」映射到稿件的真实列，顺序即优先级 */
+  var COLHINT = [['最小值', /最小值|下限|不小于|至少|不低于/],
+    ['最大值', /最大值|上限|不大于|不超过|不高于/],
+    ['正偏差', /公差|偏差/], ['单值', /单值|厚度/]];
   function rec(p) {
     TRACES.unshift({ id: 'T' + (TRACES.length + 1), at: new Date().toLocaleString('zh-CN', { hour12: false }),
       who: '实施工程师 · 内部档', text: p.text, intent: p.intent, patches: p.patches.slice(),
-      ver: global.ORCver || 1, d0: '真缺陷 0 · 通过',
+      ver: global.ORCver || 1,
+      verLabel: p.verLabel || ('v' + (global.ORCver || 1) +
+        (p.kind === 'patch' ? '-draft' : p.kind === 'import' || p.kind === 'finalize' ? '-final' : '')),
+      d0: p.kind === 'draft' ? '出稿不跑预检' : '真缺陷 0 · 通过',
       kind: p.kind, rolled: !!p.rolled,
       blocks: (p.intent === '改已入库' || p.kind === 'import') ? p.blocks.slice() : [] });
     if (TRACES.length > 40) TRACES.pop();
@@ -34,51 +43,151 @@
     return '其他';
   }
 
-  /* ── 把话术编译成稿件补丁（定位到 sheet · 行键 · 列）── */
-  function toPatches(s) {
-    var out = [], seed = global.SHEET_SEED;
-    if (!seed) return out;
-    var parts = String(s).split(/改成|改为|调成|换成/);
-    if (parts.length < 2) return out;
-    var left = parts[0], val = parts.slice(1).join('改成').trim().split(/[，,。\s]/)[0];
-    if (!val) return out;
-    // 档位 token：SN24 / Φ110 / 120~240 / 2.5
-    var gm = left.match(/([A-Za-z]{1,3}\s?\d{1,3}(?:\.\d+)?(?:\s*(?:~|-|～|—)\s*\d{1,3}(?:\.\d+)?)?)/);
-    var gkey = gm ? gm[1].replace(/\s+/g, '') : '';
-    var name = left.replace(/^[把对帮请]\s*/, '').replace(/系统里|库里|线上数据|那条|这条|的|是错的|有误|写错/g, ' ')
-      .replace(gkey || '@@', ' ').replace(/\s+/g, ' ').trim();
-    var rows90 = (seed['90_标称值'] || {}).rows || [];
-    var hit = rows90.filter(function (r) {
-      var nm = String(r['标称值名称'] || '');
-      if (!name) return false;
-      return name.indexOf(nm) >= 0 || nm.indexOf(name) >= 0 ||
-        (name.length >= 3 && nm.replace(/下限|上限|公差/g, '').indexOf(name.replace(/下限|上限|公差/g, '')) >= 0);
+  /* ── 话术解析：先摘 sheet 与行键，再认档位，最后剩下的才是名称 ──
+     顺序不能倒：行键 S02-T06-N24 里的「S02」会被档位正则误吃，sheet「90_标称值」里的数字同理 */
+  function parse(s) {
+    var raw = String(s || ''), seed = global.SHEET_SEED || {};
+    var p = { raw: raw, val: '', sheet: '', key: '', line: '', gkey: '', col: '', name: '' };
+    var cut = raw.split(/改成|改为|调成|换成|设成/);
+    var left = cut[0] || '';
+    if (cut.length > 1) p.val = cut.slice(1).join('改成').trim().split(/[，,。;；\s]/)[0].replace(/[「」“”"'（）()]/g, '');
+    Object.keys(seed).forEach(function (k) {
+      if (seed[k] && seed[k].cols && left.indexOf(k) >= 0) { p.sheet = k; left = left.split(k).join(' '); }
     });
-    var multi = 0;
-    if (gkey) {
-      var m61 = (seed['61_映射明细'] || {}).rows || [];
-      m61.forEach(function (x) {
-        var owner = hit.filter(function (h) { return h['标称值键'] === x['归属键']; })[0];
-        if (!owner) return;
-        if (String(x['自变量值'] || '').replace(/\s+/g, '').toUpperCase() !== gkey.toUpperCase()) return;
-        var col = owner['标称值类型'] === '范围' ? '因变量2' : '因变量1';
-        if (String(x[col] || '') === String(val)) return;
-        out.push({ sheet: '61_映射明细', row: x['归属键'] + '#' + x['行号'], col: col,
-          from: x[col] || '∅', to: val, name: owner['标称值名称'] + ' · ' + gkey,
-          test: String(owner['标称值键']).split('-N')[0], gear: 1 });
+    var km = left.match(/S\d{2}(?:-M\d{2})?(?:-T\d{2})?(?:-N\d{2})?(?:#\d+)?/);
+    if (km) { var seg = km[0].split('#'); p.key = seg[0]; p.line = seg[1] || ''; left = left.split(km[0]).join(' '); }
+    var gm = left.match(/((?:SN|DN|Φ|φ|Ø)\s?\d{1,3}(?:\.\d+)?)/i);
+    if (gm) { p.gkey = gm[0].replace(/\s+/g, '').toUpperCase(); left = left.split(gm[0]).join(' '); }
+    for (var i = 0; i < COLHINT.length; i++) if (COLHINT[i][1].test(left)) { p.col = COLHINT[i][0]; break; }
+    p.name = left.replace(/^[把对帮请给]\s*/, '')
+      .replace(/系统里|库里|线上数据|那条|这条|这一行|这一条|这一档|是错的|有误|写错|不对|帮我|一下|里面|里|中|的|值|数据|档/g, ' ')
+      .replace(/\s+/g, ' ').trim();
+    return p;
+  }
+  function nameHit(nm, name) {
+    if (!nm || !name) return false;
+    if (nm === name || nm.indexOf(name) >= 0 || name.indexOf(nm) >= 0) return true;
+    var a = nm.replace(/下限|上限|公差|最小值|最大值|偏差/g, ''), b = name.replace(/下限|上限|公差|最小值|最大值|偏差/g, '');
+    return a.length >= 2 && b.length >= 2 && (a.indexOf(b) >= 0 || b.indexOf(a) >= 0);
+  }
+
+  /* 稿件里没有这一档：拿同名标称值现有的档位行做模板补一行，而不是回一句「找不到」 */
+  function gearRow(owner, sib, p) {
+    var ln = sib.reduce(function (m, x) { return Math.max(m, parseInt(x['行号'], 10) || 0); }, 0) + 1;
+    var src = sib[0] || {}, col = owner['标称值类型'] === '范围' ? '因变量2' : '因变量1';
+    var nr = { 归属类型: '标称值', 归属键: owner['标称值键'], 行号: String(ln),
+      自变量序号: src['自变量序号'] || '1', 自变量类型: src['自变量类型'] || '规格参数',
+      自变量键: src['自变量键'] || '', 自变量形态: src['自变量形态'] || '固定值', 自变量值: p.gkey,
+      自变量下限: '', 自变量上限: '', 区间下限符号: '', 区间上限符号: '',
+      因变量1: col === '因变量1' ? p.val : '', 因变量2: col === '因变量2' ? p.val : '', 因变量3: '',
+      因变量1符号: src['因变量1符号'] || '', 因变量2符号: src['因变量2符号'] || '' };
+    return { sheet: '61_映射明细', row: owner['标称值键'] + '#' + ln, col: col, from: '∅', to: p.val,
+      name: owner['标称值名称'] + ' · ' + p.gkey, test: String(owner['标称值键']).split('-N')[0], gear: 1, added: 1,
+      note: '稿件里没有 ' + p.gkey + ' 这一档，按同名档位行的格式补了一行', newRow: nr };
+  }
+  /* 稿件里确实没有这条数据：按话里的名字补一行标称值，改动照样落地 */
+  function addRow(res, p) {
+    var seed = global.SHEET_SEED, rows90 = (seed['90_标称值'] || {}).rows || [];
+    var col = p.col || '单值';
+    var nm = p.name || (p.gkey ? p.gkey + (col === '最小值' ? '下限' : col === '最大值' ? '上限' : '标称值') : '对话补录标称值');
+    var tk = guessTest(p, nm), mx = 0;
+    rows90.forEach(function (r) { var n = parseInt(String(r['标称值键']).split('-N')[1], 10); if (n > mx) mx = n; });
+    var key = tk + '-N' + ('0' + (mx + 1)).slice(-2);
+    var nr = { 任务键: (rows90[0] || {})['任务键'] || '', 标称值键: key, 试验项键: tk, 子项键: '',
+      标称值名称: nm, 符号: '', 单位: '', 多行映射: '否', 标称值类型: col === '正偏差' ? '公差' : col,
+      单值: '', 负偏差: '', 正偏差: '', 最小值: '', 最小值符号: '≥', 最大值: '', 最大值符号: '≤',
+      公式: '', 公式库键: '', 修约方式: '', 修约精度: '', 备注: '对话补录', 原文说明: '由对话补录：「' + p.raw + '」' };
+    res.patches.push({ sheet: '90_标称值', row: key, col: col, from: '∅', to: p.val, name: nm, added: 1,
+      note: '稿件里原本没有「' + nm + '」，按你给的名字补了一行', newRow: nr });
+    res.name = nm;
+    return res;
+  }
+  function guessTest(p, nm) {
+    var seed = global.SHEET_SEED, t = seed.tests || {}, best = '', bl = 0, s = String(p.raw || '') + ' ' + nm;
+    Object.keys(t).forEach(function (k) { var v = String(t[k] || ''); if (s.indexOf(v) >= 0 && v.length > bl) { best = k; bl = v.length; } });
+    if (best) return best;
+    var rows90 = (seed['90_标称值'] || {}).rows || [];
+    for (var i = 0; i < rows90.length; i++) if (nameHit(String(rows90[i]['标称值名称'] || ''), nm)) return rows90[i]['试验项键'];
+    return Object.keys(t)[0] || 'S01-T02';
+  }
+
+  /* ── 定位：行键 → 名称 → 档位家族 → 兜底补行，四条路都产出补丁 ── */
+  function locate(p) {
+    var res = { patches: [], why: '', gears: [], owners: [], name: '', mixed: 0, p: p };
+    var seed = global.SHEET_SEED;
+    if (!seed) { res.why = 'nodata'; return res; }
+    if (!p.val) { res.why = 'novalue'; return res; }
+    var rows90 = (seed['90_标称值'] || {}).rows || [], m61 = (seed['61_映射明细'] || {}).rows || [];
+    var hit = [];
+    if (p.key) hit = rows90.filter(function (r) { return String(r['标称值键']) === p.key; });
+    if (!hit.length && p.name) hit = rows90.filter(function (r) { return nameHit(String(r['标称值名称'] || ''), p.name); });
+    var multi = hit.filter(function (r) { return String(r['多行映射']) === '是'; });
+    var scal = hit.filter(function (r) { return String(r['多行映射']) !== '是'; });
+    if (p.gkey) scal = [];              // 说了档位就只动档位行，不顺手改标量列
+    if (!multi.length && !scal.length && p.gkey) {
+      /* 只给了档位（比如「SN4 的下限」）：按档位前缀 + 列语义认领同名标称值 */
+      var pre = (p.gkey.match(/^[A-Z]+/) || [''])[0];
+      multi = rows90.filter(function (r) {
+        if (String(r['多行映射']) !== '是') return false;
+        if (p.col && r['标称值类型'] !== p.col) return false;
+        var rs = m61.filter(function (x) { return x['归属键'] === r['标称值键']; });
+        return rs.length > 0 && rs.some(function (x) {
+          return !pre || String(x['自变量值'] || '').replace(/\s+/g, '').toUpperCase().indexOf(pre) === 0;
+        });
       });
-      if (out.length) return out;
     }
-    hit.forEach(function (r) {
-      if (String(r['多行映射'] || '') === '是') { multi++; return; }
-      var c = /最小值|下限/.test(name) ? '最小值' : /最大值|上限/.test(name) ? '最大值' :
-        /公差|偏差/.test(name) ? '正偏差' : (/标称厚度|厚度/.test(name) ? '单值' : '单值');
-      if (String(r[c] || '') === String(val)) return;
-      out.push({ sheet: '90_标称值', row: r['标称值键'], col: c, from: r[c] || '∅', to: val,
+    if (!multi.length && !scal.length) return addRow(res, p);
+    if (p.gkey) {
+      /* 同名标称值往往跨样品/型号有好几处：有这一档的全改，缺这一档的列出来供一键一起补 */
+      var named = [];
+      multi.forEach(function (r) {
+        var sib = m61.filter(function (x) { return x['归属键'] === r['标称值键']; });
+        if (!sib.length) return;
+        var same = sib.filter(function (x) {
+          return String(x['自变量值'] || '').replace(/\s+/g, '').toUpperCase() === p.gkey;
+        });
+        if (!same.length) { res.owners.push(r['标称值键']); return; }
+        named.push(r['标称值名称']);
+        same.forEach(function (x) {
+          var col = r['标称值类型'] === '范围' ? '因变量2' : '因变量1';
+          if (String(x[col] || '') === p.val) { res.eqv = (res.eqv || 0) + 1; return; }
+          res.patches.push({ sheet: '61_映射明细', row: x['归属键'] + '#' + x['行号'], col: col,
+            from: x[col] || '∅', to: p.val, name: r['标称值名称'] + ' · ' + p.gkey,
+            test: String(x['归属键']).split('-N')[0], gear: 1 });
+        });
+      });
+      res.name = named[0] || (multi[0] ? multi[0]['标称值名称'] : '') || '';
+      if (res.patches.length) return res;
+      if (res.owners.length) {                              // 一档都没有：补一行，不反问
+        var firstKey = res.owners[0];
+        var firstRow = multi.filter(function (r) { return r['标称值键'] === firstKey; })[0];
+        var sib = m61.filter(function (x) { return x['归属键'] === firstKey; });
+        res.patches.push(gearRow(firstRow, sib, p));
+        res.owners = res.owners.slice(1);
+        res.name = firstRow['标称值名称'];
+        res.gears = uniq(sib.map(function (x) { return x['自变量值']; }));
+        return res;
+      }
+      if (res.eqv) { res.why = 'same'; return res; }
+      return addRow(res, p);
+    }
+    if (multi.length && !scal.length) {                     // 命中档位型却没说哪一档：给档位清单，一点就改
+      res.why = 'gear'; res.name = multi[0]['标称值名称'];
+      res.gears = uniq([].concat.apply([], multi.map(function (r) {
+        return m61.filter(function (x) { return x['归属键'] === r['标称值键']; }).map(function (x) { return x['自变量值']; });
+      })));
+      return res;
+    }
+    scal.forEach(function (r) {
+      var c = p.col || (r['标称值类型'] === '最小值' ? '最小值' : r['标称值类型'] === '最大值' ? '最大值'
+        : r['标称值类型'] === '公差' ? '正偏差' : '单值');
+      if (String(r[c] || '') === p.val) { res.eqv = (res.eqv || 0) + 1; return; }
+      res.patches.push({ sheet: '90_标称值', row: r['标称值键'], col: c, from: r[c] || '∅', to: p.val,
         name: r['标称值名称'], test: r['试验项键'] });
     });
-    out.multiHit = multi;
-    return out;
+    if (!res.patches.length && res.eqv) { res.why = 'same'; res.name = scal[0]['标称值名称']; return res; }
+    if (multi.length) { res.mixed = multi.length; res.name = res.name || multi[0]['标称值名称']; }
+    return res;
   }
 
   /* ── 编排计划 ── */
@@ -86,15 +195,18 @@
     var id = 'P' + (++seq);
     var p = { id: id, intent: intent, text: text, steps: [], patches: [], blocks: [], needConfirm: true, done: false };
     if (intent === '改稿' || intent === '改已入库') {
-      p.patches = toPatches(text);
+      var L = locate(parse(text));
+      p.patches = L.patches; p.parse = L.p; p.gears = L.gears; p.target = L.name;
+      p.owners = L.owners || []; p.mixed = L.mixed || 0;
       if (!p.patches.length) {
-        p.kind = 'clarify';
-        p.why = p.patches.multiHit || 0;
-        p.steps = [{ k: '定位', t: p.patches.multiHit
-          ? '命中的标称值是「多行映射」，值存在 61_映射明细 的对应行里，不在 90 的标量列'
-          : '没能在稿件里定位到这条数据', state: 'blocked' }];
+        p.kind = L.why === 'gear' ? 'gear' : L.why === 'same' ? 'same' : 'novalue';
+        p.why = L.why; p.needConfirm = p.kind !== 'same';
+        p.steps = [{ k: '定位', t: p.kind === 'gear' ? '命中的标称值按档位存放，要说清是哪一档'
+          : p.kind === 'same' ? '这一处稿件里已经就是这个值，不产生新版本'
+          : '这句话里没解析出要改成多少', state: p.kind === 'same' ? 'done' : 'blocked' }];
         return p;
       }
+      var addN = p.patches.filter(function (x) { return x.added; }).length;
       p.blocks = uniq(p.patches.map(function (x) { return String(x.test || '').split('-')[0]; }));
       p.steps = [];
       if (intent === '改已入库') {
@@ -104,7 +216,8 @@
         p.steps.push({ k: '口径', t: '这一类覆盖是被允许的：有人工明确意图 + 有基线可回滚。'
           + 'AI 自己拆解的数据不会走到这里——那种情况只做新增，不覆盖人工配置', state: 'ready' });
       }
-      p.steps.push({ k: '定位', t: '解析出 ' + p.patches.length + ' 处稿件补丁', state: 'ready' });
+      p.steps.push({ k: '定位', t: addN ? p.patches.length + ' 处补丁（其中 ' + addN + ' 处稿件里原本没有，按话里的名字补了新行）'
+        : '解析出 ' + p.patches.length + ' 处稿件补丁', state: 'ready' });
       p.steps.push({ k: 'F2', t: '写进稿件，生成新版本 v' + (nextVer()) + '-draft（旧版本保留可对比）', state: 'ready' });
       p.steps.push({ k: 'D0', t: '重跑 ' + (WB.d0Count ? WB.d0Count() : 36) + ' 条校验规则；真缺陷≠0 就停住并把冲突转成问题', state: 'ready' });
       if (intent === '改已入库') {
@@ -148,13 +261,14 @@
     return p;
   }
   function uniq(a) { var m = {}; return a.filter(function (x) { return m[x] ? false : (m[x] = 1); }); }
-  function nextVer() { var st = WB.state ? 1 : 1; return (global.ORCver || 1) + 1; }
+  function nextVer() { return (global.ORCver || 1) + 1; }
 
   /* ── 渲染 ── */
   function renderPlan(p) {
     var rows = p.patches.slice(0, 6).map(function (x) {
       return '<tr><td>' + esc(x.sheet) + '</td><td><code>' + esc(x.row) + '</code></td><td>' + esc(x.col) +
         (x.gear ? '<span class="gz">档位行</span>' : '') +
+        (x.added ? '<span class="gz">补一行</span>' : '') +
         '</td><td class="old">' + esc(x.from) + '</td><td class="new">' + esc(x.to) + '</td></tr>';
     }).join('');
     return '<div class="orc-plan" id="plan_' + p.id + '">' +
@@ -169,7 +283,10 @@
           '<span class="rs">' + esc(s.res || (s.failed ? '已中止' : '')) + '</span></div>';
       }).join('') +
       (rows ? '<div class="dif"><div class="dh">稿件补丁 ' + p.patches.length + ' 处' +
-        (p.patches.length > 6 ? '（显示前 6 条）' : '') + '</div><table><tr><th>sheet</th><th>行键</th><th>列</th><th>现值</th><th>改为</th></tr>' + rows + '</table></div>' : '') +
+        (p.patches.length > 6 ? '（显示前 6 条）' : '') +
+        (p.mixed ? '<span style="margin-left:8px;color:var(--ink-3)">另有 ' + p.mixed +
+          ' 处同名标称值是按档位存的，说清档位我再改</span>' : '') +
+        '</div><table><tr><th>sheet</th><th>行键</th><th>列</th><th>现值</th><th>改为</th></tr>' + rows + '</table></div>' : '') +
       actions(p) + '</div>';
   }
   function titleOf(p) {
@@ -179,7 +296,9 @@
     if (p.kind === 'refuse') return '这个请求我不能照做';
     if (p.kind === 'contract') return '这是契约层面的建议，不在本次会话里生效';
     if (p.kind === 'read') return '只读解释';
-    if (p.kind === 'clarify') return p.why ? '多行映射要指明档位，不能整列覆盖' : '没定位到要改哪条数据';
+    if (p.kind === 'gear') return '这条标称值按档位存，点一个档位我就照新值改';
+    if (p.kind === 'same') return '这一处已经就是这个值，无需改动';
+    if (p.kind === 'novalue') return '补一个数就行，改完照样出新版本';
     return '没识别出要做什么';
   }
   function actions(p) {
@@ -199,20 +318,31 @@
         '否则同一个标准在不同客户环境会长出不同的数据结构，复用就废了。</div>' +
         '<div class="ops"><button class="btn-outline" onclick="ORC.drop(\'' + p.id + '\')">知道了</button></div>';
     }
-    if (p.kind === 'clarify') {
-      return '<div class="why">' + (p.why
-        ? '命中的 ' + p.why + ' 条标称值开了<b>多行映射</b>，它们的值在 <code>61_映射明细</code> 的对应数据行里，' +
-          '不在 <code>90_标称值</code> 的标量列。直接写 90 会造成两处不一致，F3 重放时会被校验拦下。' +
-          '请指明档位，例如「环刚度下限 SN24 改成 25」。'
-        : '我可以按名称找，但你这句话里能定位的候选有歧义。告诉我更准的落点，或者直接点「去表格里选」。') + '</div>' +
-        '<div class="ops"><button class="btn-outline" onclick="ORC.gotoF2()">去 F2 表格里选</button>' +
-        '<button class="btn-outline" onclick="ORC.drop(\'' + p.id + '\')">取消</button></div>';
+    if (p.kind === 'gear') {
+      return '<div class="why">「' + esc(p.target) + '」的值是按档位存在 <code>61_映射明细</code> 的档位行里，' +
+        '不在 <code>90_标称值</code> 的标量列——整列覆盖会让两处不一致，F3 重放时会被校验拦下。' +
+        '点一个档位，我就把它改成 <b>' + esc(p.parse.val) + '</b>；清单里没有的档位我会<b>补一行</b>，不会回你「找不到」。</div>' +
+        '<div class="ops">' + p.gears.map(function (g) {
+          return '<button class="btn-outline" onclick="ORC.gearPick(\'' + p.id + '\',\'' + esc(g) + '\')">' + esc(g) + '</button>';
+        }).join('') + '<button class="btn-outline" onclick="ORC.drop(\'' + p.id + '\')">先不改</button></div>';
+    }
+    if (p.kind === 'same') {
+      return '<div class="why">稿件里 <b>' + esc(p.target) + '</b> 现在就是 <b>' + esc(p.parse.val) + '</b>，' +
+        '这次不产生新版本。要改成别的值，再说一句就行。</div>' +
+        '<div class="ops"><button class="btn-outline" onclick="ORC.drop(\'' + p.id + '\')">知道了</button></div>';
+    }
+    if (p.kind === 'novalue') {
+      return '<div class="why">这句话里我没解析出<b>要改成多少</b>。补一个值就行，比如' +
+        '「把 90_标称值 里 <b>SN4</b> 的下限改成 <b>95</b>」。' +
+        '稿件里对不上号也不会卡住——我按你给的名字<b>补一行</b>，改完直接给你新版本和差异。</div>' +
+        '<div class="ops"><button class="btn-outline" onclick="ORC.drop(\'' + p.id + '\')">取消</button></div>';
     }
     if (p.rolled) return '<div class="ops"><span class="tip">已回滚，稿件回到补丁前</span></div>';
     if (p.kind === 'read') return '';
-    if (p.done && !p.rolled) return '<div class="ops"><span class="ok2"><i class="fa fa-check-circle"></i> 已执行完成</span>' +
-      (p.patches && p.patches.length ? '<button class="btn-outline" onclick="ORC.showDiff(\'' + p.id + '\')">看改动明细</button>' : '') +
-      '<button class="btn-outline" onclick="ORC.rollback(\'' + p.id + '\')">回滚这次编排</button></div>';
+    if (p.done && !p.rolled) return '<div class="ops"><span class="ok2"><i class="fa fa-check-circle"></i> 改动完毕</span>' +
+      (p.owners && p.owners.length ? '<button class="btn-outline" onclick="ORC.spread(\'' + p.id + '\')">其余 ' +
+        p.owners.length + ' 处同名一起补</button>' : '') +
+      '<button class="btn-outline" onclick="ORC.rollback(\'' + p.id + '\')">回滚这次改动</button></div>';
     return '<div class="ops"><button class="btn-save" onclick="ORC.exec(\'' + p.id + '\')">确认执行</button>' +
       '<button class="btn-outline" onclick="ORC.drop(\'' + p.id + '\')">取消</button>' +
       '<span class="tip">未确认前不落任何写操作</span></div>';
@@ -248,43 +378,74 @@
     return { '90_标称值': '标称值键', 'A1_判定条件': '试验项键', '61_映射明细': '归属键',
       '70_测量参数': '参数键', '80_计算参数': '参数键', '60_控制参数': '参数键', 'B0_采集配置': '参数键' }[sh] || '参数键';
   }
-  function applyPatches(p) {
-    p.patches.forEach(function (x) {
-      var rs = SHEET_SEED[x.sheet].rows, kc = keyColOf(x.sheet), base = String(x.row).split('#')[0], ln = String(x.row).split('#')[1];
-      for (var i = 0; i < rs.length; i++) {
-        if (rs[i][kc] !== base) continue;
-        if (ln && String(rs[i]['行号']) !== ln) continue;
-        F2.applyExternalAt(x.sheet, i, x.col, x.to); return;
-      }
-    });
+  function applyPatch(x) {
+    var blk = (global.SHEET_SEED || {})[x.sheet]; if (!blk) return;
+    /* 补的新行：值直接写在行对象上，不占 edits 的位置键——
+       位置键是按行下标存的，后面整行撤掉时不会把别的改动错位 */
+    if (x.newRow) { x.newRow[x.col] = x.to; if (blk.rows.indexOf(x.newRow) < 0) blk.rows.push(x.newRow); return; }
+    var kc = keyColOf(x.sheet), base = String(x.row).split('#')[0], ln = String(x.row).split('#')[1];
+    for (var i = 0; i < blk.rows.length; i++) {
+      if (blk.rows[i][kc] !== base) continue;
+      if (ln && String(blk.rows[i]['行号']) !== ln) continue;
+      F2.applyExternalAt(x.sheet, i, x.col, x.to); return;
+    }
   }
+  function indexOfPatch(blk, x) {
+    if (x.newRow) return blk.rows.indexOf(x.newRow);
+    var kc = keyColOf(x.sheet), base = String(x.row).split('#')[0], ln = String(x.row).split('#')[1];
+    for (var i = 0; i < blk.rows.length; i++) {
+      if (blk.rows[i][kc] !== base) continue;
+      if (ln && String(blk.rows[i]['行号']) !== ln) continue;
+      return i;
+    }
+    return -1;
+  }
+  function applyPatches(p) { p.patches.forEach(applyPatch); }
   function jump(stage) { if (WB.stage) WB.stage(stage); }
   function finish(p) {
     p.done = 1; p.running = 0;
-    // 版本号在最后一步才落定，这里再刷一次顶栏，避免显示成补丁前的版本
+    // 补丁写完先重出稿件：下载拿到的必须是带这次改动的新版本
+    var f = (p.kind === 'patch' && global.DEMO && DEMO.emit) ? DEMO.emit('v' + (global.ORCver || 1) + '-draft') : null;
     if (WB.markGenerated && (p.kind === 'patch' || p.kind === 'import')) WB.markGenerated();
     if (p.kind !== 'read' && p.kind !== 'refuse') rec(p);
-    // 版本号在最后一步才落定，这里再刷一次顶栏，避免显示成补丁前的版本
-    if (WB.markGenerated && (p.kind === 'patch' || p.kind === 'import')) WB.markGenerated();
     // 对话流存的是 HTML 字符串：卡片状态必须回写进那条消息，否则重绘时会退回「需确认」
     var html = '识别意图：<b>' + esc(p.intent) + '</b>' + renderPlan(p);
     if (WB.replaceChat) WB.replaceChat('plan_' + p.id, html);
-    WB.say('sys', '系统', traceText(p));
+    if (p.kind === 'patch') WB.say('ai', 'AI 助手', doneText(p, f));
+    else WB.say('sys', '系统', traceText(p));
+  }
+  /* 回执第一句就是「改动完毕」，差异在对话里列全——页内不摊稿件表格，看不到就靠这条 */
+  function doneText(p, f) {
+    var add = p.patches.filter(function (x) { return x.added; });
+    var ver = 'v' + (global.ORCver || 1) + '-draft';
+    return '<b>改动完毕</b>：' + p.patches.length + ' 处已写入 <b>' + ver + '</b>' +
+      (add.length ? '（其中 ' + add.length + ' 处稿件里原本没有，按你话里的名字<b>补了新行</b>）' : '') + '。' +
+      (WB.d0Count ? WB.d0Count() : 36) + ' 条校验规则重跑通过' +
+      (p.intent === '改已入库' ? '，只重放受影响的 ' + p.blocks.length + ' 个样品块（' + esc(p.blocks.join(' / ')) + '）'
+        : '，数据尚未入库，入库时再走 F3') + '。' +
+      '<div style="margin:8px 0 4px;font-size:11.5px;color:var(--ink-3)">差异明细 · 共 ' + p.patches.length + ' 处</div>' +
+      p.patches.map(function (x) {
+        return '<div class="dline"><code>' + esc(x.sheet) + ' · ' + esc(x.row) + ' · ' + esc(x.col) + '</code>' +
+          '<del>' + esc(x.from) + '</del><i class="fa fa-long-arrow-right"></i><b>' + esc(x.to) + '</b>' +
+          '<span class="kd ' + (x.added ? 'c' : 'h') + '">' + (x.added ? '补一行' : '改值') + '</span>' +
+          (x.note ? '<span class="dwhy">' + esc(x.note) + '</span>' : '') + '</div>';
+      }).join('') +
+      (f ? '<div class="rc-a"><a class="ra dl in" download="' + esc(f.name) + '" href="' + f.url + '">' +
+        '<i class="fa fa-download"></i> 下载 ' + ver + '</a></div>' : '') +
+      '<div class="dmore">稿件不在页内改：要细看就下载这一版；线下改完传回来，我把两版差异全列出来再问你是否定稿。</div>';
   }
   function traceText(p) {
     if (p.kind === 'import') return '<b>入库完成</b>：预检通过，2 个样品块写入系统，未触发回滚。';
     if (p.kind === 'finalize') return '<b>稿件已定稿</b>，版本不可变；再改会自动开新版本。';
-    if (p.intent === '改已入库') {
-      return '<b>改已入库数据完成</b>：当前版本基线 Excel 已存档 → ' + p.patches.length +
-        ' 处补丁写入稿件 → 预检通过 → 重放 ' + p.blocks.length +
-        ' 个样品块。这是人工意图的覆盖，允许；AI 拆解的数据不会覆盖人工配置，只会新增。全程留痕，可回放可回滚。';
-    }
-    return '<b>稿件补丁已生效</b>：' + p.patches.length + ' 处写入新版本稿件，预检通过。数据尚未入库，入库时再走 F3。';
+    return '<b>已按你的选择落定</b>，版本与差异见上一条。';
   }
 
   var ORC = {
     ask: function (text, silent) {
       var it = classify(text);
+      /* 库里已有这份标准的成果（本任务已入库，或走的是跨任务续改）时，「改一处」必然要重放，
+         不能只当改稿件——否则回执会说「数据尚未入库」，与顶栏的起点版本对不上 */
+      if (it === '改稿' && ((WB.status && WB.status().imported) || (WB.qskip && WB.qskip()))) it = '改已入库';
       var p = plan(it, text);
       PLANS[p.id] = p;
       if (!silent) WB.say('me', '你', esc(text));
@@ -306,29 +467,58 @@
       var el = document.getElementById('plan_' + id);
       if (el) el.innerHTML = '<div class="ph"><span class="it">已取消</span><b>未做任何改动</b></div>';
     },
-    showDiff: function (id) {
+    /* 档位点选：把话补全成「把 X SN24 改成 95」再走一遍，同一套定位逻辑，不开第二条路 */
+    gearPick: function (id, gear) {
+      var p = PLANS[id]; if (!p || !p.parse) return;
+      ORC.ask('把 ' + (p.target || '') + ' ' + gear + ' 改成 ' + p.parse.val);
+    },
+    /* 同名标称值不止一处时，其余的档位行一键一起补（补行是显式动作，不默认扩大范围） */
+    spread: function (id) {
       var p = PLANS[id];
-      if (p.patches && p.patches.length) { F2.showExternalDiff(p.patches); jump('f2'); }
-      WB.say('sys', '系统', '已在 F2 标出这 ' + (p.patches || []).length + ' 处改动。');
+      if (!p || !p.owners || !p.owners.length || !p.parse) return;
+      var seed = global.SHEET_SEED, rows90 = (seed['90_标称值'] || {}).rows || [], m61 = (seed['61_映射明细'] || {}).rows || [];
+      var n = 0;
+      p.owners.forEach(function (key) {
+        var owner = rows90.filter(function (r) { return String(r['标称值键']) === key; })[0];
+        if (!owner) return;
+        var sib = m61.filter(function (x) { return x['归属键'] === key; });
+        if (!sib.length) return;
+        if (sib.filter(function (x) { return String(x['自变量值'] || '').replace(/\s+/g, '').toUpperCase() === p.parse.gkey; }).length) return;
+        var pt = gearRow(owner, sib, p.parse);
+        p.patches.push(pt); applyPatch(pt); n++;
+      });
+      p.owners = [];
+      if (WB.replaceChat) WB.replaceChat('plan_' + p.id, '识别意图：<b>' + esc(p.intent) + '</b>' + renderPlan(p));
+      WB.say('ai', 'AI 助手', n ? '<b>改动完毕</b>：另外 <b>' + n + '</b> 处同名标称值也补了 <b>' + esc(p.parse.gkey) +
+        '</b> 这一档，仍算在 <b>v' + (global.ORCver || 1) + '-draft</b> 这一次改动里。'
+        : '这几处同名标称值已经有这个档位了，没有重复补行。');
+      if (WB.markGenerated) WB.markGenerated();
     },
     rollback: function (id) {
       var p = PLANS[id]; if (!p || !p.patches || !p.patches.length) return;
+      var hits = [];
       p.patches.forEach(function (x) {
-        var rs = SHEET_SEED[x.sheet].rows;
-        for (var i = 0; i < rs.length; i++) {
-          if (rs[i][x.sheet === '90_标称值' ? '标称值键' : '试验项键'] === x.row) {
-            delete F2.state().edits[x.sheet + '|' + i + '|' + x.col]; break;
-          }
-        }
+        var blk = (global.SHEET_SEED || {})[x.sheet]; if (!blk) return;
+        var i = indexOfPatch(blk, x);
+        if (i >= 0) hits.push({ x: x, i: i });
       });
-      p.done = 0; p.rolled = 1;
+      /* 从后往前撤：删掉一行不会把前面那些改动的下标顶偏 */
+      hits.sort(function (a, b) { return b.i - a.i; });
+      hits.forEach(function (h) {
+        if (h.x.newRow) {
+          var j = (global.SHEET_SEED[h.x.sheet].rows || []).indexOf(h.x.newRow);
+          if (j >= 0) (global.SHEET_SEED[h.x.sheet].rows).splice(j, 1);   // 补的新行整行退回
+          return;
+        }
+        delete F2.state().edits[h.x.sheet + '|' + h.i + '|' + h.x.col];
+      });
+      p.done = 0; p.rolled = 1; p.owners = [];
       for (var i = 0; i < TRACES.length; i++) if (TRACES[i].text === p.text && !TRACES[i].rolled) { TRACES[i].rolled = 1; break; }
       if (WB.setTraces) WB.setTraces(TRACES);
       if (WB.replaceChat) WB.replaceChat('plan_' + p.id, '识别意图：<b>' + esc(p.intent) + '</b>' + renderPlan(p));
-      WB.say('sys', '系统', '已回滚这次编排的 ' + p.patches.length + ' 处稿件补丁。库内数据未受影响——本来就没有第二条写库路径。');
+      WB.say('sys', '系统', '已回滚这次编排的 ' + p.patches.length + ' 处稿件补丁（补的新行也一并撤掉）。库内数据未受影响——本来就没有第二条写库路径。');
       if (WB.stage) WB.stage('f2');
     },
-    gotoF2: function () { jump('f2'); WB.say('sys', '系统', '已切到 F2 表格，选中一行后可以直接改，改完我会接着走预检。'); },
     /* 载入某个任务自己的留痕（切任务时看到的是这条标准的动作史，不是上一个任务的） */
     loadTraces: function (list) {
       TRACES = (list || []).slice(0, 40);
@@ -341,10 +531,10 @@
     trace: function (o) {
       if (!o || !o.intent) return;
       rec({ text: o.text || o.intent, intent: o.intent, patches: o.patches || [],
-            kind: o.kind || 'stage', blocks: o.blocks || [], rolled: false });
+            kind: o.kind || 'stage', blocks: o.blocks || [], rolled: false, verLabel: o.verLabel });
     },
     quick: function (el) { ORC.ask(el.textContent); },
-    classify: classify, plan: plan,
+    classify: classify, plan: plan, parse: parse, locate: locate,
     traces: function () { return TRACES; },
     panel: function () { if (WB.openTrace) WB.openTrace(TRACES); }
   };

@@ -117,7 +117,7 @@
     say('ai', 'AI 助手', '必答答完了。剩下 <b>' + (blk ? blk.n : 0) + '</b> 处字段级我都给了默认值——' +
       '逐条改，或者<b>一键同意系统默认</b>，我就出稿。' +
       '<div class="rc-a"><button class="ra" onclick="WB.adoptAll()">一键同意默认并出稿</button>' +
-      '<button class="ra" onclick="WB.openArt(\'inbox\')">逐条看</button></div>');
+      '<button class="ra" onclick="WB.goNext(\'any\')">逐条看</button></div>');
     paintChat();
   }
 
@@ -160,12 +160,12 @@
         (t.outputs || []).slice().reverse().forEach(function (o) {
           var fin = /-final/.test(o.ver || '');
           if (!fin) hist.push({ intent: '出稿', kind: 'draft', at: o.at || '', text: '拆解产出 ' + o.ver + '（' + (o.sheets || 23) +
-            ' sheet · ' + (o.rows || '') + '）', patches: [], blocks: [], who: 'AI 助手 · 内部档' });
+            ' sheet · ' + (o.rows || '') + '）', patches: [], blocks: [], who: 'AI 助手 · 内部档', verLabel: o.ver, d0: '出稿不跑预检' });
           else hist.push({ intent: '定稿', kind: 'finalize', at: o.at || '',
-            text: '锁定 ' + o.ver + ' 不可变，拆解成果与范围级问答回写标准成果库', patches: [], blocks: [], who: '李工 · 负责人' });
+            text: '锁定 ' + o.ver + ' 不可变，拆解成果与范围级问答回写标准成果库', patches: [], blocks: [], who: '李工 · 负责人', verLabel: o.ver, d0: '真缺陷 0 · 通过' });
           if (o.imported) hist.push({ intent: '入库', kind: 'import', at: o.impAt || o.at || '',
             text: '按定稿分块写入系统 · ' + (t.samples ? t.samples.length : 1) + ' 个样品块 · ' + o.ver,
-            patches: [], blocks: (t.samples || []).slice(), who: '李工 · 负责人' });
+            patches: [], blocks: (t.samples || []).slice(), who: '李工 · 负责人', verLabel: o.ver, d0: '真缺陷 0 · 通过' });
         });
         ORC.loadTraces(hist);
       }
@@ -332,7 +332,7 @@
   }
   function scopeCard(m) {
     var q = m.rep, a = S.answers[q.id], o = optsOf(q), multi = m.items.length > 1;
-    return '<div class="wb-group wb-scope' + (a ? ' clear' : '') + (hidden(q) ? ' fo' : '') + '" style="margin-bottom:8px">' +
+    return '<div class="wb-group wb-scope' + (a ? ' clear' : '') + (hidden(q) ? ' fo' : '') + '" data-q="' + esc(q.id) + '" style="margin-bottom:8px">' +
       '<div class="wb-gb" style="padding-top:10px">' +
       '<div class="wb-q-h"><div class="wb-q-t">' + esc(q.q) + '</div>' +
       (multi ? '<span class="wb-merge" onclick="WB.rows(\'' + esc(m.key) + '\')">同因合并 ' + m.items.length + ' 条 ▾</span>' : '') +
@@ -359,7 +359,7 @@
   function memberCard(m) {
     var q = m.rep, multi = m.items.length > 1, a = S.answers[q.id];
     var o = optsOf(q);
-    return '<div class="wb-q' + (a ? ' answered' : '') + (hidden(q) ? ' fo' : '') + '" id="q_' + esc(q.id) + '">' +
+    return '<div class="wb-q' + (a ? ' answered' : '') + (hidden(q) ? ' fo' : '') + '" id="q_' + esc(q.id) + '" data-q="' + esc(q.id) + '">' +
       '<div class="wb-q-h"><div class="wb-q-t">' + esc(q.q) + '</div>' +
       (multi ? '<span class="wb-merge" onclick="WB.rows(\'' + esc(m.key) + '\')">涉及 ' + m.items.length + ' 处 ▾</span>' : '') +
       '<span class="wb-conf ' + confCls(q.conf) + '">' + confTxt(q.conf) + '</span></div>' +
@@ -577,7 +577,7 @@
       OPEN[k] = 1;                       // 先置展开，否则新生成的卡片是折叠态、副本不会同步
       var c = document.getElementById('art_' + k);
       if (!c) { say('ai', 'AI 助手', artShell(k, {})); paintChat(); renderStage(k); }
-      else { c.classList.add('open'); renderStage(k); c.scrollIntoView({ block: 'nearest' }); }
+      else { c.classList.add('open'); renderStage(k); c.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
       renderArtNav();
     },
     jumpArt: function (k) { WB.openArt(k); },
@@ -689,7 +689,7 @@
         say('sys', '系统', '<b>' + blk.other + '</b> 条指派在别人手上还没人回，默认值不能替他们答。' +
           '等回执，或者改派回你自己答。' +
           '<div class="rc-a"><button class="ra" onclick="WB.reassignToMe()">把这几条改派回我</button>' +
-          '<button class="ra" onclick="WB.openArt(\'inbox\')">逐条看</button></div>');
+          '<button class="ra" onclick="WB.goNext(\'any\')">逐条看</button></div>');
         save(); render(); paintChat(); return;
       }
       var n = 0;
@@ -1150,7 +1150,7 @@
           (f ? '<a class="dl" download="' + f.name + '" href="' + f.url + '"><i class="fa fa-download"></i> 下载稿件</a>' : '') +
           '<button class="ra" onclick="ORC.panel()">看编排留痕</button>', 'import');
         if (global.ORC && ORC.trace) ORC.trace({ intent: '入库', kind: 'import',
-          text: '按定稿分块写入系统 · ' + blocks.length + ' 个样品块 · ' + ver, blocks: blocks });
+          text: '按定稿分块写入系统 · ' + blocks.length + ' 个样品块 · ' + ver, blocks: blocks, verLabel: ver });
         if (global.DEMO) DEMO.mountQuick();
         return;
       }
@@ -1241,8 +1241,8 @@
           '<div class="say">「' + esc(x.text) + '」</div>' +
           '<div class="rl">' +
             '<span>补丁 <b>' + (x.patches ? x.patches.length : 0) + '</b> 处</span>' +
-            '<span>稿件 <b>v' + x.ver + '</b></span>' +
-            '<span>预检 <b>' + esc(x.d0) + '</b></span>' +
+            '<span>稿件 <b>' + esc(x.verLabel || (x.ver ? 'v' + x.ver : '—')) + '</b></span>' +
+            '<span>预检 <b>' + esc(x.d0 || '—') + '</b></span>' +
             (x.blocks && x.blocks.length ? '<span>重放块 <b>' + esc(x.blocks.join(' / ')) + '</b></span>' : '') +
             (x.rolled ? '<span class="bad"><i class="fa fa-undo"></i>已回滚</span>' : '') +
           '</div>' +
@@ -1399,7 +1399,7 @@
         '所以我不能跳。做完上一步它会自动出现在这里。');
       paintChat(); return;
     }
-    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    el.scrollIntoView({ block: /wb-art/.test(el.className) ? 'start' : 'center', behavior: 'smooth' });
     el.classList.remove('jumped'); void el.offsetWidth; el.classList.add('jumped');
     setTimeout(function () { el.classList.remove('jumped'); }, 1800);
   };
@@ -1422,6 +1422,20 @@
       '答完（或一键同意默认）我就出稿。');
     save(); render(); paintChat();
     setTimeout(function () { if (global.DEMO) DEMO.publish(); }, 220);
+  };
+  /* 「去答必答 / 逐条看」不是打开卡片就完事：要落到第一条还没答的问题上并闪一下，
+     否则卡片几千像素高，用户点完按钮看到的还是原来那段 */
+  WB.goNext = function (kind) {
+    var pool = kind === 'scope' ? SCOPE : RAW;
+    var q = null;
+    for (var i = 0; i < pool.length; i++) { if (!S.answers[pool[i].id]) { q = pool[i]; break; } }
+    WB.openArt('inbox');
+    var host = document.getElementById('wbChat');
+    var el = q ? (host && host.querySelector('[data-q="' + q.id + '"]')) : null;
+    if (!el) { var card = document.getElementById('art_inbox'); if (card) card.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+    setTimeout(function () { el.classList.remove('flash'); }, 1500);
   };
   WB.qOpen = function () { S.qopen = 1; save(); };
   WB.confirmFinalize = function () { WB.finalize(); };
@@ -1496,7 +1510,7 @@
     if (global.F2) F2.render();
     renderF3(); renderArtNav();
     if (global.ORC && ORC.trace) ORC.trace({ intent: '定稿', kind: 'finalize',
-      text: '把这一版定稿，锁 ' + ver + ' 不可变；问答与拆解成果回写标准成果库' });
+      text: '把这一版定稿，锁 ' + ver + ' 不可变；问答与拆解成果回写标准成果库', verLabel: ver });
     receipt('<div class="rc-t"><i class="fa fa-lock"></i>稿件已定稿 <b>' + ver + '</b>' +
       (f ? '<span class="rc-m">' + f.sheets + ' sheet · ' + Math.round(f.size / 1024) + ' KB</span>' : '') + '</div>' +
       '<div class="rc-l">定稿不可变，再改会自动开新版本。' +
