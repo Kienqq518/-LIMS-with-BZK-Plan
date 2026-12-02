@@ -25,6 +25,9 @@
     <div class="wb-tasks-h"><b>拆解任务</b>
       <span><button onclick="TS.create()" data-annotate="ws-new">新建</button></span></div>
     <div id="taskList" data-annotate="ws-tasks" style="flex:1;overflow-y:auto"></div>
+    <!-- 归档的项目不在这里排队：入口指向 设置 › 数据与隐私 › 已归档的任务 -->
+    <button type="button" class="wb-arc-entry" id="arcEntry" data-annotate="ws-archived"
+            title="设置 › 数据与隐私 › 已归档的任务" onclick="TS.openSettings('archived')"></button>
     <div class="wb-arts-h">任务进度</div>
     <div class="wb-arts" id="artNav" data-annotate="ws-progress"></div>
   </aside>
@@ -40,6 +43,9 @@
         <i class="fa fa-bell-o"></i><span id="wbBellN">0</span></span>
       <span id="wbDoc" data-annotate="ws-doc"></span>
     </div>
+
+    <!-- 当前任务已归档时的状态条：列表里收走了，这条还能看，顶上明说它在哪儿、怎么放回去 -->
+    <div class="wb-arcbar" id="arcBar" hidden data-annotate="ws-arcbar"></div>
 
     <div class="wb-stats" id="wbStats" data-annotate="ws-stats"></div>
 
@@ -111,7 +117,7 @@
   /* 刷新即回到初始 mock：必须在各模块脚本执行前清掉本地存储，
      否则模块已经把旧状态读进内存，清了也不生效。
      标准成果库的写回结果不清——那是跨页演示"复利"的证据。 */
-  ['lims.wb.inbox.v1', 'lims.wb.tasks.v3', 'lims.wb.tasks.v4', 'lims.wb.tasks.v5', 'lims.wb.tasks.v6', 'lims.wb.tasks.v7', 'lims.wb.tasks.v8', 'lims.wb.tasks.v9', 'lims.wb.share.v1', 'lims.wb.demo.v1']
+  ['lims.wb.inbox.v1', 'lims.wb.tasks.v3', 'lims.wb.tasks.v4', 'lims.wb.tasks.v5', 'lims.wb.tasks.v6', 'lims.wb.tasks.v7', 'lims.wb.tasks.v8', 'lims.wb.tasks.v9', 'lims.wb.tasks.v10', 'lims.wb.tasks.v11', 'lims.wb.share.v1', 'lims.wb.demo.v1']
     .forEach(function (k) { try { localStorage.removeItem(k); } catch (e) { } });
 </script>
 <script src="js/ai-sample-workbench.js"></script>

@@ -615,6 +615,13 @@
         chromeNav(href);
       });
     });
+    // 顶栏「设置」齿轮：克隆件里的内联脚本不会跟着跑，这里代它走画布内换页
+    wrap.querySelectorAll('[data-set-entry]').forEach(function (btn) {
+      btn.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        chromeNav('settings.html');
+      });
+    });
   }
 
   // 舞台开启时让外壳收起自己的导航，避免画布内外各一份

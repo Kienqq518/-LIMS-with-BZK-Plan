@@ -171,9 +171,8 @@
       box.innerHTML = '<div class="shmi" onclick="SH.pick(' + i + ',1)"><i class="fa fa-user-plus"></i>邀请成员</div>' +
         '<div class="shmi" onclick="SH.pick(' + i + ',2)"><i class="fa fa-link"></i>复制任务链接</div>' +
         '<div class="shmi" onclick="SH.pick(' + i + ',3)"><i class="fa fa-exchange"></i>转交负责人</div>' +
-        (global.TS && TS.isArch(i)
-          ? '<div class="shmi" onclick="SH.pick(' + i + ',5)"><i class="fa fa-inbox"></i>取消归档</div>'
-          : '<div class="shmi dim" onclick="SH.pick(' + i + ',4)"><i class="fa fa-inbox"></i>归档任务</div>');
+        '<div class="shmi" onclick="SH.pick(' + i + ',4)"><i class="fa fa-inbox"></i>归档任务</div>' +
+        '<div class="shmcap">收起后放进<b>设置 › 数据与隐私</b>，随时可放回</div>';
       var r = ev && ev.target ? ev.target.getBoundingClientRect() : { left: 200, bottom: 120 };
       box.style.left = Math.min(r.left, window.innerWidth - 220) + 'px';
       box.style.top = (r.bottom + 6) + 'px';
@@ -184,19 +183,22 @@
     pick: function (i, k) {
       var e = document.getElementById('shMenu'); if (e) e.remove();
       if (global.TS && TS.idx() !== i) TS.pick(i);
-      if (k === 5 && global.TS) { TS.unarchive(i); if (global.WB) WB.say('sys', '系统', '已取消归档，任务回到「进行中」。'); return; }
       if (k === 1 || k === 3) SH.open();
       if (k === 2 && global.WB) WB.say('sys', '系统', '任务链接已复制：<code>' +
         location.origin + location.pathname + '?task=' + i + '</code> · 同租户成员点开即进本任务。');
       if (k === 4) {
         if (global.TS && TS.isArch(i)) {
-          if (global.WB) WB.say('sys', '系统', '这个任务已经在归档组里了，要放回来点「取消归档」。');
+          if (global.WB) WB.say('sys', '系统', '这个任务已经归档了，项目在 <b>设置 › 数据与隐私 › 已归档的任务</b> 里。' +
+            '<div class="rc-a"><button class="ra" onclick="TS.openSettings(\'archived\')">打开已归档的任务</button></div>');
           return;
         }
         var nm = global.TS ? TS.all()[i].code : '';
         if (global.TS) TS.archive(i);
-        if (global.WB) WB.say('sys', '系统', '已把 <b>' + esc(nm) + '</b> 归档：只从「进行中」移到「归档任务」，' +
-          '稿件、问答处置、入库回执都保留，点开照样能看，也不会重跑流水线。<span class="tg">可取消归档</span>');
+        /* 归档不是删除：说清楚收去哪儿、还剩什么、怎么放回来，并把两个动作直接摆在这条回执下面 */
+        if (global.WB) WB.say('sys', '系统', '已把 <b>' + esc(nm) + '</b> 归档：从「进行中」收起来了，' +
+          '稿件、问答处置、入库回执都保留，点开照样能看、能下载，也不会重跑流水线。' +
+          '<div class="rc-a"><button class="ra" onclick="TS.openSettings(\'archived\')">设置 › 数据与隐私 › 已归档的任务</button>' +
+          '<button class="ra" onclick="TS.unarchive(' + i + ')">取消归档</button></div>');
       }
     }
   };

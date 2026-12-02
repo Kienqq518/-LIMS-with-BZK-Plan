@@ -5,8 +5,10 @@
 (function (global) {
   'use strict';
   /* v11：处置快照由任务持有（t.answers 是唯一真源，ansN 退成「这个任务从没跑过」时的种子兜底），
-     并支持 create({silent}) 带料开新任务。旧存档里存着「稿已出、问题还剩一半」的矛盾态，升版本清掉。 */
-  var KEY = 'lims.wb.tasks.v11';
+     并支持 create({silent}) 带料开新任务。旧存档里存着「稿已出、问题还剩一半」的矛盾态，升版本清掉。
+     v12：归档不再占左栏一组——归档的项目统一放进「设置 › 数据与隐私 › 已归档的任务」，
+     任务多带 arcAt（归档时间），种子补了两条已归档示例，旧存档结构对不上，升版本重来。 */
+  var KEY = 'lims.wb.tasks.v12';
   var esc = function (v) {
     return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
@@ -206,8 +208,9 @@
           '<div class="rc-a"><button class="ra" onclick="TS.create()">新建任务拆下一份</button>' +
           '<button class="ra" onclick="WB.ask(\'把这一版重新入库一遍\')">只看这次入库结果</button></div>']] },
 
-    /* ── 8 归档组示例：走完入库后收进「归档任务」，内容一样可看可下载 ── */
-    { code: 'GB/T 1408.1—2016', nm: '电气绝缘材料（电气强度）', status: '已入库 · 已归档', stage: 4, ver: 1, arch: 1,
+    /* ── 8~10 已归档示例：走完入库后收起，内容一样可看可下载，落点在 设置 › 数据与隐私 ── */
+    { code: 'GB/T 1408.1—2016', nm: '电气绝缘材料（电气强度）', status: '已入库', stage: 4, ver: 1, arch: 1,
+      arcAt: '2026-10-22 09:15',
       files: [{ name: '认可的检测能力范围(中文).pdf', size: 533504, slot: 'cap' },
         { name: 'GB-T 1408.1-2016.pdf', size: 1512448, slot: 'std' }],
       outputs: [{ ver: 'v1-final', state: '定稿', sheets: 23, size: 524288, skips: 0, imported: 1,
@@ -223,7 +226,49 @@
         ['ai', FC('GBT-1408-1-2016', 'v1-final', '512 KB', '定稿', 'final')],
         ['ai', RC('fa fa-database', '入库完成', 'v1-final', '1 个样品块',
           '新增 3 型号 · 挂载 6 试验项 · 复用 1 样品 · 变更 0 · 停用 0。按样品分块，一块一事务，未触发回滚。', '', 'import')],
-        ['sys', '这个任务已经<b>归档</b>：只从「进行中」移到左栏下方「归档任务」，稿件、问答处置、入库回执都保留，点开照样能看、能下载。要放回列表点任务卡右上「⋯」→「取消归档」。']]
+        ['sys', '这个任务已经<b>归档</b>：从「进行中」收起来了，稿件、问答处置、入库回执都保留，照样能看、能下载。' +
+          '要找它去 <b>设置 › 数据与隐私 › 已归档的任务</b>，<span class="tg">点左下「已归档的任务」直达</span>。']]
+    },
+
+    { code: 'EN 50264-2:2020', nm: '铁路机车车辆用电缆（400/750V）', status: '已入库', stage: 4, ver: 2, arch: 1,
+      arcAt: '2026-11-18 10:22',
+      files: [{ name: '认可的检测能力范围(中文).pdf', size: 533504, slot: 'cap' },
+        { name: 'EN 50264-2.pdf', size: 2105344, slot: 'std' },
+        { name: 'EN50264.docm', size: 108544, slot: 'rec' }],
+      outputs: [{ ver: 'v2-final', state: '定稿', sheets: 23, size: 645120, skips: 0, imported: 1,
+        impAt: '2026-11-17 18:26',
+        rows: '2 样品 · 7 型号 · 18 试验项 · 174 参数 · 63 判定条件', at: '2026-11-17 17:52' }],
+      hits: ['命中库内成果 v1-final', '沉淀范围级问答 4 条'], ansN: 98, skipN: 0, pend: '',
+      samples: ['S01 EN 50264-2 · 无卤低烟电缆', 'S02 EN 50264-2 · 屏蔽型无卤低烟电缆'],
+      chat: [
+        ['card', 'upload'],
+        ['uprec'],
+        ['ai', THINK],
+        ['card', 'inbox'],
+        ['ai', FC('EN-50264-2-2020', 'v2-final', '630 KB', '定稿', 'final')],
+        ['ai', RC('fa fa-database', '入库完成', 'v2-final', '2 个样品块',
+          '新增 4 型号 · 挂载 11 试验项 · 复用 2 样品 · 变更 1 · 停用 0。按样品分块，一块一事务，未触发回滚。', '', 'import')],
+        ['sys', '入库回执已写回标准成果库，这个任务<b>归档</b>了——左栏不再占位，<b>设置 › 数据与隐私 › 已归档的任务</b> 里能找回来。']]
+    },
+
+    { code: 'IEC 60228:2004', nm: '电缆导体（直流电阻试验）', status: '已入库', stage: 4, ver: 1, arch: 1,
+      arcAt: '2026-10-09 17:41',
+      files: [{ name: '认可的检测能力范围(中文).pdf', size: 533504, slot: 'cap' },
+        { name: 'IEC 60228.pdf', size: 1258291, slot: 'std' }],
+      outputs: [{ ver: 'v1-final', state: '定稿', sheets: 23, size: 486656, skips: 0, imported: 1,
+        impAt: '2026-10-09 16:58',
+        rows: '1 样品 · 5 型号 · 4 试验项 · 32 参数 · 15 判定条件', at: '2026-10-09 16:20' }],
+      hits: ['命中库内成果 v1-final', '沉淀范围级问答 2 条'], ansN: 98, skipN: 0, pend: '',
+      samples: ['S01 退火铜导体 · 1.5mm²~400mm²'],
+      chat: [
+        ['card', 'upload'],
+        ['uprec'],
+        ['ai', THINK],
+        ['card', 'inbox'],
+        ['ai', FC('IEC-60228-2004', 'v1-final', '475 KB', '定稿', 'final')],
+        ['ai', RC('fa fa-database', '入库完成', 'v1-final', '1 个样品块',
+          '新增 5 型号 · 挂载 4 试验项 · 复用 1 样品 · 变更 0 · 停用 0。按样品分块，一块一事务，未触发回滚。', '', 'import')],
+        ['sys', '方法标准拆完入库，任务<b>归档</b>收起。要接着改判定值，从<b>设置 › 数据与隐私 › 已归档的任务</b>点开它，或新建任务走跨任务续改。']]
     }
   ];
 
@@ -232,6 +277,12 @@
     t.chat = t.chat.map(function (m) { return m[0] === 'uprec' ? ['sys', upRec(t)] : m; });
   });
   var T = load();
+  /* 从「设置 › 数据与隐私 › 已归档的任务」点进来时带 ?task=N：首屏直接落到那一条，
+     归档任务不在左栏排队，全靠这个入口回到它身上 */
+  (function () {
+    var m = /[?&]task=(\d+)/.exec(global.location.search || '');
+    if (m && T.list[+m[1]]) T.sel = +m[1];
+  })();
   function load() {
     try { var r = localStorage.getItem(KEY); if (r) { var d = JSON.parse(r); if (d && d.list && d.list.length) return d; } } catch (e) { }
     return { list: JSON.parse(JSON.stringify(SEED)), sel: 0 };
@@ -321,23 +372,25 @@
       return code;
     },
     pend: function () { return (TS.sel() || {}).pend || ''; },
-    toggleArc: function () { ARC_COL = !ARC_COL; TS.render(); },
+    /* 归档 = 从「进行中」收起，落点在 设置 › 数据与隐私 › 已归档的任务。
+       正看着的任务被归档时不把人踢走：对话留在原地，顶上出现归档条（ChatGPT 收档后同款），
+       免得刚答完题就被扔到别的任务上。 */
     archive: function (i) {
       var t = T.list[i]; if (!t || t.arch) return false;
-      var was = (T.sel === i);
-      if (was && global.WB) WB.archive();            // 归档的是当前任务：先把对话存回它自己
-      t.arch = 1;
-      if (was) { var nxt = T.list.findIndex(function (x) { return !x.arch; }); T.sel = nxt < 0 ? i : nxt; }
+      if (T.sel === i && global.WB) WB.archive();     // 归档的是当前任务：先把对话存回它自己
+      t.arch = 1; t.arcAt = stamp();
       save(); TS.render();
-      if (was && global.WB) WB.switchTask(T.sel);    // 界面跟着换到下一个进行中任务，别留在归档掉的那个上
       return true;
     },
     unarchive: function (i) {
       var t = T.list[i]; if (!t || !t.arch) return false;
-      t.arch = 0; T.sel = i; save(); TS.render();
-      if (global.WB) WB.switchTask(i);
+      var was = (T.sel === i);
+      t.arch = 0; t.arcAt = null; T.sel = i; save(); TS.render();
+      if (!was && global.WB) WB.switchTask(i);        // 本来看着它，就不用再灌一遍
       return true;
     },
+    arcCount: function () { return T.list.filter(function (t) { return t.arch; }).length; },
+    openSettings: function (hash) { gotoSettings(hash || 'archived'); },
     isArch: function (i) { return !!(T.list[i == null ? T.sel : i] || {}).arch; },
     /* 这份标准库里已入库 → 记住"能力裁剪沿用哪一版"，能力表就不用重传 */
     markCut: function (cut) { var t = T.list[T.sel]; t.cutLib = cut; save(); TS.render(); },
@@ -347,9 +400,9 @@
       var list = document.getElementById('taskList');
       if (list) {
         var rows = T.list.map(function (t, i) { return { t: t, i: i }; });
-        list.innerHTML = taskGrp('进行中', rows.filter(function (o) { return !o.t.arch; }), false, false) +
-          taskGrp('已归档', rows.filter(function (o) { return o.t.arch; }), ARC_COL, true);
+        list.innerHTML = taskGrp('进行中', rows.filter(function (o) { return !o.t.arch; }));
       }
+      arcEntry(); arcBar();                          // 归档不在这里排队，只留一个入口
       var tn = document.getElementById('wbTaskName');
       if (tn) tn.textContent = T.list[T.sel] ? T.list[T.sel].code : '';   // 顶栏任务名跟着选中任务走
       panel();
@@ -358,9 +411,36 @@
     }
   };
 
-  /* 左栏分两组：进行中 / 归档。归档只是从列表收起，稿件、问答、入库回执都还在，
-     点开照样能看，也不会重跑流水线。 */
-  var ARC_COL = false;
+  /* 左栏只排「进行中」。归档的项目收进「设置 › 数据与隐私 › 已归档的任务」，
+     这里留一个带条数的入口——列表干净了，东西也还在原地能找到。 */
+  function gotoSettings(hash) {
+    var href = 'settings.html#' + (hash || 'archived');
+    try {
+      if (global.parent && global.parent !== global) {
+        global.parent.postMessage({ type: 'lims-pa-nav', href: href, title: '设置' }, '*');
+        return;
+      }
+    } catch (e) { /* 跨域退回本页跳转 */ }
+    global.location.href = href;
+  }
+  function arcEntry() {
+    var el = document.getElementById('arcEntry'); if (!el) return;
+    var c = TS.arcCount();
+    el.innerHTML = '<i class="fa fa-inbox"></i><span>已归档的任务</span><b>' + c + '</b>' +
+      '<i class="fa fa-angle-right go"></i>';
+    el.setAttribute('aria-label', '已归档的任务 ' + c + ' 项，打开设置 › 数据与隐私');
+  }
+  /* 归档条：列表里没有了，但当前这条还开着，就顶上明说它在哪儿、怎么放回去 */
+  function arcBar() {
+    var el = document.getElementById('arcBar'); if (!el) return;
+    var t = T.list[T.sel];
+    if (!t || !t.arch) { el.hidden = true; el.innerHTML = ''; return; }
+    el.hidden = false;
+    el.innerHTML = '<i class="fa fa-inbox"></i><span><b>' + esc(t.code) + '</b> 已归档，不在左栏「进行中」里；' +
+      '稿件、问答处置与入库回执都还在。</span>' +
+      '<button type="button" onclick="TS.unarchive(TS.idx())">取消归档</button>' +
+      '<a onclick="TS.openSettings(\'archived\')">已归档的任务</a>';
+  }
   /* 状态用一个色点表达，文字只说状态；计数收进一行小字，避免三行信息互相抢 */
   function dotOf(t) {
     if (t.arch) return 'sd';
@@ -383,14 +463,12 @@
       'onclick="event.stopPropagation();SH.menu(' + i + ',event)"><i class="fa fa-ellipsis-h"></i></button></div>';
   }
 
-  function taskGrp(ti, arr, collapsed, toggle) {
-    var h = '<div class="tk-h' + (toggle ? ' tog' : '') + (collapsed ? ' col' : '') + '"' +
-      (toggle ? ' onclick="TS.toggleArc()" role="button" tabindex="0" onkeydown="if(event.key===\'Enter\'){TS.toggleArc()}"' : '') + '>' +
-      (toggle ? '<i class="fa fa-chevron-down ar"></i>' : '<i class="fa fa-circle-o dot-n"></i>') +
-      '<b>' + ti + '</b><span class="n">' + arr.length + '</span></div>';
-    if (!arr.length) return h + (collapsed ? '' : '<p class="tk-e">' +
-      (toggle ? '归档只是从「进行中」收起：任务卡右上「⋯」→「归档任务」。' : '还没有进行中的任务，点左上「新建」起一个。') + '</p>');
-    return h + (collapsed ? '' : '<div class="tk-list">' + arr.map(function (o) { return taskCard(o.t, o.i); }).join('') + '</div>');
+  function taskGrp(ti, arr) {
+    var h = '<div class="tk-h"><i class="fa fa-circle-o dot-n"></i><b>' + ti + '</b>' +
+      '<span class="n">' + arr.length + '</span></div>';
+    if (!arr.length) return h + '<p class="tk-e">进行中没有任务。点左上「新建」起一个；' +
+      '收起来的 ' + TS.arcCount() + ' 项在下方「已归档的任务」里。</p>';
+    return h + '<div class="tk-list">' + arr.map(function (o) { return taskCard(o.t, o.i); }).join('') + '</div>';
   }
   /* ── 右侧面板：文件 / 预览 ── */
   var PTAB = 'files';

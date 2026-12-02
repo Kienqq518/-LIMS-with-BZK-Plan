@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>设置 - 智慧实验室</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;600&display=swap" />
+  <link rel="stylesheet" href="css/ui-baseline.css" />
+  <link rel="stylesheet" href="css/settings.css" />
+</head>
+<body>
+<div class="st-layout">
+
+  <!-- 左：设置导航（参考 ChatGPT 设置：搜索 + 分组条目） -->
+  <nav class="st-nav" aria-label="设置导航">
+    <div class="st-nav-head">
+      <h1>设置</h1>
+      <button class="st-close" type="button" title="关闭设置" aria-label="关闭设置" onclick="SET.close()"><i class="fa fa-times"></i></button>
+    </div>
+    <div class="st-search">
+      <i class="fa fa-search"></i>
+      <input id="stSearch" type="search" placeholder="搜索设置项" aria-label="搜索设置项"
+             oninput="SET.filter(this.value)" />
+    </div>
+    <div class="st-nav-list" id="stNav"></div>
+    <div class="st-nav-foot">
+      <span class="fg-no" id="stNo" hidden>没有匹配的设置项</span>
+    </div>
+  </nav>
+
+  <!-- 右：内容区 -->
+  <main class="st-main">
+    <div class="st-scroll"><div class="st-pane" id="stPane"></div></div>
+  </main>
+</div>
+
+<div class="st-menu" id="stMenu" hidden role="menu"></div>
+<div class="st-toast" id="stToast" hidden></div>
+
+<script src="js/ui-a11y.js"></script>
+<script src="js/current-user.js"></script>
+<script src="js/settings.js"></script>
+<script>SET.init();</script>
+</body>
+</html>

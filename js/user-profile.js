@@ -73,6 +73,14 @@
     '.pa-user-logout { margin-top: 12px; width: 100%; border: 0; border-radius: 8px; background: #3b82f6;',
     '  color: #fff; font-size: 14px; padding: 9px 0; cursor: pointer; }',
     '.pa-user-logout:hover { background: #2563eb; }',
+    /* 底部动作排：设置与退出登录并列，两个都是全站级动作，不该上下堆成两屏 */
+    '.pa-user-acts { display: flex; gap: 8px; margin-top: 12px; }',
+    '.pa-user-acts > button { flex: 1; }',
+    '.pa-user-acts .pa-user-logout { margin-top: 0; }',
+    '.pa-user-set { border: 1px solid #c7d2fe; border-radius: 8px; background: #fff; color: #1d4ed8;',
+    '  font-size: 14px; padding: 8px 0; cursor: pointer; }',
+    '.pa-user-set:hover { background: #eef2ff; border-color: #a5b4fc; }',
+    '.pa-user-set i { margin-right: 5px; font-size: 12px; }',
     '.pa-user-mask { position: fixed; inset: 0; z-index: 9998; display: none; align-items: center; justify-content: center;',
     '  background: rgba(15,23,42,.42); padding: 16px; }',
     '.pa-user-mask.open { display: flex; }',
@@ -229,6 +237,34 @@
       avatar: p.avatar || '' };
   }
 
+  /* 设置页是全站级的：已归档的项目、通知与偏好都挂在「设置 › 数据与隐私」下面，
+     入口放在头像气泡里（和 ChatGPT 一样从个人信息进设置），不占业务导航的位置。 */
+  function openSettings() {
+    var href = 'settings.html';
+    try {
+      if (global.parent && global.parent !== global) {
+        global.parent.postMessage({ type: 'lims-pa-nav', href: href, title: '设置' }, '*');
+        return;
+      }
+    } catch (e) { /* 跨域退回本页跳转 */ }
+    var f = doc.getElementById('mainFrame');
+    if (f) { f.src = href; return; }        // 在外壳里：直接换主内容 iframe
+    global.location.href = href;
+  }
+  function mountSettings(root) {
+    var right = root.querySelector('.pa-user-right'); if (!right) return;
+    var out = right.querySelector('.pa-user-logout'); if (!out) return;
+    if (right.querySelector('.pa-user-acts')) return;
+    var row = doc.createElement('div');
+    row.className = 'pa-user-acts';
+    var set = doc.createElement('button');
+    set.type = 'button'; set.className = 'pa-user-set'; set.title = '设置：常规、通知、数据与隐私（含已归档的任务）';
+    set.innerHTML = '<i class="fa fa-cog"></i>设置';
+    set.addEventListener('click', function (e) { e.stopPropagation(); openSettings(); closeAll(); });
+    right.insertBefore(row, out);
+    row.appendChild(set); row.appendChild(out);
+  }
+
   function fill(root) {
     var p = profile();
     [].slice.call(root.querySelectorAll('[data-up]')).forEach(function (el) {
@@ -239,6 +275,7 @@
       if (k === 'signBox') { renderSign(el); return; }
       if (p[k] !== undefined) el.textContent = p[k];
     });
+    mountSettings(root);
   }
 
   function onPopClick(e) {

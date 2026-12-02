@@ -251,6 +251,11 @@
             <input id="shellSearch" type="text" placeholder="搜索..." title="输入委托编号后回车，查看合同流程"
               class="w-52 rounded-full border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-3 text-sm outline-none focus:border-sky-400 focus:bg-white" />
           </div>
+          <!-- 设置：全站级偏好 +「数据与隐私 › 已归档的任务」都从这里进。
+               画布里的克隆件由 js/prototype-annotation.js 接管点击，改走外壳换页 -->
+          <button type="button" class="text-lg hover:text-slate-700" data-set-entry title="设置" aria-label="设置">
+            <i class="fa fa-cog"></i>
+          </button>
           <!-- 消息图标：未读数由 js/message-center.js 按消息数据算出来，0 条时整个红标隐藏 -->
           <button class="pa-msg-bell relative text-lg hover:text-slate-700" aria-haspopup="true" aria-expanded="false" title="消息中心">
             <i class="fa fa-bell-o"></i>
@@ -338,16 +343,33 @@
        * 画布内点菜单通过 postMessage 换页，外壳负责切 iframe 与高亮。 */
       const frame = document.getElementById('mainFrame');
       let chromeFallbackTimer = null;
+      // 换页 + 标题 + 高亮，一处收口：外壳自己点齿轮和画布内 postMessage 都走这里
+      function navTo(href, title) {
+        const link = nav.querySelector('a[href="' + href.split('?')[0] + '"]');
+        if (link) markActive(link);
+        /* 设置这类全站页不在业务导航里：没有对应菜单项，就按来页给的名字报标题，
+           同时清掉高亮，免得顶栏写着「设置」、侧栏还亮着「建模工作台」 */
+        else if (title) {
+          nav.querySelectorAll('.menu-link').forEach(function (l) {
+            l.classList.remove('bg-slate-700', 'text-white'); l.removeAttribute('data-active');
+          });
+          pageTitle.textContent = String(title);
+        }
+        if (frame) frame.src = href;
+      }
+      document.querySelectorAll('[data-set-entry]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          if (window.LimsUserProfile && LimsUserProfile.closeAll) LimsUserProfile.closeAll();
+          navTo('settings.html', '设置');
+        });
+      });
       window.addEventListener('message', function (ev) {
         const d = ev.data || {};
         if (d.type === 'lims-pa-chrome') {
           clearTimeout(chromeFallbackTimer);
           document.documentElement.classList.toggle('pa-shell-chrome-hidden', !!d.hidden);
         } else if (d.type === 'lims-pa-nav' && d.href) {
-          const href = String(d.href);
-          const link = nav.querySelector('a[href="' + href.split('?')[0] + '"]');
-          if (link) markActive(link);
-          if (frame) frame.src = href;
+          navTo(String(d.href), d.title);
         } else if (d.type === 'lims-close-chrome-popovers') {
           if (window.LimsUserProfile && LimsUserProfile.closeAll) LimsUserProfile.closeAll();
         }
