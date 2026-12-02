@@ -479,7 +479,7 @@
       ver: ver, blocks: 2, rows: nparam + cnt('A1_判定条件') + cnt('A2_结论映射') + cnt('61_映射明细'), how: '首次拆解' });
     if (rec) {
       say('sys', '系统', '已回写<b>标准成果库</b>：' + esc(code) + ' 的拆解成果更新为 <b>' + esc(ver) + '</b>' +
-        (kind === 'import' ? '，复用记录与变更记录已追加' : kind === 'final' ? '，沉淀范围级问答 ' + qa.length + ' 条（下个客户直接跳过）' : '，待定项 ' + RAW.length + ' 条') +
+        (kind === 'import' ? '，复用记录与变更记录已追加' : kind === 'final' ? '，沉淀范围级问答 ' + qa.length + ' 条（下次拆同一份标准直接跳过）' : '，待定项 ' + RAW.length + ' 条') +
         ' <span class="wb-loc" onclick="window.open(\'standard-library.html\')">打开标准成果库看</span>');
     }
   }
@@ -1469,7 +1469,7 @@
         '</div></div>' +
         '<div class="f1-sec"><h4>拆解进度</h4><div id="f1Stages">' +
         ['识别标准文件|' + (tk0.code || '待正文识别') + ' · 规范化编号 + 年号',
-         '命中库|元数据命中 · 文件本体按客户隔离 · 拆解成果可复用',
+         '命中库|元数据命中 · 文件本体按环境隔离 · 本环境成果可复用',
          '任务发现|1 个任务 · 2 个样品 / 8 个型号',
          '系统对齐|33 个实体 · 标准骨架取结构 → 本环境逐实体比对',
          '逐 sheet 生成|' + (global.DEMO ? DEMO.sheetCount() : 23) + ' 张 · 166 参数 / 42 判定条件']

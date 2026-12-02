@@ -251,8 +251,8 @@
             '<button class="btn-outline xs" onclick="SH.invite(\'' + u.id + '\',\'viewer\')">邀请为只读</button></div>';
         }).join('') : '<div class="shnone">同租户成员都已在任务里</div>') +
         '<div class="shnote"><i class="fa fa-info-circle"></i>邀请只在这一个任务里生效：TA 进来看到的是这条标准的料、' +
-        '稿件、问题与留痕，看不到你别的任务。私有化与云部署都只在同租户内共享，本版不做跨租户链接；' +
-        '跨客户只共享标准库的元数据与拆解成果，不共享文件本体。</div>'
+        '稿件、问题与留痕，看不到你别的任务。共享只在这个租户内，本版不做跨租户链接；' +
+        '拆解成果也不跨环境复用——别的环境命中同一份标准时只看得到元数据。</div>'
         : '<div class="shnote"><i class="fa fa-lock"></i>邀请成员、改角色、转交负责人只有负责人能做。' +
         '本任务负责人是 <b>' + esc(SH.ownerNm()) + '</b>。</div>') +
       '<div class="shsec">三种身份分别能做什么</div>' +

@@ -201,17 +201,20 @@
   }
   function blob(x) {
     var b = x.blob || {};
-    return '<div class="sec"><h5>本客户可见的文件本体</h5>' +
+    return '<div class="sec"><h5>本环境可见的文件本体</h5>' +
       kv('文件名', '<code>' + esc(b.file || x.disp) + '</code>') +
       kv('内容 hash', '<code>' + esc(b.hash || hash(x.code)) + '…</code>', 'hash 相同直接判定同一份，跳过正文识别') +
       kv('页数 / 文本层质量', x.pages + ' 页 · <b class="' + (x.textQuality > 0.9 ? 'ok' : 'warn') + '">' +
         Math.round((x.textQuality || 0) * 100) + '%</b>', x.textQuality > 0.9 ? '可直接解析' : '扫描件置信度低，值降级为未验证') +
       kv('上传人 / 时间', esc(b.owner || '—') + ' · ' + esc(b.at || '—')) + '</div>' +
       '<div class="sec warnbox"><h5><i class="fa fa-lock"></i> 共享边界</h5>' +
-      '<div class="r">元数据与拆解成果 <b>全局共享</b>；<b>文件本体按客户隔离</b>——别人命中这份标准时看到的是：</div>' +
-      '<div class="quote">库里已有 ' + esc(x.disp) + '（元数据 + 拆解成果 v3-final）。' +
-      '请上传你自己的副本，或申请获取。</div>' +
-      '<div class="r">去重收益的大头来自元数据 + 拆解成果，不是那几 MB PDF，所以这样几乎不损失什么，却把跨客户看原文的合规风险摘干净了。</div></div>';
+      '<div class="r">元数据与拆解成果在<b>本环境内共享</b>；<b>文件本体按环境隔离</b>——' +
+        '别的环境命中这份标准时看到的是：</div>' +
+      '<div class="quote">库里已有 ' + esc(x.disp) + '（' +
+      (isDerived(x) ? '元数据 + 本环境已有拆解成果 ' + esc((curVer(x) || {}).v) : '只有元数据——拆解成果由本环境自己攒') +
+      '）。要复用先确认是同一份内容：hash 不一致就按自己的文件重拆，不套别人的成果。</div>' +
+      '<div class="r">去重收益的大头来自元数据 + 本环境已有的拆解成果，不是那几 MB PDF；' +
+        '成果不跨环境复用，看原文的合规风险也就没有发生。</div></div>';
   }
   function derived(x) {
     if (!isDerived(x)) {
@@ -233,7 +236,7 @@
       ((x.scopeQA || []).length ? '<div class="qa">' + x.scopeQA.map(function (q) {
         return '<div><b>' + esc(q.q) + '</b><span>答：' + esc(q.a) + '</span></div>';
       }).join('') + '</div>' : '<div class="mut">还没有沉淀的范围级问答。第一次拆解时问过的问题会存到这里，' +
-        '下一个客户拆同一份标准就不用再问一遍——这是复利最直观的一块。</div>') + '</div>' +
+        '下次拆同一份标准就不用再问一遍——这是复利最直观的一块。</div>') + '</div>' +
       '<div class="sec"><h5>版本</h5><div class="vers">' + x.versions.map(function (v2, i) {
         return '<div class="vr' + (i === 0 ? ' cur' : '') + '"><i class="fa fa-circle-dot"></i><span>' +
           esc(v2.v) + ' · ' + esc(v2.state) + ' · ' + esc(v2.by) + ' · ' + esc(v2.at) + '</span></div>';
@@ -248,7 +251,7 @@
       return '<tr><td>' + esc(r.tenant) + '</td><td>' + esc(r.deploy) + '</td><td>' + esc(r.ver) +
         '</td><td>' + esc(r.at) + '</td><td>' + esc(r.how) + '</td></tr>';
     });
-    if (!rs.length) rs = ['<tr><td colspan="5" class="mut">还没有客户环境引用过这份标准</td></tr>'];
+    if (!rs.length) rs = ['<tr><td colspan="5" class="mut">还没有环境记录引用过这份标准</td></tr>'];
     var hits = Math.max(0, (x.reuse || []).length - 1), head = '';
     /* 三类标准复用的不是同一层东西，不写清楚就会让人拿总则的空白去找不存在的稿件 */
     if (x.role === '方法标准') {
@@ -262,16 +265,16 @@
       var kids = childrenOf(x), done = kids.filter(isDerived);
       head = '<div class="sec"><h5>先说清楚：总则复用的是哪一层</h5><div class="r">' +
         '总则复用的是<b>族</b>：同族子标准已经拆过 <b>' + done.length + ' / ' + kids.length + '</b> 份。' +
-        '新客户拿这一族里的分标准来时，分类节点、试验方法出处与判定口径直接沿用，只重算他们自己的量程与能力裁剪。</div></div>';
+        '同一环境里再拿这一族的分标准来时，分类节点、试验方法出处与判定口径直接沿用，只重算他们自己的量程与能力裁剪。</div></div>';
     }
     return head + '<div class="sec"><h5>引用与复用</h5>' +
-      '<table class="sl-tbl"><tr><th>客户 / 环境</th><th>部署</th><th>引用成果版本</th><th>时间</th><th>方式</th></tr>' +
+      '<table class="sl-tbl"><tr><th>环境</th><th>部署</th><th>引用成果版本</th><th>时间</th><th>方式</th></tr>' +
       rs.join('') + '</table></div>' +
       '<div class="sec"><h5>复利指标</h5>' +
       kv('标准族复用命中次数', '<b class="' + (hits ? 'ok' : '') + '">' + hits + '</b>', '这个产品能不能形成复利的唯一指标') +
       kv('第二次起拆解节省', hits ? '约 85%（跳过 OCR 与结构拆解，只做能力裁剪）' : '—（首次拆解）') +
       kv('沉淀的范围级问答', '<b>' + (x.scopeQA || []).length + '</b> 条' +
-        (x.role === '子标准' ? '，下个客户直接跳过' : '（问答挂在被拆解的子标准上，见同族子标准）')) + '</div>';
+        (x.role === '子标准' ? '，下次拆同一份标准直接跳过' : '（问答挂在被拆解的子标准上，见同族子标准）')) + '</div>';
   }
   function changelog(x) {
     var items = (x.log || []).map(function (l) {
@@ -281,7 +284,7 @@
       '<div class="sec"><h5>治理规则</h5><div class="r">' +
       '① 定稿成果不可变，改动 = 新版本；引用方显示所引用的具体版本号。<br>' +
       '② 编号与年号来自正文识别，人工改动会留痕并触发重新比对。<br>' +
-      '③ 客户上传的"同一标准"若内容 hash 不同（删减版/翻译版）⇒ 不合并文件本体，只共享元数据，' +
+      '③ 同一份标准在不同环境里内容 hash 不同（删减版/翻译版）⇒ 不合并文件本体、不跨环境套成果，' +
       '复用时提示逐条对比。<br>' +
       '④ 废止标准不限制被选作检测依据，只在选中时给非阻断提示并记录确认人。<br>' +
       '⑤ 工作台每次生成 / 定稿 / 入库都回写本页，两边读写同一份数据，不存在只存在工作台的私有状态。</div></div>';
