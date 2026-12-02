@@ -193,6 +193,46 @@
     })();
   }
 
+  /* ── 一个任务只跟一份标准文件 ──
+     传进来的标准文件认出的是另一份标准时，不挂到当前任务上，而是带这份料新开一个任务。
+     早先是直接挂上去再回一句「必需的两份料齐了，我自动接着往下拆」，
+     跟上一轮刚说的「别把两份标准混在这里」自相矛盾。 */
+  var SPLIT = null;
+  /* guessStd 只认串开头的编号，遇到「BZ-001 DLT 1476-2023 电力安全工器具…」这种前面带
+     内部台账号的文件名会认成 BZ 001；这里先在整串里找已知标准前缀，再回落到 guessStd。 */
+  /* 号段与年份分开吃：子号 1~3 位（50306-2、12706.2），年份固定 4 位（-2023、:2012、—2020）。
+     「DLT 1476」这种前缀与 T 之间没分隔符的写法也要认得。 */
+  var CODE_RE = /\b(IEC|EN|ISO|DIN|VDE|NF|BS|GB|DL|YD|JB|MT|SJ|HB|CJ|JG|NB|HG)(?:[-_ \/]*(T))?\s*[-_ \/]*(\d{2,5}(?:[.]\d+)*(?:-(?!19\d\d|20\d\d)\d{1,3})*)(?:\s*[-—:]\s*(\d{4}))?/;
+  function pickCode(name) {
+    var base = String(name || '').replace(/\.[a-z]+$/i, '');
+    var m = base.match(CODE_RE);
+    if (!m) return '';
+    var head = m[1].toUpperCase();
+    var joiner = /^(IEC|EN|NF|BS|ISO|DIN|VDE|AS)$/.test(head) ? ':' : '—';
+    return head + (m[2] ? '/T' : '') + ' ' + m[3] + (m[4] ? joiner + m[4] : '');
+  }
+  function stdCodeOf(name) {
+    return pickCode(name) || (global.DEMO && DEMO.guessStd ? DEMO.guessStd(name) : '');
+  }
+
+  function splitToNewTask(list, code, from) {
+    if (global.WB && WB.can && !WB.can('task.create')) {
+      WB.say('ai', 'AI 助手', '这份正文的标准号是 <b>' + esc(code) + '</b>，不是当前任务 <b>' + esc(from) +
+        '</b> 的那份。一个任务只跟一份标准文件，可你现在这个角色<b>没有新建任务的权限</b>——' +
+        '所以我既没往 ' + esc(from) + ' 上挂，也不能替你开新任务，请让负责人建好任务再传。');
+      WB.paintChatNow(); return list.length;
+    }
+    SPLIT = { list: list, code: code, from: from };
+    WB.say('ai', 'AI 助手', '等一下——这份正文的标准号是 <b>' + esc(code) + '</b>，' +
+      '和当前任务 <b>' + esc(from) + '</b> 不是同一份标准，<b>我没有把它挂到 ' + esc(from) + ' 上</b>：' +
+      '一个任务只跟一份标准文件，两份混在一个任务里，稿件版本与入库回执就串了（就是我刚说的那条规则）。' +
+      '这份料我先留着，<b>带它新开一个任务</b>，在新对话里走 认标准号 → 拆解分析 → 问题箱 → 生成初稿。' +
+      '<div class="rc-a"><button class="ra" onclick="DEMO.splitGo()">带这份料新建任务拆 ' + esc(code) +
+      '</button><button class="ra" onclick="WB.showImportReceipt()">只看 ' + esc(from) + ' 的入库结果</button></div>');
+    WB.paintChatNow();
+    return list.length;
+  }
+
   /* ── 生成真实 xlsx ── */
   var WIDE_RE = /问题文本|原文|说明|备注|要求|过程|条件|候选|依据|表达式|标签|名称$/;
   var KEYCOL = { '90_标称值': '标称值键', 'A1_判定条件': '试验项键', '61_映射明细': '归属键',
@@ -284,11 +324,18 @@
       var list = ATT.slice();
       if (!list.length) return 0;
       if (!opts || !opts.keep) { ATT = []; renderChips(); }
+      /* 认出来的标准号和当前任务不是同一份 → 不挂到这个任务上，带料新开一个任务 */
+      var stdNow = list.filter(function (a) { return a.slot === 'std'; })[0];
+      var guessNow = stdNow ? stdCodeOf(stdNow.name) : '';
+      var cur0 = global.TS ? TS.sel() : null;
+      /* 当前任务还没认出标准号（新任务）时不算冲突——这份料就是用来认标准号的 */
+      if (guessNow && cur0 && !/^新任务/.test(cur0.code) && !sameStd(guessNow, cur0.code)) {
+        return splitToNewTask(list, guessNow, cur0.code);
+      }
       D.files.push.apply(D.files, list);
       if (global.TS) TS.addFiles(list);
       /* 认标准号：命中库里已入库成果 → 这份的能力表可以不传，裁剪沿用库内结果 */
-      var stdNow = list.filter(function (a) { return a.slot === 'std'; })[0];
-      var codeNow = (stdNow && DEMO.guessStd(stdNow.name)) || (global.TS ? TS.sel().code : '');
+      var codeNow = guessNow || (global.TS ? TS.sel().code : '');
       var cut0 = libDone(codeNow);
       if (cut0 && !D.files.filter(function (a) { return a.slot === 'cap'; }).length && global.TS && TS.markCut) {
         TS.markCut(cut0);
@@ -304,7 +351,11 @@
           esc(TS.sel().cutLib.cover) + '）。我接着往下走。</div>'
           : TS.missing().length ? '<div class="up-miss">还缺 <b>' + TS.missing().join('</b> 和 <b>') +
             '</b>。齐了我自动往下拆，不用再喊我。</div>'
-            : '<div class="up-ok">必需的两份料齐了，我自动接着往下拆。</div>'));
+            : (WB.status().generated
+              ? '<div class="up-ok">必需的两份料齐了。不过 <b>' + esc(TS.sel().code) + '</b> 已经出过稿，' +
+                '这次重传的料我只做记录，<b>不会自动重拆</b>——要改稿直接说改哪儿，要推倒重拆再点「重新拆解」。</div>' +
+                '<div class="rc-a"><button class="ra" onclick="WB.redoF1()">重新拆解这份标准</button></div>'
+              : '<div class="up-ok">必需的两份料齐了，我自动接着往下拆。</div>')));
       render();
       if (global.WB) { WB.renderF1(); WB.paintChatNow(); WB.syncStats(); }
       /* 补齐最后一份料 → 直接开始拆，不再等人下一句指令 */
@@ -314,6 +365,37 @@
         setTimeout(function () { DEMO.f1('auto'); }, 900);
       }
       return list.length;
+    },
+    /* 点「带这份料新建任务」：新任务 = 这份标准文件 + 沿用的能力范围表，齐了就直接开拆 */
+    splitGo: function () {
+      var s = SPLIT; if (!s) return; SPLIT = null;
+      var list = s.list.slice(), code = s.code, from = s.from;
+      /* 能力范围表是实验室这一层的料，不是标准自带的：上一个任务传过就沿用，不让人白传一遍 */
+      var hasCap = list.some(function (a) { return a.slot === 'cap'; });
+      if (!hasCap && global.TS) {
+        var prev = ((TS.all().filter(function (x) { return x.code === from; })[0] || {}).files || []);
+        var cap = prev.filter(function (f) { return f.slot === 'cap'; })[0];
+        if (cap) list.unshift({ name: cap.name, size: cap.size, slot: 'cap' });
+      }
+      if (global.TS) TS.create({ silent: 1 });        // 新任务；resetState 已把上一桌料清空
+      list.forEach(function (a) { D.files.push(a); });
+      TS.addFiles(list);
+      TS.identify(code, '待补充样品名');
+      WB.say('sys', '系统', '<b>新建任务</b> · 按正文标准号命名为 <b>' + esc(code) + '</b>，' +
+        list.length + ' 份料挂在这个任务上；原来的 <b>' + esc(from) + '</b> 一个字没动，' +
+        '稿件版本与入库回执都还在它自己那条线上。' +
+        (hasCap ? '' : '<div class="up-ok">能力范围表是实验室这一层的料，沿用 <b>' + esc(from) +
+          '</b> 那次传进来的 <code>' + esc((list[0] || {}).name || '') + '</code>，不用重传。</div>'));
+      render();
+      if (global.WB) { WB.renderF1(); WB.paintChatNow(); WB.syncStats(); }
+      if (TS.missing().length) {
+        WB.say('ai', 'AI 助手', '这个任务还缺 <b>' + TS.missing().join('</b> 和 <b>') +
+          '</b>。补齐我自动往下拆，不用再喊我。');
+        WB.paintChatNow(); return;
+      }
+      WB.say('ai', 'AI 助手', '料齐了，<b>我自动开始拆</b>：拆解分析 → 抛问题 → 问题确认完才出稿。');
+      WB.paintChatNow();
+      setTimeout(function () { DEMO.f1('auto'); }, 900);
     },
     /* 拖进上传卡：那是明确的"往这里传"，选完即提交 */
     pickNow: function (fl) { DEMO.pick(fl); DEMO.commit(); },

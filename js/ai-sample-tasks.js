@@ -4,7 +4,9 @@
  */
 (function (global) {
   'use strict';
-  var KEY = 'lims.wb.tasks.v10';   // 去掉逐条指派与「待我 N」，种子结构改过，必须升版本，否则老浏览器里读到的还是旧种子
+  /* v11：处置快照由任务持有（t.answers 是唯一真源，ansN 退成「这个任务从没跑过」时的种子兜底），
+     并支持 create({silent}) 带料开新任务。旧存档里存着「稿已出、问题还剩一半」的矛盾态，升版本清掉。 */
+  var KEY = 'lims.wb.tasks.v11';
   var esc = function (v) {
     return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
@@ -283,16 +285,26 @@
       save(); TS.render();
     },
     saveSession: function (chat, answers, st) {
-      var t = T.list[T.sel]; t.chat = chat; t.answers = answers; if (st) t.st = st; save();
+      var t = T.list[T.sel]; t.chat = chat; t.answers = answers; if (st) t.st = st;
+      /* 任务有了自己的快照，种子计数就跟着快照走：否则 hydrate 的兜底路径读出 34，
+         界面却是 98 条已处置，两边永远对不上 */
+      if (answers) {
+        var n = 0, sk = 0;
+        Object.keys(answers).forEach(function (k) {
+          if (!answers[k]) return; n++; if (answers[k].mode === 'skip') sk++;
+        });
+        t.ansN = n; t.skipN = sk;
+      }
+      save();
     },
     /* 留痕归任务所有：切走时存下本任务的动作史，切回来还在 */
     saveTraces: function (list) { var t = T.list[T.sel]; if (t) { t.traces = list; save(); } },
     tracesOf: function (i) { return (T.list[i == null ? T.sel : i] || {}).traces || null; },
-    create: function () {
+    create: function (opts) {
       T.list.push({ code: '新任务 · 待识别标准号', nm: '尚未上传标准文件', status: '待补料', stage: 1, cur: 0,
         files: [], outputs: [], hits: [], qa: [], samples: [] });
       T.sel = T.list.length - 1; save(); TS.render();
-      if (global.WB) WB.newTask();
+      if (global.WB) WB.newTask(opts);
     },
     kb: kb, SLOT_TI: SLOT_TI,
     missing: function (t) { return missing(t || TS.sel()); },

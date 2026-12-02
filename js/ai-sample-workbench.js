@@ -5,7 +5,9 @@
  */
 (function (global) {
   'use strict';
-  var KEY = 'lims.wb.inbox.v1';
+  /* v2：问答处置改由「任务自己那份快照」持有（见 save / hydrate），全局桶只留展开态、
+     协作授权与演示产物。版本号必须升，否则老浏览器里两个任务的处置还会互相覆盖。 */
+  var KEY = 'lims.wb.inbox.v2';
   var esc = function (s) {
     return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
@@ -129,14 +131,34 @@
     global.ORCver = t.ver || parseInt(String(top.ver || 'v1').replace(/[^0-9]/g, ''), 10) || 1;
     if (S.generated && !/-final/.test(top.ver || '')) S.finalized = 0;
     S.answers = {};
-    var n = Number(t.ansN || 0), sk = Number(t.skipN || 0), i = 0;
-    var ord = RAW.filter(function (q) { return q.lv === '范围'; }).concat(
-              RAW.filter(function (q) { return q.lv !== '范围'; }));
-    ord.forEach(function (q) {
-      if (i >= n) return;
-      S.answers[q.id] = { choice: String(q.cand || '').split('、')[0].trim() || '按系统现状', other: '',
-        mode: i >= n - sk ? 'skip' : 'answer' }; i++;
-    });
+    /* 处置快照归任务所有：任务存过的答案优先，ansN 只给从没跑过的种子任务兜底。
+       以前不管存没存过都按 ansN 重播一遍，于是「答完 98 条 → 出稿 → 切走再切回来 / 刷新」
+       会退化成稿已出、问题箱还剩 64 条的自相矛盾状态。 */
+    var known = {}; RAW.forEach(function (q) { known[q.id] = 1; });
+    var saved = (t.answers && typeof t.answers === 'object') ? t.answers : null;
+    var hit = !!saved && Object.keys(saved).some(function (k) { return known[k] && saved[k]; });
+    if (hit) {
+      Object.keys(saved).forEach(function (k) { if (known[k]) S.answers[k] = saved[k]; });
+    } else {
+      var n = Number(t.ansN || 0), sk = Number(t.skipN || 0), i = 0;
+      var ord = RAW.filter(function (q) { return q.lv === '范围'; }).concat(
+                RAW.filter(function (q) { return q.lv !== '范围'; }));
+      ord.forEach(function (q) {
+        if (i >= n) return;
+        S.answers[q.id] = { choice: String(q.cand || '').split('、')[0].trim() || '按系统现状', other: '',
+          mode: i >= n - sk ? 'skip' : 'answer' }; i++;
+      });
+    }
+    /* 硬不变量：问题箱没清零就不该有稿。真看到「稿已出 + 还有几条没确认」，
+       说明出稿那一刻它们是确认过的（旧存档 / 别的入口），按系统默认补齐落定——
+       「生成初稿 已出」与「问题箱 N 条待处置」绝不允许同屏。 */
+    if (S.generated) {
+      RAW.forEach(function (q) {
+        if (S.answers[q.id]) return;
+        S.answers[q.id] = { choice: String(q.cand || '').split('、')[0].trim() || '按系统现状',
+          other: '', batch: 1 };
+      });
+    }
     // 种子对话是 [谁, 文本] 数组，离开时存下来的是消息对象。
     // 注意数组也是 object，必须用 Array.isArray 分辨，否则 m.at 会拿到原生 Array.prototype.at。
     S.chat = (t.chat || []).map(function (m) {
@@ -780,6 +802,11 @@
 
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify({ a: S.answers, c: S.collapsed, ch: S.chat.slice(-40), o: OPEN, dc: S.dec, qs: S.qskip, bs: S.base, d: global.DEMO ? DEMO.state() : null })); } catch (e) { }
+    /* 对话与处置同时落回「当前任务」自己那份：切走或刷新都按任务快照恢复，不再拿种子重播 */
+    if (global.TS && TS.saveSession) {
+      TS.saveSession(S.chat, S.answers,
+        { gen: S.generated, fin: S.finalized, imp: S.imported, ver: global.ORCver || 1 });
+    }
   }
   function load() { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } }
 
@@ -1441,6 +1468,7 @@
     paintChat(); return true;
   }
   WB.doneHint = doneTaskHint;
+  WB.can = ok;          // demo 层带料开新任务之前，先问一句这个角色有没有建任务的权利
   WB.qStage = function (v) { if (v === undefined) return S.qstage; S.qstage = v; save(); };
   WB.syncStats = function () { renderInbox(); renderArtNav(); };
   WB.qopen = function () { return S.qopen ? 1 : 0; };
@@ -1583,11 +1611,16 @@
 
   global.WBInit = function (raw) {
     RAW = raw; build();
-    if (global.TS) {                                  // 首屏就是"当前任务"的样子
+    var d = load(); S.collapsed = d.c || {};
+    if (global.TS) {
+      /* 首屏就是"当前任务"的样子：对话与处置只认任务快照。
+         这里不能再拿全局桶覆盖一遍——那会把刚 hydrate 出来的处置换成别的任务或旧种子的。 */
       if (global.DEMO && DEMO.hydrate) DEMO.hydrate(TS.sel());
       hydrate(TS.sel());
+      if (!S.chat.length) { WB.boot(); return; }
+      WB.restore(d); render(); return;
     }
-    var d = load(); S.answers = d.a || {}; S.collapsed = d.c || {}; S.chat = d.ch || [];
+    S.answers = d.a || {}; S.chat = d.ch || [];
     if (!S.chat.length) { WB.boot(); return; }
     WB.restore(d); render();
   };
@@ -1612,14 +1645,17 @@
     WB.boot(); paintArts();
   };
   function paintArts() { ['upload', 'inbox', 'f3'].forEach(renderStage); }
-  WB.newTask = function () {
+  /* silent：调用方接管第一句话——「带料开的新任务」料已经在路上了，就别再喊上传 */
+  WB.newTask = function (opts) {
     if (!ok('task.create')) { noPerm('task.create'); return; }
     if (global.DEMO && DEMO.hydrate) DEMO.hydrate(TS.sel());
     hydrate(TS.sel());
     S.answers = {}; S.qopen = 0;
     S.chat = []; S.answers = {}; OPEN = { upload: 1 }; S.generated = 0; S.finalized = 0; S.imported = 0;
-    say('ai', 'AI 助手', '新任务已建。先上传<b>检测能力范围表</b>和<b>检测依据标准文件</b>，' +
-      '我从正文识别标准号并判断该拆几个任务。' + artShell('upload', { su: '拖拽或点击上传' }, 1));
+    if (!(opts && opts.silent)) {
+      say('ai', 'AI 助手', '新任务已建。先上传<b>检测能力范围表</b>和<b>检测依据标准文件</b>，' +
+        '我从正文识别标准号并判断该拆几个任务。' + artShell('upload', { su: '拖拽或点击上传' }, 1));
+    }
     paintChat(); render();
     if (global.DEMO) { DEMO.resetState(); DEMO.mountQuick(); }
   };
