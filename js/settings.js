@@ -1,7 +1,9 @@
 /**
  * 设置 · 数据与隐私
  *
- * 这一页只留「数据与隐私」一组：导入与导出 / 已归档的任务 / 存储与清理。
+ * 这一页只留「数据与隐私」一组：导出与留存 / 已归档的任务 / 存储与清理。
+ * 不做「导入」：把一份 JSON 覆盖回本机现场是搬演示环境的动作，不是隐私设置，
+ * 放在这儿等于给一个能毁掉当前现场的危险按钮挂个顺手的位置。
  * 归档的项目从建模工作台左栏收进这里（参考 ChatGPT 的 设置 › 数据与隐私 › 已归档的聊天）——
  * 业务列表不为归档让位，但入口和条数一直在工作台上。
  *
@@ -23,7 +25,7 @@
 
   var NAV = [
     { grp: '数据与隐私', items: [
-      { id: 'import', ti: '导入与导出', ic: 'fa-download' },
+      { id: 'export', ti: '导出与留存', ic: 'fa-download' },
       { id: 'archived', ti: '已归档的任务', ic: 'fa-inbox', count: true },
       { id: 'storage', ti: '存储与清理', ic: 'fa-hdd-o' }
     ] }
@@ -198,22 +200,20 @@
       '<span class="lnk" onclick="SET.goWb()">打开建模工作台</span></p>';
   }
 
-  /* ══════════════════ 面板：导入与导出（含数据留存口径） ══════════════════ */
-  function paneImport() {
+  /* ══════════════════ 面板：导出与留存（含数据留存口径） ══════════════════ */
+  function paneExport() {
     var d = readTasks();
     var n = d ? d.list.length : 0, a = d ? d.list.filter(function (t) { return t.arch; }).length : 0;
     var p = priv();
-    return '<div class="pane-crumb">数据与隐私 › <b>导入与导出</b></div>' +
-      '<div class="pane-h"><h2>导入与导出</h2><p>原型阶段的任务、对话与处置都存在这台浏览器的本地存储里；' +
-      '导出一份 JSON 就能把演示现场搬到另一台机器，稿件 Excel 请在工作台逐份下载。</p></div>' +
+    return '<div class="pane-crumb">数据与隐私 › <b>导出与留存</b></div>' +
+      '<div class="pane-h"><h2>导出与留存</h2><p>原型阶段的任务、对话与处置都存在这台浏览器的本地存储里；' +
+      '导出一份 JSON 就能把演示现场搬到另一台机器，稿件 Excel 请在工作台逐份下载。' +
+      '这里只出不进——导入会覆盖当前现场，属于搬环境的动作，不在隐私设置里给按钮。</p></div>' +
       card('我的任务数据', 'fa-exchange', n + ' 个任务 · ' + a + ' 个已归档',
         '<div class="card-b">' +
         row('导出', '包含任务卡、对话记录、问答处置与稿件版本清单（不含上传的原件）',
           '<button type="button" class="btn-g" onclick="SET.exportJson()"' + (n ? '' : ' disabled') + '>导出 JSON</button>') +
-        row('导入', '导入会<b>覆盖</b>本机现有任务数据，覆盖前会再确认一次',
-          '<button type="button" class="btn-g" onclick="SET.pickImport()">选择文件</button>') +
         '</div>') +
-      '<input type="file" id="stImp" accept=".json,application/json" hidden />' +
       card('数据留存', 'fa-shield', '',
         '<div class="card-b">' +
         row('对话与处置留存', '到期自动清理，稿件与入库回执不受影响',
@@ -263,7 +263,7 @@
       '删除前会说明这次动作影响哪些稿件与入库回执。</p>';
   }
 
-  var PANES = { import: paneImport, archived: paneArchived, storage: paneStorage };
+  var PANES = { export: paneExport, archived: paneArchived, storage: paneStorage };
 
   /* ── 渲染 ── */
   function paintNav() {
@@ -346,7 +346,7 @@
 
     setRetention: function (v) { savePriv({ retention: v }); paintPane(); toast('已保存留存策略'); },
 
-    /* 导入导出 / 清理 */
+    /* 导出 / 清理 */
     exportJson: function () {
       var d = readTasks(); if (!d) return;
       var blob = new Blob([JSON.stringify({ app: 'lims-wb', key: taskKey(), exportedAt: new Date().toISOString(), data: d }, null, 2)],
@@ -357,28 +357,6 @@
       doc.body.appendChild(a); a.click(); a.remove();
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
       toast('已导出 ' + d.list.length + ' 个任务');
-    },
-    pickImport: function () {
-      var el = doc.getElementById('stImp');
-      if (!el) { el = doc.createElement('input'); el.type = 'file'; el.id = 'stImp'; el.accept = '.json,application/json'; doc.body.appendChild(el); }
-      el.onchange = function () {
-        var f = el.files && el.files[0]; el.value = '';
-        if (!f) return;
-        var fRead = new FileReader();
-        fRead.onload = function () {
-          var obj;
-          try { obj = JSON.parse(fRead.result); } catch (e) { toast('这个文件不是合法的 JSON'); return; }
-          var d = obj && obj.data && obj.data.list ? obj.data : obj;
-          if (!d || !d.list || !d.list.length) { toast('文件里没有任务列表，导入取消'); return; }
-          confirmDlg({ ti: '导入并覆盖本机任务数据？', ok: '覆盖导入',
-            de: '文件里有 <b>' + d.list.length + '</b> 个任务（其中 ' + d.list.filter(function (t) { return t.arch; }).length +
-              ' 个已归档）。导入会<b>替换</b>这台浏览器现在的 ' +
-              ((readTasks() || { list: [] }).list.length) + ' 个任务，原件与稿件文件不包含在内。' },
-          function () { writeTasks({ list: d.list, sel: d.sel || 0 }); paint(); toast('已导入 ' + d.list.length + ' 个任务'); });
-        };
-        fRead.readAsText(f);
-      };
-      el.click();
     },
     resetWb: function () {
       confirmDlg({ ti: '重置建模工作台演示数据？', danger: 1, ok: '重置',

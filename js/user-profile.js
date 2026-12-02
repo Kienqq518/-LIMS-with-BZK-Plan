@@ -258,7 +258,7 @@
     var row = doc.createElement('div');
     row.className = 'pa-user-acts';
     var set = doc.createElement('button');
-    set.type = 'button'; set.className = 'pa-user-set'; set.title = '设置 › 数据与隐私：已归档的任务、导入导出、存储与清理';
+    set.type = 'button'; set.className = 'pa-user-set'; set.title = '设置 › 数据与隐私：已归档的任务、导出与留存、存储与清理';
     set.innerHTML = '<i class="fa fa-cog"></i>设置';
     set.addEventListener('click', function (e) { e.stopPropagation(); openSettings(); closeAll(); });
     right.insertBefore(row, out);
