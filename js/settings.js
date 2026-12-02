@@ -9,7 +9,7 @@
 (function (global) {
   'use strict';
 
-  var TASK_KEY = 'lims.wb.tasks.v12';        // 必须与 js/ai-sample-tasks.js 的 KEY 一致
+  var TASK_KEY = 'lims.wb.tasks.v12';        // 当前版本；工作台升版由 taskKey() 兜住
   var PREF_KEY = 'lims.settings.v1';
   var WB = 'ai-sample-workbench.html';
   var doc = global.document;
@@ -40,16 +40,30 @@
   var Q = '';          // 已归档列表的过滤词
   var NQ = '';         // 左栏搜索词
 
-  /* ── 任务表读写（与建模工作台共用一份数据） ── */
+  /* ── 任务表读写（与建模工作台共用一份数据） ──
+     工作台改种子就必须升存储键版本号，这里不跟着一版一改：认 lims.wb.tasks.v* 里版本号最大的那个，
+     两边升版脱节时设置页照样读到真数据，不至于把「已归档」显示成空的。 */
+  function taskKey() {
+    try { if (localStorage.getItem(TASK_KEY) != null) return TASK_KEY; } catch (e) { }
+    var best = 0, name = TASK_KEY;
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i) || '';
+        var m = /^lims\.wb\.tasks\.v(\d+)$/.exec(k);
+        if (m && +m[1] > best) { best = +m[1]; name = k; }
+      }
+    } catch (e) { }
+    return name;
+  }
   function readTasks() {
     try {
-      var raw = localStorage.getItem(TASK_KEY);
+      var raw = localStorage.getItem(taskKey());
       if (!raw) return null;
       var d = JSON.parse(raw);
       return (d && d.list && d.list.length) ? d : null;
     } catch (e) { return null; }
   }
-  function writeTasks(d) { try { localStorage.setItem(TASK_KEY, JSON.stringify(d)); } catch (e) { } }
+  function writeTasks(d) { try { localStorage.setItem(taskKey(), JSON.stringify(d)); } catch (e) { } }
   function arcRows() {
     var d = readTasks(); if (!d) return [];
     var out = [];
@@ -213,7 +227,7 @@
         '<div class="fact"><i class="fa fa-check"></i><div><b>可逆</b>：取消归档即回到「进行中」，版本号接着走</div></div>' +
         '<div class="fact no"><i class="fa fa-times"></i><div><b>不重跑流水线</b>：归档/取消都不会触发重新拆解或重新入库</div></div>' +
         '</div>') +
-      '<div class="card" id="arcCard">' + body + '</div>' +
+      '<div class="card">' + body + '</div>' +
       '<p class="hint">入口在建模工作台左栏底部「已归档的任务」，也可以从任务卡右上「⋯」→「归档任务」把任务收进来。' +
       '<span class="lnk" onclick="SET.goWb()">打开建模工作台</span></p>';
   }
@@ -465,7 +479,7 @@
     /* 导入导出 / 清理 */
     exportJson: function () {
       var d = readTasks(); if (!d) return;
-      var blob = new Blob([JSON.stringify({ app: 'lims-wb', key: TASK_KEY, exportedAt: new Date().toISOString(), data: d }, null, 2)],
+      var blob = new Blob([JSON.stringify({ app: 'lims-wb', key: taskKey(), exportedAt: new Date().toISOString(), data: d }, null, 2)],
         { type: 'application/json' });
       var a = doc.createElement('a');
       a.href = URL.createObjectURL(blob);
