@@ -762,7 +762,7 @@
       var el = document.getElementById('wbRun'); el.classList.add('show');
       var stages = [['识别标准文件', 'DL/T 802.3—2023 · 命中库内 v3 成果'],
       ['任务发现', '1 个任务 · 2 个样品 / 8 个型号'],
-      ['逐 sheet 生成', '23 张 · 200 参数 / 16 试验项'],
+      ['逐 sheet 生成', ((global.STDLib && STDLib.contract) ? STDLib.contract().sheets : 23) + ' 张 · 200 参数 / 16 试验项'],
       ['跑 D0 校验', '真缺陷 0 · 阻断 2（待答即消除）']];
       var i = 0;
       document.getElementById('wbStages').innerHTML = stages.map(function (s) {

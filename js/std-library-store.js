@@ -79,7 +79,20 @@
     save(); return rec;
   }
 
+  /* 稿件契约的单一来源：sheet 张数按 SHEET_SEED 现算，契约版本号只在这里定义一次。
+     工作台与标准成果库两边都从这里读，避免两处各写各的数字。 */
+  var CONTRACT_VER = 'v0.3';
+  function contractInfo() {
+    var sd = global.SHEET_SEED || {}, n = 1;                 // 1 = 00_包信息
+    Object.keys(sd).forEach(function (k) {
+      if (k === 'tests' || k === 'conf') return;
+      if (sd[k] && sd[k].cols) n++;
+    });
+    return { ver: CONTRACT_VER, sheets: n };
+  }
+
   var STDLib = {
+    contract: contractInfo,
     all: function () { return Object.keys(DB).map(function (k) { return DB[k]; })
       .sort(function (a, b) { return (b.versions.length - a.versions.length) || a.code.localeCompare(b.code); }); },
     get: function (code) {

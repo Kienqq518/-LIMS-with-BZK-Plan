@@ -275,7 +275,8 @@
   function manuscript() {
     var seed = global.SHEET_SEED || {}, st = WB.state ? WB.state() : {}, rows = [];
     rows.push(['项', '值', '备注']);
-    rows.push(['契约版本', 'v0.3', 'v0.3 新增 05_系统对齐：拆解前先对齐系统已有数据']);
+    var ct = (global.STDLib && STDLib.contract) ? STDLib.contract() : { ver: 'v0.3', sheets: 23 };
+    rows.push(['契约版本', ct.ver, ct.ver + ' 契约：稿件共 ' + ct.sheets + ' 张 sheet，拆解前先经 05_系统对齐']);
     rows.push(['稿件版本', D.ver, 'F1 产出，待专家复核']);
     rows.push(['生成时间', new Date().toLocaleString('zh-CN', { hour12: false }), '']);
     rows.push(['上传文件', D.files.map(function (f) { return f.name; }).join(' | '), '']);
