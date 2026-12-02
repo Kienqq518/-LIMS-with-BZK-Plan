@@ -547,7 +547,7 @@
       '</b><span style="font-size:11px">' + GROUPS.length + ' 张 sheet</span>';
     if (st[3]) st[3].innerHTML = '已跳过待 F3 再问<b class="' + (skipCnt() ? 'warn' : '') + '">' + skipCnt() +
       '</b><span style="font-size:11px">延迟决策，不阻塞出稿</span>';
-    if (st[4]) st[4].innerHTML = 'AI 自决落库<b>' + aiCnt() + '</b><span style="font-size:11px">二次仍跳过，已通知客户</span>';
+    if (st[4]) st[4].innerHTML = 'AI 自决落库<b>' + aiCnt() + '</b><span style="font-size:11px">二次仍跳过，已生成自决清单</span>';
     paintHeader();
   }
 
@@ -1114,9 +1114,9 @@
       pend + ' 类 / ' + RAW.filter(function (q) { return mode(q.id) === 'skip'; }).length + ' 处</span></h4>' +
       '<p class="f3-lead">跳过不阻塞出稿与定稿（算已处置，只是先不定值），但不能把缺口带进系统。' +
       '每条都带着 AI 的拟取值与依据：<b>选一个</b>按你的答案落库；<b>仍跳过</b>由 AI 自决落库，' +
-      '并推送自决清单（写明取值、依据、回改路径，可撤销）。</p>' +
+      '并生成自决清单（写明取值、依据、回改路径，本页可撤销）。</p>' +
       skippedMembers().map(askCard).join('') +
-      (ai ? '<h4 style="margin-top:16px">AI 自决清单（已通知客户）<span class="cn" style="margin-left:8px;font-size:11.5px;color:#6d28d9">' +
+      (ai ? '<h4 style="margin-top:16px">AI 自决清单（本页可查 · 可撤销）<span class="cn" style="margin-left:8px;font-size:11.5px;color:#6d28d9">' +
         aiMembers().length + ' 类 / ' + ai + ' 处</span></h4>' + aiMembers().map(noticeRow).join('') : '');
   }
   function renderF3() {
@@ -1147,7 +1147,7 @@
       : hold ? '还有 ' + hold + ' 处要你确认（命中已有样品 / 停用要不要删 / 对齐还没定）'
       : (risky && !S.auth) ? risky + ' 处变更/停用动到在流转的数据，需逐条授权'
       : pend ? '还有 ' + pend + ' 类跳过项未二次处置（V24）' : '';
-    var gate = why || (ai ? '可入库：' + ai + ' 处由 AI 自决落库，入库后推送自决清单'
+    var gate = why || (ai ? '可入库：' + ai + ' 处由 AI 自决落库，入库后生成自决清单'
       : '可入库：写入 ' + pl.n + ' 个样品 / 条目，按样品分块，一块一事务');
     document.getElementById('wbF3Gate').innerHTML = '<i class="fa ' + (why ? 'fa-lock' : 'fa-unlock') + '"></i> ' + gate;
     var bi = document.getElementById('btnImport'), did = alreadyImported(curVer());
@@ -1193,7 +1193,7 @@
       '<span class="wb-merge" style="margin-left:6px">涉及 ' + n + ' 处</span><br>' +
       'AI 落库取值 <code>' + esc((optsOf(q)[0] || '—')) + '</code>　依据 ' + esc(aiPicks(m).basis) + '<br>' +
       '回改路径 ' + paths + (n > 3 ? ' 等 ' + n + ' 处' : '') +
-      '　通知 站内消息 + 自决清单</div></div>';
+      '　清单 顶栏铃铛 + 本页预检卡</div></div>';
   }
   WB.decide = function (id) {
     var q = RAW.filter(function (x) { return x.id === id; })[0];
@@ -1312,7 +1312,7 @@
             if (del.length) out.push('<b>' + del.length + '</b> 处停用项按你的选择<b>删除</b>（人工显式决定，AI 不自动删）');
             return out.length ? out.join('；') + '。' : '本次没有需要确认的命中项，全部按新增写入。';
           })() +
-          (aiCnt() ? '<b>' + aiCnt() + '</b> 处由 AI 自决落库，自决清单已推送到站内消息，' +
+          (aiCnt() ? '<b>' + aiCnt() + '</b> 处由 AI 自决落库，自决清单已生成（顶栏铃铛与本页预检卡可查），' +
             '每条写明落库取值、依据与回改路径。' : '全部数据来自人工确认的稿件。') +
             libTail('import') + '</div>',
           '<a class="ra" href="sample-data-detail.html?cat=dlwz" target="_blank"><i class="fa fa-external-link"></i> 打开样品数据页</a>' +
@@ -1539,7 +1539,7 @@
     var top = m.items.slice(0, 2).map(function (x) { return esc(x.v) + ' ×' + x.c; }).join('、');
     return '<span class="mini"><i class="fa fa-magic"></i><b>AI 自决落库 ' + m.n + ' 处</b>' +
       (m.items.length > 2 ? ' · ' + m.items.length + ' 类' : ' · ' + top) +
-      '<span class="u">入库后推送自决清单 · 可撤销</span></span>';
+      '<span class="u">入库后生成自决清单 · 本页可查、可撤销</span></span>';
   }
   WB.counts = counts4;
   WB.demo = function () { return global.TS ? TS.live() : true; };
