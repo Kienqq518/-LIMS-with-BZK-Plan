@@ -10,8 +10,64 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
     });
   };
-  var TABS = ['元数据', '文件本体', '拆解成果', '引用与复用', '变更记录'];
-  var ST = { list: [], q: '', fs: '全部', ft: '全部', sel: 0, tab: 0 };
+  /* 三块：总标准（不拆解）· 子标准（要拆解）· 方法标准（供方法出处）。
+     每一块的文件清单与详情 tab 都不一样：把不拆解的总则也塞进「拆解成果」，
+     等于暗示用户做一件不会发生的事。 */
+  var TYPES = [
+    { k: '总标准', cls: 'g', one: '集合型 · 不拆解',
+      tabs: ['元数据', '文件本体', '覆盖范围', '引用与复用', '变更记录'],
+      why: '总则 / 通用规范只建分类节点、给试验方法与判定口径的出处，不直接产出稿件与样品数据。' +
+        '所以这块没有「拆解成果」，换成「覆盖范围」：看它罩住了哪几份子标准。' },
+    { k: '子标准', cls: 'z', one: '要拆解 · 出稿件',
+      tabs: ['元数据', '文件本体', '拆解成果', '引用与复用', '变更记录'],
+      why: '产品标准 / 详细规范才是拆解的对象：AI 拆成 23 张 sheet 的稿件，问题箱确认完才出初稿，定稿后落进样品数据。' +
+        '拆解成果与范围级问答是复利来源，工作台每次生成 / 定稿 / 入库都回写这里。' },
+    { k: '方法标准', cls: 'f', one: '不拆解 · 供方法出处',
+      tabs: ['元数据', '文件本体', '试验方法明细', '引用与复用', '变更记录'],
+      why: '试验方法标准不产结构，它被稿件的 51_试验依据 与 70_测量参数 引用：' +
+        '试验步骤、设备、测量参数与修约口径的出处都在这里，所以这块的中间 tab 是「试验方法明细」。' }
+  ];
+  var ST = { list: [], q: '', fs: '全部', ft: '全部', sel: 0, type: '子标准', tab: '元数据' };
+  var RENDER = {};   // tab 名 → 渲染函数，按类型给的 tab 列表取，不再按数组下标
+  function typeOf(x) {
+    for (var i = 0; i < TYPES.length; i++) if (TYPES[i].k === (x && x.role)) return TYPES[i];
+    return TYPES[1];
+  }
+  function tabsOf(x) { return typeOf(x).tabs; }
+  function typeDef(k) {
+    for (var i = 0; i < TYPES.length; i++) if (TYPES[i].k === k) return TYPES[i];
+    return TYPES[1];
+  }
+  function normCode(c) { return String(c || '').replace(/\s+/g, '').replace(/[—–-]/g, ''); }
+  /* 族：DL/T 802.1 与 DL/T 802.3 同族 = 同一套技术条件的不同部分 */
+  function famKey(c) {
+    var m = String(c || '').replace(/[—–]/g, '-').match(/^([A-Z]+\/?[A-Z]*)[\s-]*([0-9]+)(\.[0-9]+)?/);
+    return m ? m[1].replace(/\/T/, '/T') + ' ' + m[2] : '';
+  }
+  function childrenOf(x) {
+    var f = famKey(x.code); if (!f) return [];
+    return L().filter(function (y) { return y.code !== x.code && famKey(y.code) === f; });
+  }
+  /* 方法标准的真实落点：稿件 51_试验依据 里引用了它的试验项 */
+  function methodRows(x) {
+    var dep = (global.SHEET_SEED || {})['51_试验依据']; if (!dep || !dep.rows) return [];
+    var k = normCode(x.code);
+    return dep.rows.filter(function (r) { return normCode(r['标准文件编号']) === k; });
+  }
+  /* 引用条款：51 的「章节」列有的行是空的，出处写在「标准文件名称」里，按同一口径取 */
+  function clauseOf(r) {
+    var c = String(r['章节'] || '').trim();
+    if (c) return c;
+    var t = String(r['标准文件名称'] || '').replace(/\s+/g, ' ').trim();
+    var m = t.match(/第[0-9.]+[章节条款][^（(]*/);
+    if (m) return m[0].trim().slice(0, 22);
+    return t ? (t.length > 24 ? t.slice(0, 24) + '…' : t) : '—';
+  }
+  function testRow(key) {
+    var rows = ((global.SHEET_SEED || {})['50_试验项'] || {}).rows || [];
+    for (var i = 0; i < rows.length; i++) if (rows[i]['试验项键'] === key) return rows[i];
+    return null;
+  }
   function L() { return global.STDLib ? STDLib.all() : (global.STD_SEED || []); }
 
   function hash(code) {
@@ -24,12 +80,25 @@
       .replace(/^([A-Z]{2,4})\s*\/\s*([A-Z])/, '$1/$2').replace(/([A-Z/]{2,6})(\d)/, '$1 $2');
   }
 
+  function inType(k) { return ST.list.filter(function (y) { return y.role === k; }); }
+  function firstIdx() {
+    var f = filtered();
+    if (f.length) return ST.list.indexOf(f[0]);
+    var g = inType(ST.type);
+    if (g.length) return ST.list.indexOf(g[0]);
+    return ST.sel;
+  }
   function filtered() {
     return ST.list.filter(function (x) {
+      if (x.role !== ST.type) return false;
       if (ST.fs !== '全部' && x.status !== ST.fs) return false;
-      if (ST.ft === '已拆解' && !isDerived(x)) return false;
-      if (ST.ft === '未拆解' && isDerived(x)) return false;
-      if (ST.ft !== '全部' && ST.ft !== '已拆解' && ST.ft !== '未拆解' && x.prefix.indexOf(ST.ft) < 0) return false;
+      if (ST.type === '子标准') {
+        if (ST.ft === '已拆解' && !isDerived(x)) return false;
+        if (ST.ft === '未拆解' && isDerived(x)) return false;
+      } else {
+        if (ST.ft === '有引用' && !x.refs) return false;
+        if (ST.ft === '无引用' && x.refs) return false;
+      }
       if (ST.q) {
         var q = ST.q.toLowerCase();
         if (x.disp.toLowerCase().indexOf(q) < 0 && x.title.toLowerCase().indexOf(q) < 0) return false;
@@ -40,31 +109,71 @@
 
   function isDerived(x) { return x.versions ? x.versions.length > 0 : !!x.derived; }
   function curVer(x) { return x.versions && x.versions.length ? x.versions[0] : null; }
+  /* 第二道筛选跟着块走：子标准问「拆没拆」，另两类问「有没有被引用」 */
+  function renderFilt() {
+    var el = document.getElementById('slFt'); if (!el) return;
+    var opts = ST.type === '子标准' ? ['全部', '已拆解', '未拆解'] : ['全部', '有引用', '无引用'];
+    if (opts.indexOf(ST.ft) < 0) ST.ft = '全部';
+    el.innerHTML = opts.map(function (o) {
+      return '<option' + (o === ST.ft ? ' selected' : '') + '>' + o + '</option>';
+    }).join('');
+  }
+  function badge(x) {
+    if (ST.type === '子标准') {
+      return '<span class="dv' + (x.recent ? ' hot' : '') + '">' +
+        (isDerived(x) ? '已拆解 ' + (curVer(x) || {}).v : '未拆解') + '</span>';
+    }
+    if (ST.type === '总标准') {
+      var kids = childrenOf(x), done = kids.filter(isDerived).length;
+      return '<span class="dv">罩住 ' + kids.length + ' 份子标准</span>' +
+        (done ? '<span class="dv hot">' + done + ' 份已拆解</span>' : '');
+    }
+    var ks = {}, n = 0;
+    methodRows(x).forEach(function (r) { if (!ks[r['试验项键']]) { ks[r['试验项键']] = 1; n++; } });
+    return '<span class="dv' + (n ? ' hot' : '') + '">' +
+      (n ? '被 ' + n + ' 个试验项引用' : '稿件里暂无引用') + '</span>';
+  }
   function renderList() {
-    var f = filtered();
+    var t = typeDef(ST.type), f = filtered(), all = inType(ST.type);
+    document.getElementById('slTypes').innerHTML = TYPES.map(function (x) {
+      return '<button class="' + (x.k === ST.type ? 'on ' : '') + 'rl-' + x.cls +
+        '" onclick="SL.type(\'' + x.k + '\')"><b>' + x.k + '</b>' +
+        '<small>' + x.one + '</small><i>' + inType(x.k).length + '</i></button>';
+    }).join('');
+    renderFilt();
+    document.getElementById('slBlock').innerHTML =
+      '<div class="sl-why"><b>' + esc(t.k) + '</b>' + esc(t.why) + '</div>';
     document.getElementById('slCount').innerHTML =
-      '共 <b>' + ST.list.length + '</b> 份 · 已拆解 <b class="ok">' +
-      ST.list.filter(isDerived).length + '</b> 份 · 本次筛选 <b>' + f.length + '</b>';
-    document.getElementById('slList').innerHTML = f.map(function (x, i) {
+      '本块 <b>' + all.length + '</b> 份 · 筛选出 <b>' + f.length + '</b> 份 · 全库 <b>' + ST.list.length +
+      '</b> 份（总标准 ' + inType('总标准').length + ' / 子标准 ' + inType('子标准').length +
+      ' / 方法标准 ' + inType('方法标准').length + '）' +
+      (ST.type === '子标准' ? ' · 已拆解 <b class="ok">' + all.filter(isDerived).length + '</b> 份' : '');
+    document.getElementById('slList').innerHTML = f.map(function (x) {
       var real = ST.list.indexOf(x);
       return '<div class="sl-i' + (real === ST.sel ? ' on' : '') + '" onclick="SL.sel(' + real + ')">' +
         '<div class="c">' + esc(x.disp) + '</div><div class="t">' + esc(x.title) + '</div>' +
-        '<div class="m"><span class="rl ' + (x.role === '总标准' ? 'g' : x.role === '子标准' ? 'z' : 'f') + '">' + esc(x.role) + '</span>' +
-        '<span class="st">' + esc(x.status) + '</span>' +
-        '<span class="dv' + (x.recent ? ' hot' : '') + '">' + (isDerived(x) ? '已拆解 ' + (curVer(x) || {}).v : '未拆解') + '</span>' +
+        '<div class="m"><span class="st">' + esc(x.status) + '</span>' + badge(x) +
         '<span class="rf">' + x.refs + ' 引用</span></div></div>';
-    }).join('') || '<div class="sl-e">没有命中。换个关键词，或点右上「上传标准文件」新增一份。</div>';
+    }).join('') ||
+      '<div class="sl-e">这一块里还没有命中的标准。<br>换个关键词，或点右上「上传标准文件」新增一份——' +
+      '正文识别出编号与名称后，会按层级角色归到对应那一块。</div>';
   }
 
   /* ── 详情 ── */
+  /* tab 组按类型给：总标准没有「拆解成果」，方法标准换成「试验方法明细」 */
   function renderDetail() {
     var x = ST.list[ST.sel]; if (!x) return;
-    document.getElementById('slTabs').innerHTML = TABS.map(function (t, i) {
-      return '<span class="' + (i === ST.tab ? 'on' : '') + '" onclick="SL.tab(' + i + ')">' + t +
-        (i === 2 && x.derived ? '<small>有成果</small>' : '') + '</span>';
+    var tabs = tabsOf(x);
+    if (tabs.indexOf(ST.tab) < 0) ST.tab = tabs[0];
+    document.getElementById('slTabs').innerHTML = tabs.map(function (t) {
+      var n = t === '拆解成果' && isDerived(x) ? '有成果'
+        : t === '覆盖范围' && childrenOf(x).length ? childrenOf(x).length + ' 份'
+        : t === '试验方法明细' && methodRows(x).length ? methodRows(x).length + ' 处' : '';
+      return '<span class="' + (t === ST.tab ? 'on' : '') + '" onclick="SL.tab(\'' + t + '\')">' + t +
+        (n ? '<small>' + n + '</small>' : '') + '</span>';
     }).join('');
-    var el = document.getElementById('slBody');
-    el.innerHTML = [meta, blob, derived, reuse, changelog][ST.tab](x);
+    var el = document.getElementById('slBody'), fn = RENDER[ST.tab] || RENDER['元数据'];
+    el.innerHTML = fn(x);
     el.scrollTop = 0;
   }
   function kv(k, v, note) {
@@ -139,15 +248,30 @@
       return '<tr><td>' + esc(r.tenant) + '</td><td>' + esc(r.deploy) + '</td><td>' + esc(r.ver) +
         '</td><td>' + esc(r.at) + '</td><td>' + esc(r.how) + '</td></tr>';
     });
-    if (!rs.length) rs = ['<tr><td colspan="5" class="mut">尚无引用</td></tr>'];
-    var hits = Math.max(0, (x.reuse || []).length - 1);
-    return '<div class="sec"><h5>引用与复用</h5>' +
+    if (!rs.length) rs = ['<tr><td colspan="5" class="mut">还没有客户环境引用过这份标准</td></tr>'];
+    var hits = Math.max(0, (x.reuse || []).length - 1), head = '';
+    /* 三类标准复用的不是同一层东西，不写清楚就会让人拿总则的空白去找不存在的稿件 */
+    if (x.role === '方法标准') {
+      var mr = methodRows(x), ks = {};
+      mr.forEach(function (r) { ks[r['试验项键']] = 1; });
+      head = '<div class="sec"><h5>先说清楚：方法标准复用的是哪一层</h5><div class="r">' +
+        '它不复用稿件结构，复用的是<b>试验项的方法口径</b>——同一份方法被多少个试验项引用，' +
+        '就少做多少次人工核对与升版重跑。当前稿件里 <b>' + mr.length + '</b> 行、<b>' +
+        Object.keys(ks).length + '</b> 个试验项引用它（明细见「试验方法明细」）。</div></div>';
+    } else if (x.role === '总标准') {
+      var kids = childrenOf(x), done = kids.filter(isDerived);
+      head = '<div class="sec"><h5>先说清楚：总则复用的是哪一层</h5><div class="r">' +
+        '总则复用的是<b>族</b>：同族子标准已经拆过 <b>' + done.length + ' / ' + kids.length + '</b> 份。' +
+        '新客户拿这一族里的分标准来时，分类节点、试验方法出处与判定口径直接沿用，只重算他们自己的量程与能力裁剪。</div></div>';
+    }
+    return head + '<div class="sec"><h5>引用与复用</h5>' +
       '<table class="sl-tbl"><tr><th>客户 / 环境</th><th>部署</th><th>引用成果版本</th><th>时间</th><th>方式</th></tr>' +
       rs.join('') + '</table></div>' +
       '<div class="sec"><h5>复利指标</h5>' +
       kv('标准族复用命中次数', '<b class="' + (hits ? 'ok' : '') + '">' + hits + '</b>', '这个产品能不能形成复利的唯一指标') +
       kv('第二次起拆解节省', hits ? '约 85%（跳过 OCR 与结构拆解，只做能力裁剪）' : '—（首次拆解）') +
-      kv('沉淀的范围级问答', '<b>' + (x.scopeQA || []).length + '</b> 条，下个客户直接跳过') + '</div>';
+      kv('沉淀的范围级问答', '<b>' + (x.scopeQA || []).length + '</b> 条' +
+        (x.role === '子标准' ? '，下个客户直接跳过' : '（问答挂在被拆解的子标准上，见同族子标准）')) + '</div>';
   }
   function changelog(x) {
     var items = (x.log || []).map(function (l) {
@@ -163,14 +287,96 @@
       '⑤ 工作台每次生成 / 定稿 / 入库都回写本页，两边读写同一份数据，不存在只存在工作台的私有状态。</div></div>';
   }
 
+  /* 总标准：不拆解，看它罩住哪几份子标准、条款被引在哪 */
+  function scope(x) {
+    var kids = childrenOf(x), done = kids.filter(isDerived);
+    return '<div class="sec"><h5>覆盖的子标准 <span class="v">' + kids.length + ' 份</span>' +
+      (done.length ? '<span class="live"><i class="fa fa-bolt"></i> ' + done.length + ' 份已拆解</span>' : '') + '</h5>' +
+      '<div class="r">总则自己不产数据：它规定<b>怎么分类、试验方法引哪份、判定口径按谁</b>。' +
+      '真正被拆解、落进样品数据的是它罩住的子标准——所以这一栏给的是覆盖关系，不是拆解成果。</div>' +
+      (kids.length ? '<table class="sl-tbl"><tr><th>同族子标准</th><th>名称</th><th>状态</th><th>拆解成果</th></tr>' +
+        kids.map(function (y) {
+          var v = curVer(y);
+          return '<tr><td><code>' + esc(y.disp) + '</code></td><td>' + esc(y.title) + '</td><td>' + esc(y.status) +
+            '</td><td>' + (isDerived(y) ? '<b class="ok">' + esc(v.v) + ' · ' + esc(String(v.cover || '').slice(0, 30)) + '</b>'
+              : '<span class="mut">未拆解</span>') + '</td></tr>';
+        }).join('') + '</table>'
+        : '<div class="mut">库里还没有与它同族（<code>' + esc(famKey(x.code) || '—') + '</code>）的子标准。' +
+          '上传分标准正文后，族号一致就自动挂到这里。</div>') +
+      '<div class="acts">' +
+      '<button class="btn-save" data-msg="已按总则的试验方法口径发起子标准拆解任务（原型演示）" onclick="SL.act(this)">按总则发起子标准拆解</button>' +
+      '<button class="btn-outline" data-msg="对比总则与子标准的条款差异（原型演示）" onclick="SL.act(this)">条款差异对比</button></div></div>' +
+      '<div class="sec"><h5>被引用的条款 <span class="n">' + (x.clauses || []).length + ' 处</span></h5>' +
+      ((x.clauses || []).length ? '<div class="cls">' + x.clauses.map(function (c) {
+        return '<code>' + esc(c) + '</code>';
+      }).join('') + '</div>' : '<span class="mut">稿件未记录条款号</span>') +
+      '<div class="r" style="margin-top:8px">条款号来自稿件 <code>51_试验依据</code>：' +
+      '试验项在子标准里定了做什么，方法出处指回总则的哪一节，都在这里对上。</div></div>';
+  }
+
+  /* 方法标准：不产结构，落点是稿件的 51_试验依据 与 70_测量参数 */
+  function method(x) {
+    var rows = methodRows(x);
+    if (!rows.length) {
+      return '<div class="sec"><h5>试验方法明细</h5><div class="empty">' +
+        '当前稿件里还没有试验项引用这份方法标准。<br>' +
+        '拆解时若正文条款指向它，会自动挂到 <code>51_试验依据</code> 的对应试验项上。<br><br>' +
+        '<button class="btn-save" data-msg="已发起拆解：这份方法标准会先挂到相关试验项的试验依据上（原型演示）" onclick="SL.act(this)">发起拆解</button></div></div>';
+    }
+    var byTest = {}, order = [];
+    rows.forEach(function (r) {
+      var k = r['试验项键'];
+      if (!byTest[k]) { byTest[k] = []; order.push(k); }
+      byTest[k].push(r);
+    });
+    var params = ((global.SHEET_SEED || {})['70_测量参数'] || {}).rows || [], pn = [], got = {};
+    params.forEach(function (r) {
+      if (order.indexOf(r['试验项键']) < 0 || got[r['名称']]) return;
+      got[r['名称']] = 1; pn.push(r['名称']);
+    });
+    return '<div class="sec"><h5>被这些试验项引用 <span class="v">' + rows.length + ' 处</span></h5>' +
+      '<table class="sl-tbl"><tr><th>试验项</th><th>试验名称</th><th>引用条款</th><th>检测类别</th><th>试样数量</th></tr>' +
+      order.map(function (k) {
+        var t = testRow(k) || {};
+        return '<tr><td><code>' + esc(k) + '</code></td><td>' + esc(t['试验名称'] || '—') + '</td><td>' +
+          byTest[k].map(function (r) { return '<code>' + esc(clauseOf(r)) + '</code>'; }).join(' ') + '</td><td>' +
+          esc(t['检测类别'] || '—') + '</td><td>' + esc(t['试样数量'] || '—') + '</td></tr>';
+      }).join('') + '</table>' +
+      '<div class="r" style="margin-top:8px">试验名称 / 检测类别 / 试样数量取自稿件 <code>50_试验项</code>，' +
+      '引用条款取自 <code>51_试验依据</code>——方法标准升版时，这几行就是要重跑的试验项。</div></div>' +
+      '<div class="sec"><h5>它落到稿件的哪两张表</h5>' +
+      kv('51_试验依据', '试验项 ↔ 方法标准 ↔ 章节，本份 ' + rows.length + ' 行') +
+      kv('70_测量参数', (pn.length ? pn.slice(0, 8).map(function (s) {
+        return '<code>' + esc(s) + '</code>';
+      }).join(' ') : '—') + (pn.length > 8 ? ' 等 ' + pn.length + ' 个' : ''), '按这个方法测出来的参数与口径') +
+      kv('A1_判定条件', '阈值与比较符指向本方法定义的量值', '方法升版要重跑判定条件核对') + '</div>' +
+      '<div class="sec warnbox"><h5><i class="fa fa-info-circle"></i> 为什么这一块没有「拆解成果」</h5>' +
+      '<div class="r">方法标准不产生样品 / 型号 / 试验项结构——它被产品标准（子标准）的试验项引用。' +
+      '把「拆解成果」放在这里会让人以为要拆它；实际要复用的是<b>方法出处与测量口径</b>。</div></div>';
+  }
+
+  RENDER['元数据'] = meta; RENDER['文件本体'] = blob; RENDER['拆解成果'] = derived;
+  RENDER['引用与复用'] = reuse; RENDER['变更记录'] = changelog;
+  RENDER['覆盖范围'] = scope; RENDER['试验方法明细'] = method;
+
   var SL = {
     init: function () {
-      ST.list = L();
+      ST.list = L(); ST.sel = firstIdx();
       renderList(); renderDetail();
     },
-    refresh: function () { ST.list = L(); renderList(); renderDetail(); },
-    sel: function (i) { ST.sel = i; ST.tab = 0; renderList(); renderDetail(); },
-    tab: function (i) { ST.tab = i; renderDetail(); },
+    refresh: function () { ST.list = L(); ST.sel = firstIdx(); renderList(); renderDetail(); },
+    /* 三块导航：换块 = 换清单 + 换 tab 组 + 换第二道筛选口径 */
+    type: function (k) {
+      ST.type = k; ST.ft = '全部'; ST.sel = firstIdx(); ST.tab = typeDef(k).tabs[0];
+      renderList(); renderDetail();
+    },
+    sel: function (i) {
+      var x = ST.list[i]; if (!x) return;
+      ST.sel = i; ST.type = typeOf(x).k;
+      if (tabsOf(x).indexOf(ST.tab) < 0) ST.tab = tabsOf(x)[0];
+      renderList(); renderDetail();
+    },
+    tab: function (t) { ST.tab = t; renderDetail(); },
     search: function (v) { ST.q = v; renderList(); },
     filt: function (kind, v) { if (kind === 's') ST.fs = v; else ST.ft = v; renderList(); },
     act: function (el) { SL.toast(el.getAttribute('data-msg') || '（原型演示）'); },
