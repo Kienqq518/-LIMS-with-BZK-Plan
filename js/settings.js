@@ -1,16 +1,18 @@
 /**
- * 设置 · 个人设置
+ * 设置 · 数据与隐私
  *
- * 结构参考 ChatGPT：左栏「搜索 + 分组条目」，右栏一次一个面板。
- * 本页真正接数据的只有两块——「已归档的任务」和「存储与清理」，它们读写的是建模工作台
- * 那一份 localStorage 任务表（js/ai-sample-tasks.js 的 KEY），所以在这边取消归档，
- * 回到工作台左栏就立刻看得到；其余面板存的是本地偏好（lims.settings.v1）。
+ * 这一页只留「数据与隐私」一组：导入与导出 / 已归档的任务 / 存储与清理。
+ * 归档的项目从建模工作台左栏收进这里（参考 ChatGPT 的 设置 › 数据与隐私 › 已归档的聊天）——
+ * 业务列表不为归档让位，但入口和条数一直在工作台上。
+ *
+ * 「已归档的任务」和「存储与清理」真读写建模工作台那一份任务表（js/ai-sample-tasks.js 的 KEY），
+ * 在这边取消归档，回到工作台左栏立刻排回来；其余面板只存本机隐私口径（lims.privacy.v1）。
  */
 (function (global) {
   'use strict';
 
   var TASK_KEY = 'lims.wb.tasks.v12';        // 当前版本；工作台升版由 taskKey() 兜住
-  var PREF_KEY = 'lims.settings.v1';
+  var PRIV_KEY = 'lims.privacy.v1';          // 只放隐私口径（对话与处置留存时长）
   var WB = 'ai-sample-workbench.html';
   var doc = global.document;
   var esc = function (v) {
@@ -19,26 +21,15 @@
     });
   };
 
-  /* ── 导航：分组 + 条目，kw 给搜索用（搜「归档」要能命中这里） ── */
   var NAV = [
-    { grp: '应用', items: [
-      { id: 'general', ti: '常规', ic: 'fa-cog', kw: '账号 语言 时区 昵称 部门' },
-      { id: 'appearance', ti: '外观', ic: 'fa-sun-o', kw: '字号 密度 动效 深色' },
-      { id: 'notify', ti: '通知', ic: 'fa-bell-o', kw: '消息 提醒 站内信 邮件' },
-      { id: 'ai', ti: 'AI 助手', ic: 'fa-magic', kw: '拆解 必答 默认值 自动续跑' }
-    ] },
     { grp: '数据与隐私', items: [
-      { id: 'import', ti: '导入与导出', ic: 'fa-download', kw: '备份 恢复 导出 json 稿件' },
-      { id: 'archived', ti: '已归档的任务', ic: 'fa-inbox', kw: '归档 取消归档 删除 找回 拆解任务', count: true },
-      { id: 'storage', ti: '存储与清理', ic: 'fa-hdd-o', kw: '占用 清空 重置 演示数据 隐私 留存' }
-    ] },
-    { grp: '支持', items: [
-      { id: 'about', ti: '关于与帮助', ic: 'fa-question-circle-o', kw: '版本 需求文档 反馈' }
+      { id: 'import', ti: '导入与导出', ic: 'fa-download' },
+      { id: 'archived', ti: '已归档的任务', ic: 'fa-inbox', count: true },
+      { id: 'storage', ti: '存储与清理', ic: 'fa-hdd-o' }
     ] }
   ];
-  var CUR = 'general';
-  var Q = '';          // 已归档列表的过滤词
-  var NQ = '';         // 左栏搜索词
+  var CUR = 'archived';
+  var Q = '';                                 // 已归档列表的过滤词
 
   /* ── 任务表读写（与建模工作台共用一份数据） ──
      工作台改种子就必须升存储键版本号，这里不跟着一版一改：认 lims.wb.tasks.v* 里版本号最大的那个，
@@ -72,36 +63,22 @@
     return out.sort(function (a, b) { return String(b.t.arcAt || '').localeCompare(String(a.t.arcAt || '')); });
   }
 
-  /* ── 偏好 ── */
-  var DEF_PREF = { lang: 'zh-CN', tz: 'Asia/Shanghai', home: 'dashboard.html', retention: '180',
-    fs: 'std', density: 'cozy', motion: 'system',
-    notify: { todo: 1, scope: 1, imp: 1, member: 1, mail: 0 },
-    ai: { adopt: 'ask', autoRun: 1, gate: 1 } };
-  function pref() {
-    var p;
-    try { p = JSON.parse(localStorage.getItem(PREF_KEY) || 'null'); } catch (e) { p = null; }
-    p = p || {};
-    var o = JSON.parse(JSON.stringify(DEF_PREF));
-    Object.keys(o).forEach(function (k) {
-      if (p[k] == null) return;
-      if (typeof o[k] === 'object') { Object.keys(o[k]).forEach(function (x) { if (p[k][x] != null) o[k][x] = p[k][x]; }); }
-      else o[k] = p[k];
-    });
+  /* ── 隐私口径 ── */
+  function priv() {
+    var o = { retention: '180' };
+    try {
+      var p = JSON.parse(localStorage.getItem(PRIV_KEY) || 'null');
+      if (p && p.retention) o.retention = p.retention;
+    } catch (e) { }
     return o;
   }
-  function savePref(p) { try { localStorage.setItem(PREF_KEY, JSON.stringify(p)); } catch (e) { } }
-  function applyPref() {
-    var p = pref();
-    doc.body.classList.toggle('fs-lg', p.fs === 'lg');
-    doc.body.classList.toggle('dn-compact', p.density === 'compact');
-    doc.body.classList.toggle('mo-off', p.motion === 'off');
-  }
+  function savePriv(o) { try { localStorage.setItem(PRIV_KEY, JSON.stringify(o)); } catch (e) { } }
 
   /* ── 跳转：在壳里让外壳换 iframe，单独打开时本页跳 ── */
-  function goto(href) {
+  function goto(href, title) {
     try {
       if (global.parent && global.parent !== global) {
-        global.parent.postMessage({ type: 'lims-pa-nav', href: href, title: '建模工作台' }, '*');
+        global.parent.postMessage({ type: 'lims-pa-nav', href: href, title: title || '建模工作台' }, '*');
         return;
       }
     } catch (e) { /* 跨域退回本页跳转 */ }
@@ -113,14 +90,7 @@
     return '<button type="button" class="sw' + (on ? ' on' : '') + '"' + (disabled ? ' disabled aria-disabled="true"' : '') +
       ' role="switch" aria-checked="' + (!!on) + '" onclick="' + fn + '"></button>';
   }
-  function seg(opts, val, fn) {
-    return '<div class="seg" role="group">' + opts.map(function (o) {
-      return '<button type="button" class="seg-i' + (o.v === val ? ' on' : '') + '" aria-pressed="' +
-        (o.v === val) + '" onclick="' + fn + '(\'' + o.v + '\')">' + esc(o.t) + '</button>';
-    }).join('') + '</div>';
-  }
-  /* on 传整句：onchange="SET.p1('lang', this.value)"，不给半截函数名 */
-  function sel(opts, val, on) {
+  function sel(opts, val, on) {   // on 传整句：onchange="SET.setRetention(this.value)"
     return '<select class="sel" aria-label="选择" onchange="' + on + '">' + opts.map(function (o) {
       return '<option value="' + esc(o.v) + '"' + (o.v === val ? ' selected' : '') + '>' + esc(o.t) + '</option>';
     }).join('') + '</select>';
@@ -132,10 +102,6 @@
   function card(ti, ic, right, body) {
     return '<div class="card"><div class="card-t"><i class="fa ' + ic + '"></i><b>' + ti + '</b>' +
       (right ? '<span>' + right + '</span>' : '') + '</div>' + (body || '') + '</div>';
-  }
-  function cardRaw(ti, ic, right, body) {   // body 不带 .card-b 包裹时用（列表类）
-    return '<div class="card"><div class="card-t"><i class="fa ' + ic + '"></i><b>' + ti + '</b>' +
-      (right ? '<span>' + right + '</span>' : '') + '</div>' + body + '</div>';
   }
   function toast(html) {
     var el = doc.getElementById('stToast'); if (!el) return;
@@ -182,7 +148,7 @@
   }
   function closeMenu() { var m = doc.getElementById('stMenu'); if (m) m.hidden = true; }
 
-  /* ── 面板：已归档的任务（本页的主角） ── */
+  /* ══════════════════ 面板：已归档的任务（本页的主角） ══════════════════ */
   function paneArchived() {
     var rows = arcRows();
     var kw = Q.trim().toLowerCase();
@@ -220,7 +186,7 @@
     return '<div class="pane-crumb">数据与隐私 › <b>已归档的任务</b></div>' +
       '<div class="pane-h"><h2>已归档的任务</h2><p>归档只是<b>从建模工作台左栏收起</b>，不是删除：稿件版本、问答处置、' +
       '入库回执都完整保留，随时能看、能下载、能取消归档放回列表。这里集中放那些已经走完、但不该一直占着工作台的标准。</p></div>' +
-      cardRaw('归档动了什么、没动什么', 'fa-info-circle', rows.length ? rows.length + ' 项已归档' : '',
+      card('归档动了什么、没动什么', 'fa-info-circle', rows.length ? rows.length + ' 项已归档' : '',
         '<div class="facts">' +
         '<div class="fact"><i class="fa fa-check"></i><div><b>收起列表项</b>：左栏「进行中」不再显示，任务进度与对话都不丢</div></div>' +
         '<div class="fact"><i class="fa fa-check"></i><div><b>保留成果</b>：稿件各版本、问题箱处置、入库回执照常可看可下载</div></div>' +
@@ -232,70 +198,11 @@
       '<span class="lnk" onclick="SET.goWb()">打开建模工作台</span></p>';
   }
 
-  /* ── 面板：其余 ── */
-  function paneGeneral() {
-    var p = pref(), u = (global.LimsCurrentUser && global.LimsCurrentUser.profile) || {};
-    var dash = function (v) { return v === '' || v == null ? '/' : v; };
-    var info = [['用户昵称', dash(u.nickname)], ['用户账号', dash(u.account)], ['性别', dash(u.gender)],
-      ['部门', dash(u.dept)], ['手机号', dash(u.phone)], ['电子邮箱', dash(u.email)]];
-    return '<div class="pane-crumb">应用 › <b>常规</b></div>' +
-      '<div class="pane-h"><h2>常规</h2><p>账号信息来自实验室数智化系统的统一身份，这里只读；' +
-      '语言、时区与默认首页保存在本机。</p></div>' +
-      card('账号', 'fa-user', u.createTime ? '创建于 ' + esc(u.createTime) : '',
-        '<div class="card-b">' + info.map(function (r) {
-          return row(esc(r[0]), '', '<span style="font-family:var(--mono);font-size:12.5px;color:var(--ink)">' + esc(r[1]) + '</span>');
-        }).join('') + '</div>') +
-      card('本地化与默认页', 'fa-globe', '',
-        '<div class="card-b">' +
-        row('语言', '界面文案与导出表头的语言', sel([{ v: 'zh-CN', t: '简体中文' }, { v: 'zh-HK', t: '繁體中文' }, { v: 'en', t: 'English' }], p.lang, "SET.p1('lang', this.value)")) +
-        row('时区', '报告时间、留痕时间按这时区显示', sel([{ v: 'Asia/Shanghai', t: '(GMT+08:00) 上海' },
-          { v: 'Asia/Singapore', t: '(GMT+08:00) 新加坡' }, { v: 'Europe/Berlin', t: '(GMT+01:00) 柏林' }], p.tz, "SET.p1('tz', this.value)")) +
-        row('登录后默认页', '从设置返回时回到这一页', sel([{ v: 'dashboard.html', t: '工作台' },
-          { v: WB, t: '建模工作台' }, { v: 'standard-library.html', t: '标准成果库' }], p.home, "SET.p1('home', this.value)")) +
-        '</div>');
-  }
-  function paneAppearance() {
-    var p = pref();
-    return '<div class="pane-crumb">应用 › <b>外观</b></div>' +
-      '<div class="pane-h"><h2>外观</h2><p>字号与密度立刻在本页生效，其余页面在正式版按同一份偏好渲染。</p></div>' +
-      card('显示', 'fa-sun-o', '',
-        '<div class="card-b">' +
-        row('字号', '检测数据表密集时，偏大一档更好读', seg([{ v: 'std', t: '标准' }, { v: 'lg', t: '偏大' }], p.fs, 'SET.fs')) +
-        row('表格密度', '行高与单元格内边距', seg([{ v: 'cozy', t: '舒适' }, { v: 'compact', t: '紧凑' }], p.density, 'SET.density')) +
-        row('动效', '跟随系统「减少动态效果」偏好', seg([{ v: 'system', t: '跟随系统' }, { v: 'off', t: '关闭' }], p.motion, 'SET.motion')) +
-        '</div>');
-  }
-  function paneNotify() {
-    var p = pref(), N = [
-      ['todo', '任务待办', '分给我的拆解任务出现新阶段时提醒'],
-      ['scope', '问题箱必答', '范围级必答题出现或被驳回时提醒（默认必提醒）'],
-      ['imp', '入库结果', '拆解入库成功、回滚、部分失败时提醒'],
-      ['member', '成员与权限', '被邀请进任务、负责人转交、权限变更时提醒'],
-      ['mail', '同步到邮件', '以上提醒再发一份到本人邮箱']
-    ];
-    return '<div class="pane-crumb">应用 › <b>通知</b></div>' +
-      '<div class="pane-h"><h2>通知</h2><p>提醒进站内「消息中心」；只有必答与入库失败这类会卡住流程的事才值得打扰人。</p></div>' +
-      card('消息中心', 'fa-bell-o', '',
-        '<div class="card-b">' + N.map(function (r) {
-          return row(r[1], r[2], sw(!!p.notify[r[0]], 'SET.nv(\'' + r[0] + '\')'));
-        }).join('') + '</div>') +
-      '<p class="hint">已归档的任务不再产生待办提醒；取消归档后提醒自动恢复。<a class="lnk" href="message-center.html" target="_blank">打开消息中心</a></p>';
-  }
-  function paneAi() {
-    var p = pref();
-    return '<div class="pane-crumb">应用 › <b>AI 助手</b></div>' +
-      '<div class="pane-h"><h2>AI 助手</h2><p>拆解的默认策略。闸口类设置不给关——出了错要整批回改的代价，比多答几条题大得多。</p></div>' +
-      card('拆解策略', 'fa-magic', '',
-        '<div class="card-b">' +
-        row('字段级默认值', '范围级必答题永远逐条确认，这里只管字段级那批',
-          seg([{ v: 'ask', t: '逐条确认' }, { v: 'adopt', t: '一键采纳默认' }], p.ai.adopt, 'SET.adopt')) +
-        row('料齐后自动往下拆', '能力表 + 标准文件齐了，不用再说一句「开始拆」', sw(!!p.ai.autoRun, 'SET.aiSw(\'autoRun\')')) +
-        row('出稿前必须清空必答', '有必答没答完就不生成稿件', sw(1, 'SET.noop()', true), 'locked') +
-        '</div>');
-  }
+  /* ══════════════════ 面板：导入与导出（含数据留存口径） ══════════════════ */
   function paneImport() {
     var d = readTasks();
     var n = d ? d.list.length : 0, a = d ? d.list.filter(function (t) { return t.arch; }).length : 0;
+    var p = priv();
     return '<div class="pane-crumb">数据与隐私 › <b>导入与导出</b></div>' +
       '<div class="pane-h"><h2>导入与导出</h2><p>原型阶段的任务、对话与处置都存在这台浏览器的本地存储里；' +
       '导出一份 JSON 就能把演示现场搬到另一台机器，稿件 Excel 请在工作台逐份下载。</p></div>' +
@@ -311,12 +218,14 @@
         '<div class="card-b">' +
         row('对话与处置留存', '到期自动清理，稿件与入库回执不受影响',
           sel([{ v: '90', t: '90 天' }, { v: '180', t: '180 天' }, { v: '365', t: '365 天' }, { v: 'forever', t: '永久（本租户）' }],
-            p.retention || '180', 'SET.setRetention(this.value)')) +
+            p.retention, 'SET.setRetention(this.value)')) +
         row('用于模型优化', '本租户的拆解问答不用于训练公共模型', sw(0, 'SET.noop()', true), 'locked') +
         row('操作留痕', '拆解、定稿、入库、归档与取消归档都写入日志管理',
           '<a class="btn-g" style="display:inline-flex;align-items:center" href="log-operation.html" target="_blank">查看日志</a>') +
         '</div>');
   }
+
+  /* ══════════════════ 面板：存储与清理 ══════════════════ */
   function paneStorage() {
     var keys = [], total = 0;
     try {
@@ -347,58 +256,31 @@
         '<div class="card-b">' +
         row('重置建模工作台', '清掉任务、对话与问答处置，回到内置种子现场（已归档的任务一起清空）',
           '<button type="button" class="btn-g btn-d" onclick="SET.resetWb()">重置</button>') +
-        row('清空本机偏好', '语言、外观、通知与 AI 策略恢复默认',
-          '<button type="button" class="btn-g" onclick="SET.resetPref()">清空</button>') +
+        row('清除本机隐私口径', '对话与处置留存时长恢复默认 180 天',
+          '<button type="button" class="btn-g" onclick="SET.resetPriv()">清除</button>') +
         '</div>') +
       '<p class="hint">彻底删除单个任务请回到「已归档的任务」，在任务行右上「⋯」里做——' +
       '删除前会说明这次动作影响哪些稿件与入库回执。</p>';
   }
-  function paneAbout() {
-    return '<div class="pane-crumb">支持 › <b>关于与帮助</b></div>' +
-      '<div class="pane-h"><h2>关于与帮助</h2><p>这是「可判定 LIMS」的交互原型，页面里的数据都是演示用的 mock。</p></div>' +
-      card('版本', 'fa-info-circle', '',
-        '<div class="card-b">' +
-        row('原型', '标准版 LIMS 迭代 · 可判定 LIMS（含物资类）', '<span style="font-family:var(--mono);font-size:12.5px">BZK-Plan</span>') +
-        row('本页', '设置 · 已归档的任务承载在「数据与隐私」下', '<span style="font-family:var(--mono);font-size:12.5px">settings.html</span>') +
-        row('需求文档', '建模工作台左栏每块区域都带批注，可直接点开看口径',
-          '<a class="btn-g" style="display:inline-flex;align-items:center" href="' + WB + '" target="_blank">打开工作台批注</a>') +
-        '</div>');
-  }
-  function p() { return pref(); }
 
-  var PANES = { general: paneGeneral, appearance: paneAppearance, notify: paneNotify, ai: paneAi,
-    import: paneImport, archived: paneArchived, storage: paneStorage, about: paneAbout };
+  var PANES = { import: paneImport, archived: paneArchived, storage: paneStorage };
 
   /* ── 渲染 ── */
   function paintNav() {
     var host = doc.getElementById('stNav'); if (!host) return;
-    var n = arcRows().length, kw = NQ.trim().toLowerCase(), any = false;
+    var n = arcRows().length;
     host.innerHTML = NAV.map(function (g) {
-      var items = g.items.filter(function (it) {
-        if (!kw) return true;
-        return (it.ti + ' ' + (it.kw || '')).toLowerCase().indexOf(kw) >= 0;
-      });
-      if (!items.length) return '';
-      any = true;
-      return '<div class="st-grp">' + esc(g.grp) + '</div>' + items.map(function (it) {
-        var label = esc(it.ti);
-        if (kw) {
-          var at = (it.ti).toLowerCase().indexOf(kw);
-          if (at >= 0) label = esc(it.ti.slice(0, at)) + '<mark>' + esc(it.ti.slice(at, at + kw.length)) + '</mark>' + esc(it.ti.slice(at + kw.length));
-        }
+      return '<div class="st-grp">' + esc(g.grp) + '</div>' + g.items.map(function (it) {
         var badge = it.count ? '<span class="badge' + (n ? '' : ' zero') + '">' + n + '</span>' : '';
         return '<button type="button" class="st-item' + (it.id === CUR ? ' on' : '') + '" data-id="' + it.id +
           '" aria-current="' + (it.id === CUR) + '" onclick="SET.go(\'' + it.id + '\')"><i class="fa ' + it.ic + '"></i>' +
-          label + badge + '</button>';
+          esc(it.ti) + badge + '</button>';
       }).join('');
     }).join('');
-    var no = doc.getElementById('stNo'); if (no) no.hidden = any;
   }
   function paintPane() {
     var host = doc.getElementById('stPane'); if (!host) return;
-    var keep = doc.activeElement && doc.activeElement.id === 'stSearch' ? NQ : null;
-    host.innerHTML = (PANES[CUR] || paneGeneral)();
-    if (keep != null) { var s = doc.getElementById('stSearch'); if (s) { s.value = keep; s.focus(); } }
+    host.innerHTML = (PANES[CUR] || paneArchived)();
     var q = doc.querySelector('.arc-q input');
     if (q && Q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
   }
@@ -409,7 +291,7 @@
     init: function () {
       var h = (global.location.hash || '').replace('#', '');
       if (PANES[h]) CUR = h;
-      applyPref(); paint();
+      paint();
       doc.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') closeMenu(); });
     },
     go: function (id) {
@@ -417,16 +299,15 @@
       paint();
       var sc = doc.querySelector('.st-scroll'); if (sc) sc.scrollTop = 0;
     },
-    filter: function (v) { NQ = v || ''; paintNav(); },
-    search: function (v) { Q = v || ''; paintPane(); },
     noop: function () { },
     goWb: function () { goto(WB); },
     close: function () {
-      var p = pref();
       if (global.history.length > 1) global.history.back();
-      else goto(p.home || 'dashboard.html');
+      else goto('dashboard.html', '工作台');
     },
     openTask: function (i, ev) { if (ev) ev.stopPropagation(); closeMenu(); goto(WB + '?task=' + i); },
+    search: function (v) { Q = v || ''; paintPane(); },
+    menu: menu, arcRows: arcRows, paint: paint,
 
     /* 取消归档：改的是同一份任务表，回到工作台立刻看得见 */
     unarchive: function (i) {
@@ -463,18 +344,7 @@
       });
     },
 
-    /* 偏好 */
-    p1: function (k, v) { var p = pref(); p[k] = v; savePref(p); paintPane(); toast('已保存偏好'); },
-    setLang: function (v) { SET.p1('lang', v); },
-    setTz: function (v) { SET.p1('tz', v); },
-    setHome: function (v) { SET.p1('home', v); },
-    setRetention: function (v) { var p = pref(); p.retention = v; savePref(p); paintPane(); toast('已保存留存策略'); },
-    fs: function (v) { var p = pref(); p.fs = v; savePref(p); applyPref(); paintPane(); },
-    density: function (v) { var p = pref(); p.density = v; savePref(p); applyPref(); paintPane(); },
-    motion: function (v) { var p = pref(); p.motion = v; savePref(p); applyPref(); paintPane(); },
-    nv: function (k) { var p = pref(); p.notify[k] = p.notify[k] ? 0 : 1; savePref(p); paintPane(); },
-    adopt: function (v) { var p = pref(); p.ai.adopt = v; savePref(p); paintPane(); },
-    aiSw: function (k) { var p = pref(); p.ai[k] = p.ai[k] ? 0 : 1; savePref(p); paintPane(); },
+    setRetention: function (v) { savePriv({ retention: v }); paintPane(); toast('已保存留存策略'); },
 
     /* 导入导出 / 清理 */
     exportJson: function () {
@@ -515,21 +385,18 @@
         de: '清掉任务表、对话与问答处置、共享与演示状态，回到内置种子现场。<b>已归档的任务会一起清空</b>。' +
           '标准成果库里写回的成果保留。' },
       function () {
-        ['lims.wb.tasks.v3', 'lims.wb.tasks.v4', 'lims.wb.tasks.v5', 'lims.wb.tasks.v6', 'lims.wb.tasks.v7',
-          'lims.wb.tasks.v8', 'lims.wb.tasks.v9', 'lims.wb.tasks.v10', 'lims.wb.tasks.v11', TASK_KEY,
-          'lims.wb.inbox.v1', 'lims.wb.share.v1', 'lims.wb.demo.v1'].forEach(function (k) {
+        ['lims.wb.inbox.v1', 'lims.wb.share.v1', 'lims.wb.demo.v1', 'lims.wb.tasks.v3', 'lims.wb.tasks.v4',
+          'lims.wb.tasks.v5', 'lims.wb.tasks.v6', 'lims.wb.tasks.v7', 'lims.wb.tasks.v8', 'lims.wb.tasks.v9',
+          'lims.wb.tasks.v10', 'lims.wb.tasks.v11', taskKey()].forEach(function (k) {
             try { localStorage.removeItem(k); } catch (e) { }
           });
         paint(); toast('已重置 <a onclick="SET.goWb()">打开建模工作台</a>');
       });
     },
-    resetPref: function () {
-      confirmDlg({ ti: '清空本机偏好？', ok: '清空', de: '语言、外观、通知与 AI 策略恢复默认值。任务数据不受影响。' },
-        function () { try { localStorage.removeItem(PREF_KEY); } catch (e) { } applyPref(); paintPane(); toast('偏好已恢复默认'); });
-    },
-    menu: menu, pref: pref, arcRows: arcRows, paint: paint
+    resetPriv: function () {
+      confirmDlg({ ti: '清除本机隐私口径？', ok: '清除', de: '「对话与处置留存」恢复默认 180 天。任务数据不受影响。' },
+        function () { try { localStorage.removeItem(PRIV_KEY); } catch (e) { } paintPane(); toast('留存策略已恢复默认'); });
+    }
   };
-  /* 常规面板里的 select 走 p1(key,value)，用第一个参数当 key */
-  SET.p1k = function (k) { return function (v) { SET.p1(k, v); }; };
   global.SET = SET;
 })(window);

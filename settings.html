@@ -13,21 +13,13 @@
 <body>
 <div class="st-layout">
 
-  <!-- 左：设置导航（参考 ChatGPT 设置：搜索 + 分组条目） -->
+  <!-- 左：设置导航。本页只保留「数据与隐私」一组，其余功能不放进来 -->
   <nav class="st-nav" aria-label="设置导航">
     <div class="st-nav-head">
       <h1>设置</h1>
       <button class="st-close" type="button" title="关闭设置" aria-label="关闭设置" onclick="SET.close()"><i class="fa fa-times"></i></button>
     </div>
-    <div class="st-search">
-      <i class="fa fa-search"></i>
-      <input id="stSearch" type="search" placeholder="搜索设置项" aria-label="搜索设置项"
-             oninput="SET.filter(this.value)" />
-    </div>
     <div class="st-nav-list" id="stNav"></div>
-    <div class="st-nav-foot">
-      <span class="fg-no" id="stNo" hidden>没有匹配的设置项</span>
-    </div>
   </nav>
 
   <!-- 右：内容区 -->
