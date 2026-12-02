@@ -401,11 +401,25 @@
     return -1;
   }
   function applyPatches(p) { p.patches.forEach(applyPatch); }
+  /* 产出清单里的一行摘要，和出稿时同一口径，切任务回来还看得见这一版有多大 */
+  function countsText() {
+    var sd = global.SHEET_SEED || {}, g = function (k) { return ((sd[k] || {}).rows || []).length; };
+    return g('20_样品') + ' 个样品 / ' + g('40_型号') + ' 个型号 / ' +
+      (sd.tests ? Object.keys(sd.tests).length : 0) + ' 个试验项 / ' +
+      (g('60_控制参数') + g('70_测量参数') + g('80_计算参数') + g('90_标称值')) + ' 个参数';
+  }
   function jump(stage) { if (WB.stage) WB.stage(stage); }
   function finish(p) {
     p.done = 1; p.running = 0;
     // 补丁写完先重出稿件：下载拿到的必须是带这次改动的新版本
     var f = (p.kind === 'patch' && global.DEMO && DEMO.emit) ? DEMO.emit('v' + (global.ORCver || 1) + '-draft') : null;
+    /* 新版本一落地就记进任务的产出：顶栏、右侧产出卡、留痕的版本时间线都从这里取，
+       不记的话改完一版顶栏还挂着上一版的版本号，用户会以为没生效 */
+    if (p.kind === 'patch' && global.TS && TS.addOutput && f) {
+      TS.addOutput({ ver: 'v' + (global.ORCver || 1) + '-draft',
+        state: p.intent === '改已入库' ? '改稿重放' : '改稿', sheets: f.sheets, size: f.size, rows: countsText(),
+        at: new Date().toLocaleString('zh-CN', { hour12: false }).slice(0, 16), hits: [] });
+    }
     if (WB.markGenerated && (p.kind === 'patch' || p.kind === 'import')) WB.markGenerated();
     if (p.kind !== 'read' && p.kind !== 'refuse') rec(p);
     // 对话流存的是 HTML 字符串：卡片状态必须回写进那条消息，否则重绘时会退回「需确认」
