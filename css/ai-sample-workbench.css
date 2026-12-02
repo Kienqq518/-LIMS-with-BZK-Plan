@@ -698,6 +698,12 @@ a.dl.in { margin-left: 0; display: inline-block; }
 .sh-h .me { margin-left: auto; margin-right: 12px; font-size: 11.5px; color: var(--ink-3); }
 .sh-h i { cursor: pointer; color: var(--ink-3); }
 .sh-b { padding: 6px 18px 16px; }
+.shrl { display: flex; align-items: baseline; gap: 10px; padding: 8px 0; border-bottom: 1px solid #EEF1F6; }
+.shrl:last-child { border-bottom: 0; }
+.shrl b { font-size: 12.5px; color: var(--ink); font-weight: 600; width: 46px; flex-shrink: 0; }
+.shrl span { font-size: 12px; color: var(--ink-2); flex: 1; line-height: 1.55; }
+.shrl em { font-style: normal; font-size: 11px; color: var(--acc); background: var(--acc-soft);
+  border-radius: 5px; padding: 1px 7px; flex-shrink: 0; }
 .shsec { font-size: 11.5px; color: var(--ink-3); margin: 16px 0 6px; display: flex; align-items: center; gap: 6px; }
 .shsec .n { font-family: var(--mono); color: var(--ink-2); }
 .shm, .shi { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid #EEF1F6; }
@@ -712,8 +718,6 @@ a.dl.in { margin-left: 0; display: inline-block; }
 .shm .rl b { font-size: 12px; color: var(--ink-2); font-weight: 500; }
 .shm .rl .ok { font-style: normal; font-size: 11px; color: var(--ok); background: var(--ok-soft);
   border-radius: 4px; padding: 1px 6px; margin-left: 6px; }
-.shm .rl .imp { font-size: 11.5px; color: var(--ink-3); display: inline-flex; align-items: center; gap: 3px; }
-.shm .rl .imp input { accent-color: var(--acc); }
 .shm .rl .rm { color: var(--ink-3); cursor: pointer; font-size: 12px; }
 .shm .rl .rm:hover { color: var(--bad); }
 .btn-outline.xs, .btn-save.xs { font-size: 11.5px; padding: 3px 9px; border-radius: 6px; }
@@ -744,10 +748,6 @@ a.dl.in { margin-left: 0; display: inline-block; }
 .wb-task:hover .tmore { opacity: 1; }
 .tmore:hover { color: var(--acc); }
 .meta .todo { color: var(--warn); background: var(--warn-soft); border-radius: 4px; padding: 1px 6px; font-size: 11px; }
-.wb-asg { color: var(--ink-3); font-size: 11.5px; cursor: pointer; }
-.wb-asg:hover { color: var(--acc); }
-.wb-asg.me { color: var(--acc); }
-.wb-asg i { margin-right: 3px; }
 .np { color: var(--warn); }
 .wauth.off { color: var(--ink-3); }
 .wauth.off input { cursor: not-allowed; }
@@ -798,28 +798,8 @@ a.dl.in { margin-left: 0; display: inline-block; }
 .wb-msg.me .bd:has(.orc-plan) { background: none; border: 0; padding: 0; max-width: 100%; }
 .wb-msg.me .sent-att { margin-top: 6px; }
 
-/* ── 指派：收件箱顶部分堆 + 卡上负责人标签 ── */
-.pg-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; padding: 2px 0 13px; margin-bottom: 12px;
-  border-bottom: 1px solid var(--line); }
-.pg-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-2);
-  border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px 3px 5px; cursor: pointer; background: #fff; }
-.pg-chip:first-child { padding-left: 10px; }
-.pg-chip:hover { border-color: var(--acc-line); color: var(--acc); }
-.pg-chip.on { border-color: var(--acc); background: var(--acc-soft); color: var(--acc); font-weight: 600; }
-.pg-chip b { font-family: var(--mono); font-weight: 600; }
-.pg-chip .av { width: 18px; height: 18px; }
-.pg-end { margin-left: auto; font-size: 12px; color: var(--ink-3); cursor: pointer; display: inline-flex;
-  align-items: center; gap: 5px; }
-.pg-end:hover, .pg-end.on { color: var(--acc); }
-.wb-asg { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-3); cursor: pointer; }
-.wb-asg:hover { color: var(--acc); }
-.wb-asg i { font-size: 11px; }
-.wb-asg.set { color: var(--ink-2); }
-.wb-asg.me { color: var(--acc); font-weight: 600; }
 .av.xs { width: 17px; height: 17px; border-radius: 50%; background: var(--acc-soft); color: var(--acc);
   display: inline-flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 600; }
-.wb-asg.me .av.xs { background: var(--acc); color: #fff; }
-.wb-q.fo, .wb-group.fo { display: none; }
 .shmt { font-size: 11px; color: var(--ink-3); padding: 5px 10px 6px; }
 .shmi .ld { margin-left: auto; font-weight: 400; color: var(--warn); font-size: 11px; font-family: var(--mono); }
 .shmi.on .ld { color: var(--acc); }
@@ -957,8 +937,6 @@ a.dl.in { margin-left: 0; display: inline-block; }
 .tk-t { display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 600; color: var(--ink);
   font-family: var(--mono); letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tk.on .tk-t { color: var(--acc-d); }
-.tk-badge { font-family: inherit; font-size: 10px; font-weight: 600; color: #fff; background: var(--acc);
-  border-radius: 999px; padding: 1px 6px; letter-spacing: 0; flex-shrink: 0; }
 .tk-m { font-size: 11px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tk.arc .tk-t, .tk.arc .tk-m { opacity: .72; }
 .tk-more { border: 0; background: none; color: var(--ink-3); width: 22px; height: 22px; border-radius: 6px; cursor: pointer;

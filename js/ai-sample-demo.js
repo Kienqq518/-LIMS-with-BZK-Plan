@@ -494,17 +494,15 @@
       if (global.WB) { WB.renderF1(); WB.paintChatNow(); WB.syncStats(); }
       render();
     },
-    /* 出稿：问题没确认完就不出。指派给别人还没回的，同样算没确认 */
+    /* 出稿：问题没确认完就不出。去掉指派后不看"归谁"，只看有没有答完 */
     publish: function () {
       var blk = global.WB ? WB.publishBlock() : null;
       if (blk) {
         var sl = WB.scopeLeft ? WB.scopeLeft() : 0;
         WB.say('ai', 'AI 助手', '还有 <b>' + blk.n + '</b> 个问题没确认，<b>请处理</b>——现在出稿会拆错，我先不出。' +
           (sl ? '其中 <b>' + sl + '</b> 条是必答（范围级），只能逐条回答，一键默认管不到。' : '') +
-          (blk.other ? '另有 <b>' + blk.other + '</b> 条指派在别人手上，对方还没操作，我也不能替他们落定——'
-            + '要不等回执，要么改派回你自己答。' : '') +
-          '<div class="rc-a">' + (blk.other ? '<button class="ra" onclick="WB.reassignToMe()">把这几条改派回我</button>' : '') +
-          '<button class="ra" onclick="WB.goNext(\'any\')">逐条看</button>' +
+          '任务里的负责人和协作都能答，谁先看到谁答。' +
+          '<div class="rc-a"><button class="ra" onclick="WB.goNext(\'any\')">逐条看</button>' +
           (sl ? '' : '<button class="ra" onclick="WB.adoptAll()">一键同意默认并出稿</button>') + '</div>');
         return 0;
       }

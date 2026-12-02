@@ -90,23 +90,20 @@
       ? '<button class="ra" onclick="SH.switchMe(\'' + oid + '\')">切到负责人（原型演示）</button>' : '';
     say('sys', '系统', '<span class="np"><i class="fa fa-user-times"></i>' + SH.why(act) + '</span>' +
       (act === 'import' || act === 'import.auth'
-        ? '<div class="rc-a"><button class="ra" onclick="WB.askImport()">申请入库权</button>' + swap + '</div>'
+        ? '<div class="rc-a"><button class="ra" onclick="SH.nag(\'入库\')">请负责人入库</button>' + swap + '</div>'
         : act === 'finalize'
-          ? '<div class="rc-a"><button class="ra" onclick="SH.askFinalize()">请负责人定稿</button>' + swap + '</div>' : ''));
+          ? '<div class="rc-a"><button class="ra" onclick="SH.nag(\'定稿\')">请负责人定稿</button>' + swap + '</div>' : ''));
     paintChat(); return true;
   }
 
   /* 切任务 = 把这个任务自己的状态灌进流水线：料、稿件版本、问答处置、对话记录。
      不再有"演示任务能跑、别的任务只读"这回事。 */
-  /* 出稿前必须确认完：必答没答完、字段级没处置、指派给别人还没回，都算没确认 */
+  /* 出稿前必须确认完：必答没答完、字段级没处置，都不给出稿。
+     不再看"这条挂在谁名下"——去掉指派后，能答题的人都能答，谁先看到谁答 */
   function publishBlock() {
-    var un = 0, other = 0;
-    RAW.forEach(function (q) {
-      if (S.answers[q.id]) return;
-      un++;
-      if (global.SH && SH.assignedElsewhere(q.id)) other++;
-    });
-    return un ? { n: un, other: other } : null;
+    var un = 0;
+    RAW.forEach(function (q) { if (!S.answers[q.id]) un++; });
+    return un ? { n: un } : null;
   }
   /* 必答答完 → 自动把字段级摊开并给默认值，不再要人再点一次 */
   function afterAnswer() {
@@ -280,8 +277,7 @@
     if (gh) gh.innerHTML = fieldHeadHtml();
 
     document.getElementById('wbScope').innerHTML =
-      (global.SH ? SH.bar() : '') +
-      (SCOPE_G.map(scopeCard).join('') || '<div class="wb-hint">本次没有范围级问题。</div>');
+      SCOPE_G.map(scopeCard).join('') || '<div class="wb-hint">本次没有范围级问题。</div>';
     document.getElementById('wbGroups').innerHTML = GROUPS.map(groupCard).join('');
   }
   /* 字段级总闸口：一个按钮管全部，不用一组一组点 */
@@ -332,7 +328,7 @@
   }
   function scopeCard(m) {
     var q = m.rep, a = S.answers[q.id], o = optsOf(q), multi = m.items.length > 1;
-    return '<div class="wb-group wb-scope' + (a ? ' clear' : '') + (hidden(q) ? ' fo' : '') + '" data-q="' + esc(q.id) + '" style="margin-bottom:8px">' +
+    return '<div class="wb-group wb-scope' + (a ? ' clear' : '') + '" data-q="' + esc(q.id) + '" style="margin-bottom:8px">' +
       '<div class="wb-gb" style="padding-top:10px">' +
       '<div class="wb-q-h"><div class="wb-q-t">' + esc(q.q) + '</div>' +
       (multi ? '<span class="wb-merge" onclick="WB.rows(\'' + esc(m.key) + '\')">同因合并 ' + m.items.length + ' 条 ▾</span>' : '') +
@@ -345,7 +341,7 @@
     var total = 0, ans = 0;
     g.members.forEach(function (m) { total += m.items.length; ans += memberAnswered(m); });
     var col = S.collapsed[g.sheet];
-    var vis = 0; g.members.forEach(function (m) { m.items.forEach(function (q) { if (!hidden(q)) vis++; }); });
+    var vis = 0; g.members.forEach(function (m) { vis += m.items.length; });
     return '<div class="wb-group' + (col ? ' collapsed' : '') + (vis ? '' : ' fo') + '">' +
       '<div class="wb-gh" onclick="WB.toggle(\'' + esc(g.sheet) + '\')">' +
       '<i class="fa fa-caret-down caret"></i><span class="sh">' + esc(g.sheet) + '</span>' +
@@ -355,11 +351,10 @@
       '<button class="btn-outline" style="font-size:11.5px;padding:2px 9px" onclick="WB.adoptGroup(event,\'' + esc(g.sheet) + '\')">整组采纳默认值</button>' +
       '</div><div class="wb-gb">' + g.members.map(memberCard).join('') + '</div></div>';
   }
-  function hidden(q) { return global.SH && !SH.shown(q.id); }
   function memberCard(m) {
     var q = m.rep, multi = m.items.length > 1, a = S.answers[q.id];
     var o = optsOf(q);
-    return '<div class="wb-q' + (a ? ' answered' : '') + (hidden(q) ? ' fo' : '') + '" id="q_' + esc(q.id) + '" data-q="' + esc(q.id) + '">' +
+    return '<div class="wb-q' + (a ? ' answered' : '') + '" id="q_' + esc(q.id) + '" data-q="' + esc(q.id) + '">' +
       '<div class="wb-q-h"><div class="wb-q-t">' + esc(q.q) + '</div>' +
       (multi ? '<span class="wb-merge" onclick="WB.rows(\'' + esc(m.key) + '\')">涉及 ' + m.items.length + ' 处 ▾</span>' : '') +
       '<span class="wb-conf ' + confCls(q.conf) + '">' + confTxt(q.conf) + '</span></div>' +
@@ -397,12 +392,7 @@
         : (a ? '<span class="wb-skip">已跳过 · F3 会再问一次</span>' : '<span style="color:#cbd5e1">未处置</span>')) +
       '<span class="wb-undo" onclick="WB.undo(\'' + esc(q.id) + '\')">撤销</span>' +
       (a || q.lv === '范围' ? '' : '<span class="wb-skipbtn" data-annotate="ws-skip" onclick="WB.skip(\'' + esc(q.id) + '\')">跳过</span>') +
-      (q.lv === '范围' && !a ? '<span class="wb-must" data-annotate="ws-must">必答 · 不可跳过</span>' : '') +
-      (global.SH ? '<span class="wb-asg' + (SH.mine(q.id) ? ' me' : (SH.assignee(q.id) ? ' set' : '')) +
-        '" data-annotate="ws-asg" onclick="SH.assignUI(\'' + esc(q.id) + '\',event)" title="' +
-        (SH.assignee(q.id) ? '当前负责人：' + esc(SH.assignee(q.id)) + '，点击改派' : '指派给任务里的某个人') + '">' +
-        (SH.assignee(q.id) ? '<i class="av xs">' + esc(SH.ini(q.id)) + '</i>' + esc(SH.mine(q.id) ? '我' : SH.assignee(q.id))
-          : '<i class="fa fa-user-plus"></i>指派') + '</span>' : '') + '</div>';
+      (q.lv === '范围' && !a ? '<span class="wb-must" data-annotate="ws-must">必答 · 不可跳过</span>' : '') + '</div>';
   }
   /* keep=true：在收件箱里点选项、展开收起、整组采纳时，只刷新内容，
      不许把视口甩到页面最下方（用户正在逐条答，跳走就找不到位置了）。 */
@@ -685,13 +675,6 @@
         return;
       }
       var blk = publishBlock();
-      if (blk && blk.other) {
-        say('sys', '系统', '<b>' + blk.other + '</b> 条指派在别人手上还没人回，默认值不能替他们答。' +
-          '等回执，或者改派回你自己答。' +
-          '<div class="rc-a"><button class="ra" onclick="WB.reassignToMe()">把这几条改派回我</button>' +
-          '<button class="ra" onclick="WB.goNext(\'any\')">逐条看</button></div>');
-        save(); render(); paintChat(); return;
-      }
       var n = 0;
       allMembers().forEach(function (m) {
         var o = optsOf(m.rep); if (!o.length) return;
@@ -1005,7 +988,9 @@
     var gate = why || (ai ? '可入库：' + ai + ' 处由 AI 自决落库，入库后推送自决清单'
       : '可入库：写入 ' + pl.n + ' 个样品 / 条目，按样品分块，一块一事务');
     document.getElementById('wbF3Gate').innerHTML = '<i class="fa ' + (why ? 'fa-lock' : 'fa-unlock') + '"></i> ' + gate;
-    document.getElementById('btnImport').disabled = !!why;
+    var bi = document.getElementById('btnImport'), did = alreadyImported(curVer());
+    bi.textContent = did ? '已入库 · 看回执' : '拆解入库';
+    bi.disabled = !!why && !did;
     var bell = document.getElementById('wbBell');
     bell.style.display = ai ? '' : 'none';
     document.getElementById('wbBellN').textContent = ai;
@@ -1090,6 +1075,18 @@
     if (v && !ok('import.auth')) { noPerm('import.auth'); renderF3(); return; }
     S.auth = v ? 1 : 0; save(); renderF3();
   };
+  /* 这一版稿件入库后不可变：同一个版本号只允许写一次库。
+     之前重复点「拆解入库」会再跑一遍分块动画，刷出第二张一模一样的回执，
+     留痕里也多出一条入库记录，用户根本分不清哪张是真的 */
+  function curVer() {
+    var t = global.TS ? TS.sel() : null, o = (t && t.outputs[0]) || {};
+    return o.ver || 'v' + (global.ORCver || 1) + (S.finalized ? '-final' : '-draft');
+  }
+  function alreadyImported(ver) {
+    var t = global.TS ? TS.sel() : null, outs = (t && t.outputs) || [], i;
+    for (i = 0; i < outs.length; i++) if (outs[i].imported && outs[i].ver === ver) return 1;
+    return 0;
+  }
   function importBlock() {
     var pl = alignPlan(), g = function (k) { return (pl.by[k] || {}).n || 0; };
     if (pl.undecided) return pl.undecided + ' 处要你确认（命中已有样品怎么落、停用项要不要删、对齐还没定的）';
@@ -1098,12 +1095,20 @@
     if (skippedMembers().length) return '跳过项未二次处置';
     return '';
   }
+  var impRun = 0;
   WB.importRun = function () {
     if (!ok('import')) { noPerm('import'); return; }
+    if (impRun) { say('sys', '系统', '分块入库正在跑，跑完才出回执——不用重复点。'); paintChat(); return; }
     if (importBlock()) { renderF3(); return; }
+    var ver = curVer();
+    if (alreadyImported(ver)) {
+      say('sys', '系统', '<b>' + esc(ver) + '</b> 已经入过库了，不重复写库，也不再发一张回执。' +
+        '要再改数据就告诉我改哪儿，我开新版本再重放受影响的块。');
+      paintChat(); WB.jumpTo('#wbChat [data-anchor=import]', '入库完成'); return;
+    }
+    impRun = 1;
     var t = global.TS ? TS.sel() : null, o = (t && t.outputs[0]) || {};
     var el = document.getElementById('wbF3Run'); el.style.display = '';
-    var ver = o.ver || 'v' + (global.ORCver || 1) + (S.finalized ? '-final' : '-draft');
     var rows = o.rows || dataRows();
     var blocks = (t && t.samples && t.samples.length) ? t.samples.slice()
       : (((global.SHEET_SEED || {})['20_样品'] || {}).rows || []).map(function (r, i) {
@@ -1120,9 +1125,10 @@
       if (i > 0) { document.getElementById('imp' + (i - 1)).className = 'wb-stage done';
         document.getElementById('imp' + (i - 1)).querySelector('.out').textContent = '已入库 · 可回滚本块'; }
       if (i >= blocks.length) {
-        S.imported = 1; writeback('import'); save();
-        renderF3(); renderArtNav();
+        impRun = 0; S.imported = 1; writeback('import'); save();
+        /* 先标已入库再重画：顺序反了的话，入库按钮还写着「拆解入库」，看着像能再点一次 */
         if (global.TS) TS.markImported();
+        renderF3(); renderArtNav();
         paintHeader(); TS.render();
         var f = global.DEMO ? DEMO.download() : null;
         var p = alignPlan(), q = function (k) { return (p.by[k] || {}).n || 0; };
@@ -1233,30 +1239,24 @@
     WB.setTraces(t);
     document.getElementById('trcList').innerHTML = finalsHtml() +
       '<section class="trc-sec"><div class="trc-sec-h"><i class="fa fa-code-fork"></i><b>跨阶段编排</b>' +
-      '<span class="n">' + t.length + ' 条 · 可回放可回滚</span></div>' +
+      '<span class="n">' + t.length + ' 条 · 原话与补丁明细</span></div>' +
       (t.length ? t.map(function (x, i) {
         return '<article class="trc-i' + (x.rolled ? ' rolled' : '') + '">' +
           '<div class="hd"><span class="tg">' + esc(x.id) + '</span><span class="it">' + esc(x.intent) + '</span>' +
+          (x.rolled ? '<span class="it ro"><i class="fa fa-undo"></i>已回滚</span>' : '') +
           '<span class="sp"></span><span class="at">' + esc(x.at) + '</span><span class="who">' + esc(x.who) + '</span></div>' +
           '<div class="say">「' + esc(x.text) + '」</div>' +
-          '<div class="rl">' +
-            '<span>补丁 <b>' + (x.patches ? x.patches.length : 0) + '</b> 处</span>' +
-            '<span>稿件 <b>' + esc(x.verLabel || (x.ver ? 'v' + x.ver : '—')) + '</b></span>' +
-            '<span>预检 <b>' + esc(x.d0 || '—') + '</b></span>' +
-            (x.blocks && x.blocks.length ? '<span>重放块 <b>' + esc(x.blocks.join(' / ')) + '</b></span>' : '') +
-            (x.rolled ? '<span class="bad"><i class="fa fa-undo"></i>已回滚</span>' : '') +
-          '</div>' +
           (x.patches && x.patches.length ? '<div class="pd">' +
             '<div class="pl hd2"><code>位置</code><span>现值</span><i></i><span>改为</span></div>' +
             x.patches.slice(0, 4).map(function (y) {
             return '<div class="pl"><code>' + esc(y.sheet) + ' · ' + esc(y.row) + ' · ' + esc(y.col) + '</code>' +
               '<s>' + esc(y.from) + '</s><i class="fa fa-long-arrow-right"></i><b>' + esc(y.to) + '</b></div>';
           }).join('') + (x.patches.length > 4 ? '<div class="mo">…共 ' + x.patches.length + ' 处</div>' : '') + '</div>' : '') +
-          (x.rolled ? '' : '<div class="op"><button class="btn-outline xs" onclick="WB.closeTrace();ORC.fast(\'' +
-            (x.planId || 'P0') + '\')"><i class="fa fa-play-circle"></i> 重放这次编排</button></div>') + '</article>';
+          '</article>';
       }).join('') : '<p class="trc-none"><i class="fa fa-code-fork"></i><b>这个任务还没有跨阶段动作。</b><br>' +
         '改稿开新版、定稿、入库、跨任务续改、线下改稿采用——这些一旦发生就按时间倒序记在这里，' +
-        '每条都能回放或回滚。只拆了一版稿、还没动过数据，这里是空的，属正常。</p>') + '</section>';
+        '每条都留着当时的原话，改稿类还带补丁明细。回滚不在这里做：改动卡片上就有「回滚这次改动」。' +
+        '只拆了一版稿、还没动过数据，这里是空的，属正常。</p>') + '</section>';
     document.getElementById('trcMask').classList.add('show');
   };
   WB.closeTrace = function () { document.getElementById('trcMask').classList.remove('show'); };
@@ -1411,18 +1411,6 @@
     el.textContent = msg; el.classList.add('show');
     clearTimeout(el._t); el._t = setTimeout(function () { el.classList.remove('show'); }, 2800);
   };
-  WB.reassignToMe = function () {
-    if (!global.SH) return;
-    var n = 0;
-    RAW.forEach(function (q) {
-      if (S.answers[q.id] || !SH.assignedElsewhere(q.id)) return;
-      SH.assign(q.id, SH.myId()); n++;
-    });
-    say('sys', '系统', '已把 <b>' + n + '</b> 条改派回你名下。现在可以自己答，' +
-      '答完（或一键同意默认）我就出稿。');
-    save(); render(); paintChat();
-    setTimeout(function () { if (global.DEMO) DEMO.publish(); }, 220);
-  };
   /* 「去答必答 / 逐条看」不是打开卡片就完事：要落到第一条还没答的问题上并闪一下，
      否则卡片几千像素高，用户点完按钮看到的还是原来那段 */
   WB.goNext = function (kind) {
@@ -1487,7 +1475,6 @@
   WB.showImportReceipt = function () { WB.openArt('f3'); };
   WB.refreshInbox = function () { renderInbox(); paintChat(); };
   WB.renderF1 = function () { renderF1u(); syncSlots(); };
-  WB.askImport = function () { SH.askImport(); paintChat(); };
   WB.renderF3 = function () { renderF3(); };
   WB.status = function () { return { generated: !!S.generated, finalized: !!S.finalized, imported: !!S.imported, ver: global.ORCver || 1 }; };
   WB.finalize = function () {

@@ -4,7 +4,7 @@
  */
 (function (global) {
   'use strict';
-  var KEY = 'lims.wb.tasks.v9';   // 种子（问题条数/指派/对话/归档分组）改过，必须升版本，否则老浏览器里读到的还是旧种子
+  var KEY = 'lims.wb.tasks.v10';   // 去掉逐条指派与「待我 N」，种子结构改过，必须升版本，否则老浏览器里读到的还是旧种子
   var esc = function (v) {
     return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
@@ -357,7 +357,6 @@
     return missing(t).length ? 's0' : 's1';
   }
   function taskCard(t, i) {
-    var td = global.SH ? SH.todo(i) : 0;
     var d = dotOf(t);
     var meta = esc(t.status) + ' · ' + esc(t.nm) + ' · ' + (t.files.length ? t.files.length + ' 份料' : '没料') +
       (t.outputs.length ? ' · ' + t.outputs.length + ' 产出' : '');
@@ -365,7 +364,7 @@
       'onclick="TS.pick(' + i + ')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();TS.pick(' + i + ')}" ' +
       'aria-label="' + esc(t.code) + ' · ' + esc(t.status) + '">' +
       '<span class="tk-dot"></span><span class="tk-main">' +
-      '<span class="tk-t">' + esc(t.code) + (td ? '<b class="tk-badge">待我 ' + td + '</b>' : '') + '</span>' +
+      '<span class="tk-t">' + esc(t.code) + '</span>' +
       '<span class="tk-m" title="' + esc(t.nm) + '">' + meta + '</span></span>' +
       '<button class="tk-more" aria-label="更多操作" title="更多操作" ' +
       'onclick="event.stopPropagation();SH.menu(' + i + ',event)"><i class="fa fa-ellipsis-h"></i></button></div>';
