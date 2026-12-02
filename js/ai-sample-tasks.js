@@ -21,7 +21,7 @@
     '<div class="th-l">读取料：能力表 + 检测依据标准文件 + 报告/记录单</div>' +
     '<div class="th-l">正文识别标准号 → 规范化编号</div>' +
     '<div class="th-l">任务发现：1 个任务（一个任务 = 一份标准文件）</div>' +
-    '<div class="th-l">系统对齐：公司基线取骨架 → 本客户环境逐实体比对</div>' +
+    '<div class="th-l">系统对齐：标准骨架取结构 → 本环境逐实体比对</div>' +
     '<div class="th-l">按能力范围裁剪量程，拿不准的转成问题（先不出稿）</div></div></div>';
   var FC = function (code, ver, size, tag, anchor) {
     return '<div class="file" data-anchor="' + (anchor || 'draft') + '"><span class="ic"><i class="fa fa-file-excel-o"></i></span>' +

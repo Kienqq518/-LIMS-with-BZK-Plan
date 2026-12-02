@@ -20,7 +20,7 @@
     ['正偏差', /公差|偏差/], ['单值', /单值|厚度/]];
   function rec(p) {
     TRACES.unshift({ id: 'T' + (TRACES.length + 1), at: new Date().toLocaleString('zh-CN', { hour12: false }),
-      who: '实施工程师 · 内部档', text: p.text, intent: p.intent, patches: p.patches.slice(),
+      who: '实施工程师', text: p.text, intent: p.intent, patches: p.patches.slice(),
       ver: global.ORCver || 1,
       verLabel: p.verLabel || ('v' + (global.ORCver || 1) +
         (p.kind === 'patch' ? '-draft' : p.kind === 'import' || p.kind === 'finalize' ? '-final' : '')),
@@ -39,7 +39,8 @@
     if (/^(入库|落到系统|可以入库|执行入库|写库)/.test(s) || /入库吧|入库了/.test(s)) return '入库';
     if (/^(这版定了|定稿|锁版本)/.test(s)) return '定稿';
     if (/^(为什么|为何|怎么是|凭什么)/.test(s) || /哪些还没确认|哪些没答/.test(s)) return '查询解释';
-    if (/应该用|建议改成|这类都用|以后都按|规则不对|契约/.test(s)) return '契约算法';
+    /* 提到映射类型的话必须走这条路：落到普通改稿会把「条件映射」这种词写进数值列 */
+    if (/应该用|建议改成|这类都用|以后都按|规则不对|契约|映射类型|条件映射|组合映射|多行映射|离散映射/.test(s)) return '契约算法';
     if (/改成|改为|调成|换成|修正|写错了|漏了|补一个|删掉/.test(s)) return /已入库|系统里|落库后|库里的|线上数据/.test(s) ? '改已入库' : '改稿';
     return '其他';
   }
@@ -192,6 +193,37 @@
   }
 
   /* ── 编排计划 ── */
+  /* ── 契约层面的口径改动：直接落地，不再"记给实施侧评估" ──
+     原来这类话（"这种公差应该用条件映射不是多行映射"）只生成一条建议、不当场生效，
+     理由是"客户档不能改拆解规则"。档位取消后这条豁免没有依据：
+     改动直接落到 60_控制参数·映射类型，开新版本，过 D0 校验；
+     条件映射在 62_条件规则 里没有规则 ⇒ 真缺陷 V08 ⇒ 发一轮问题箱，不静默放行。 */
+  var MAPVALS = ['多行映射', '条件映射', '组合映射', '离散映射'];
+  function contractPatch(text) {
+    var s = String(text || ''), to = '', i, v;
+    for (i = 0; i < MAPVALS.length; i++) {
+      v = MAPVALS[i];
+      if (s.indexOf('用' + v) >= 0 || s.indexOf('改成' + v) >= 0 || s.indexOf('应为' + v) >= 0) { to = v; break; }
+    }
+    if (!to) for (i = 0; i < MAPVALS.length; i++) if (s.indexOf(MAPVALS[i]) >= 0 && s.indexOf('不是' + MAPVALS[i]) < 0) { to = MAPVALS[i]; break; }
+    var from = '';
+    for (i = 0; i < MAPVALS.length; i++) if (s.indexOf('不是' + MAPVALS[i]) >= 0) { from = MAPVALS[i]; break; }
+    var blk = ((global.SHEET_SEED || {})['60_控制参数'] || {}).rows || [];
+    /* 目标行按「参数名称在话里出现」认，不做模糊匹配：认不出就走澄清，不乱改一行 */
+    var hits = blk.filter(function (r) {
+      var nm = String(r['名称'] || ''); if (!nm) return false;
+      if (to && r['映射类型'] === to) return false;
+      if (from && r['映射类型'] !== from) return false;
+      return s.indexOf(nm) >= 0;
+    });
+    if (!to || !hits.length) return [];
+    return hits.slice(0, 8).map(function (r) {
+      return { sheet: '60_控制参数', row: r['参数键'], col: '映射类型',
+        from: r['映射类型'] || '∅', to: to, name: r['名称'],
+        note: '契约层面的口径改动，按你这句话直接落到这一行' };
+    });
+  }
+
   function plan(intent, text) {
     var id = 'P' + (++seq);
     var p = { id: id, intent: intent, text: text, steps: [], patches: [], blocks: [], needConfirm: true, done: false };
@@ -248,8 +280,21 @@
       return p;
     }
     if (intent === '契约算法') {
-      p.kind = 'contract'; p.needConfirm = false;
-      p.steps = [{ k: '记录', t: '契约变更建议已记给实施侧评估', state: 'done' }];
+      var cp = contractPatch(text);
+      if (!cp.length) {
+        p.kind = 'nocfg'; p.needConfirm = false;
+        p.steps = [{ k: '定位', t: '没认出要改哪个参数的映射类型', state: 'blocked' }];
+        return p;
+      }
+      p.patches = cp; p.target = cp[0].name; p.parse = { raw: text, val: cp[0].to };
+      p.blocks = uniq(cp.map(function (x) { return String(x['试验项键'] || '').split('-')[1] || ''; })).filter(Boolean);
+      p.steps = [
+        { k: '定位', t: '契约层面的口径改动：' + cp.length + ' 处映射类型 → ' + cp[0].to, state: 'ready' },
+        { k: 'F2', t: '写进稿件，生成新版本 v' + nextVer() + '-draft（旧版本保留可对比）', state: 'ready' },
+        { k: 'D0', t: '重跑 ' + (WB.d0Count ? WB.d0Count() : 36) + ' 条校验规则；真缺陷≠0 就停住并把冲突转成问题', state: 'ready' },
+        { k: 'F3', t: '数据尚未入库，本次不触发入库', state: 'skip' }
+      ];
+      p.kind = 'patch';
       return p;
     }
     if (intent === '查询解释') {
@@ -295,7 +340,7 @@
     if (p.kind === 'import') return '入库：预检通过后按样品块写入系统';
     if (p.kind === 'finalize') return '定稿：锁定稿件版本';
     if (p.kind === 'refuse') return '这个请求我不能照做';
-    if (p.kind === 'contract') return '这是契约层面的建议，不在本次会话里生效';
+    if (p.kind === 'nocfg') return '要说清改哪个参数、改成哪种映射';
     if (p.kind === 'read') return '只读解释';
     if (p.kind === 'gear') return '这条标称值按档位存，点一个档位我就照新值改';
     if (p.kind === 'same') return '这一处已经就是这个值，无需改动';
@@ -314,10 +359,12 @@
         '<div class="ops"><button class="btn-save" onclick="ORC.fast(\'' + p.id + '\')">一次确认跑完全程</button>' +
         '<button class="btn-outline" onclick="ORC.drop(\'' + p.id + '\')">算了，不改</button></div>';
     }
-    if (p.kind === 'contract') {
-      return '<div class="why">已生成契约变更建议（记给实施侧评估）。客户档会话里不直接改拆解规则——' +
-        '否则同一个标准在不同客户环境会长出不同的数据结构，复用就废了。</div>' +
-        '<div class="ops"><button class="btn-outline" onclick="ORC.drop(\'' + p.id + '\')">知道了</button></div>';
+    if (p.kind === 'nocfg') {
+      return '<div class="why">这句话是契约层面的口径改动，现在会<b>直接落地</b>（不再只出建议）——' +
+        '但我没认出<b>改哪个参数、改成哪种映射</b>。说全一点，比如' +
+        '「把 <b>公差类</b> 的条件改成<b>条件映射</b>」，我落补丁、开新版本、跑 D0；' +
+        '条件映射在 <code>62_条件规则</code> 里没有规则的话会被判真缺陷并问你。</div>' +
+        '<div class="ops"><button class="btn-outline" onclick="ORC.drop(\'' + p.id + '\')">算了，不改</button></div>';
     }
     if (p.kind === 'gear') {
       return '<div class="why">「' + esc(p.target) + '」的值是按档位存在 <code>61_映射明细</code> 的档位行里，' +
@@ -404,6 +451,11 @@
         } else if (ty === '最大值' && mx === '') {
           flag('V15', '类型=最大值，最大值被写空了，这一档就没有上限');
         }
+      } else if (sh === '60_控制参数' && x.col === '映射类型' && v === '条件映射') {
+        var rules = (blkOf('62_条件规则').rows || []).filter(function (r2) {
+          return r2['归属键'] === row['参数键'] || r2['归属键'] === row['试验项键'];
+        });
+        if (!rules.length) flag('V08', '62_条件规则 里没有这个参数的规则，If 三要素（条件变量 / 对比符号 / 目标值）无从校验');
       } else if (sh === '50_试验项' && x.col === '试验编码') {
         if (!/^[a-z][a-z0-9_]*$/.test(v)) flag('V05', '「' + v + '」不是小写字母开头的编码写法');
         else {

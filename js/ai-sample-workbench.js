@@ -181,7 +181,7 @@
         (t.outputs || []).slice().reverse().forEach(function (o) {
           var fin = /-final/.test(o.ver || '');
           if (!fin) hist.push({ intent: '出稿', kind: 'draft', at: o.at || '', text: '拆解产出 ' + o.ver + '（' + (o.sheets || 23) +
-            ' sheet · ' + (o.rows || '') + '）', patches: [], blocks: [], who: 'AI 助手 · 内部档', verLabel: o.ver, d0: '出稿不跑预检' });
+            ' sheet · ' + (o.rows || '') + '）', patches: [], blocks: [], who: 'AI 助手', verLabel: o.ver, d0: '出稿不跑预检' });
           else hist.push({ intent: '定稿', kind: 'finalize', at: o.at || '',
             text: '锁定 ' + o.ver + ' 不可变' + (libRec() ? '，拆解成果与范围级问答回写标准成果库'
               : '（标准成果库里暂无这份标准的建档记录，未回写）'), patches: [], blocks: [], who: '李工 · 负责人', verLabel: o.ver, d0: '真缺陷 0 · 通过' });
@@ -1082,7 +1082,7 @@
     }).join('');
     el.innerHTML =
       '<div class="f3-plan-h"><h4>写操作计划</h4><span class="f3-cap">' + pl.n +
-      ' 个样品 / 条目 · 对齐基准：公司基线取骨架 → 逐个对齐本客户环境</span>' +
+      ' 个样品 / 条目 · 对齐基准：标准骨架取结构 → 逐个对齐本环境</span>' +
       '<button class="btn-outline xs" data-annotate="ws-decide" onclick="WB.decideDefaults()"' +
       (pl.undecided ? '' : ' disabled title="没有需要你确认的条目"') + '>一键按默认处理</button></div>' +
       '<ol class="verb-list" data-annotate="ws-verbs">' + verbRows + '</ol>' +
@@ -1471,7 +1471,7 @@
         ['识别标准文件|' + (tk0.code || '待正文识别') + ' · 规范化编号 + 年号',
          '命中库|元数据命中 · 文件本体按客户隔离 · 拆解成果可复用',
          '任务发现|1 个任务 · 2 个样品 / 8 个型号',
-         '系统对齐|33 个实体 · 公司基线取骨架 → 本客户环境逐实体比对',
+         '系统对齐|33 个实体 · 标准骨架取结构 → 本环境逐实体比对',
          '逐 sheet 生成|' + (global.DEMO ? DEMO.sheetCount() : 23) + ' 张 · 166 参数 / 42 判定条件']
           .map(function (x) { var a = x.split('|');
             return '<div class="wb-stage done"><span class="dot"></span>' + esc(a[0]) + '<span class="out">' + esc(a[1]) + '</span></div>'; })
@@ -1664,6 +1664,12 @@
   WB.status = function () { return { generated: !!S.generated, finalized: !!S.finalized, imported: !!S.imported, ver: global.ORCver || 1 }; };
   WB.finalize = function () {
     if (!ok('finalize')) { noPerm('finalize'); return; }
+    /* 幂等：已经定稿就别再排一个同版本号，产出列表里出现两条 v2-final 是假历史 */
+    if (S.finalized) {
+      say('ai', 'AI 助手', '这一版 <b>v' + (global.ORCver || 1) + '-final</b> 已经定稿了，定稿不可变。' +
+        '要再改就告诉我改哪儿，我开新版本再定。');
+      paintChat(); return;
+    }
     var c = counts4();
     if (c.un && !S.qskip) {
       say('ai', 'AI 助手', '还有 <b>' + c.un + '</b> 条没处置，不能定稿。' + artShell('inbox', { su: c.un + ' 条未处置' }, 1));
