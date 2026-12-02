@@ -284,8 +284,9 @@
       if (t.outputs[0]) { t.outputs[0].imported = 1; t.outputs[0].impAt = stamp(); }
       save(); TS.render();
     },
-    saveSession: function (chat, answers, st) {
+    saveSession: function (chat, answers, st, extra) {
       var t = T.list[T.sel]; t.chat = chat; t.answers = answers; if (st) t.st = st;
+      if (extra && extra.rounds) t.rounds = extra.rounds;   // 追加问题箱（第 N 轮）跟着任务走
       /* 任务有了自己的快照，种子计数就跟着快照走：否则 hydrate 的兜底路径读出 34，
          界面却是 98 条已处置，两边永远对不上 */
       if (answers) {
@@ -467,6 +468,13 @@
     if (gen) {
       P('校稿', 'fa-comment-o', A('draft'),
         fin ? ['done', '稿件已锁定'] : ['cur', '对话改 或 线下改完上传']);
+      /* F2/F3 追加的问题箱：新发的第 N 轮，独立一格，不并回 F1 那一格（那批答案已封版） */
+      (WB.rounds ? WB.rounds() : []).forEach(function (r) {
+        var left = r.items.filter(function (x) { return !x.ans; }).length;
+        P('问题箱 · 追加', 'fa-question-circle', 'anchor:round-' + r.id,
+          left ? ['blocked', '第' + r.no + '轮 ' + left + ' 条待裁决']
+               : ['done', '第' + r.no + '轮已裁决完']);
+      });
       P('定稿生成', 'fa-lock', A('final'),
         fin ? ['done', (o.ver || ver) + ' 已定稿'] : ['todo', '未定稿']);
     }

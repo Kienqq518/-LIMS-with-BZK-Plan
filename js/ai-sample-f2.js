@@ -306,6 +306,18 @@
     document.getElementById('f2Drawer').classList.add('show');
   }
 
+  /* 线下稿里与检测依据标准文件冲突的那几格 = F2 追加问题箱的一条问题。
+     它不属于 F1 拆解时那批问题，所以是新发一轮，不回滚已确认的答案。 */
+  function diffIssue(d) {
+    return {
+      id: d.sheet + '·' + d.row + '·' + d.col,
+      q: d.name + '（' + d.col + '）线下改成了「' + (d.next || '空') + '」，与检测依据标准文件对不上。按哪一版？',
+      loc: d.sheet + ' · ' + d.row, prev: d.prev, next: d.next, why: d.why,
+      cand: ['采用本次上传', '回退上一版'],
+      eff: { k: d.sheet + '|' + d.ri + '|' + d.col }
+    };
+  }
+
   /* ── 交互 ── */
   var F2 = {
     render: function () { render(); },
@@ -343,7 +355,33 @@
     closeDiff: function () { ST.diff = null; ST.dFilter = '全部'; document.getElementById('f2Diff').classList.remove('show'); render(); },
     accept: function (i) { var d = ST.diff.list[i]; d.verdict = 'accept'; applyVerdict(d); renderDiff(); },
     revert: function (i) { var d = ST.diff.list[i]; d.verdict = 'revert'; renderDiff(); },
-    toIssue: function (i) { var d = ST.diff.list[i]; d.verdict = 'issue'; renderDiff(); },
+    toIssue: function (i) {
+      var d = ST.diff.list[i]; if (!d) return;
+      d.verdict = 'issue';
+      WB.raiseRound('f2', '线下稿与检测依据标准文件冲突', [diffIssue(d)]);
+    },
+    /* 页内对比面板已下线：对话里列出的冲突必须能在聊天里逐条裁决，一次发全这一轮 */
+    issueRound: function () {
+      var list = ST.diff ? ST.diff.list : [], out = [];
+      list.forEach(function (d) {
+        if (d.kind === '冲突' && (!d.verdict || d.verdict === 'issue')) out.push(diffIssue(d));
+      });
+      if (!out.length) return null;
+      return WB.raiseRound('f2', '线下稿与检测依据标准文件冲突', out);
+    },
+    /* 问题箱里选了哪一版 → 真的落回这一格，不留成口头结论 */
+    decide: function (k, v) {
+      var list = ST.diff ? ST.diff.list : [], i;
+      for (i = 0; i < list.length; i++) {
+        var d = list[i];
+        if (d.sheet + '|' + d.ri + '|' + d.col !== k) continue;
+        if (/采用/.test(v)) { d.verdict = 'accept'; applyVerdict(d); }
+        else if (/回退/.test(v)) { d.verdict = 'revert'; applyVerdict(d); }
+        else { d.verdict = 'issue'; }
+        return d.verdict;
+      }
+      return '';
+    },
     acceptAll: function () {
       // 一键确认 = 把还没处置的都按"采用本次上传"落定，已明确回退的不动
       // 只跳过与标准文件冲突的：那些必须人逐条裁决，不替他按

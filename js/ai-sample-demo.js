@@ -612,6 +612,7 @@
       if (!D.manuscript) DEMO.rebuild();
       F2.openDiff();
       var list = F2.diffList ? F2.diffList() : [];
+      var nConf = list.filter(function (x) { return x.kind === '冲突'; }).length;
       WB.say('ai', 'AI 助手', '对比出来了：这版相对上一版一共改了 <b>' + list.length + '</b> 处，全部列在这里。' +
         list.map(function (x) {
           return '<div class="dline"><code>' + esc(x.sheet) + ' · ' + esc(x.row) + ' · ' + esc(x.col) + '</code>' +
@@ -619,10 +620,14 @@
             '<span class="kd ' + (x.kind === '冲突' ? 'c' : 'h') + '">' + esc(x.kind) + '</span>' +
             (x.why ? '<span class="dwhy">' + esc(x.why) + '</span>' : '') + '</div>';
         }).join('') +
-        (list.filter(function (x) { return x.kind === '冲突'; }).length
-          ? '<div class="dmore">其中与检测依据标准文件冲突的条目不默认采用，需要逐条裁决（回退，或改成问题）。</div>' : '') +
-        '<div class="rc-a"><button class="ra" onclick="WB.confirmFinalize()">按这一版定稿</button></div>');
+        (nConf
+          ? '<div class="dmore">其中 <b>' + nConf + '</b> 条与检测依据标准文件冲突，不默认采用。' +
+            '这几条不在 F1 那批问题里——我<b>新发一轮问题箱</b>贴在下面（F1 已确认的原样封着，不回滚、不重问），' +
+            '逐条裁决完才让定稿。</div>' : '') +
+        (nConf ? '' : '<div class="rc-a"><button class="ra" onclick="WB.confirmFinalize()">按这一版定稿</button></div>'));
       WB.paintChatNow();
+      /* 冲突必须在对话里问出来：不发问题箱就等于把这几格悄悄丢掉 */
+      if (nConf && global.F2 && F2.issueRound) { F2.issueRound(); WB.paintChatNow(); }
     },
     /* F2：校稿 = 说话改 或 线下改完传回来。页内不摊开稿件细节 */
     f2: function () {

@@ -26,7 +26,7 @@
 
   /* dec.c: 命中已有编码的样品 → 'new' 新增一条 / 'patch' 在已有样品上直接改
      dec.s: 停用条目 → 'keep' 保留（默认）/ 'del' 删除 */
-  var S = { answers: {}, collapsed: {}, chat: [], run: 0, task: 0, generated: 0, qopen: 0, stage: 'f1', notified: 0, auth: 0, qstage: '', qskip: 0, base: '', dec: { c: {}, s: {} } };
+  var S = { answers: {}, collapsed: {}, chat: [], run: 0, task: 0, generated: 0, qopen: 0, stage: 'f1', notified: 0, auth: 0, qstage: '', qskip: 0, base: '', dec: { c: {}, s: {} }, rounds: [] };
   function mode(id) { var a = S.answers[id]; return a ? (a.mode || 'answer') : ''; }
   function cnt(f) { var n = 0; for (var k in S.answers) if (f(S.answers[k])) n++; return n; }
   function rawLeft() { var n = 0; RAW.forEach(function (q) { if (!S.answers[q.id]) n++; }); return n; }
@@ -128,6 +128,8 @@
     S.imported = top.imported ? 1 : 0;
     S.qopen = t.pend === 'answering' ? 1 : S.generated;
     S.qskip = 0; S.base = '';
+    /* 追加问题箱（第 N 轮）也归任务所有：F2/F3 问出来的东西切回来还在，不重发也不丢 */
+    S.rounds = Array.isArray(t.rounds) ? t.rounds : [];
     global.ORCver = t.ver || parseInt(String(top.ver || 'v1').replace(/[^0-9]/g, ''), 10) || 1;
     if (S.generated && !/-final/.test(top.ver || '')) S.finalized = 0;
     S.answers = {};
@@ -199,7 +201,7 @@
   function paintHeader() {
     var el = document.getElementById('wbDoc'); if (!el) return;
     var left = SCOPE.filter(function (q) { return !S.answers[q.id]; }).length;
-    var fLeft = rawLeft(), sk = skipCnt(), ai = aiCnt(), ver = global.ORCver || 1;
+    var fLeft = rawLeft(), sk = skipCnt(), ai = aiCnt(), ver = global.ORCver || 1, ro = roundOpen();
     /* 跨任务续改：问答沿用库内沉淀，不再报"剩几处必答"——那 92 条上一个任务已经答完了 */
     if (S.qskip) {
       el.innerHTML = '稿件 <b style="color:#6d28d9">跨任务续改</b> · 起点 <b>' + esc(S.base || '库内已入库版本') + '</b>' +
@@ -229,7 +231,9 @@
     var tail = S.imported
       ? (fLeft || sk ? ' · <span style="color:#b45309">仍有 ' + (fLeft + sk) + ' 处未闭环，下次入库会再拦</span>' : ' · 待定项已闭环')
       : (left ? ' · 范围级剩 ' + left + ' 处必答'
-        : (fLeft ? ' · 未处置 ' + fLeft + ' 处' : (sk ? ' · 跳过 ' + sk + ' 处待 F3 再问' : ' · 待定项已清零')));
+        : (fLeft ? ' · 未处置 ' + fLeft + ' 处'
+          : (ro ? ' · 追加问题 <b class=warn>' + ro + '</b> 条待裁决'
+            : (sk ? ' · 跳过 ' + sk + ' 处待 F3 再问' : ' · 待定项已清零'))));
     el.innerHTML = '稿件 ' + main + tail;
     var dl = document.getElementById('btnDl'); if (dl) dl.disabled = !S.generated;
   }
@@ -759,7 +763,7 @@
       })();
     },
     answers: function () { return S.answers; },
-    reset: function () { S = { answers: {}, collapsed: {}, chat: [], run: 0, task: 0, generated: 0, stage: 'f1', notified: 0 };
+    reset: function () { S = { answers: {}, collapsed: {}, chat: [], run: 0, task: 0, generated: 0, stage: 'f1', notified: 0, rounds: [] };
       OPEN = {}; global.ORCver = 1; if (global.DEMO) DEMO.reset && DEMO.reset();
       try { localStorage.removeItem('lims.stdlib.v2'); } catch (e) { }
       save(); WB.boot(); },
@@ -805,7 +809,8 @@
     /* 对话与处置同时落回「当前任务」自己那份：切走或刷新都按任务快照恢复，不再拿种子重播 */
     if (global.TS && TS.saveSession) {
       TS.saveSession(S.chat, S.answers,
-        { gen: S.generated, fin: S.finalized, imp: S.imported, ver: global.ORCver || 1 });
+        { gen: S.generated, fin: S.finalized, imp: S.imported, ver: global.ORCver || 1 },
+        { rounds: S.rounds });
     }
   }
   function load() { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } }
@@ -816,6 +821,104 @@
     var un = 0; allMembers().forEach(function (m) { m.items.forEach(function (q) { if (S.answers[q.id]) un++; }); });
     render();
   }
+
+  /* ══════════ 追加问题箱（第 N 轮）══════════
+     F1 的问题箱答完就封版：那批答案是「这一版稿件凭什么这么拆」的证据，定稿与入库都要引用它，
+     重开等于把已确认的结论再问一遍，进度与留痕还会往回跳。
+     F2/F3 里新冒出来的问题（线下稿与标准文件冲突、算写操作计划才发现会动到在流转的数据）
+     一律新发一轮问题箱：自己的编号、自己的闸口、自己的留痕。 */
+  var ROUND_CN = { f2: 'F2 校稿', f3: 'F3 入库' };
+  function roundLeft(r) { return r.items.filter(function (x) { return !x.ans; }).length; }
+  function roundOpen() { var n = 0; S.rounds.forEach(function (r) { n += roundLeft(r); }); return n; }
+  function openRound(stage) {
+    for (var i = S.rounds.length - 1; i >= 0; i--)
+      if (S.rounds[i].stage === stage && roundLeft(S.rounds[i])) return S.rounds[i];
+    return null;
+  }
+  function firstOpenRound() {
+    for (var i = 0; i < S.rounds.length; i++) if (roundLeft(S.rounds[i])) return S.rounds[i];
+    return null;
+  }
+  function roundCard(r) {
+    var cn = ROUND_CN[r.stage] || r.stage;
+    return '<div class="rc" data-anchor="round-' + r.id + '">' +
+      '<div class="rc-t"><i class="fa fa-inbox"></i>问题箱 · 第 ' + r.no + ' 轮（' + cn + '）' +
+      '<b>' + r.items.length + ' 条</b><span class="rc-m">' + esc(r.why) + ' · ' + esc(r.at || '') + '</span></div>' +
+      '<div class="rc-l"><p style="margin:0 0 10px;color:#475569">这一轮是<b>新发的</b>：F1 已确认的 ' +
+      RAW.length + ' 条问答原样封着，不回滚、不重问。这一轮答完才让' +
+      (r.stage === 'f3' ? '入库' : '定稿') + '；要出第三版直接说改动，我开新版本。</p>' +
+      r.items.map(function (x) {
+        return '<div class="wb-ask' + (x.ans ? ' done' : '') + '"><div class="t">' + esc(x.q) +
+          (x.loc ? '<span class="wb-merge" style="margin-left:6px">' + esc(x.loc) + '</span>' : '') + '</div>' +
+          (x.prev !== undefined && x.prev !== null
+            ? '<div class="ai">上一版 <b>' + esc(String(x.prev === '' ? '∅' : x.prev)) + '</b> → 本次 <b>' +
+              esc(x.next) + '</b>　为什么算问题：' + esc(x.why || '') + '</div>'
+            : (x.why ? '<div class="ai">' + esc(x.why) + '</div>' : '')) +
+          '<div class="ops">' + (x.ans
+            ? '<span class="wb-ans"><i class="fa fa-check"></i>已裁决：' + esc(x.ans.v) + '</span>' +
+              '<span class="rc-m">' + esc(x.ans.at || '') + '</span>'
+            : (x.cand || []).map(function (v) {
+              return '<button class="btn-outline" onclick="WB.roundAnswer(\'' + r.id + '\',\'' + x.id +
+                '\',\'' + String(v).replace(/'/g, '') + '\')">' + esc(v) + '</button>';
+            }).join('')) + '</div></div>';
+      }).join('') + '</div></div>';
+  }
+  function paintRound(r) {
+    var m = null, i;
+    for (i = 0; i < S.chat.length; i++) if (S.chat[i] && S.chat[i].rid === r.id) { m = S.chat[i]; break; }
+    if (m) { m.text = roundCard(r); return m; }
+    m = say('ai', 'AI 助手', roundCard(r)); m.rid = r.id; return m;
+  }
+  WB.raiseRound = function (stage, why, items) {
+    items = (items || []).filter(Boolean);
+    if (!items.length) return null;
+    var cn = ROUND_CN[stage] || stage, r = openRound(stage);
+    if (r) {
+      var have = {}; r.items.forEach(function (x) { have[x.id] = 1; });
+      var add = items.filter(function (x) { return !have[x.id]; });
+      if (!add.length) { paintRound(r); save(); renderArtNav(); return r; }
+      r.items = r.items.concat(add);
+      say('sys', '系统', '<b>问题箱 · 第 ' + r.no + ' 轮（' + cn + '）</b>又追加 <b>' + add.length +
+        '</b> 条（' + esc(why || '') + '）。仍并到这一轮，不另起一箱，也不回滚 F1 已确认的 ' + RAW.length + ' 条。');
+    } else {
+      r = { id: 'R' + (S.rounds.length + 1), no: S.rounds.length + 1, stage: stage,
+        why: why || '', at: now(), items: items };
+      S.rounds.push(r);
+      say('ai', 'AI 助手', '<b>' + cn + '</b> 这一步我又碰到 <b>' + items.length +
+        '</b> 条要你定的问题。它们在 F1 拆解时看不到——' + (stage === 'f2'
+          ? '得等线下改好的稿件传回来，才知道哪几格与检测依据标准文件对不上'
+          : '得等算写操作计划，才知道哪几处会动到已经在流转的数据') +
+        '——所以<b>新发一轮问题箱</b>，不是把 F1 那 ' + RAW.length + ' 条重开：');
+    }
+    paintRound(r);
+    save(); paintChat(); renderArtNav(); paintHeader();
+    return r;
+  };
+  WB.roundAnswer = function (rid, iid, v) {
+    var r = null, i;
+    for (i = 0; i < S.rounds.length; i++) if (S.rounds[i].id === rid) { r = S.rounds[i]; break; }
+    if (!r) return;
+    var x = null;
+    for (i = 0; i < r.items.length; i++) if (r.items[i].id === iid) { x = r.items[i]; break; }
+    if (!x || x.ans) return;
+    var cn = ROUND_CN[r.stage] || r.stage;
+    x.ans = { v: v, at: now() };
+    /* 裁决要落回稿件：F2 的问题就是那几格冲突，按选择采用或回退，不留成口头结论 */
+    if (x.eff && x.eff.k && global.F2 && F2.decide) F2.decide(x.eff.k, v);
+    /* 点选项就是点选项，不在对话里冒充一条人工发言：答案落在卡片上（与 F1 问题箱同一口径），
+       没答完时也不逐条刷屏，只有整轮清零才给一条回执 */
+    paintRound(r);
+    var left = roundLeft(r);
+    if (!left) {
+      say('sys', '系统', '<b>问题箱 · 第 ' + r.no + ' 轮（' + cn + '）' + r.items.length +
+        ' 条全部裁决完</b>，冲突清零。现在可以' + (r.stage === 'f3' ? '入库。' : '按这一版定稿。') +
+        '<div class="rc-a"><button class="ra" onclick="WB.confirmFinalize()">按这一版定稿</button>' +
+        '<button class="ra" onclick="WB.openArt(\'f3\')">去预检入库</button></div>');
+    }
+    save(); paintChat(); renderArtNav(); paintHeader();
+  };
+  WB.roundOpen = roundOpen;
+  WB.rounds = function () { return S.rounds; };
 
   /* ══════════ F3：预检 · 跳过项二次确认 · AI 自决落库 ══════════ */
   function skippedMembers() {
@@ -1009,7 +1112,11 @@
             '其中 ' + waitN + ' 处等你点一下') +
         '</span></div>';
     paintSkipCard();
-    var why = hold ? '还有 ' + hold + ' 处要你确认（命中已有样品 / 停用要不要删 / 对齐还没定）'
+    var rr = firstOpenRound();
+    var why = roundOpen() ? '追加问题箱还有 <b>' + roundOpen() + '</b> 条没裁决（第 ' +
+        (rr ? rr.no + ' 轮 · ' + (ROUND_CN[rr.stage] || rr.stage) : 'F2/F3 新发的一轮') +
+        '），不回滚 F1 已确认的那批'
+      : hold ? '还有 ' + hold + ' 处要你确认（命中已有样品 / 停用要不要删 / 对齐还没定）'
       : (risky && !S.auth) ? risky + ' 处变更/停用动到在流转的数据，需逐条授权'
       : pend ? '还有 ' + pend + ' 类跳过项未二次处置（V24）' : '';
     var gate = why || (ai ? '可入库：' + ai + ' 处由 AI 自决落库，入库后推送自决清单'
@@ -1116,6 +1223,7 @@
   }
   function importBlock() {
     var pl = alignPlan(), g = function (k) { return (pl.by[k] || {}).n || 0; };
+    if (roundOpen()) return roundOpen() + ' 条追加问题没裁决（F2/F3 新发的一轮问题箱，不回滚 F1 已确认的那批）';
     if (pl.undecided) return pl.undecided + ' 处要你确认（命中已有样品怎么落、停用项要不要删、对齐还没定的）';
     if (g('待确认')) return g('待确认') + ' 处系统对齐没定';
     if ((g('变更') + g('停用')) && !S.auth) return '变更/停用未逐条授权';
@@ -1516,6 +1624,16 @@
       say('sys', '系统', '这条标准的 <b>' + c.un + '</b> 个问答在上一个任务里已经答完并沉淀进标准成果库，' +
         '本次续改<b>不重新提问</b>，所以这道闸口按库内记录放行。');
     }
+    /* 第二道闸口：F2/F3 追加问题箱。新发的一轮没答完同样不能定稿 */
+    var ro = roundOpen();
+    if (ro) {
+      var rr = firstOpenRound();
+      say('ai', 'AI 助手', '这一版还有 <b>' + ro + '</b> 条<b>追加问题</b>没裁决' +
+        (rr ? '（问题箱 · 第 ' + rr.no + ' 轮 · ' + (ROUND_CN[rr.stage] || rr.stage) + '）' : '') +
+        '，不能定稿。这是 F2/F3 <b>新发的一轮问题箱</b>，不是把 F1 已确认的 ' + RAW.length +
+        ' 条重开——那批答案原样封着，进度与留痕都不往回跳。' + (rr ? roundCard(rr) : ''));
+      paintChat(); renderArtNav(); paintHeader(); return;
+    }
     var ver = 'v' + (global.ORCver || 1) + '-final';
     WB.markFinal();
     var f = global.DEMO ? DEMO.emit(ver) : null;
@@ -1652,6 +1770,7 @@
     hydrate(TS.sel());
     S.answers = {}; S.qopen = 0;
     S.chat = []; S.answers = {}; OPEN = { upload: 1 }; S.generated = 0; S.finalized = 0; S.imported = 0;
+    S.rounds = [];
     if (!(opts && opts.silent)) {
       say('ai', 'AI 助手', '新任务已建。先上传<b>检测能力范围表</b>和<b>检测依据标准文件</b>，' +
         '我从正文识别标准号并判断该拆几个任务。' + artShell('upload', { su: '拖拽或点击上传' }, 1));

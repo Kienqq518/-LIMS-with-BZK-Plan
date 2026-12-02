@@ -41,6 +41,7 @@
 .wb-spacer { flex: 1; }
 #wbDoc { font-size: 12.5px; color: var(--ink-3); white-space: nowrap; }
 #wbDoc b { color: var(--ink); font-weight: 600; font-family: var(--mono); }
+#wbDoc b.warn { color: #b45309; }
 #wbDoc .ok { color: var(--ok); } #wbDoc .warn { color: var(--warn); } #wbDoc .vio { color: var(--acc); }
 
 /* 分段控件：放在内容顶部，像 My Tasks / All Tasks */
