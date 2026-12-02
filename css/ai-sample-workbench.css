@@ -685,6 +685,10 @@ a.dl.in { margin-left: 0; display: inline-block; }
 .shbtn { font-size: 12.5px; color: var(--acc); cursor: pointer; white-space: nowrap; }
 .shbtn:hover { color: var(--acc-d); }
 .shbtn i { margin-right: 4px; }
+.meTip { font-size: 11px; color: var(--ink-3); margin-left: 6px; white-space: nowrap; }
+/* 身份切换是原型演示控件，不是产品功能——标出来，评审时不会被当成需求 */
+.meTag { font-size: 10px; color: #94a3b8; border: 1px dashed #cbd5e1; border-radius: 3px;
+  padding: 0 4px; margin-right: 4px; vertical-align: 2px; }
 .meSel { font-size: 11.5px; color: var(--ink-3); border: 1px solid var(--line); border-radius: 6px;
   padding: 2px 4px; background: #fff; max-width: 130px; }
 
@@ -695,9 +699,14 @@ a.dl.in { margin-left: 0; display: inline-block; }
   box-shadow: 0 20px 48px rgba(15,23,42,.22); }
 .sh-h { display: flex; align-items: center; padding: 15px 18px; border-bottom: 1px solid var(--line);
   position: sticky; top: 0; background: #fff; }
-.sh-h b { font-size: 14px; font-weight: 600; }
-.sh-h .me { margin-left: auto; margin-right: 12px; font-size: 11.5px; color: var(--ink-3); }
-.sh-h i { cursor: pointer; color: var(--ink-3); }
+/* 标题里塞了「标准号 · 协作与权限」+ 当前身份两块，b 不 flex 的话 .me 的
+   margin-left:auto 不生效，两段文字会粘成一句（图1 那个排版问题）。 */
+.sh-h b { font-size: 14px; font-weight: 600; display: flex; align-items: baseline; gap: 10px;
+  flex: 1; min-width: 0; }
+.sh-h b .ttl { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sh-h .me { margin-left: auto; font-size: 11.5px; color: var(--ink-3); white-space: nowrap;
+  background: #F1F5F9; border-radius: 4px; padding: 2px 8px; font-weight: 400; }
+.sh-h i { cursor: pointer; color: var(--ink-3); margin-left: 12px; flex-shrink: 0; }
 .sh-b { padding: 6px 18px 16px; }
 .shrl { display: flex; align-items: baseline; gap: 10px; padding: 8px 0; border-bottom: 1px solid #EEF1F6; }
 .shrl:last-child { border-bottom: 0; }

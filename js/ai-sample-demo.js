@@ -44,6 +44,27 @@
     if (!x || !y) return false;
     return x === y || x.indexOf(y) === 0 || y.indexOf(x) === 0;
   }
+  /* 这份标准是不是已经有别的任务在拆？libDone 只认「已入库」，
+     所以两条任务线并行拆同一份标准时它命中不了——版本线与留痕就此分叉。 */
+  function maxVer(list) {
+    var mx = 0;
+    (list || []).forEach(function (o) {
+      var n = parseInt(String(o.ver || '').replace(/[^0-9]/g, ''), 10);
+      if (n > mx) mx = n;
+    });
+    return mx;
+  }
+  function dupTask(code) {
+    if (!global.TS || !code) return null;
+    var list = TS.all();
+    for (var i = 0; i < list.length; i++) {
+      var t = list[i];
+      if (t === TS.sel() || /^新任务/.test(t.code)) continue;
+      if (!sameStd(t.code, code)) continue;
+      return { i: i, code: t.code, status: t.status, ver: ((t.outputs || [])[0] || {}).ver || '', maxv: maxVer(t.outputs) };
+    }
+    return null;
+  }
   function libDone(code) {
     if (!global.TS || !TS.all) return null;
     var list = TS.all();
@@ -520,16 +541,36 @@
           render();
           return;
         }
-        if (global.WB) { WB.qOpen(); WB.qStage('scope'); }
-        WB.openArt('inbox');
+        var goOn = function () {
+          if (global.WB) { WB.qOpen(); WB.qStage('scope'); }
+          WB.openArt('inbox');
         var sl1 = WB.scopeLeft ? WB.scopeLeft() : 0, un1 = WB.unanswered ? WB.unanswered() : 0;
         WB.say('ai', 'AI 助手', '拆完了，但<b>先不出稿</b>：一共 <b>' + un1 + '</b> 条问题要你确认，' +
           '其中 <b>' + sl1 + '</b> 条是必答（范围级），它们直接改变拆出来的结构，只能逐条回答。' +
           (sl1 ? '<div class="rc-a"><button class="ra" onclick="WB.goNext(\'scope\')">去答必答</button></div>'
                : '<div class="rc-a"><button class="ra" onclick="WB.adoptAll()">一键同意默认并出稿</button>' +
                  '<button class="ra" onclick="WB.goNext(\'any\')">逐条看</button></div>'));
-        if (global.WB) WB.renderF1();
-        render();
+          if (global.WB) WB.renderF1();
+          render();
+        };
+        /* 拆之前先查重：同一份标准已经有任务在拆，就停下来问一句 */
+        var dup0 = dupTask(global.TS ? TS.sel().code : '');
+        if (dup0 && !outs0.length && !WB.status().generated) {
+          WB.say('ai', 'AI 助手', '等一下——<b>' + esc(TS.sel().code) + '</b> 已经有一个任务在拆了：' +
+            '左栏第 ' + (dup0.i + 1) + ' 个「' + esc(dup0.code) + '」（' + esc(dup0.status) +
+            (dup0.ver ? ' · 最新 ' + esc(dup0.ver) : '') + '）。' +
+            '一个任务对应一份标准文件——同一份标准开两条任务线并行拆，' +
+            '<b>稿件版本会分成两套、留痕与入库回执对不上</b>。建议回去接着拆；' +
+            '确实要推倒重拆（比如上次拆错了），我让版本线接在那个任务后面，不另起一条 v1。' +
+            '<div class="rc-a"><button class="ra" onclick="WB.pickTask(' + dup0.i + ')">回到那个任务接着拆</button>' +
+            '<button class="ra" onclick="WB.dupRedo(' + dup0.i + ')">仍在这里重拆' +
+            (dup0.maxv ? '（版本接排 v' + (dup0.maxv + 1) + '）' : '（两边都还没出稿）') + '</button></div>');
+          global.DUPGO = goOn;
+          if (global.WB) WB.renderF1();
+          render();
+          return;
+        }
+        goOn();
       });
     },
     /* 跨任务续改：不重传能力表、不重跑拆解，从库内版本起一条新的稿件版本 */
@@ -655,7 +696,8 @@
       if (!WB.status().finalized) { WB.say('ai', 'AI 助手', '这一版还没定稿。定稿是不可变的入库依据——先说「把这一版定稿」，或点收件箱底部的定稿按钮。'); return; }
       think(['整包预检：' + (WB.d0Count ? WB.d0Count() : 36) + ' 条校验规则（按 sheet + 列的约束计）', '真缺陷 0 · 阻断 ' + (left ? left + ' 条待处置' : '0'),
         '按样品分块写入：' + ((global.TS ? TS.sel().samples : null) || ['S01', 'S02']).join(' / '),
-        '回写标准成果库：拆解成果更新'], function () {
+        (global.WB && WB.libHit && WB.libHit() ? '回写标准成果库：拆解成果更新'
+          : '标准成果库里还没有这份标准的建档记录：本次不回写')], function () {
         WB.openArt('f3');
         if (WB.importRun) WB.importRun();
         render();

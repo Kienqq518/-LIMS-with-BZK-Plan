@@ -98,7 +98,19 @@
       if (act === 'q.answer' || act === 'file.upload') return '「' + r + '」只能看和下载；要参与请让负责人把你改成协作。';
       return '当前身份「' + r + '」没有该权限。';
     },
+    /* 只允许切到本任务成员：没邀请过的人不在这个任务的权限域里，
+       切过去看的是「凭空的第三方」，演示不出真实差异，还会让人以为共享是全局的。 */
     switchMe: function (id) {
+      if (!mem(id)) {
+        if (global.WB) {
+          WB.say('ai', 'AI 助手', '<b>' + esc(user(id).nm) + '</b> 还没被邀请进这个任务，切不过去。' +
+            '身份切换只在本任务成员之间进行——先点顶栏<b>「邀请」</b>把 TA 拉进这个任务（协作或只读），' +
+            '下拉里才会出现 TA。' +
+            '<div class="rc-a"><button class="ra" onclick="SH.open()">去邀请成员</button></div>');
+          WB.paintChatNow();
+        }
+        paint(); return;
+      }
       D.me = id; save();
       if (global.TS) TS.render(); else paint();
       if (global.WB) { WB.paintChatNow(); WB.renderF3(); }
@@ -199,11 +211,17 @@
         '" title="' + esc(u.nm + ' · ' + ROLE[m.role].ti) + '">' + esc(u.ini) + '</span>';
     }).join('') + (ms.length > 4 ? '<span class="peer more">+' + (ms.length - 4) + '</span>' : '') + '</span>' +
       '<span class="shbtn" onclick="SH.open()"><i class="fa fa-user-plus"></i>邀请</span>' +
-      '<select class="meSel" data-annotate="ws-mesel" onchange="SH.switchMe(this.value)" title="原型：切换身份看权限差异">' +
-      USERS.map(function (u) {
+      /* 下拉只列本任务成员（负责人 + 已邀请的人），不再列出全租户所有人。
+         这颗「演示」标是刻意加的：正式页面没有这个控件，你是谁由登录态决定。 */
+      '<span class="meTag">演示</span>' +
+      '<select class="meSel" data-annotate="ws-mesel" onchange="SH.switchMe(this.value)" ' +
+      'title="原型演示：切到本任务已邀请成员的视角看权限差异。正式页面没有这个下拉，你是谁由登录态决定。">' +
+      ms.map(function (m) {
+        var u = user(m.id);
         return '<option value="' + u.id + '"' + (u.id === D.me ? ' selected' : '') + '>' + esc(u.nm) + '（' +
-          esc(ROLE[SH.roleOf(u.id)].ti) + '）</option>';
-      }).join('') + '</select>';
+          esc(ROLE[m.role].ti) + '）' + (m.id === D.me ? ' · 我' : '') + '</option>';
+      }).join('') + '</select>' +
+      (ms.length > 1 ? '' : '<span class="meTip">邀请后才能切视角</span>');
   }
 
   function panel() {
@@ -248,8 +266,8 @@
         : '');
     el.innerHTML = out;
     var h = document.getElementById('shTitle');
-    if (h) h.innerHTML = (global.TS ? esc(TS.sel().code) : '本任务') + ' · 协作与权限' +
-      '<span class="me">' + esc(user(D.me).nm) + ' · ' + ROLE[myRole()].ti + '</span>';
+    if (h) h.innerHTML = '<span class="ttl">' + (global.TS ? esc(TS.sel().code) : '本任务') +
+      ' · 协作与权限</span><span class="me">' + esc(user(D.me).nm) + ' · ' + ROLE[myRole()].ti + '</span>';
   }
   function paint() {
     bar();

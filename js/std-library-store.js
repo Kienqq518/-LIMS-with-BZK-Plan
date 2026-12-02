@@ -5,7 +5,12 @@
  */
 (function (global) {
   'use strict';
-  var STORAGE_KEY = 'lims.stdlib.v3';
+  /* v4：DL/T 802.3 不再预置「已拆解 v3-final + 复用记录」。
+     任务列表才是「这份拆过没有」的唯一真源（跨任务续改就按任务列表判）；
+     库里预置一份已完成成果，等于在工作台说「首次拆解」的同时自己打脸，
+     而且一回写就会出现 v1-final 排在 v3-final 前面的假版本线。
+     拆解成果 / 范围级问答 / 复用记录改由工作台生成·定稿·入库回写长出来。 */
+  var STORAGE_KEY = 'lims.stdlib.v4';
   var esc = function (v) {
     return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
@@ -53,6 +58,16 @@
   }
   var DB = load();
   function save() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(DB)); } catch (e) { } }
+  /* 版本号只看数字段：v3-final 与 v3-draft 算同一条线 */
+  function sameLine(a, b) {
+    return String(a || '').replace(/[^0-9.]/g, '') === String(b || '').replace(/[^0-9.]/g, '');
+  }
+  /* 同一版本号重复回写 = 就地更新那一版；新版本号 = 往前插一条，旧历史一律保留 */
+  function putVersion(rec, v) {
+    var head = rec.versions[0];
+    if (head && head.v === v.v) { Object.keys(v).forEach(function (f) { head[f] = v[f]; }); return head; }
+    rec.versions.unshift(v); return v;
+  }
   function key(code) {   // 标准号写法千变万化（空格 / 全半角破折号），比对前先归一
     return String(code || '').replace(/\s+/g, '').replace(/[\u2014\u2013]/g, '-');
   }
@@ -74,9 +89,11 @@
     },
     derived: function (code) { var r = STDLib.get(code); return (r && r.versions.length) ? r : null; },
     /* ── 工作台回写的三个动作 ── */
+    /* 回写只增不改历史：库里可能已经排着这条标准的旧版本线（种子或别的任务写的），
+       把队首那一版直接改名成新版本，等于抹掉一段已定稿的历史。 */
     onDraft: function (code, stat) {
       var rec = touch(code); if (!rec) return null;
-      rec.versions.unshift({ v: stat.ver, state: 'draft', at: now(), by: 'AI 助手',
+      putVersion(rec, { v: stat.ver, state: 'draft', at: now(), by: 'AI 助手',
         cover: stat.cover, precheck: stat.precheck, open: stat.open });
       rec.log.unshift({ at: now(), who: 'AI 助手', what: '拆解产出 ' + stat.ver + '（' + stat.open + ' 条待定项）' });
       rec.recent = 'draft'; save(); return rec;
@@ -84,7 +101,12 @@
     onFinalize: function (code, stat) {
       var rec = touch(code); if (!rec) return null;
       var cur = rec.versions[0];
-      if (cur) { cur.v = stat.ver; cur.state = 'final'; cur.at = now(); cur.by = stat.by; cur.precheck = stat.precheck; }
+      if (cur && (cur.v === stat.ver || (cur.state !== 'final' && sameLine(cur.v, stat.ver)))) {
+        cur.v = stat.ver; cur.state = 'final'; cur.at = now(); cur.by = stat.by; cur.precheck = stat.precheck;
+      } else {
+        rec.versions.unshift({ v: stat.ver, state: 'final', at: now(), by: stat.by,
+          precheck: stat.precheck, cover: cur ? cur.cover : '' });
+      }
       // 问答是资产，只能累积不能覆盖：同问题以最新答案替换，其余保留
       var qa = (rec.scopeQA || []).slice();
       (stat.qa || []).forEach(function (nq) {

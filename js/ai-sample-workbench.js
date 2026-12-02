@@ -183,7 +183,8 @@
           if (!fin) hist.push({ intent: '出稿', kind: 'draft', at: o.at || '', text: '拆解产出 ' + o.ver + '（' + (o.sheets || 23) +
             ' sheet · ' + (o.rows || '') + '）', patches: [], blocks: [], who: 'AI 助手 · 内部档', verLabel: o.ver, d0: '出稿不跑预检' });
           else hist.push({ intent: '定稿', kind: 'finalize', at: o.at || '',
-            text: '锁定 ' + o.ver + ' 不可变，拆解成果与范围级问答回写标准成果库', patches: [], blocks: [], who: '李工 · 负责人', verLabel: o.ver, d0: '真缺陷 0 · 通过' });
+            text: '锁定 ' + o.ver + ' 不可变' + (libRec() ? '，拆解成果与范围级问答回写标准成果库'
+              : '（标准成果库里暂无这份标准的建档记录，未回写）'), patches: [], blocks: [], who: '李工 · 负责人', verLabel: o.ver, d0: '真缺陷 0 · 通过' });
           if (o.imported) hist.push({ intent: '入库', kind: 'import', at: o.impAt || o.at || '',
             text: '按定稿分块写入系统 · ' + (t.samples ? t.samples.length : 1) + ' 个样品块 · ' + o.ver,
             patches: [], blocks: (t.samples || []).slice(), who: '李工 · 负责人', verLabel: o.ver, d0: '真缺陷 0 · 通过' });
@@ -444,10 +445,26 @@
   function groupOf(id) { return MERGE[id] || [id]; }
   function allMembers() { var a = []; GROUPS.forEach(function (g) { a = a.concat(g.members); }); return a; }
   function now() { var d = new Date(); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  /* 库里到底有没有这份标准的档：回执只能说真话。
+     回写只在有档时发生；没建档时说「已回写」就是编的。 */
+  function libRec() {
+    if (!global.STDLib || !global.TS) return null;
+    try { return STDLib.get(TS.sel().code); } catch (e) { return null; }
+  }
+  function libTail(kind) {
+    if (libRec()) {
+      return '拆解成果已回写标准成果库' + (kind === 'import' ? '，复用记录与变更记录已追加。' : '。');
+    }
+    return '标准成果库里还没有 <code>' + esc(global.TS ? TS.sel().code : '') +
+      '</code> 的建档记录，这次<b>没有回写</b>——要先上传这份正文建档才谈得上复用；' +
+      '稿件、问答处置与入库回执本身不受影响。';
+  }
   /* 拆解成果是复利来源：生成 / 定稿 / 入库都必须回写标准成果库，两边读写同一份数据 */
   function writeback(kind) {
     if (!global.STDLib) return;
-    var code = (global.TS ? TS.fileCode() : ((global.WBTasks && WBTasks[0] && WBTasks[0].code) || ''));
+    /* 用任务的标准号，不用文件名形态：库那边按「DL/T802.3-2023」建键，
+       fileCode() 给的是「DLT-802.3-2023」，两边永远对不上——回写其实一次都没落过。 */
+    var code = (global.TS ? TS.sel().code : ((global.WBTasks && WBTasks[0] && WBTasks[0].code) || ''));
     var st = (global.SHEET_SEED || {}), cnt = function (sh) { return (st[sh] && st[sh].rows.length) || 0; };
     var nparam = cnt('60_控制参数') + cnt('70_测量参数') + cnt('80_计算参数') + cnt('90_标称值');
     var cover = '2 个样品 / 8 个型号 / ' + (st.tests ? Object.keys(st.tests).length : 16) + ' 个试验项 / ' +
@@ -1297,7 +1314,7 @@
           })() +
           (aiCnt() ? '<b>' + aiCnt() + '</b> 处由 AI 自决落库，自决清单已推送到站内消息，' +
             '每条写明落库取值、依据与回改路径。' : '全部数据来自人工确认的稿件。') +
-            '拆解成果已回写标准成果库。</div>',
+            libTail('import') + '</div>',
           '<a class="ra" href="sample-data-detail.html?cat=dlwz" target="_blank"><i class="fa fa-external-link"></i> 打开样品数据页</a>' +
           (f ? '<a class="dl" download="' + f.name + '" href="' + f.url + '"><i class="fa fa-download"></i> 下载稿件</a>' : '') +
           '<button class="ra" onclick="ORC.panel()">看执行记录</button>', 'import');
@@ -1588,6 +1605,7 @@
   }
   WB.doneHint = doneTaskHint;
   WB.can = ok;          // demo 层带料开新任务之前，先问一句这个角色有没有建任务的权利
+  WB.libHit = libRec;   // demo 层的步骤文案要按库里是否建档如实写
   WB.qStage = function (v) { if (v === undefined) return S.qstage; S.qstage = v; save(); };
   WB.syncStats = function () { renderInbox(); renderArtNav(); };
   WB.qopen = function () { return S.qopen ? 1 : 0; };
@@ -1612,6 +1630,26 @@
       '本次续改不重新提问；要改哪一条，说改动即可，我会开新版本重算派生列。');
     if (global.DEMO) DEMO.resumeF23(base);
     renderInbox(); paintHeader(); paintChat(); renderArtNav();
+  };
+  /* 「仍在这里重拆」：版本线接在那个任务后面，不另起一条 v1 */
+  WB.dupRedo = function (i) {
+    var t = (global.TS ? TS.all()[i] : null) || {}, mx = 0;
+    (t.outputs || []).forEach(function (o) {
+      var n = parseInt(String(o.ver || '').replace(/[^0-9]/g, ''), 10);
+      if (n > mx) mx = n;
+    });
+    global.ORCver = mx + 1;
+    say('sys', '系统', '确认在这条任务里重拆一遍 <b>' + esc(t.code || '') + '</b>：' +
+      (mx ? '版本线接在它的 <b>v' + mx + '</b> 后面，从 <b>v' + (mx + 1) + '-draft</b> 起排，不另起一条 v1。'
+        : '那个任务还没出过稿，两边都从 <b>v1-draft</b> 起——但请只留一条任务线，另一条记得归档。') +
+      '那个任务保留不动，随时可以回去。');
+    paintChat();
+    var f = global.DUPGO; global.DUPGO = null;
+    if (!f) {
+      say('ai', 'AI 助手', '这一步的上下文已经过期（中间刷新过页面）。再说一次「生成初版稿件」，我就接着拆。');
+      paintChat(); return;
+    }
+    f();
   };
   WB.redoF1 = function () {
     S.qskip = 0; S.base = ''; save();
@@ -1654,7 +1692,8 @@
     if (global.F2) F2.render();
     renderF3(); renderArtNav();
     if (global.ORC && ORC.trace) ORC.trace({ intent: '定稿', kind: 'finalize',
-      text: '把这一版定稿，锁 ' + ver + ' 不可变；问答与拆解成果回写标准成果库', verLabel: ver });
+      text: '把这一版定稿，锁 ' + ver + ' 不可变；' +
+        (libRec() ? '问答与拆解成果回写标准成果库' : '库里暂无这份标准的建档记录，本次未回写'), verLabel: ver });
     receipt('<div class="rc-t"><i class="fa fa-lock"></i>稿件已定稿 <b>' + ver + '</b>' +
       (f ? '<span class="rc-m">' + f.sheets + ' sheet · ' + Math.round(f.size / 1024) + ' KB</span>' : '') + '</div>' +
       '<div class="rc-l">定稿不可变，再改会自动开新版本。' +
@@ -1662,13 +1701,16 @@
         : c.sk ? '其中 <b>' + c.sk + '</b> 处是跳过——按口径不阻塞定稿，F3 入库前会再问一次。' : '全部问题均已人工确认。') +
       (c.ai ? ' 已有 <b>' + c.ai + '</b> 处 AI 自决落库。' : '') +
       (manualCnt() ? ' 另有 <b>' + manualCnt() + '</b> 处人工承担 D0 校验冲突，已记入变更记录。' : '') +
-      '拆解成果已回写标准成果库。</div>',
+      libTail('final') + '</div>',
       (f ? '<a class="dl" download="' + f.name + '" href="' + f.url + '"><i class="fa fa-download"></i> 下载定稿</a>' : '') +
       '<button class="ra" onclick="WB.openArt(\'f3\')">去预检入库</button>', 'final');
     if (global.DEMO) DEMO.mountQuick();
   };
   WB.markGenerated = function () {
     S.generated = 1; S.qopen = 1; if (S.imported) S.imported = 2; save();
+    /* 库页面的治理规则⑤写的是「每次生成 / 定稿 / 入库都回写本页」——
+       出稿这一步原来只写任务存档，不回写库，那条规则是空的。 */
+    writeback('draft');
     // 出稿这一刻问题才真实存在：收件箱、上传卡、顶栏必须一起翻过来
     renderInbox(); renderF1u(); paintHeader(); paintChat();
   };
