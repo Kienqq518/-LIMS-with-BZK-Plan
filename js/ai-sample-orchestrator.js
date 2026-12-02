@@ -1,5 +1,6 @@
 /**
  * 对话优先：意图识别 + 跨阶段编排（F2 补丁 → D0 预检 → F3 重放）
+ * 界面用词：入口叫「执行记录」，里面那一块叫「一句话执行」；"编排"是研发侧术语，不外露。
  * 依据 docs/ai-workbench-page-design-v0.1.md 第九节。
  * 地基：系统数据只能由 F3 从稿件写入；不存在第三条写库路径。
  * 改稿口径：页内不在线编辑，用户只会说人话。定位不到就按话里的名字补一行、
@@ -303,7 +304,7 @@
   }
   function actions(p) {
     if (p.kind === 'unknown') {
-      return '<div class="why">这句话我落不到具体动作上。说清楚<b>改哪条、改成什么</b>，或<b>要不要入库</b>，我就能给你编排计划。</div>' +
+      return '<div class="why">这句话我落不到具体动作上。说清楚<b>改哪条、改成什么</b>，或<b>要不要入库</b>，我就能告诉你分几步做。</div>' +
         '<div class="ops"><span class="tip">未做任何操作</span></div>';
     }
     if (p.kind === 'refuse') {
@@ -530,7 +531,7 @@
       for (var i = 0; i < TRACES.length; i++) if (TRACES[i].text === p.text && !TRACES[i].rolled) { TRACES[i].rolled = 1; break; }
       if (WB.setTraces) WB.setTraces(TRACES);
       if (WB.replaceChat) WB.replaceChat('plan_' + p.id, '识别意图：<b>' + esc(p.intent) + '</b>' + renderPlan(p));
-      WB.say('sys', '系统', '已回滚这次编排的 ' + p.patches.length + ' 处稿件补丁（补的新行也一并撤掉）。库内数据未受影响——本来就没有第二条写库路径。');
+      WB.say('sys', '系统', '已回滚这次改动的 ' + p.patches.length + ' 处稿件补丁（补的新行也一并撤掉）。库内数据未受影响——本来就没有第二条写库路径。');
       if (WB.stage) WB.stage('f2');
     },
     /* 载入某个任务自己的留痕（切任务时看到的是这条标准的动作史，不是上一个任务的） */

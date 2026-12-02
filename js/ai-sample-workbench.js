@@ -1181,7 +1181,7 @@
             '拆解成果已回写标准成果库。</div>',
           '<a class="ra" href="sample-data-detail.html?cat=dlwz" target="_blank"><i class="fa fa-external-link"></i> 打开样品数据页</a>' +
           (f ? '<a class="dl" download="' + f.name + '" href="' + f.url + '"><i class="fa fa-download"></i> 下载稿件</a>' : '') +
-          '<button class="ra" onclick="ORC.panel()">看编排留痕</button>', 'import');
+          '<button class="ra" onclick="ORC.panel()">看执行记录</button>', 'import');
         if (global.ORC && ORC.trace) ORC.trace({ intent: '入库', kind: 'import',
           text: '按定稿分块写入系统 · ' + blocks.length + ' 个样品块 · ' + ver, blocks: blocks, verLabel: ver });
         if (global.DEMO) DEMO.mountQuick();
@@ -1227,7 +1227,7 @@
     }
     save(); paintChat();
   };
-  /* ═════ 编排留痕面板 ═════ */
+  /* ═════ 执行记录面板（界面叫「执行记录」，研发侧仍叫编排） ═════ */
   var TRC = [];
   WB.setTraces = function (t) { TRC = t; var e = document.getElementById('trcN'); if (e) e.textContent = t.length; };
   /* 每次定稿都会锁一个版本，这些版本必须能在这里一次找齐并下载——
@@ -1265,8 +1265,8 @@
   WB.openTrace = function (t) {
     WB.setTraces(t);
     document.getElementById('trcList').innerHTML = finalsHtml() +
-      '<section class="trc-sec"><div class="trc-sec-h"><i class="fa fa-code-fork"></i><b>跨阶段编排</b>' +
-      '<span class="n">' + t.length + ' 条 · 原话与补丁明细</span></div>' +
+      '<section class="trc-sec"><div class="trc-sec-h"><i class="fa fa-comment-o"></i><b>一句话执行</b>' +
+      '<span class="n">' + t.length + ' 次 · 你说一句，AI 连着做完</span></div>' +
       (t.length ? t.map(function (x, i) {
         return '<article class="trc-i' + (x.rolled ? ' rolled' : '') + '">' +
           '<div class="hd"><span class="tg">' + esc(x.id) + '</span><span class="it">' + esc(x.intent) + '</span>' +
@@ -1280,10 +1280,10 @@
               '<s>' + esc(y.from) + '</s><i class="fa fa-long-arrow-right"></i><b>' + esc(y.to) + '</b></div>';
           }).join('') + (x.patches.length > 4 ? '<div class="mo">…共 ' + x.patches.length + ' 处</div>' : '') + '</div>' : '') +
           '</article>';
-      }).join('') : '<p class="trc-none"><i class="fa fa-code-fork"></i><b>这个任务还没有跨阶段动作。</b><br>' +
-        '改稿开新版、定稿、入库、跨任务续改、线下改稿采用——这些一旦发生就按时间倒序记在这里，' +
-        '每条都留着当时的原话，改稿类还带补丁明细。回滚不在这里做：改动卡片上就有「回滚这次改动」。' +
-        '只拆了一版稿、还没动过数据，这里是空的，属正常。</p>') + '</section>';
+      }).join('') : '<p class="trc-none"><i class="fa fa-comment-o"></i><b>这个任务还没有「一句话执行」的记录。</b><br>' +
+        '像「把某条下限改成 95 并入库」这种一句话要连着走完改稿 → 校验 → 入库的，才记在这里；' +
+        '定稿、入库、跨任务续改、线下改稿采用也各记一条。每条都留着当时的原话，改稿类还带补丁明细。' +
+        '回滚不在这里做：改动卡片上就有「回滚这次改动」。只拆了一版稿、还没动过数据，这里是空的，属正常。</p>') + '</section>';
     document.getElementById('trcMask').classList.add('show');
   };
   WB.closeTrace = function () { document.getElementById('trcMask').classList.remove('show'); };
@@ -1600,7 +1600,7 @@
       return;
     }
     if (global.DEMO && DEMO.ask(t)) return;
-    if (global.ORC) ORC.ask(t); else say('sys', '系统', '编排器未加载。');
+    if (global.ORC) ORC.ask(t); else say('sys', '系统', 'AI 执行器没加载上，刷新一下再试。');
   };
   global.WB = WB;
   function gate(left, why) {

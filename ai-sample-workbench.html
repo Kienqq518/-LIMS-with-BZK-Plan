@@ -35,7 +35,7 @@
       <span class="wb-title" id="wbTaskName">新任务 · 待识别标准号</span>
       <span class="wb-spacer"></span>
       <span id="peerBar" class="wb-peers" data-annotate="ws-peers"></span>
-      <button class="btn-outline" data-annotate="ws-trace" onclick="ORC.panel()">编排留痕 <b id="trcN">0</b></button>
+      <button class="btn-outline" data-annotate="ws-trace" onclick="ORC.panel()">执行记录 <b id="trcN">0</b></button>
       <span class="wb-bell" id="wbBell" style="display:none" onclick="WB.openArt('f3')">
         <i class="fa fa-bell-o"></i><span id="wbBellN">0</span></span>
       <span id="wbDoc" data-annotate="ws-doc"></span>
@@ -141,7 +141,7 @@ window.REV_MODE = 0;</script>
 </div>
 <div class="trc-mask" id="trcMask" onclick="if(event.target===this)WB.closeTrace()">
   <div class="trc-box">
-    <div class="trc-h"><b>编排留痕</b><span>每一次定稿的稿件都在这里（可单份下载、全部下载），下面是每次跨阶段执行的原话与稿件补丁明细</span>
+    <div class="trc-h"><b>执行记录</b><span>上面是每一次的稿件版本（可单份下载、全部下载）；下面是「一句话执行」——你说一句，AI 把改稿、校验、入库连着做完，每次记一条</span>
       <i class="fa fa-times" onclick="WB.closeTrace()"></i></div>
     <div class="trc-b" id="trcList"></div>
   </div>
