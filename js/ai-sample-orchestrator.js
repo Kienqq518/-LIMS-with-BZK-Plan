@@ -349,6 +349,109 @@
       '<span class="tip">未确认前不落任何写操作</span></div>';
   }
 
+  /* ── D0 真校验 ──
+     这一步原来只写死「真缺陷 0 · 通过」，等于把闸口做成装饰：改稿（含跨任务续改）
+     写进一个不过校验的值，页面一路放行到定稿入库。现在按 D0_校验规则 里可机检的
+     七条真跑一遍；真缺陷≠0 就停住，逐条转成<b>新一轮问题箱</b>（不回滚 F1 已确认的那批），
+     不答完不能定稿、不能入库。 */
+  function ruleOf(id) {
+    var rows = ((global.SHEET_SEED || {})['D0_校验规则'] || {}).rows || [];
+    for (var i = 0; i < rows.length; i++) if (rows[i]['规则ID'] === id) return rows[i];
+    return null;
+  }
+  function blkOf(sh) { return (global.SHEET_SEED || {})[sh] || { rows: [] }; }
+  function cellAt(sh, ri, col, fallback) {
+    var ed = (global.WB && WB.edits) ? WB.edits() : {};
+    var k = sh + '|' + ri + '|' + col;
+    return ed[k] !== undefined ? String(ed[k]) : String(fallback == null ? '' : fallback);
+  }
+  function d0Check(p) {
+    var out = [], seen = {};
+    (p.patches || []).forEach(function (x) {
+      var sh = x.sheet, blk = blkOf(sh), ri = indexOfPatch(blk, x);
+      if (ri < 0 || !blk.rows[ri]) return;
+      var row = blk.rows[ri], hit = null, v = cellAt(sh, ri, x.col, row[x.col]);
+      function flag(id, extra) {
+        var r = ruleOf(id); if (!r) return;
+        hit = { id: id, why: r['规则说明'], tip: r['失败提示'], sev: r['严重级'], extra: extra || '' };
+      }
+      if (sh === 'B0_采集配置' && x.col === '计算顺序') {
+        var nums = {}, dup = 0, n = 0;
+        blk.rows.forEach(function (r2, i2) {
+          var s = cellAt('B0_采集配置', i2, '计算顺序', r2['计算顺序']);
+          if (s === '') return; n++; if (nums[s]) dup = 1; nums[s] = 1;
+        });
+        var miss = [];
+        for (var i = 1; i <= n; i++) if (!nums[String(i)]) miss.push(i);
+        if (dup) flag('V23', '序号 ' + v + ' 与别的参数撞了');
+        else if (miss.length) flag('V23', '缺序号 ' + miss.slice(0, 3).join('/') + '，不是从 1 连续');
+      } else if (sh === '80_计算参数' && /公式原文|规范公式/.test(x.col)) {
+        var op = 0, cl = 0;
+        for (var ci = 0; ci < v.length; ci++) {
+          var ch = v.charAt(ci);
+          if (ch === '(' || ch === '[' || ch === '{') op++;
+          else if (ch === ')' || ch === ']' || ch === '}') cl++;
+        }
+        if (op !== cl) flag('V13', '括号不闭合（' + op + ' 个开 / ' + cl + ' 个闭）');
+      } else if (sh === '90_标称值' && /最小值|最大值/.test(x.col)) {
+        /* 库里这一版把边界拆成 类型=最小值 / 最大值 / 范围 三种写法，成对口径按类型判 */
+        var mn = cellAt(sh, ri, '最小值', row['最小值']), mx = cellAt(sh, ri, '最大值', row['最大值']);
+        var ty = row['标称值类型'];
+        if (ty === '范围' && (mn === '') !== (mx === '')) {
+          flag('V15', '类型=范围，但 ' + (mn === '' ? '最小值' : '最大值') + ' 空着——两个必须成对');
+        } else if (ty === '最小值' && mn === '') {
+          flag('V15', '类型=最小值，最小值被写空了，这一档就没有下限');
+        } else if (ty === '最大值' && mx === '') {
+          flag('V15', '类型=最大值，最大值被写空了，这一档就没有上限');
+        }
+      } else if (sh === '50_试验项' && x.col === '试验编码') {
+        if (!/^[a-z][a-z0-9_]*$/.test(v)) flag('V05', '「' + v + '」不是小写字母开头的编码写法');
+        else {
+          var same = 0;
+          blk.rows.forEach(function (r2, i2) {
+            if (i2 !== ri && cellAt('50_试验项', i2, '试验编码', r2['试验编码']) === v) same++;
+          });
+          if (same) flag('V05', '编码「' + v + '」已被别的试验项占用 ' + same + ' 处');
+        }
+      } else if (sh === '41_型号规格赋值' && x.col === '可选项' && row['赋值方式'] === '用户选择') {
+        if (v === '') flag('V04', '赋值方式=用户选择，可选项不能留空');
+      } else if (sh === 'A1_判定条件' && x.col === '对比符号') {
+        if (cellAt(sh, ri, '被对比标称值键', row['被对比标称值键']) === '' && v !== '') {
+          flag('V19b', '被对比标称值键为空时，对比符号必须留空（禁选态）');
+        }
+      } else if (sh === 'A2_结论映射' && /^计数型/.test(String(row['逻辑'] || ''))) {
+        var lack = [];
+        ['计数对象', '目标结论值', '比较符', '阈值'].forEach(function (c) {
+          var val = c === x.col ? v : cellAt(sh, ri, c, row[c]);
+          if (val !== '') return;
+          if (c === '阈值' && cellAt(sh, ri, '阈值表达式', row['阈值表达式']) !== '') return;
+          lack.push(c);
+        });
+        if (lack.length) flag('V26', '四要素还缺 ' + lack.join(' / '));
+      }
+      if (!hit) return;
+      var key = sh + '|' + x.row + '|' + x.col + '|' + hit.id;
+      if (seen[key]) return; seen[key] = 1;
+      out.push({ patch: x, ri: ri, rule: hit });
+    });
+    return out;
+  }
+  function raiseConflicts(p, cf) {
+    var items = cf.map(function (c) {
+      var x = c.patch, r = c.rule;
+      return {
+        id: 'D0-' + x.sheet + '·' + x.row + '·' + x.col + '·' + r.id,
+        q: '这一格按你说的写成了「' + (x.to || '空') + '」，但 ' + r.id + ' 不过：' + r.extra + '。怎么处理？',
+        loc: x.sheet + ' · ' + x.row, prev: x.from, next: x.to,
+        why: r.id + '（' + r.sev + '）· ' + r.why + '｜' + r.tip,
+        cand: ['回退这次改动', '保留这个值，人工承担（写进变更记录）'],
+        eff: { kind: 'orc', k: x.sheet + '|' + c.ri + '|' + x.col, from: x.from, to: x.to,
+          note: x.sheet + ' · ' + x.row + ' · ' + x.col }
+      };
+    });
+    return global.WB && WB.raiseRound ? WB.raiseRound('f2', '改稿补丁不过 D0 校验（真缺陷 ' + cf.length + ' 处）', items) : null;
+  }
+
   /* ── 执行 ── */
   function exec(id) {
     var p = PLANS[id]; if (!p || p.running) return;
@@ -361,7 +464,15 @@
       nodes[i].classList.add('run');
       if (p.steps[i].k === 'F2' && p.patches.length) { applyPatches(p); if (WB.markGenerated) WB.markGenerated(); }
       if (p.steps[i].k === 'F3' && p.steps[i].state !== 'skip') jump('f3');
-      if (p.steps[i].k === 'D0') jump('f2');
+      if (p.steps[i].k === 'D0') {
+        /* 真跑一遍：有真缺陷就停住，转成一轮新的问题箱（跨任务续改同样拦） */
+        p.conflicts = d0Check(p);
+        if (p.conflicts.length) {
+          var rd = raiseConflicts(p, p.conflicts);
+          p.roundNo = rd ? rd.no : 0;
+        }
+        jump('f2');
+      }
       i++; setTimeout(step, 720);
     }
     step();
@@ -372,12 +483,15 @@
     if (s.state === 'skip') { s.res = '跳过'; if (n) n.classList.add('skip'); return; }
     s.res = s.k === '定位' ? p.patches.length + ' 处' :
       s.k === 'F2' ? 'v' + (global.ORCver = (global.ORCver || 1) + 1) + '-draft' :
-      s.k === 'D0' ? '真缺陷 0 · 通过' : (p.blocks.length || 2) + ' 块已重放';
+      s.k === 'D0' ? (p.conflicts && p.conflicts.length
+        ? '真缺陷 ' + p.conflicts.length + ' · 已停住并转成问题箱' : '真缺陷 0 · 通过')
+        : (p.blocks.length || 2) + ' 块已重放';
     if (n) { n.classList.add('ok'); n.querySelector('.rs').textContent = s.res; }
   }
   function keyColOf(sh) {
     return { '90_标称值': '标称值键', 'A1_判定条件': '试验项键', '61_映射明细': '归属键',
-      '70_测量参数': '参数键', '80_计算参数': '参数键', '60_控制参数': '参数键', 'B0_采集配置': '参数键' }[sh] || '参数键';
+      '70_测量参数': '参数键', '80_计算参数': '参数键', '60_控制参数': '参数键', 'B0_采集配置': '参数键',
+      '50_试验项': '试验项键', '41_型号规格赋值': '型号键', 'A2_结论映射': '试验项键' }[sh] || '参数键';
   }
   function applyPatch(x) {
     var blk = (global.SHEET_SEED || {})[x.sheet]; if (!blk) return;
@@ -435,7 +549,10 @@
     var ver = 'v' + (global.ORCver || 1) + '-draft';
     return '<b>改动完毕</b>：' + p.patches.length + ' 处已写入 <b>' + ver + '</b>' +
       (add.length ? '（其中 ' + add.length + ' 处稿件里原本没有，按你话里的名字<b>补了新行</b>）' : '') + '。' +
-      (WB.d0Count ? WB.d0Count() : 36) + ' 条校验规则重跑通过' +
+      ((p.conflicts && p.conflicts.length)
+        ? (WB.d0Count ? WB.d0Count() : 36) + ' 条校验规则里 <b>' + p.conflicts.length +
+          ' 处不过</b>，已停住——<b>新发一轮问题箱</b>（第 ' + (p.roundNo || 1) + ' 轮），答完才能定稿'
+        : (WB.d0Count ? WB.d0Count() : 36) + ' 条校验规则重跑通过') +
       (p.intent === '改已入库' ? '，只重放受影响的 ' + p.blocks.length + ' 个样品块（' + esc(p.blocks.join(' / ')) + '）'
         : '，数据尚未入库，入库时再走 F3') + '。' +
       '<div style="margin:8px 0 4px;font-size:11.5px;color:var(--ink-3)">差异明细 · 共 ' + p.patches.length + ' 处</div>' +
@@ -456,6 +573,26 @@
   }
 
   var ORC = {
+    /* 问题箱里选「回退这次改动」→ 真的把那一格写回原值；选「保留」→ 留痕人工承担 */
+    undoCell: function (k, from) {
+      var a = String(k).split('|'); if (a.length < 3) return;
+      if (global.F2 && F2.applyExternalAt) F2.applyExternalAt(a[0], +a[1], a[2], from === '∅' ? '' : from);
+      if (global.WB && WB.say) {
+        WB.say('sys', '系统', '已回退 <span class="tg">' + esc(a[0]) + '</span> 的 ' + esc(a[2]) +
+          '，写回原值「' + esc(from || '空') + '」——' + esc(a[2]) + ' 这一格回到补丁前。');
+      }
+    },
+    keepCell: function (x) {
+      if (global.WB && WB.say) {
+        WB.say('sys', '系统', '<b>已保留你写的值</b>（' + esc((x.eff || {}).note || '') + '）。' +
+          'D0 仍记为真缺陷：这条写进变更记录，定稿回执里点名，入库前还要再确认一次。');
+      }
+      if (ORC.trace) {
+        ORC.trace({ intent: '人工承担校验冲突', kind: 'patch',
+          text: '保留不过 D0 的值：' + ((x.eff || {}).note || '') + ' → ' + (x.next || '') });
+      }
+    },
+    d0Check: d0Check,
     ask: function (text, silent) {
       var it = classify(text);
       /* 库里已有这份标准的成果（本任务已入库，或走的是跨任务续改）时，「改一处」必然要重放，

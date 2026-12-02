@@ -830,6 +830,14 @@
   var ROUND_CN = { f2: 'F2 校稿', f3: 'F3 入库' };
   function roundLeft(r) { return r.items.filter(function (x) { return !x.ans; }).length; }
   function roundOpen() { var n = 0; S.rounds.forEach(function (r) { n += roundLeft(r); }); return n; }
+  /* 人工承担 D0 冲突的处数：定稿回执要点名，不能悄悄吞掉 */
+  function manualCnt() {
+    var n = 0;
+    S.rounds.forEach(function (r) {
+      r.items.forEach(function (x) { if (x.ans && /保留/.test(x.ans.v)) n++; });
+    });
+    return n;
+  }
   function openRound(stage) {
     for (var i = S.rounds.length - 1; i >= 0; i--)
       if (S.rounds[i].stage === stage && roundLeft(S.rounds[i])) return S.rounds[i];
@@ -903,8 +911,11 @@
     if (!x || x.ans) return;
     var cn = ROUND_CN[r.stage] || r.stage;
     x.ans = { v: v, at: now() };
-    /* 裁决要落回稿件：F2 的问题就是那几格冲突，按选择采用或回退，不留成口头结论 */
-    if (x.eff && x.eff.k && global.F2 && F2.decide) F2.decide(x.eff.k, v);
+    /* 裁决要落回稿件：线下稿冲突按选择采用/回退；D0 真缺陷要么写回原值，要么留痕人工承担 */
+    if (x.eff && x.eff.kind === 'orc' && global.ORC) {
+      if (/回退/.test(v)) ORC.undoCell(x.eff.k, x.eff.from);
+      else if (/保留/.test(v)) ORC.keepCell(x);
+    } else if (x.eff && x.eff.k && global.F2 && F2.decide) F2.decide(x.eff.k, v);
     /* 点选项就是点选项，不在对话里冒充一条人工发言：答案落在卡片上（与 F1 问题箱同一口径），
        没答完时也不逐条刷屏，只有整轮清零才给一条回执 */
     paintRound(r);
@@ -1649,7 +1660,9 @@
       '<div class="rc-l">定稿不可变，再改会自动开新版本。' +
       (S.qskip ? '问答沿用库内 <b>' + esc(S.base || 'vN-final') + '</b> 那次已确认的 ' + RAW.length + ' 条，本次未重新提问。'
         : c.sk ? '其中 <b>' + c.sk + '</b> 处是跳过——按口径不阻塞定稿，F3 入库前会再问一次。' : '全部问题均已人工确认。') +
-      (c.ai ? ' 已有 <b>' + c.ai + '</b> 处 AI 自决落库。' : '') + '拆解成果已回写标准成果库。</div>',
+      (c.ai ? ' 已有 <b>' + c.ai + '</b> 处 AI 自决落库。' : '') +
+      (manualCnt() ? ' 另有 <b>' + manualCnt() + '</b> 处人工承担 D0 校验冲突，已记入变更记录。' : '') +
+      '拆解成果已回写标准成果库。</div>',
       (f ? '<a class="dl" download="' + f.name + '" href="' + f.url + '"><i class="fa fa-download"></i> 下载定稿</a>' : '') +
       '<button class="ra" onclick="WB.openArt(\'f3\')">去预检入库</button>', 'final');
     if (global.DEMO) DEMO.mountQuick();
