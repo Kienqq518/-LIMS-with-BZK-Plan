@@ -3,7 +3,7 @@
  * STORAGE_KEY 升版本后浏览器才会吃到新种子。
  */
 (function (global) {
-  var STORAGE_KEY = 'lims-sample-ledger-v7';
+  var STORAGE_KEY = 'lims-sample-ledger-v8';
   var QUERY_KEY = 'lims-sample-ledger-query-v4';
 
   var TASK_STEPS = [
@@ -11,8 +11,12 @@
     '试样分发', '试验检测', '组内审核', '数据审核', '报告编制', '报告审核',
     '报告签发', '报告处理', '收费审批', '报告发放', '任务归档', '任务完成'
   ];
-  var SPINE = ['委托登记', '收样', '制备', '发样', '领样', '检测', '还样'];
-  var LIST_FILTERS = ['待接收', '待检', '在检', '待审核', '已完成', '留样', '已处置', '退回'];
+  var SPINE = ['委托登记', '收样', '制备', '发样', '试样分发', '领样', '检测', '还样'];
+  /** 样品状态（原「流转状态」）：待接收 / 待检 / 在检 / 检毕 / 留样 / 退回。 */
+  var LIST_FILTERS = ['待接收', '待检', '在检', '检毕', '留样', '退回'];
+  var SAMPLE_STATUSES = LIST_FILTERS;
+  /** 检测状态：未收样 / 待检测 / 检测中 / 已检测 / 已审核（完成组内审核）/ 已复审（完成数据审核）。 */
+  var DETECT_STATUSES = ['未收样', '待检测', '检测中', '已检测', '已审核', '已复审'];
   var RESULT_FILTERS = ['合格', '不合格', '已过期', '/'];
   var PHASES = ['委托登记', '收样', '发样', '领样', '检测中', '检测完成', '待退样', '留库', '退回客户'];
   var FLOW_NODES = TASK_STEPS.slice();
@@ -55,6 +59,8 @@
       spine = spine.concat(byName['留样'] && byName['留样'].length ? byName['留样'] : [pending('留样')]);
     } else if (returned && afterReturn === 'client') {
       spine = spine.concat(byName['退样'] && byName['退样'].length ? byName['退样'] : [pending('退样')]);
+    } else if (returned) {
+      spine.push(pending('退样/留样'));
     }
     var pendingRows = spine.filter(function (r) { return r.state === '未开始'; });
     var live = spine.filter(function (r) { return r.state !== '未开始'; }).concat(
@@ -93,7 +99,9 @@
         done('委托登记', '李工', '2026-10-16 09:12', '业务室', '委托已受理'),
         done('收样', '赵工', '2026-10-16 10:40', '收样台', '到样完好'),
         done('制备', '张三', '2026-10-16 11:20', '制备间', '按任务单制样'),
-        done('发样', '赵工', '2026-10-16 13:05', '样品库 A-03', '已发样'),
+        done('发样', '赵工', '2026-10-16 13:05', '样品库 A-03', '样品库发给实验室'),
+        done('试样分发', '周主任', '2026-10-16 14:20', '试样分发台', '交流耐压试样分发给王工'),
+        done('试样分发', '周主任', '2026-10-16 14:30', '试样分发台', '抗弯试样分发给陈工'),
         done('领样', '王工', '2026-10-17 08:30', '检测室 2', '领取交流耐压试样', { specimen: 'SC2026/0356-01-01' }),
         done('领样', '陈工', '2026-10-17 09:15', '检测室 1', '领取抗弯试样', { specimen: 'SC2026/0356-01-02' }),
         done('检测', '王工', '2026-10-18 13:40', '检测室 2', '交流耐压已完成'),
@@ -120,6 +128,7 @@
         done('委托登记', '李工', '2026-10-16 09:12', '业务室', '与 01 同一委托'),
         done('收样', '赵工', '2026-10-16 10:46', '收样台', '到样完好'),
         done('发样', '赵工', '2026-10-16 11:12', '样品库 A-04', '无需制备，直接发样'),
+        done('试样分发', '周主任', '2026-10-16 14:10', '试样分发台', '交流耐压、抗弯试样分发给王工'),
         done('领样', '王工', '2026-11-19 08:20', '检测室 2', '领取交流耐压、抗弯试样'),
         doing('检测', '王工', '2026-11-19 09:00', '检测室 2', '交流耐压已完成，抗弯检测中')
       ], '')
@@ -162,7 +171,8 @@
         done('委托登记', '李工', '2026-10-08 09:00', '业务室', '委托已受理'),
         done('收样', '赵工', '2026-10-08 10:20', '收样台', '到样完好'),
         done('制备', '张三', '2026-10-08 11:00', '制备间', '按任务单制样'),
-        done('发样', '赵工', '2026-10-08 13:30', '样品库 B-01', '已发样'),
+        done('发样', '赵工', '2026-10-08 13:30', '样品库 B-01', '样品库发给实验室'),
+        done('试样分发', '周主任', '2026-10-08 14:10', '试样分发台', '全部试样分发给王工'),
         done('领样', '王工', '2026-10-09 08:40', '检测室 2', '领取全部试样'),
         done('检测', '王工', '2026-10-17 15:10', '检测室 2', '交流耐压不合格'),
         done('还样', '王工', '2026-10-17 16:00', '样品库 B-01', '余样还库'),
@@ -186,7 +196,8 @@
       ledger: buildLedger([
         done('委托登记', '李工', '2026-09-20 09:05', '业务室', '委托已受理'),
         done('收样', '李工', '2026-09-20 10:18', '收样台', '到样完好'),
-        done('发样', '李工', '2026-09-20 10:40', '样品库 B-02', '已发样'),
+        done('发样', '李工', '2026-09-20 10:40', '样品库 B-02', '样品库发给实验室'),
+        done('试样分发', '周主任', '2026-09-20 11:05', '试样分发台', '电缆试样分发给王工'),
         done('领样', '王工', '2026-09-26 08:30', '检测室 2', '已领样'),
         doing('检测', '王工', '2026-09-27 10:30', '检测室 2', '超过要求检测日期仍未完成')
       ], '')
@@ -208,12 +219,82 @@
       ledger: buildLedger([
         done('委托登记', '李工', '2026-11-10 09:05', '业务室', '委托已受理'),
         done('收样', '李工', '2026-11-10 10:18', '收样台', '到样完好'),
-        done('发样', '李工', '2026-11-10 10:40', '样品库 B-02', '已发样'),
-        done('领样', '王工', '2026-11-12 08:30', '检测室 2', '已领样'),
-        back('退回发样', '王工', '2026-11-12 15:40', '样品库 B-02', '试样与委托规格不符，退回样品库'),
-        done('发样', '李工', '2026-11-13 09:20', '样品库 B-02', '核对后重新发样'),
-        done('领样', '王工', '2026-11-13 10:05', '检测室 2', '重新领样'),
+        done('发样', '李工', '2026-11-10 10:40', '样品库 B-02', '样品库发给实验室'),
+        done('试样分发', '周主任', '2026-11-10 11:20', '试样分发台', '交流耐压、抗弯试样分发给王工'),
+        back('退回试样分发', '王工', '2026-11-12 15:40', '试样分发台', '接收时发现试样与委托规格不符，退回试样分发人，未领样'),
+        done('试样分发', '周主任', '2026-11-13 09:20', '试样分发台', '核对规格后重新分发给王工'),
+        done('领样', '王工', '2026-11-13 10:05', '检测室 2', '领取核对后的试样'),
         doing('检测', '王工', '2026-11-13 10:30', '检测室 2', '复测中')
+      ], '')
+    },
+    {
+      sampleNo: 'SC2026/0377-01', code: 'SC2026/0377', name: '绝缘手套', alias: '10kV绝缘手套',
+      customer: '温州南方电缆有限公司', spec: '10kV', model: '绝缘手套', mark: '10kV',
+      status: '检测中', taskStep: 9, taskType: '材料（安全工具器类）',
+      recheckAt: '', returnApplied: false, afterReturn: '',
+      receiver: '赵工', receivedAt: '2026-11-20', orderDate: '2026-11-20', due: '2026-12-12',
+      qty: '2 双', category: '委托试验', plant: '杭工', plantAddr: '杭州市余杭区工一路 8 号',
+      manufacturer: '杭工', manufacturerAddr: '杭州市余杭区工一路 8 号',
+      place: '样品库 B-03', resultAt: '',
+      sender: '吴客户', senderPhone: '13800007700', sendWay: '送样', receiveStatus: '完好',
+      contact: '吴客户', phone: '13800007700',
+      photos: ['外观正面'],
+      reportNo: '', reportStatus: '',
+      tests: [tPass(RES, '王工', '2026-11-24 10:20'), tPass(APP, '王工', '2026-11-24 11:05')],
+      ledger: buildLedger([
+        done('委托登记', '李工', '2026-11-20 09:10', '业务室', '委托已受理'),
+        done('收样', '赵工', '2026-11-20 10:20', '收样台', '到样完好'),
+        done('发样', '赵工', '2026-11-20 14:00', '样品库 B-03', '样品库发给实验室'),
+        done('试样分发', '周主任', '2026-11-20 15:10', '试样分发台', '交流耐压、外观试样分发给王工'),
+        done('领样', '王工', '2026-11-21 08:40', '检测室 2', '领取交流耐压、外观试样'),
+        done('检测', '王工', '2026-11-24 11:05', '检测室 2', '两项试验均已完成，待组内审核'),
+        doing('还样', '王工', '2026-11-24 11:30', '样品库 B-03', '余样已交回，待还样确认')
+      ], '')
+    },
+    {
+      sampleNo: 'SC2026/0381-01', code: 'SC2026/0381', name: '验电器', alias: '高压验电器',
+      customer: '杭州应敏科技有限公司', spec: '10kV', model: '验电器', mark: '10kV',
+      status: '检测中', taskStep: 10, taskType: '材料（安全工具器类）',
+      recheckAt: '', returnApplied: false, afterReturn: '',
+      receiver: '赵工', receivedAt: '2026-11-14', orderDate: '2026-11-14', due: '2026-12-18',
+      qty: '1 支', category: '委托试验', plant: '远东工器具', plantAddr: '江苏省宜兴市远东大道 1 号',
+      manufacturer: '远东工器具', manufacturerAddr: '江苏省宜兴市远东大道 1 号',
+      place: '样品库 A-01', resultAt: '',
+      sender: '王客户', senderPhone: '13800003601', sendWay: '送样', receiveStatus: '完好',
+      contact: '王客户', phone: '13800003601',
+      photos: ['外观正面'],
+      reportNo: '', reportStatus: '',
+      tests: [tPass(RES, '陈工', '2026-11-18 09:40'), tPass(BEND, '陈工', '2026-11-18 15:20')],
+      ledger: buildLedger([
+        done('委托登记', '李工', '2026-11-14 09:00', '业务室', '委托已受理'),
+        done('收样', '赵工', '2026-11-14 10:30', '收样台', '到样完好'),
+        done('制备', '张三', '2026-11-14 11:20', '制备间', '按任务单制样'),
+        done('发样', '赵工', '2026-11-14 15:00', '样品库 A-01', '样品库发给实验室'),
+        done('试样分发', '周主任', '2026-11-14 16:10', '试样分发台', '交流耐压、抗弯试样分发给陈工'),
+        done('领样', '陈工', '2026-11-15 08:30', '检测室 1', '领取交流耐压、抗弯试样'),
+        done('检测', '陈工', '2026-11-18 15:20', '检测室 1', '两项试验均已完成'),
+        done('还样', '陈工', '2026-11-18 16:00', '样品库 A-01', '余样还库')
+      ], '')
+    },
+    {
+      sampleNo: 'SC2026/0399-01', code: 'SC2026/0399', name: '携带型短路接地线', alias: '接地线',
+      customer: '杭州数蚕智能科技有限公司', spec: '10kV', model: '携带型短路接地线', mark: '10kV',
+      status: '待收样', taskStep: 7, taskType: '材料（安全工具器类）',
+      recheckAt: '', returnApplied: false, afterReturn: '',
+      receiver: '赵工', receivedAt: '2026-11-26', orderDate: '2026-11-26', due: '2026-12-20',
+      qty: '2 组', category: '委托试验', plant: '杭工', plantAddr: '杭州市余杭区工一路 8 号',
+      manufacturer: '杭工', manufacturerAddr: '杭州市余杭区工一路 8 号',
+      place: '样品库 A-02', resultAt: '',
+      sender: '林客户', senderPhone: '13800009900', sendWay: '送样', receiveStatus: '完好',
+      contact: '林客户', phone: '13800009900',
+      photos: ['外观正面'],
+      reportNo: '', reportStatus: '',
+      tests: [tWait(RES, '王工'), tWait(APP, '王工')],
+      ledger: buildLedger([
+        done('委托登记', '李工', '2026-11-26 09:20', '业务室', '委托已受理'),
+        done('收样', '赵工', '2026-11-26 10:30', '收样台', '到样完好'),
+        done('发样', '赵工', '2026-11-27 09:10', '样品库 A-02', '样品库发给实验室'),
+        doing('试样分发', '周主任', '2026-11-27 10:00', '试样分发台', '待分发给检测员')
       ], '')
     }
   ];
@@ -285,14 +366,16 @@
     if (s.status === '已过期') return '已过期';
     return '/';
   }
+  /**
+   * 样品状态：只看实物与试验走到哪，不看结论。
+   * 待接收→待检→在检→检毕，还样后二选一落 留样 / 退回（退样＝退回客户）。
+   * 回退（检测员接收时退回试样分发人）不单独成态，状态按退回后实际所处环节走。
+   */
   function flowStatus(s) {
-    if (s.afterReturn === 'keep') return '留样';
-    if (s.afterReturn === 'client') return '已处置';
-    var cur = currentFlow(s);
-    if (cur && cur.direction === 'back') return '退回';
     if (!isReceived(s)) return '待接收';
-    if (s.taskStep >= SIGN_STEP) return '已完成';
-    if (s.taskStep >= 9) return '待审核';
+    if (s.afterReturn === 'keep') return '留样';
+    if (s.afterReturn === 'client') return '退回';
+    if (testsDone(s)) return '检毕';
     var testing = (s.tests || []).some(function (t) { return t.state === '检测中' || t.state === '已完成'; });
     if (testing || s.taskStep >= 8) return '在检';
     return '待检';
@@ -306,12 +389,18 @@
     if (rows.length && rows[rows.length - 1].time) return rows[rows.length - 1].time;
     return s.receivedAt && s.receivedAt !== '—' ? s.receivedAt : '—';
   }
+  /**
+   * 检测状态：未收样 / 待检测 / 检测中 / 已检测 / 已审核（完成组内审核）/ 已复审（完成数据审核）。
+   * 组内审核＝⑨、数据审核＝⑩，taskStep 是当前在办节点，故 >=10 即组内审核已完成、>=11 即数据审核已完成。
+   */
   function labelDetectStatus(s) {
-    var flow = flowStatus(s);
-    if (flow === '待接收') return '未收样';
-    if (flow === '待检') return '未检测';
-    if (flow === '已完成' || flow === '留样' || flow === '已处置') return '已检测';
-    return '检测中';
+    if (!isReceived(s)) return '未收样';
+    if (s.taskStep >= 11) return '已复审';
+    if (s.taskStep >= 10) return '已审核';
+    if (testsDone(s)) return '已检测';
+    var started = (s.tests || []).some(function (t) { return t.state === '检测中' || t.state === '已完成'; });
+    if (started || s.taskStep >= 8) return '检测中';
+    return '待检测';
   }
   function dash(v) {
     v = String(v == null ? '' : v).trim();
@@ -435,6 +524,7 @@
     var overdue = signOverdue(s).overdue;
     if (q.timeliness === '逾期' && !overdue) return false;
     if (q.timeliness === '未逾期' && overdue) return false;
+    if (q.detectStatus && labelDetectStatus(s) !== q.detectStatus) return false;
     if (q.phase && !matchesPhase(s, q.phase)) return false;
     if (!matchesListFilter(s, q.status || q.chip)) return false;
     return true;
@@ -610,6 +700,39 @@
     });
   }
 
+  /** 台账节点名 -> 对应的委托任务流程节点（18 步）。实物动作不在 18 步内，单独给文案。 */
+  var LEDGER_TO_TASK = {
+    '委托登记': { step: 1 },
+    '收样': { step: 2 },
+    '制备': { step: 5 },
+    '发样': { step: 6, actor: '样品管理员发给实验室主任' },
+    '试样分发': { step: 7, actor: '实验室主任发给检测员' },
+    '领样': { step: 7, tail: '检测员签收' },
+    '检测': { step: 8 },
+    '还样': { text: '实物动作·⑧ 之后' },
+    '留样': { text: '实物动作·还样后二选一' },
+    '退样': { text: '实物动作·还样后二选一' },
+    '退样/留样': { text: '实物动作·还样后二选一' }
+  };
+  var CIRCLED = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩'];
+  function taskStepLabel(step) {
+    return (CIRCLED[step - 1] || String(step)) + ' ' + TASK_STEPS[step - 1];
+  }
+  /** 返回如「⑥ 样品发样」；回退行「退回试样分发」返回「回退至 ⑦ 试样分发」；无对应返回 ''。 */
+  function ledgerTaskLabel(name) {
+    var n = String(name || '').trim();
+    if (!n) return '';
+    if (n.indexOf('退回') === 0) {
+      var to = ledgerTaskLabel(n.slice(2));
+      return to ? '回退至 ' + to : '回退';
+    }
+    var m = LEDGER_TO_TASK[n];
+    if (!m) return '';
+    if (m.text) return m.text;
+    if (!m.step) return '';
+    return taskStepLabel(m.step) + (m.tail ? '·' + m.tail : '');
+  }
+
   function byCode(code) {
     var c = String(code || '').replace(/\s/g, '');
     return items.filter(function (s) { return s.code === c; });
@@ -619,6 +742,8 @@
     STORAGE_KEY: STORAGE_KEY,
     TASK_STEPS: TASK_STEPS,
     LIST_FILTERS: LIST_FILTERS,
+    SAMPLE_STATUSES: SAMPLE_STATUSES,
+    DETECT_STATUSES: DETECT_STATUSES,
     RESULT_FILTERS: RESULT_FILTERS,
     PHASES: PHASES,
     FLOW_NODES: FLOW_NODES,
@@ -632,6 +757,8 @@
     signOverdue: signOverdue,
     taskNode: taskNode,
     flowStatus: flowStatus,
+    ledgerTaskLabel: ledgerTaskLabel,
+    taskStepLabel: taskStepLabel,
     resultLabel: resultLabel,
     receiveNote: receiveNote,
     receiveTime: receiveTime,

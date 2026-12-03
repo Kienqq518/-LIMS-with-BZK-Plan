@@ -96,8 +96,14 @@
           </div>
         </div>
         <div class="flex items-center gap-2">
-          <label class="w-28 flex-shrink-0 text-right text-sm text-slate-600">流转状态</label>
+          <label class="w-28 flex-shrink-0 text-right text-sm text-slate-600">样品状态</label>
           <select id="q_status" class="flex-1 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm outline-none focus:border-blue-500">
+            <option value="">全部</option>
+          </select>
+        </div>
+        <div class="flex items-center gap-2" data-annotate="ledger-detect-status">
+          <label class="w-28 flex-shrink-0 text-right text-sm text-slate-600">检测状态</label>
+          <select id="q_detect" class="flex-1 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm outline-none focus:border-blue-500">
             <option value="">全部</option>
           </select>
         </div>
@@ -153,7 +159,7 @@
               <th class="border border-slate-200 px-3 py-2 font-medium">检测时间</th>
               <th class="border border-slate-200 px-3 py-2 font-medium">下次检测日期</th>
               <th class="border border-slate-200 px-3 py-2 font-medium">退样时间</th>
-              <th class="border border-slate-200 px-3 py-2 font-medium">流转状态</th>
+              <th class="border border-slate-200 px-3 py-2 font-medium">样品状态</th>
               <th class="border border-slate-200 px-3 py-2 font-medium">当前节点</th>
               <th class="border border-slate-200 px-3 py-2 font-medium">委托日期</th>
               <th class="border border-slate-200 px-3 py-2 font-medium">要求完成日期</th>
@@ -209,13 +215,11 @@
         setTimeout(function () { el.classList.remove('show'); }, 1800);
       }
       function flowClass(st) {
-        if (st === '留样' || st === '已完成') return 'st st-ok';
+        if (st === '待检') return 'st st-wait';
         if (st === '在检') return 'st st-run';
-        if (st === '待审核') return 'st st-wait';
-        if (st === '已处置') return 'st st-done';
-        if (st === '退回') return 'st st-back';
-        if (st === '待检') return 'st st-keep';
-        return 'st st-wait';
+        if (st === '检毕') return 'st st-keep';
+        if (st === '留样') return 'st st-ok';
+        return 'st st-exp';
       }
       function resultClass(st) {
         if (st === '合格') return 'st st-ok';
@@ -258,6 +262,7 @@
           to: to,
           nodes: selectedNodes.slice(),
           status: document.getElementById('q_status').value,
+          detectStatus: document.getElementById('q_detect').value,
           result: document.getElementById('q_result').value,
           timeliness: document.getElementById('q_time').value
         };
@@ -273,6 +278,7 @@
         document.getElementById('q_to').value = q.to || '';
         document.getElementById('q_status').value = q.status || '';
         if (document.getElementById('q_status').value === '全部') document.getElementById('q_status').value = '';
+        document.getElementById('q_detect').value = q.detectStatus || '';
         document.getElementById('q_result').value = q.result || '';
         document.getElementById('q_time').value = q.timeliness || '';
         var nodes = q.nodes;
@@ -368,7 +374,7 @@
           rows = rows.filter(function (s) { return catOf(s.name) === want; });
         }
         if (!rows.length) { toast('没有可导出的样品'); return; }
-        var lines = [['样品编号', '委托编号', '样品名称', '规格型号', '送检单位', '联系人', '联系方式', '收样时间', '检测状态', '检测结论', '检测员', '检测时间', '下次检测日期', '退样时间', '流转状态', '当前节点', '委托日期', '要求完成日期', '样品大类']];
+        var lines = [['样品编号', '委托编号', '样品名称', '规格型号', '送检单位', '联系人', '联系方式', '收样时间', '检测状态', '检测结论', '检测员', '检测时间', '下次检测日期', '退样时间', '样品状态', '当前节点', '委托日期', '要求完成日期', '样品大类']];
         rows.forEach(function (s) {
           lines.push([
             s.sampleNo, s.code, s.name, L.specModel(s), s.customer, L.contactOf(s), L.phoneOf(s),
@@ -388,6 +394,10 @@
 
       document.getElementById('q_status').innerHTML = '<option value="">全部</option>' + L.LIST_FILTERS.map(function (n) {
         return '<option>' + n + '</option>';
+      }).join('');
+      document.getElementById('q_detect').innerHTML = '<option value="">全部</option>' + L.DETECT_STATUSES.map(function (n) {
+        var tip = n === '已审核' ? '已审核（完成组内审核）' : n === '已复审' ? '已复审（完成数据审核）' : n;
+        return '<option value="' + esc(n) + '">' + esc(tip) + '</option>';
       }).join('');
       document.getElementById('q_result').innerHTML = '<option value="">全部</option>' + L.RESULT_FILTERS.map(function (n) {
         return '<option value="' + esc(n) + '">' + esc(n) + '</option>';
@@ -431,10 +441,17 @@
         PrototypeAnnotation.init({
           annotations: [
             {
+              id: 'ledger-detect-status', selector: '[data-annotate="ledger-detect-status"]', position: 'bottom-left', tag: '样品台账',
+              title: '检测状态六档',
+              content: '<strong>需求逻辑：</strong>检测状态要说清试验做到哪一步，原来只有未收样 / 未检测 / 检测中 / 已检测四档，看不出审核走到哪。改为六档，与委托任务节点一一对应。<br>' +
+                '<strong>展示规则：</strong>未收样＝尚未收样；待检测＝已收样、试验未开始（⑤ 样品制备 ~ ⑦ 试样分发）；检测中＝⑧ 试验检测 在办，含部分试验项已完成；已检测＝试验项全部完成、⑨ 组内审核 未完成；已审核＝完成组内审核（当前在 ⑩ 数据审核）；已复审＝完成数据审核（⑪ 报告编制及之后）。判定取当前节点 taskStep，与样品状态、检测结论分列，互不替代。<br>' +
+                '<strong>交互逻辑：</strong>下拉单选，空为全部；与样品状态、检测结论、检测时效、日期范围叠加过滤。只读，不在名单里改状态。'
+            },
+            {
               id: 'ledger-query', selector: '[data-annotate="ledger-query"]', position: 'bottom-left', wide: true, tag: '样品台账',
               title: '全库样品查询',
               content: '<strong>需求逻辑：</strong>样品台账是样品管理的只读全库查询，一行一件样品，不替代收样 / 发样 / 还样 / 退样。<br>' +
-                '<strong>展示规则：</strong>查询区为 Web 端下拉与输入。日期范围可自选开始、结束日期，按委托日期或收样日期过滤。名单含规格型号、送检单位、联系人/联系方式、收样时间、检测状态、检测结论、检测员、检测时间、下次检测日期、退样时间。固定按样品编号倒序。导出只出当前筛选结果。<br>' +
+                '<strong>展示规则：</strong>查询区为 Web 端下拉与输入（样品状态六档：待接收 / 待检 / 在检 / 检毕 / 留样 / 退回；检测状态六档见另一条批注）。日期范围可自选开始、结束日期，按委托日期或收样日期过滤。名单含规格型号、送检单位、联系人/联系方式、收样时间、检测状态、检测结论、检测员、检测时间、下次检测日期、退样时间。固定按样品编号倒序。导出只出当前筛选结果。<br>' +
                 '<strong>交互逻辑：</strong>查询条件写入 sessionStorage，从详情返回时原样还原。'
             },
             {
