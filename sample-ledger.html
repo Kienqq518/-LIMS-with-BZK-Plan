@@ -20,6 +20,7 @@
     .st-done { background: #f1f5f9; color: #475569; }
     .st-back { background: #fff7ed; color: #c2410c; }
     .overdue-tag { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 3px; background: #fef2f2; color: #b91c1c; font-size: 11px; line-height: 16px; }
+    .cell-cut { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .op-link { color: #2563eb; white-space: nowrap; }
     .op-link:hover { text-decoration: underline; }
     .back-tag { display: inline-block; margin-left: 4px; padding: 0 5px; border-radius: 3px; background: #fff7ed; color: #c2410c; font-size: 11px; line-height: 16px; }
@@ -148,7 +149,7 @@
               <th class="whitespace-nowrap border border-slate-200 px-3 py-2 font-medium">样品编号</th>
               <th class="border border-slate-200 px-3 py-2 font-medium">委托编号</th>
               <th class="border border-slate-200 px-3 py-2 font-medium">样品名称</th>
-              <th class="border border-slate-200 px-3 py-2 font-medium">规格型号</th>
+              <th class="w-[220px] border border-slate-200 px-3 py-2 font-medium" data-annotate="ledger-spec-model">规格型号</th>
               <th class="border border-slate-200 px-3 py-2 font-medium">送检单位</th>
               <th class="border border-slate-200 px-3 py-2 font-medium">联系人</th>
               <th class="border border-slate-200 px-3 py-2 font-medium">联系方式</th>
@@ -291,6 +292,7 @@
         L.persistQuery(q);
       }
 
+      function specModelText(s) { return L.specModelCell(s); }
       function flowHtml(s) {
         var st = L.flowStatus(s);
         return '<span class="' + flowClass(st) + '">' + esc(st) + '</span>';
@@ -330,7 +332,7 @@
             '<td class="whitespace-nowrap border border-slate-200 px-3 py-2"><a class="text-blue-600 hover:underline" href="sample-ledger-detail.html?no=' + encodeURIComponent(s.sampleNo) + '">' + esc(s.sampleNo) + '</a>' + overdueTag + '</td>' +
             '<td class="whitespace-nowrap border border-slate-200 px-3 py-2"><a class="text-blue-600 hover:underline" href="entrust-detail.html?code=' + encodeURIComponent(s.code) + '">' + esc(s.code) + '</a></td>' +
             '<td class="border border-slate-200 px-3 py-2">' + esc(s.name) + '</td>' +
-            '<td class="whitespace-nowrap border border-slate-200 px-3 py-2">' + esc(L.specModel(s)) + '</td>' +
+            '<td class="border border-slate-200 px-3 py-2"><div class="cell-cut" title="' + esc(specModelText(s)) + '">' + esc(specModelText(s)) + '</div></td>' +
             '<td class="border border-slate-200 px-3 py-2">' + esc(s.customer) + '</td>' +
             '<td class="whitespace-nowrap border border-slate-200 px-3 py-2">' + esc(L.contactOf(s)) + '</td>' +
             '<td class="whitespace-nowrap border border-slate-200 px-3 py-2">' + esc(L.phoneOf(s)) + '</td>' +
@@ -377,7 +379,7 @@
         var lines = [['样品编号', '委托编号', '样品名称', '规格型号', '送检单位', '联系人', '联系方式', '收样时间', '检测状态', '检测结论', '检测员', '检测时间', '下次检测日期', '退样时间', '样品状态', '当前节点', '委托日期', '要求完成日期', '样品大类']];
         rows.forEach(function (s) {
           lines.push([
-            s.sampleNo, s.code, s.name, L.specModel(s), s.customer, L.contactOf(s), L.phoneOf(s),
+            s.sampleNo, s.code, s.name, L.specModelCell(s), s.customer, L.contactOf(s), L.phoneOf(s),
             L.receiveTime(s), L.labelDetectStatus(s), L.resultLabel(s), L.testersOf(s), L.detectAt(s),
             s.recheckAt || '—', L.returnAt(s), L.flowStatus(s), L.taskNode(s), s.orderDate, s.due, catOf(s.name)
           ]);
@@ -396,8 +398,7 @@
         return '<option>' + n + '</option>';
       }).join('');
       document.getElementById('q_detect').innerHTML = '<option value="">全部</option>' + L.DETECT_STATUSES.map(function (n) {
-        var tip = n === '已审核' ? '已审核（完成组内审核）' : n === '已复审' ? '已复审（完成数据审核）' : n;
-        return '<option value="' + esc(n) + '">' + esc(tip) + '</option>';
+        return '<option value="' + esc(n) + '">' + esc(n) + '</option>';
       }).join('');
       document.getElementById('q_result').innerHTML = '<option value="">全部</option>' + L.RESULT_FILTERS.map(function (n) {
         return '<option value="' + esc(n) + '">' + esc(n) + '</option>';
@@ -441,10 +442,18 @@
         PrototypeAnnotation.init({
           annotations: [
             {
+              id: 'ledger-spec-model', selector: '[data-annotate="ledger-spec-model"]', position: 'bottom-left', tag: '样品台账',
+              title: '规格型号列取值',
+              content: '<strong>需求逻辑：</strong>这一列只是给名单一个「这是什么规格」的快速识别，不做完整参数展示；完整字段在样品信息 Tab 与委托详情里看。列宽固定 220px，超出省略号，鼠标悬停看全值。<br>' +
+                '<strong>展示规则：</strong>取数跟着<strong>产品标记开关</strong>走（来源：样品管理 › 样品数据 › 产品标记开关，按样品名称定位分类树叶节点）。<strong>开关开启 → 显示产品标记</strong>（如 <code>YJV-8.7/10 3×35</code>）；<strong>开关未开启 → 显示型号与规格的拼接</strong>（型号 + 空格 + 规格，如 <code>绝缘操作杆 10kV</code>）。开启但产品标记规则没配出值时，同样退回型号+规格拼接，不留空。两者都取不到值时显示「—」。<br>' +
+                '<strong>交互逻辑：</strong>只读列，不可排序、不可点。导出 CSV 用同一口径，不另算一份。'
+            },
+            {
               id: 'ledger-detect-status', selector: '[data-annotate="ledger-detect-status"]', position: 'bottom-left', tag: '样品台账',
               title: '检测状态六档',
               content: '<strong>需求逻辑：</strong>检测状态要说清试验做到哪一步，原来只有未收样 / 未检测 / 检测中 / 已检测四档，看不出审核走到哪。改为六档，与委托任务节点一一对应。<br>' +
                 '<strong>展示规则：</strong>未收样＝尚未收样；待检测＝已收样、试验未开始（⑤ 样品制备 ~ ⑦ 试样分发）；检测中＝⑧ 试验检测 在办，含部分试验项已完成；已检测＝试验项全部完成、⑨ 组内审核 未完成；已审核＝完成组内审核（当前在 ⑩ 数据审核）；已复审＝完成数据审核（⑪ 报告编制及之后）。判定取当前节点 taskStep，与样品状态、检测结论分列，互不替代。<br>' +
+                '<strong>展示规则补充：</strong>下拉选项只显示六档名称本身，不带括号说明，括号里的口径以本批注与需求文档的判定表为准。<br>' +
                 '<strong>交互逻辑：</strong>下拉单选，空为全部；与样品状态、检测结论、检测时效、日期范围叠加过滤。只读，不在名单里改状态。'
             },
             {

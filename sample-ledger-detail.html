@@ -95,8 +95,6 @@
     .fl-spec { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 3px; background: #f1f5f9; color: #475569; font-variant-numeric: tabular-nums; }
     .st-idle { background: #f8fafc; color: #64748b; border: 1px solid #e2e8f0; }
     .st-live { background: #eff6ff; color: #1d4ed8; }
-    .fl-task { margin-left: 6px; font-size: 11px; color: #8c98a9; font-variant-numeric: tabular-nums; }
-    .fl-item.is-pending .fl-task { color: #aab4c2; }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-700">
@@ -260,7 +258,6 @@
         if (row.name === '留样' || row.name === '退样' || row.name === '退样/留样') {
           tags += '<span class="xor-tag">还样后二选一</span>';
         }
-        var taskTip = L.ledgerTaskLabel(row.name);
         var meta = '';
         var note = '';
         if (isPending) {
@@ -273,9 +270,7 @@
         return '<li class="' + cls + '">' +
             '<div class="fl-rail"><span class="fl-dot">' + dot + '</span><span class="fl-line"></span></div>' +
             '<div class="fl-body">' +
-              '<div class="fl-head"><span class="fl-name">' + esc(row.name) + '</span>' + tags +
-                (taskTip ? '<span class="fl-task" title="该台账节点完成的委托任务流程节点">→ ' + esc(taskTip) + '</span>' : '') +
-              '</div>' +
+              '<div class="fl-head"><span class="fl-name">' + esc(row.name) + '</span>' + tags + '</div>' +
               meta + note +
             '</div>' +
           '</li>';
@@ -576,6 +571,7 @@
               title: '流转台账改为操作日志',
               content: '<strong>需求逻辑：</strong>实物路径是「按时间发生过什么」的流水，不是流程矩阵。原表格横向六列、上下看不出先后，改成与移动端样品查询一致的时间轴。<br>' +
                 '<strong>展示规则：</strong>一条记录一个节点，<strong>按时间正序</strong>；同一环节分给多名检测员就按次各记一条（办理人不同）。已完成＝蓝底白对勾，进行中＝蓝底带光晕，未发生＝灰色空心数字、排在已发生记录之后且连线改虚线，回退＝橙色 ↩ 并标「回退」。每条三行：节点名＋状态、办理人 · 地点 · 时间、说明（含试样编号）。还样后留样／退样二选一，未还样两条都不出现。<br>' +
+                '<strong>展示规则补充：</strong>时间轴上<strong>不逐条显示对应的流程节点</strong>（节点名与实物路径已经够密，再加一层小标太吵），对应关系以本批注的对照表为准；App 端仍保留逐条小标，两边口径同一张表。<br>' +
                 '<strong>交互逻辑：</strong>只读，不能补录或改台账。右上「全部／已发生」切换是否显示未发生的灰色节点。页首当前节点仍是「合同流程」弹窗（委托 18 步），与本区实物路径分口径，互不替代。<br>' +
               '<strong>台账节点对应流程节点：</strong>委托登记→① 委托登记；收样→② 样品收样；制备→⑤ 样品制备；发样→⑥ 样品发样（样品管理员发给实验室主任）；试样分发→⑦ 试样分发（实验室主任／检测部部长发给检测员，一次下发记一条）；领样→⑦ 试样分发的检测员签收，签收后进入 ⑧ 试验检测；检测→⑧ 试验检测；还样／留样／退样为实物动作，不在 18 步内（还样在 ⑧ 之后，留样与退样二选一）。回退行按「退回 X」写，对应流程节点从当前步退回 X 那一步。'
             }

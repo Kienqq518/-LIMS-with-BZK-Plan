@@ -412,6 +412,32 @@
     if (model && spec && model !== spec) return model + ' ' + spec;
     return dash(model || spec);
   }
+  /**
+   * 名单「规格型号」列取值：样品数据页的产品标记开关开启 -> 显示产品标记；
+   * 未开启（或开启但没配出值）-> 显示型号 + 规格拼接。
+   * 开关按样品名称在样品数据分类树里找到叶节点后取 isMarkEnabled；找不到叶节点时按「产品标记有值即视为开启」兜底。
+   */
+  function specModelCell(s) {
+    var st = global.SampleDataStore;
+    var mark = String((s && s.mark) || '').trim();
+    var on = !!mark;
+    if (st && st.TREES && st.isMarkEnabled && st.getTree) {
+      var leaf = '';
+      Object.keys(st.TREES).forEach(function (cat) {
+        if (leaf) return;
+        (function walk(nodes) {
+          (nodes || []).forEach(function (n) {
+            if (!leaf && n.leaf && n.label === s.name) leaf = n.id;
+            walk(n.children);
+          });
+        })(st.getTree(cat));
+      });
+      if (leaf) on = !!st.isMarkEnabled(leaf);
+    }
+    if (on && mark) return mark;
+    return specModel(s);
+  }
+
   function contactOf(s) { return dash((s && (s.contact || s.sender)) || ''); }
   function phoneOf(s) { return dash((s && (s.phone || s.senderPhone)) || ''); }
   function testersOf(s) {
@@ -764,6 +790,7 @@
     receiveTime: receiveTime,
     labelDetectStatus: labelDetectStatus,
     specModel: specModel,
+    specModelCell: specModelCell,
     contactOf: contactOf,
     phoneOf: phoneOf,
     testersOf: testersOf,
