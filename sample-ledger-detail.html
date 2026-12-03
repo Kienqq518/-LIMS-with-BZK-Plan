@@ -37,11 +37,66 @@
     .sec-title:first-child { margin-top: 0; }
     .back-tag { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 3px; background: #fff7ed; color: #c2410c; font-size: 11px; line-height: 16px; }
     .xor-tag { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 3px; background: #eff6ff; color: #1d4ed8; font-size: 11px; line-height: 16px; }
-    .row-back td { background: #fff7ed; }
-    .row-run td { background: #fffbeb; }
-    .row-pending td { color: #94a3b8; }
     .photo-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 80px; height: 64px; border: 1px dashed #cbd5e1; border-radius: 6px; background: #f8fafc; color: #94a3b8; font-size: 10px; }
     .cert-mount { display: inline-block; max-width: 100%; overflow: auto; padding: 8px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; }
+
+    /* ---------- 检测进度条（检测信息 Tab）：一段一项，颜色只看状态 ---------- */
+    .tp-card { border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 14px; background: #fcfdff; }
+    .tp-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+    .tp-title { font-size: 13px; font-weight: 600; color: #1e293b; }
+    .tp-count { font-size: 12px; color: #64748b; font-variant-numeric: tabular-nums; }
+    .tp-count b { color: #2563eb; font-weight: 600; }
+    .tp-count.tp-fail { color: #b91c1c; }
+    .tp-pct { margin-left: auto; font-size: 20px; font-weight: 600; color: #2563eb; font-variant-numeric: tabular-nums; line-height: 1; }
+    .tp-pct.is-full { color: #15803d; }
+    .tp-track { display: flex; gap: 3px; margin-top: 10px; height: 10px; }
+    .tp-seg { flex: 1 1 0; min-width: 8px; border-radius: 3px; background: #e2e8f0; transition: box-shadow .15s; }
+    .tp-seg.is-done { background: #2563eb; }
+    .tp-seg.is-fail { background: #dc2626; }
+    .tp-seg.is-run { background: repeating-linear-gradient(135deg, #f59e0b 0 5px, #fcd34d 5px 10px); background-size: 20px 20px; animation: tp-strip 1.1s linear infinite; }
+    .tp-seg.is-hi { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #1e293b; }
+    @keyframes tp-strip { to { background-position: 20px 0; } }
+    @media (prefers-reduced-motion: reduce) { .tp-seg.is-run { animation: none; } }
+    .tp-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-top: 10px; font-size: 12px; color: #64748b; }
+    .tp-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; vertical-align: 1px; }
+    .tp-legend .lg-wait { background: #cbd5e1; }
+    .tp-legend .lg-run { background: #f59e0b; }
+    .tp-legend .lg-done { background: #2563eb; }
+    .tp-legend .lg-fail { background: #dc2626; }
+    .tp-legend span.lg-zero { color: #a3aebd; }
+    .tp-legend span.lg-zero i { opacity: .35; }
+    .tp-note { margin-left: auto; color: #64748b; }
+    tr.tp-hi-row td { background: #eff6ff !important; }
+
+    /* ---------- 流转台账：操作日志时间轴（对齐移动端样品查询） ---------- */
+    .fl-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+    .fl-where { font-size: 13px; color: #475569; }
+    .fl-count { margin-left: 10px; font-size: 12px; color: #64748b; font-variant-numeric: tabular-nums; }
+    .fl-filter { display: inline-flex; border: 1px solid #e2e8f0; border-radius: 6px; overflow: hidden; }
+    .ff-btn { padding: 4px 12px; font-size: 12px; color: #64748b; background: #fff; border: none; cursor: pointer; }
+    .ff-btn + .ff-btn { border-left: 1px solid #e2e8f0; }
+    .ff-btn.is-on { background: #2563eb; color: #fff; font-weight: 500; }
+    .flow-log { list-style: none; margin: 0; padding: 0; max-width: 920px; }
+    .fl-item { position: relative; display: flex; gap: 12px; padding-bottom: 18px; }
+    .fl-item:last-child { padding-bottom: 2px; }
+    .fl-rail { position: relative; width: 24px; flex: none; display: flex; justify-content: center; }
+    .fl-dot { position: relative; z-index: 1; width: 24px; height: 24px; border-radius: 50%; background: #2563eb; color: #fff; font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center; }
+    .fl-line { position: absolute; top: 26px; bottom: -18px; left: 11px; width: 2px; background: #e2e8f0; }
+    .fl-item:last-child .fl-line { display: none; }
+    .fl-item.is-run .fl-dot { box-shadow: 0 0 0 3px rgba(37,99,235,.16); }
+    .fl-item.is-back .fl-dot { background: #d97706; font-size: 11px; }
+    .fl-item.is-pending .fl-dot { background: #fff; color: #94a3b8; box-shadow: inset 0 0 0 1px #cbd5e1; font-weight: 500; }
+    .fl-item.is-pending .fl-line { background: none; border-left: 2px dashed #dfe6ee; }
+    .fl-body { min-width: 0; flex: 1; }
+    .fl-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; line-height: 24px; }
+    .fl-name { font-size: 14px; font-weight: 500; color: #1e293b; }
+    .fl-item.is-run .fl-name { color: #1d4ed8; }
+    .fl-item.is-pending .fl-name { color: #94a3b8; font-weight: 400; }
+    .fl-meta { margin-top: 3px; font-size: 12px; line-height: 18px; color: #64748b; font-variant-numeric: tabular-nums; }
+    .fl-note { margin-top: 2px; font-size: 12px; line-height: 18px; color: #7c8899; }
+    .fl-spec { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 3px; background: #f1f5f9; color: #475569; font-variant-numeric: tabular-nums; }
+    .st-idle { background: #f8fafc; color: #64748b; border: 1px solid #e2e8f0; }
+    .st-live { background: #eff6ff; color: #1d4ed8; }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-700">
@@ -144,6 +199,95 @@
         if (t.state === '检测中') return '<span class="st st-run">检测中</span>';
         return '<span class="st st-wait">' + esc(t.state) + '</span>';
       }
+
+      /* ---------- 检测进度条：一段一项，颜色只表示状态，结果另看表格 ---------- */
+      var TP = L.testProgress(s);
+      function tpSegClass(t) {
+        if (t.state === '已完成') return t.result === '不合格' ? 'tp-seg is-fail' : 'tp-seg is-done';
+        if (t.state === '检测中') return 'tp-seg is-run';
+        return 'tp-seg is-wait';
+      }
+      function tpLegend(cls, name, n) {
+        return '<span class="' + (n ? '' : 'lg-zero') + '"><i class="lg ' + cls + '"></i>' + name + ' ' + n + '</span>';
+      }
+      function tpCardHtml() {
+        if (!TP.total) {
+          return '<div class="tp-card"><p class="text-sm text-slate-400">该样品未安排试验项，暂无检测进度。</p></div>';
+        }
+        var segs = s.tests.map(function (t, i) {
+          var tip = t.name + ' · ' + t.state + (t.result ? ' · ' + t.result : '') + (t.finishedAt ? ' · ' + t.finishedAt : '');
+          return '<span class="' + tpSegClass(t) + '" data-tp="' + i + '" title="' + esc(tip) + '"></span>';
+        }).join('');
+        return '<div class="tp-card" data-annotate="ledger-detect-progress">' +
+          '<div class="tp-head">' +
+            '<span class="tp-title">试验项完成进度</span>' +
+            '<span class="tp-count">已完成 <b>' + TP.done + '</b> / ' + TP.total + ' 项</span>' +
+            (TP.fail ? '<span class="tp-count tp-fail">不合格 ' + TP.fail + ' 项</span>' : '') +
+            '<span class="tp-pct' + (TP.pct === 100 && !TP.fail ? ' is-full' : '') + '">' + TP.pct + '%</span>' +
+          '</div>' +
+          '<div class="tp-track" role="img" aria-label="检测进度 ' + TP.pct + '%，已完成 ' + TP.done + ' 项，共 ' + TP.total + ' 项">' + segs + '</div>' +
+          '<div class="tp-legend">' +
+            tpLegend('lg-wait', '未开始', TP.wait) +
+            tpLegend('lg-run', '检测中', TP.doing) +
+            tpLegend('lg-done', '已完成', TP.done) +
+            tpLegend('lg-fail', '其中不合格', TP.fail) +
+            '<span class="tp-note">' + (TP.pct === 100
+              ? '最后一项完成 ' + esc(TP.lastDoneAt || s.resultAt || '—')
+              : '尚有 ' + (TP.total - TP.done) + ' 项未完成，出具时间为 —') + '</span>' +
+          '</div>' +
+        '</div>';
+      }
+
+      /* ---------- 流转台账：按时间正序的操作日志时间轴（对齐移动端样品查询） ---------- */
+      var flowAll = (s.ledger || []).slice();
+      var flowLive = flowAll.filter(function (r) { return r.state !== '未开始'; });
+      function stepStateTag(st) {
+        if (st === '已完成') return '<span class="st st-ok">已完成</span>';
+        if (st === '进行中') return '<span class="st st-live">进行中</span>';
+        return '<span class="st st-idle">未开始</span>';
+      }
+      function flowItemHtml(row, i) {
+        var isBack = row.direction === 'back';
+        var isPending = row.state === '未开始';
+        var isRun = row.state === '进行中';
+        var cls = 'fl-item' + (isBack ? ' is-back' : isPending ? ' is-pending' : isRun ? ' is-run' : ' is-done');
+        var dot = isBack ? '<i class="fa fa-undo"></i>'
+          : (row.state === '已完成' ? '<i class="fa fa-check"></i>' : String(i + 1));
+        var tags = stepStateTag(row.state);
+        if (isBack) tags = '<span class="back-tag">回退</span>' + tags;
+        if (row.name === '留样' || row.name === '退样' || row.name === '退样/留样') {
+          tags += '<span class="xor-tag">还样后二选一</span>';
+        }
+        var meta = '';
+        var note = '';
+        if (isPending) {
+          meta = '<div class="fl-meta">' + esc(row.note || '未发生') + '</div>';
+        } else {
+          meta = '<div class="fl-meta">' + esc(L.flowActor(row)) + (row.time ? ' · ' + esc(row.time) : '') + '</div>';
+          note = '<div class="fl-note">' + esc(row.note || '') +
+            (row.specimen ? '<span class="fl-spec">试样 ' + esc(row.specimen) + '</span>' : '') + '</div>';
+        }
+        return '<li class="' + cls + '">' +
+            '<div class="fl-rail"><span class="fl-dot">' + dot + '</span><span class="fl-line"></span></div>' +
+            '<div class="fl-body">' +
+              '<div class="fl-head"><span class="fl-name">' + esc(row.name) + '</span>' + tags + '</div>' +
+              meta + note +
+            '</div>' +
+          '</li>';
+      }
+      function paintFlow(mode) {
+        var box = document.getElementById('flowLog');
+        if (!box) return;
+        var rows = mode === 'live' ? flowLive : flowAll;
+        box.innerHTML = rows.length
+          ? '<ol class="flow-log">' + rows.map(function (r, i) { return flowItemHtml(r, i); }).join('') + '</ol>'
+          : '<p class="text-sm text-slate-400">暂无流转记录。</p>';
+        document.querySelectorAll('.ff-btn').forEach(function (btn) {
+          var on = btn.getAttribute('data-fl') === mode;
+          btn.classList.toggle('is-on', on);
+          btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+      }
       function reportHref() {
         if (!s.reportNo) return '';
         if (s.reportStatus === '审核中') return 'report-review.html';
@@ -206,7 +350,9 @@
         { id: 'flow', name: '流转台账' },
         { id: 'report', name: '结果报告' }
       ];
-      var defaultTab = 'flow';
+      /* 默认打开流转台账；?tab=sample|detect|flow|report 可直达某个分区（评审与回归用） */
+      var tabParam = new URLSearchParams(location.search).get('tab');
+      var defaultTab = ['sample', 'detect', 'flow', 'report'].indexOf(tabParam) >= 0 ? tabParam : 'flow';
 
       wrap.innerHTML =
         '<div class="rounded bg-white shadow-sm">' +
@@ -231,7 +377,7 @@
           '</div>' +
           '<div class="p-4">' +
 
-            '<div class="panel" id="panel-sample">' +
+            '<div class="panel' + (defaultTab === 'sample' ? ' is-on' : '') + '" id="panel-sample">' +
               '<h3 class="sec-title">样品标识</h3>' +
               pairTable([
                 kv('样品编号', esc(s.sampleNo)),
@@ -269,14 +415,16 @@
               ]) +
             '</div>' +
 
-            '<div class="panel" id="panel-detect">' +
-              '<h3 class="sec-title">检测信息</h3>' +
+            '<div class="panel' + (defaultTab === 'detect' ? ' is-on' : '') + '" id="panel-detect">' +
+              '<h3 class="sec-title">检测进度</h3>' +
+              tpCardHtml() +
+              '<h3 class="sec-title">试验项</h3>' +
               '<table class="data-table"><thead><tr>' +
                 '<th>试验项</th><th>检测依据</th><th>检测员</th><th>状态</th><th>完成时间</th><th>说明</th>' +
               '</tr></thead><tbody>' +
-              s.tests.map(function (t) {
+              s.tests.map(function (t, ti) {
                 var std = /电缆/.test(s.name) ? 'GB/T 12706.2-2020' : 'DL/T 976-2017';
-                return '<tr><td>' + esc(t.name) + '</td><td>' + esc(std) + '</td><td>' + esc(t.owner) + '</td><td>' + testState(t) + '</td>' +
+                return '<tr data-tp-row="' + ti + '"><td>' + esc(t.name) + '</td><td>' + esc(std) + '</td><td>' + esc(t.owner) + '</td><td>' + testState(t) + '</td>' +
                   '<td>' + esc(t.finishedAt || '—') + '</td><td>' + esc(t.remark || '—') + '</td></tr>';
               }).join('') +
               '</tbody></table>' +
@@ -295,32 +443,19 @@
             '</div>' +
 
             '<div class="panel' + (defaultTab === 'flow' ? ' is-on' : '') + '" id="panel-flow" data-annotate="ledger-xor">' +
-              '<p class="mb-2 text-sm text-slate-600">当前存放位置 <b class="font-medium text-slate-800">' + esc(s.place || '—') + '</b></p>' +
+              '<div class="fl-top">' +
+                '<p class="fl-where">当前存放位置 <b class="font-medium text-slate-800">' + esc(s.place || '—') + '</b>' +
+                  '<span class="fl-count">共 ' + flowAll.length + ' 条 · 已发生 ' + flowLive.length + ' 条</span></p>' +
+                '<div class="fl-filter" role="group" aria-label="流转记录范围">' +
+                  '<button type="button" class="ff-btn is-on" data-fl="all" aria-pressed="true">全部</button>' +
+                  '<button type="button" class="ff-btn" data-fl="live" aria-pressed="false">已发生</button>' +
+                '</div>' +
+              '</div>' +
               '<p class="mb-3 text-xs text-slate-400">' + esc(xorCopy) + '</p>' +
-              '<table class="data-table"><thead><tr>' +
-                '<th>节点</th><th>状态</th><th>办理人</th><th>地点</th><th>时间</th><th>说明</th>' +
-              '</tr></thead><tbody>' +
-              (s.ledger || []).map(function (row) {
-                var cls = '';
-                if (row.state === '未开始') cls = 'row-pending';
-                if (row.state === '进行中') cls = 'row-run';
-                if (row.direction === 'back') cls = 'row-back';
-                var tags = '';
-                if (row.direction === 'back') tags += '<span class="back-tag">回退</span>';
-                if (row.name === '留样' || row.name === '退样') tags += '<span class="xor-tag">还样后二选一</span>';
-                var note = esc(row.note) + (row.specimen ? '（试样 ' + esc(row.specimen) + '）' : '');
-                return '<tr class="' + cls + '">' +
-                  '<td>' + esc(row.name) + tags + '</td>' +
-                  '<td>' + esc(row.state) + '</td>' +
-                  '<td>' + esc(row.who) + '</td>' +
-                  '<td>' + esc(row.place) + '</td>' +
-                  '<td>' + esc(row.time || '—') + '</td>' +
-                  '<td>' + note + '</td></tr>';
-              }).join('') +
-              '</tbody></table>' +
+              '<div id="flowLog" data-annotate="ledger-flow-log"></div>' +
             '</div>' +
 
-            '<div class="panel" id="panel-report">' +
+            '<div class="panel' + (defaultTab === 'report' ? ' is-on' : '') + '" id="panel-report">' +
               '<h3 class="sec-title">检测结论</h3>' +
               pairTable([
                 kv('检测结果', resultBadge()),
@@ -360,6 +495,25 @@
           steps: L.taskFlowOf(s)
         });
       });
+
+      document.querySelectorAll('.ff-btn').forEach(function (b) {
+        b.addEventListener('click', function () { paintFlow(b.getAttribute('data-fl')); });
+      });
+      /* ?flow=live 可直达「已发生」视图（默认全部，含未发生的灰色节点） */
+      var flowParam = new URLSearchParams(location.search).get('flow');
+      paintFlow(flowParam === 'live' ? 'live' : 'all');
+
+      /* 进度条与试验项表双向定位：悬停哪一项，另一处同步高亮 */
+      document.querySelectorAll('[data-tp]').forEach(function (seg) {
+        var row = document.querySelector('[data-tp-row="' + seg.getAttribute('data-tp') + '"]');
+        if (!row) return;
+        var on = function () { seg.classList.add('is-hi'); row.classList.add('tp-hi-row'); };
+        var off = function () { seg.classList.remove('is-hi'); row.classList.remove('tp-hi-row'); };
+        seg.addEventListener('mouseenter', on);
+        seg.addEventListener('mouseleave', off);
+        row.addEventListener('mouseenter', on);
+        row.addEventListener('mouseleave', off);
+      });
       document.querySelectorAll('.info-tab').forEach(function (btn) {
         btn.addEventListener('click', function () {
           document.querySelectorAll('.info-tab').forEach(function (x) { x.classList.remove('active'); });
@@ -396,7 +550,7 @@
               id: 'ledger-xor', selector: '[data-annotate="ledger-xor"]', position: 'top-left', wide: true, tag: '样品台账',
               title: '还样后留样或退样二选一',
               content: '<strong>需求逻辑：</strong>样品实物路径在还样之后只能走留样或退样，不能两条都走。<br>' +
-                '<strong>展示规则：</strong>流转台账含当前存放位置。还样后<strong>留样或退样二选一</strong>。未还样则两条都不出现。回退行橙色标「回退」。'
+                '<strong>展示规则：</strong>流转台账含当前存放位置。还样后<strong>留样或退样二选一</strong>。未还样则两条都不出现。回退节点用橙色 ↩ 标「回退」。'
             },
             {
               id: 'ledger-result-at', selector: '[data-annotate="ledger-result-at"]', position: 'top-left', tag: '样品台账',
@@ -404,6 +558,20 @@
               content: '<strong>需求逻辑：</strong>出具时间是该样品<strong>最后一项试验项完成上传</strong>的时间。<br>' +
                 '<strong>展示规则：</strong>全部试验项完成上传后才有值；尚有试验项未完成时显示 —。<br>' +
                 '<strong>交互逻辑：</strong>只读，不在此改时间。'
+            },
+            {
+              id: 'ledger-detect-progress', selector: '[data-annotate="ledger-detect-progress"]', position: 'top-right', wide: true, tag: '样品台账',
+              title: '检测进度条',
+              content: '<strong>需求逻辑：</strong>检测信息原来只有试验项表，看不出这件样品做到哪一步、还剩几项。Web 与 App 统一给出完成度（App 为「检测进度」折叠区，同一口径）。<br>' +
+                '<strong>展示规则：</strong>进度条<strong>按试验项等分，一段一项</strong>，颜色只表示状态——灰＝未开始、橙斜纹＝检测中、蓝＝已完成；已完成且判不合格的该项标红，<strong>结果仍以表格的合格 / 不合格为准，不与进度混用</strong>。右上百分比＝已完成项／总项（含不合格项）。图例给出未开始、检测中、已完成、其中不合格四个计数，计数为 0 的置灰。右侧写最后一项完成时间（即出具时间）；未全部完成写「尚有 n 项未完成，出具时间为 —」。未安排试验项时整块提示未安排。<br>' +
+                '<strong>交互逻辑：</strong>只读。悬停某一段会高亮下方试验项表的对应行，悬停表格行反向高亮该段。不能在进度条上领样、录入或改判。'
+            },
+            {
+              id: 'ledger-flow-log', selector: '[data-annotate="ledger-flow-log"]', position: 'top-right', wide: true, tag: '样品台账',
+              title: '流转台账改为操作日志',
+              content: '<strong>需求逻辑：</strong>实物路径是「按时间发生过什么」的流水，不是流程矩阵。原表格横向六列、上下看不出先后，改成与移动端样品查询一致的时间轴。<br>' +
+                '<strong>展示规则：</strong>一条记录一个节点，<strong>按时间正序</strong>；同一环节分给多名检测员就按次各记一条（办理人不同）。已完成＝蓝底白对勾，进行中＝蓝底带光晕，未发生＝灰色空心数字、排在已发生记录之后且连线改虚线，回退＝橙色 ↩ 并标「回退」。每条三行：节点名＋状态、办理人 · 地点 · 时间、说明（含试样编号）。还样后留样／退样二选一，未还样两条都不出现。<br>' +
+                '<strong>交互逻辑：</strong>只读，不能补录或改台账。右上「全部／已发生」切换是否显示未发生的灰色节点。页首当前节点仍是「合同流程」弹窗（委托 18 步），与本区实物路径分口径，互不替代。'
             }
           ]
         });

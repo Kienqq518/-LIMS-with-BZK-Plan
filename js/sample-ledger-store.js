@@ -487,6 +487,25 @@
     return txt;
   }
 
+  /** 检测进度：试验项按状态计数，供「检测信息」进度条取数（进度只看状态，结果另算）。 */
+  function testProgress(s) {
+    var tests = (s && s.tests) || [];
+    var out = { total: tests.length, done: 0, doing: 0, wait: 0, pass: 0, fail: 0, pct: 0, lastDoneAt: '' };
+    tests.forEach(function (t) {
+      if (t.state === '已完成') {
+        out.done += 1;
+        if (t.result === '不合格') out.fail += 1; else out.pass += 1;
+        if (t.finishedAt && t.finishedAt > out.lastDoneAt) out.lastDoneAt = t.finishedAt;
+      } else if (t.state === '检测中') {
+        out.doing += 1;
+      } else {
+        out.wait += 1;
+      }
+    });
+    out.pct = out.total ? Math.round(out.done / out.total * 100) : 0;
+    return out;
+  }
+
   function hasBack(s) {
     return (s.ledger || []).some(function (r) { return r.direction === 'back'; });
   }
@@ -628,6 +647,7 @@
     resultCopy: resultCopy,
     recordsOf: recordsOf,
     progressText: progressText,
+    testProgress: testProgress,
     hasBack: hasBack,
     titleName: titleName,
     taskFlowOf: taskFlowOf,
