@@ -297,14 +297,11 @@
         var st = L.flowStatus(s);
         return '<span class="' + flowClass(st) + '">' + esc(st) + '</span>';
       }
+      /* 检测结论只做展示：合格不再点开合格证（合格证看样品详情的结果报告 Tab） */
       function resultHtml(s) {
         var st = L.resultLabel(s);
         if (st === '/') return '<span class="text-slate-400">/</span>';
-        var cls = resultClass(st);
-        if (st === '合格') {
-          return '<a class="' + cls + '" href="cert-print-single.html?code=' + encodeURIComponent(s.code) + '">' + esc(st) + '</a>';
-        }
-        return '<span class="' + cls + '">' + esc(st) + '</span>';
+        return '<span class="' + resultClass(st) + '">' + esc(st) + '</span>';
       }
 
       window.renderTable = function renderTable() {
