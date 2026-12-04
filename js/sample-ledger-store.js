@@ -511,18 +511,37 @@
     return who || place || stepRow.note || '暂无';
   }
 
+  /**
+   * 去向句：按台账实际处置生成，不写死。
+   * 留样 / 退样已完成 → 「还样后走留样 / 退样。」；还样已完成但还没选 → 「余样待办理留样或退样。」；尚未还样 → 「余样待还样。」
+   */
+  function dispositionCopy(s) {
+    var done = function (name) {
+      return (s.ledger || []).some(function (r) { return r.name === name && r.state === '已完成'; });
+    };
+    if (s.afterReturn === 'keep' || done('留样')) return '还样后走留样。';
+    if (s.afterReturn === 'client' || done('退样')) return '还样后走退样。';
+    return done('还样') ? '余样待办理留样或退样。' : '余样待还样。';
+  }
+
+  /*
+   * 结论说明＝四段拼接：结论句 +（不合格项句）+（出具时间句）+（去向句）。
+   * 判定一律按实际数据推导（是否收样 / 检测结论 / 试验项完成度），不读老的 status 字符串，
+   * 避免出现「已完成 2/2 项」却写「检测尚未完成」这类自相矛盾。
+   */
   function resultCopy(s) {
-    if (s.status === '合格') return '检测结论为合格。出具时间 ' + s.resultAt + '。还样后走留样。';
-    if (s.status === '不合格') {
-      var names = s.tests.filter(function (t) { return t.result === '不合格'; }).map(function (t) { return t.name; }).join('、');
-      return '检测结论为不合格。不合格项：' + names + '。出具时间 ' + s.resultAt + '。还样后走退样。';
+    var doneN = (s.tests || []).filter(function (t) { return t.state === '已完成'; }).length;
+    var total = (s.tests || []).length;
+    if (!isReceived(s)) return '样品尚未收样，暂无检测结果。';
+    var res = resultLabel(s);
+    if (res === '合格') return '检测结论为合格。出具时间 ' + dash(s.resultAt) + '。' + dispositionCopy(s);
+    if (res === '不合格') {
+      var names = (s.tests || []).filter(function (t) { return t.result === '不合格'; }).map(function (t) { return t.name; }).join('、');
+      return '检测结论为不合格。不合格项：' + (names || '—') + '。出具时间 ' + dash(s.resultAt) + '。' + dispositionCopy(s);
     }
-    if (s.status === '检测中') {
-      var doneN = s.tests.filter(function (t) { return t.state === '已完成'; }).length;
-      return '检测尚未完成，暂不出具合格或不合格结论。已完成 ' + doneN + '/' + s.tests.length + ' 项。';
-    }
-    if (s.status === '已过期') return '已超过要求检测日期 ' + s.due + '，检测未完成，不能出具结论。';
-    return '样品尚未收样，暂无检测结果。';
+    if (res === '已过期') return '已超过要求检测日期 ' + s.due + '，检测未完成，不能出具结论。';
+    if (testsDone(s)) return '试验已全部完成，检测结论待组内审核与报告环节出具。已完成 ' + doneN + '/' + total + ' 项。';
+    return '检测尚未完成，暂不出具合格或不合格结论。已完成 ' + doneN + '/' + total + ' 项。';
   }
 
   function matchesListFilter(s, filter) {
@@ -847,6 +866,7 @@
     testsDone: testsDone,
     testSpecimen: testSpecimen,
     resultCopy: resultCopy,
+    dispositionCopy: dispositionCopy,
     recordsOf: recordsOf,
     progressText: progressText,
     testProgress: testProgress,

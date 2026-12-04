@@ -36,7 +36,6 @@
     .sec-title { margin: 16px 0 8px; font-size: 13px; font-weight: 600; color: #334155; }
     .sec-title:first-child { margin-top: 0; }
     .back-tag { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 3px; background: #fff7ed; color: #c2410c; font-size: 11px; line-height: 16px; }
-    .xor-tag { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 3px; background: #eff6ff; color: #1d4ed8; font-size: 11px; line-height: 16px; }
     .photo-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 80px; height: 64px; border: 1px dashed #cbd5e1; border-radius: 6px; background: #f8fafc; color: #94a3b8; font-size: 10px; }
     .cert-mount { display: inline-block; max-width: 100%; overflow: auto; padding: 8px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; }
 
@@ -67,10 +66,6 @@
     .fl-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
     .fl-where { font-size: 13px; color: #475569; }
     .fl-count { margin-left: 10px; font-size: 12px; color: #64748b; font-variant-numeric: tabular-nums; }
-    .fl-filter { display: inline-flex; border: 1px solid #e2e8f0; border-radius: 6px; overflow: hidden; }
-    .ff-btn { padding: 4px 12px; font-size: 12px; color: #64748b; background: #fff; border: none; cursor: pointer; }
-    .ff-btn + .ff-btn { border-left: 1px solid #e2e8f0; }
-    .ff-btn.is-on { background: #2563eb; color: #fff; font-weight: 500; }
     .flow-log { list-style: none; margin: 0; padding: 0; max-width: 920px; }
     .fl-item { position: relative; display: flex; gap: 12px; padding-bottom: 18px; }
     .fl-item:last-child { padding-bottom: 2px; }
@@ -264,9 +259,6 @@
           : (row.state === '已完成' ? '<i class="fa fa-check"></i>' : String(i + 1));
         var tags = stepStateTag(row.state);
         if (isBack) tags = '<span class="back-tag">回退</span>' + tags;
-        if (row.name === '留样' || row.name === '退样' || row.name === '退样/留样') {
-          tags += '<span class="xor-tag">还样后二选一</span>';
-        }
         var meta = '';
         var note = '';
         if (isPending) {
@@ -284,18 +276,12 @@
             '</div>' +
           '</li>';
       }
-      function paintFlow(mode) {
+      function paintFlow() {
         var box = document.getElementById('flowLog');
         if (!box) return;
-        var rows = mode === 'live' ? flowLive : flowAll;
-        box.innerHTML = rows.length
-          ? '<ol class="flow-log">' + rows.map(function (r, i) { return flowItemHtml(r, i); }).join('') + '</ol>'
+        box.innerHTML = flowAll.length
+          ? '<ol class="flow-log">' + flowAll.map(function (r, i) { return flowItemHtml(r, i); }).join('') + '</ol>'
           : '<p class="text-sm text-slate-400">暂无流转记录。</p>';
-        document.querySelectorAll('.ff-btn').forEach(function (btn) {
-          var on = btn.getAttribute('data-fl') === mode;
-          btn.classList.toggle('is-on', on);
-          btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-        });
       }
       function reportHref() {
         if (!s.reportNo) return '';
@@ -458,10 +444,6 @@
               '<div class="fl-top">' +
                 '<p class="fl-where">当前存放位置 <b class="font-medium text-slate-800">' + esc(s.place || '—') + '</b>' +
                   '<span class="fl-count">共 ' + flowAll.length + ' 条 · 已发生 ' + flowLive.length + ' 条</span></p>' +
-                '<div class="fl-filter" role="group" aria-label="流转记录范围">' +
-                  '<button type="button" class="ff-btn is-on" data-fl="all" aria-pressed="true">全部</button>' +
-                  '<button type="button" class="ff-btn" data-fl="live" aria-pressed="false">已发生</button>' +
-                '</div>' +
               '</div>' +
               '<p class="mb-3 text-xs text-slate-400">' + esc(xorCopy) + '</p>' +
               '<div id="flowLog" data-annotate="ledger-flow-log"></div>' +
@@ -482,7 +464,10 @@
               '<h3 class="sec-title">报告文档</h3>' +
               (s.reportNo
                 ? pairTable([
+                  /* 顺序：①报告编号 ②当前节点 ③报告状态 ④报告生成时间 ⑤编制人 ⑥编制日期，
+                     之后按「人 + 日期」成对排审核与签发 */
                   kv('报告编号', '<a class="text-blue-600 hover:underline" href="' + reportHref() + '">' + esc(s.reportNo) + '</a>'),
+                  kv('当前节点', esc(taskName)),
                   kv('报告状态', esc(s.reportStatus || '—')),
                   kv('报告生成时间', esc(s.reportGeneratedAt || '—')),
                   kv('编制人', esc(s.compiler || '—')),
@@ -490,8 +475,7 @@
                   kv('审核人', esc(s.reviewer || '—')),
                   kv('审核日期', esc(s.reviewedAt || '—')),
                   kv('签发人', esc(s.signer || '—')),
-                  kv('签发日期', esc(s.signedAt || '—')),
-                  kv('当前节点', esc(taskName))
+                  kv('签发日期', esc(s.signedAt || '—'))
                 ])
                 : '<p class="text-sm text-slate-400">该样品尚未生成报告。</p>') +
             '</div>' +
@@ -508,12 +492,7 @@
         });
       });
 
-      document.querySelectorAll('.ff-btn').forEach(function (b) {
-        b.addEventListener('click', function () { paintFlow(b.getAttribute('data-fl')); });
-      });
-      /* ?flow=live 可直达「已发生」视图（默认全部，含未发生的灰色节点） */
-      var flowParam = new URLSearchParams(location.search).get('flow');
-      paintFlow(flowParam === 'live' ? 'live' : 'all');
+      paintFlow();
 
       /* 进度条与试验项表双向定位：悬停哪一项，另一处同步高亮 */
       document.querySelectorAll('[data-tp]').forEach(function (seg) {
@@ -606,7 +585,7 @@
               title: '流转台账改为操作日志',
               content: '<strong>需求逻辑：</strong>实物路径是「按时间发生过什么」的流水，不是流程矩阵。原表格横向六列、上下看不出先后，改成与移动端样品查询一致的时间轴。<br>' +
                 '<strong>展示规则：</strong>一条记录一个节点，<strong>按时间正序</strong>；同一环节分给多名检测员就按次各记一条（办理人不同）。已完成＝蓝底白对勾，进行中＝蓝底带光晕，未发生＝灰色空心数字、排在已发生记录之后且连线改虚线，回退＝橙色 ↩ 并标「回退」。每条三行：节点名＋状态、办理人 · 地点 · 时间、说明（含试样编号）。还样后留样／退样二选一；还没选时以灰色节点「退样/留样」占位，未还样也照样排在最后。<br>' +
-                '<strong>交互逻辑：</strong>只读，不能补录或改台账。右上「全部／已发生」切换是否显示未发生的灰色节点。页首当前节点仍是「合同流程」弹窗（委托 18 步），与本区实物路径分口径，互不替代。<br>' +
+                '<strong>交互逻辑：</strong>只读，不能补录或改台账。台账一律展示全部节点（含未发生的灰色节点），不做「已发生」过滤。页首当前节点仍是「合同流程」弹窗（委托 18 步），与本区实物路径分口径，互不替代。<br>' +
               '<strong>台账节点对应流程节点：</strong>委托登记→① 委托登记；收样→② 样品收样；制备→⑤ 样品制备；发样→⑥ 样品发样（样品管理员发给实验室主任）；试样分发→⑦ 试样分发（实验室主任／检测部部长发给检测员，一次下发记一条）；领样→⑦ 试样分发的检测员签收，签收后进入 ⑧ 试验检测；检测→⑧ 试验检测；还样／留样／退样为实物动作，不在 18 步内（还样在 ⑧ 之后，留样与退样二选一）。回退行按「退回 X」写，对应流程节点从当前步退回 X 那一步。'
             }
           ]
