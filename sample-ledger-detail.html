@@ -175,7 +175,7 @@
       var returnedDone = (s.ledger || []).some(function (r) { return r.name === '还样' && r.state === '已完成'; });
       var xorCopy = s.afterReturn === 'keep' ? '还样后走留样，不出现退样'
         : (s.afterReturn === 'client' ? '还样后走退样，不出现留样'
-        : (returnedDone ? '还样已完成，留样 / 退样待办理（二选一）' : '尚未还样，留样 / 退样都不出现'));
+        : (returnedDone ? '还样已完成，留样 / 退样待办理（二选一）' : '尚未还样，最后先挂灰色节点退样/留样，还样完成后二选一落地'));
       var recvNote = L.receiveNote(s);
       var recvTime = L.receiveTime(s);
       var received = !!(s.receivedAt && s.receivedAt !== '—');
@@ -420,14 +420,14 @@
               tpCardHtml() +
               '<h3 class="sec-title">试验项</h3>' +
               '<table class="data-table"><thead><tr>' +
-                '<th>试验项</th><th>检测依据</th><th data-annotate="ledger-specimen">试样编码</th><th>检测员</th><th>状态</th><th>完成时间</th><th data-annotate="ledger-test-remark">说明</th>' +
+                '<th>试验项</th><th>检测依据</th><th data-annotate="ledger-specimen">试样编码</th><th>检测员</th><th>状态</th><th>完成时间</th>' +
               '</tr></thead><tbody>' +
               s.tests.map(function (t, ti) {
                 var std = /电缆/.test(s.name) ? 'GB/T 12706.2-2020' : 'DL/T 976-2017';
                 var spec = L.testSpecimen(s, t);
                 return '<tr data-tp-row="' + ti + '"><td>' + esc(t.name) + '</td><td>' + esc(std) + '</td>' +
                   '<td class="mono-num">' + esc(spec || '—') + '</td><td>' + esc(t.owner) + '</td><td>' + testState(t) + '</td>' +
-                  '<td>' + esc(t.finishedAt || '—') + '</td><td>' + esc(t.remark || '—') + '</td></tr>';
+                  '<td>' + esc(t.finishedAt || '—') + '</td></tr>';
               }).join('') +
               '</tbody></table>' +
               '<h3 class="sec-title">原始记录单</h3>' +
@@ -552,7 +552,7 @@
               id: 'ledger-xor', selector: '[data-annotate="ledger-xor"]', position: 'top-left', wide: true, tag: '样品台账',
               title: '样品状态与还样后留样或退样二选一',
               content: '<strong>需求逻辑：</strong>样品实物路径在还样之后只能走留样或退样，不能两条都走。<br>' +
-                '<strong>展示规则：</strong>流转台账含当前存放位置。还样后<strong>留样或退样二选一</strong>：已选的一条直接写节点名，还样已完成但还没选时写一个灰色节点「退样/留样」；未还样则两条都不出现。回退节点用橙色 ↩ 标「回退」。样品状态随之落 留样（走留样）或 退回（退样给客户）。'
+                '<strong>展示规则：</strong>流转台账含当前存放位置。台账<strong>永远排到最终去向</strong>：已选的一条直接写节点名（留样或退样）；还没选时写一个灰色节点「退样/留样」——<strong>尚未还样也在</strong>，作为占位排在最后，还样完成后二选一落地。回退节点用橙色 ↩ 标「回退」。样品状态随之落 留样（走留样）或 退回（退样给客户）。'
             },
             {
               id: 'ledger-result-at', selector: '[data-annotate="ledger-result-at"]', position: 'top-left', tag: '样品台账',
@@ -566,14 +566,8 @@
               title: '试样编码列',
               content: '<strong>需求逻辑：</strong>一件样品会切成多份试样，分给不同检测员做不同试验项。原来只能在流转台账的领样记录里看到试样编号，试验项表对不上「这一项是哪份试样做的」，复测、留样、追溯都靠人记。本列把试样编码直接挂到试验项上。<br>' +
                 '<strong>展示规则：</strong>编码规则为<strong>样品编号 + 两位流水</strong>，如 <code>SC2026/0356-01-01</code>；一份试样做多个试验项时，各行的编码可以相同。取数优先用试验项自身绑定的试样，没有则回退同一检测员最近一次领样记录的试样编码；<strong>尚未领样 / 尚未切取试样时显示 —</strong>（待接收、待检样品整列为 —）。同一委托多件样品的编码互不重复，与流转台账领样节点、原始记录单覆盖样品三处同一口径。<br>' +
-                '<strong>交互逻辑：</strong>只读列，不可点、不可改；要改绑定关系去试验检测的领样与试样分发记录，不在台账里补录。'
-            },
-            {
-              id: 'ledger-test-remark', selector: '[data-annotate="ledger-test-remark"]', position: 'bottom-left', tag: '样品台账',
-              title: '说明列放什么',
-              content: '<strong>需求逻辑：</strong>这一列是<strong>试验项级的异常与追溯备注</strong>，不是检测参数栏，也不是检测员的自由留言。<br>' +
-                '<strong>展示规则：</strong>只写四类内容——① 不合格原因（如 <code>泄漏电流超标</code>，与检测结论的不合格项对应）；② 未开始 / 检测中的阻塞原因（如 <code>待陈工领样</code>、<code>外观试样未切取</code>）；③ 复测或替代试样的说明（如 <code>原试样失效，改用 -03 复测</code>）；④ 判定口径异常需人工确认的提示。<strong>检测数据、量程、修约结果一律不写在这里</strong>，那些在原始记录单里看；无异常时显示 —，不留空串。<br>' +
-                '<strong>交互逻辑：</strong>只读，来源是试验检测录入与审核环节的备注，本页不能编辑。'
+                '<strong>交互逻辑：</strong>只读列，不可点、不可改；要改绑定关系去试验检测的领样与试样分发记录，不在台账里补录。<br>' +
+                '<strong>说明：</strong>试验项级异常备注（不合格原因、待领样等）<strong>不在本表单列展示</strong>：不合格原因看结果报告的结论说明，进度与检测员看本表，明细去原始记录单。'
             },
             {
               id: 'ledger-detect-progress', selector: '[data-annotate="ledger-detect-progress"]', position: 'top-right', wide: true, tag: '样品台账',
@@ -586,7 +580,7 @@
               id: 'ledger-flow-log', selector: '[data-annotate="ledger-flow-log"]', position: 'top-right', wide: true, tag: '样品台账',
               title: '流转台账改为操作日志',
               content: '<strong>需求逻辑：</strong>实物路径是「按时间发生过什么」的流水，不是流程矩阵。原表格横向六列、上下看不出先后，改成与移动端样品查询一致的时间轴。<br>' +
-                '<strong>展示规则：</strong>一条记录一个节点，<strong>按时间正序</strong>；同一环节分给多名检测员就按次各记一条（办理人不同）。已完成＝蓝底白对勾，进行中＝蓝底带光晕，未发生＝灰色空心数字、排在已发生记录之后且连线改虚线，回退＝橙色 ↩ 并标「回退」。每条三行：节点名＋状态、办理人 · 地点 · 时间、说明（含试样编号）。还样后留样／退样二选一，未还样两条都不出现。<br>' +
+                '<strong>展示规则：</strong>一条记录一个节点，<strong>按时间正序</strong>；同一环节分给多名检测员就按次各记一条（办理人不同）。已完成＝蓝底白对勾，进行中＝蓝底带光晕，未发生＝灰色空心数字、排在已发生记录之后且连线改虚线，回退＝橙色 ↩ 并标「回退」。每条三行：节点名＋状态、办理人 · 地点 · 时间、说明（含试样编号）。还样后留样／退样二选一；还没选时以灰色节点「退样/留样」占位，未还样也照样排在最后。<br>' +
                 '<strong>展示规则补充：</strong>时间轴上<strong>不逐条显示对应的流程节点</strong>（节点名与实物路径已经够密，再加一层小标太吵），对应关系以本批注的对照表为准；App 端仍保留逐条小标，两边口径同一张表。<br>' +
                 '<strong>交互逻辑：</strong>只读，不能补录或改台账。右上「全部／已发生」切换是否显示未发生的灰色节点。页首当前节点仍是「合同流程」弹窗（委托 18 步），与本区实物路径分口径，互不替代。<br>' +
               '<strong>台账节点对应流程节点：</strong>委托登记→① 委托登记；收样→② 样品收样；制备→⑤ 样品制备；发样→⑥ 样品发样（样品管理员发给实验室主任）；试样分发→⑦ 试样分发（实验室主任／检测部部长发给检测员，一次下发记一条）；领样→⑦ 试样分发的检测员签收，签收后进入 ⑧ 试验检测；检测→⑧ 试验检测；还样／留样／退样为实物动作，不在 18 步内（还样在 ⑧ 之后，留样与退样二选一）。回退行按「退回 X」写，对应流程节点从当前步退回 X 那一步。'

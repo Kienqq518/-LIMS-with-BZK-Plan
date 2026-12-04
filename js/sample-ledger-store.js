@@ -1,9 +1,9 @@
 /**
- * 样品台账：一行一件样品。还样之后留样 / 退样二选一。
+ * 样品台账：一行一件样品。实物路径一律排到最后的退样/留样节点，还样完成后二选一落地。
  * STORAGE_KEY 升版本后浏览器才会吃到新种子。
  */
 (function (global) {
-  var STORAGE_KEY = 'lims-sample-ledger-v9';
+  var STORAGE_KEY = 'lims-sample-ledger-v10';
   var QUERY_KEY = 'lims-sample-ledger-query-v4';
 
   var TASK_STEPS = [
@@ -54,12 +54,12 @@
       if (list && list.length) spine = spine.concat(list);
       else spine.push(pending(name));
     });
-    var returned = (byName['还样'] || []).some(function (r) { return r.state === '已完成'; });
-    if (returned && afterReturn === 'keep') {
+    if (afterReturn === 'keep') {
       spine = spine.concat(byName['留样'] && byName['留样'].length ? byName['留样'] : [pending('留样')]);
-    } else if (returned && afterReturn === 'client') {
+    } else if (afterReturn === 'client') {
       spine = spine.concat(byName['退样'] && byName['退样'].length ? byName['退样'] : [pending('退样')]);
-    } else if (returned) {
+    } else {
+      /* 还没选（含尚未还样）：一律补一个灰色节点「退样/留样」，台账永远排到最终去向 */
       spine.push(pending('退样/留样'));
     }
     var pendingRows = spine.filter(function (r) { return r.state === '未开始'; });
