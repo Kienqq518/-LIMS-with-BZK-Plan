@@ -420,11 +420,13 @@
               tpCardHtml() +
               '<h3 class="sec-title">试验项</h3>' +
               '<table class="data-table"><thead><tr>' +
-                '<th>试验项</th><th>检测依据</th><th>检测员</th><th>状态</th><th>完成时间</th><th>说明</th>' +
+                '<th>试验项</th><th>检测依据</th><th data-annotate="ledger-specimen">试样编码</th><th>检测员</th><th>状态</th><th>完成时间</th><th data-annotate="ledger-test-remark">说明</th>' +
               '</tr></thead><tbody>' +
               s.tests.map(function (t, ti) {
                 var std = /电缆/.test(s.name) ? 'GB/T 12706.2-2020' : 'DL/T 976-2017';
-                return '<tr data-tp-row="' + ti + '"><td>' + esc(t.name) + '</td><td>' + esc(std) + '</td><td>' + esc(t.owner) + '</td><td>' + testState(t) + '</td>' +
+                var spec = L.testSpecimen(s, t);
+                return '<tr data-tp-row="' + ti + '"><td>' + esc(t.name) + '</td><td>' + esc(std) + '</td>' +
+                  '<td class="mono-num">' + esc(spec || '—') + '</td><td>' + esc(t.owner) + '</td><td>' + testState(t) + '</td>' +
                   '<td>' + esc(t.finishedAt || '—') + '</td><td>' + esc(t.remark || '—') + '</td></tr>';
               }).join('') +
               '</tbody></table>' +
@@ -558,6 +560,20 @@
               content: '<strong>需求逻辑：</strong>出具时间是该样品<strong>最后一项试验项完成上传</strong>的时间。<br>' +
                 '<strong>展示规则：</strong>全部试验项完成上传后才有值；尚有试验项未完成时显示 —。<br>' +
                 '<strong>交互逻辑：</strong>只读，不在此改时间。'
+            },
+            {
+              id: 'ledger-specimen', selector: '[data-annotate="ledger-specimen"]', position: 'bottom-left', tag: '样品台账',
+              title: '试样编码列',
+              content: '<strong>需求逻辑：</strong>一件样品会切成多份试样，分给不同检测员做不同试验项。原来只能在流转台账的领样记录里看到试样编号，试验项表对不上「这一项是哪份试样做的」，复测、留样、追溯都靠人记。本列把试样编码直接挂到试验项上。<br>' +
+                '<strong>展示规则：</strong>编码规则为<strong>样品编号 + 两位流水</strong>，如 <code>SC2026/0356-01-01</code>；一份试样做多个试验项时，各行的编码可以相同。取数优先用试验项自身绑定的试样，没有则回退同一检测员最近一次领样记录的试样编码；<strong>尚未领样 / 尚未切取试样时显示 —</strong>（待接收、待检样品整列为 —）。同一委托多件样品的编码互不重复，与流转台账领样节点、原始记录单覆盖样品三处同一口径。<br>' +
+                '<strong>交互逻辑：</strong>只读列，不可点、不可改；要改绑定关系去试验检测的领样与试样分发记录，不在台账里补录。'
+            },
+            {
+              id: 'ledger-test-remark', selector: '[data-annotate="ledger-test-remark"]', position: 'bottom-left', tag: '样品台账',
+              title: '说明列放什么',
+              content: '<strong>需求逻辑：</strong>这一列是<strong>试验项级的异常与追溯备注</strong>，不是检测参数栏，也不是检测员的自由留言。<br>' +
+                '<strong>展示规则：</strong>只写四类内容——① 不合格原因（如 <code>泄漏电流超标</code>，与检测结论的不合格项对应）；② 未开始 / 检测中的阻塞原因（如 <code>待陈工领样</code>、<code>外观试样未切取</code>）；③ 复测或替代试样的说明（如 <code>原试样失效，改用 -03 复测</code>）；④ 判定口径异常需人工确认的提示。<strong>检测数据、量程、修约结果一律不写在这里</strong>，那些在原始记录单里看；无异常时显示 —，不留空串。<br>' +
+                '<strong>交互逻辑：</strong>只读，来源是试验检测录入与审核环节的备注，本页不能编辑。'
             },
             {
               id: 'ledger-detect-progress', selector: '[data-annotate="ledger-detect-progress"]', position: 'top-right', wide: true, tag: '样品台账',

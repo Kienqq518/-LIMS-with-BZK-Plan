@@ -3,7 +3,7 @@
  * STORAGE_KEY 升版本后浏览器才会吃到新种子。
  */
 (function (global) {
-  var STORAGE_KEY = 'lims-sample-ledger-v8';
+  var STORAGE_KEY = 'lims-sample-ledger-v9';
   var QUERY_KEY = 'lims-sample-ledger-query-v4';
 
   var TASK_STEPS = [
@@ -34,8 +34,8 @@
     if (extra) Object.keys(extra).forEach(function (k) { row[k] = extra[k]; });
     return row;
   }
-  function done(name, who, time, place, note) { return step(name, '已完成', who, time, place, note); }
-  function doing(name, who, time, place, note) { return step(name, '进行中', who, time, place, note); }
+  function done(name, who, time, place, note, extra) { return step(name, '已完成', who, time, place, note, extra); }
+  function doing(name, who, time, place, note, extra) { return step(name, '进行中', who, time, place, note, extra); }
   function pending(name) { return step(name, '未开始', '—', '', '—', '未发生'); }
   function back(name, who, time, place, note) {
     return { name: name, direction: 'back', state: '已完成', who: who, time: time, place: place, note: note };
@@ -70,9 +70,9 @@
     return live.concat(pendingRows);
   }
 
-  function tPass(name, owner, at) { return { name: name, owner: owner, state: '已完成', result: '合格', finishedAt: at, remark: '' }; }
-  function tFail(name, owner, at, remark) { return { name: name, owner: owner, state: '已完成', result: '不合格', finishedAt: at, remark: remark }; }
-  function tWait(name, owner, state) { return { name: name, owner: owner, state: state || '未开始', result: null, finishedAt: '', remark: '' }; }
+  function tPass(name, owner, at, specimen) { return { name: name, owner: owner, state: '已完成', result: '合格', finishedAt: at, specimen: specimen || '', remark: '' }; }
+  function tFail(name, owner, at, remark, specimen) { return { name: name, owner: owner, state: '已完成', result: '不合格', finishedAt: at, specimen: specimen || '', remark: remark }; }
+  function tWait(name, owner, state, specimen, remark) { return { name: name, owner: owner, state: state || '未开始', result: null, finishedAt: '', specimen: specimen || '', remark: remark || '' }; }
 
   var RES = '交流耐压试验';
   var BEND = '抗弯动负荷试验';
@@ -94,7 +94,7 @@
       reportNo: 'SC2026/0356-01', reportStatus: '已签发',
       reportGeneratedAt: '2026-10-18 16:50', compiler: 'admin', compiledAt: '2026-10-18',
       reviewer: '周审核', reviewedAt: '2026-10-18', signer: '周签发', signedAt: '2026-10-18',
-      tests: [tPass(RES, '王工', '2026-10-18 11:20'), tPass(BEND, '陈工', '2026-10-18 16:20')],
+      tests: [tPass(RES, '王工', '2026-10-18 11:20', 'SC2026/0356-01-01'), tPass(BEND, '陈工', '2026-10-18 16:20', 'SC2026/0356-01-02')],
       ledger: buildLedger([
         done('委托登记', '李工', '2026-10-16 09:12', '业务室', '委托已受理'),
         done('收样', '赵工', '2026-10-16 10:40', '收样台', '到样完好'),
@@ -123,13 +123,13 @@
       contact: '王客户', phone: '13800003601',
       photos: ['外观正面'],
       reportNo: '', reportStatus: '',
-      tests: [tPass(RES, '王工', '2026-11-19 11:40'), tWait(BEND, '王工', '检测中')],
+      tests: [tPass(RES, '王工', '2026-11-19 11:40', 'SC2026/0356-02-01'), tWait(BEND, '王工', '检测中', 'SC2026/0356-02-02')],
       ledger: buildLedger([
         done('委托登记', '李工', '2026-10-16 09:12', '业务室', '与 01 同一委托'),
         done('收样', '赵工', '2026-10-16 10:46', '收样台', '到样完好'),
         done('发样', '赵工', '2026-10-16 11:12', '样品库 A-04', '无需制备，直接发样'),
         done('试样分发', '周主任', '2026-10-16 14:10', '试样分发台', '交流耐压、抗弯试样分发给王工'),
-        done('领样', '王工', '2026-11-19 08:20', '检测室 2', '领取交流耐压、抗弯试样'),
+        done('领样', '王工', '2026-11-19 08:20', '检测室 2', '领取交流耐压、抗弯试样', { specimen: 'SC2026/0356-02-01、-02' }),
         doing('检测', '王工', '2026-11-19 09:00', '检测室 2', '交流耐压已完成，抗弯检测中')
       ], '')
     },
@@ -166,14 +166,14 @@
       reportNo: 'SC2026/0341-01', reportStatus: '审核中',
       reportGeneratedAt: '2026-10-17 16:30', compiler: 'admin', compiledAt: '2026-10-17',
       reviewer: '周审核', reviewedAt: '', signer: '', signedAt: '',
-      tests: [tFail(RES, '王工', '2026-10-17 11:00', '泄漏电流超标'), tPass(BEND, '陈工', '2026-10-17 15:10')],
+      tests: [tFail(RES, '王工', '2026-10-17 11:00', '泄漏电流超标', 'SC2026/0341-01-01'), tPass(BEND, '陈工', '2026-10-17 15:10', 'SC2026/0341-01-02')],
       ledger: buildLedger([
         done('委托登记', '李工', '2026-10-08 09:00', '业务室', '委托已受理'),
         done('收样', '赵工', '2026-10-08 10:20', '收样台', '到样完好'),
         done('制备', '张三', '2026-10-08 11:00', '制备间', '按任务单制样'),
         done('发样', '赵工', '2026-10-08 13:30', '样品库 B-01', '样品库发给实验室'),
         done('试样分发', '周主任', '2026-10-08 14:10', '试样分发台', '全部试样分发给王工'),
-        done('领样', '王工', '2026-10-09 08:40', '检测室 2', '领取全部试样'),
+        done('领样', '王工', '2026-10-09 08:40', '检测室 2', '领取全部试样', { specimen: 'SC2026/0341-01-01、-02' }),
         done('检测', '王工', '2026-10-17 15:10', '检测室 2', '交流耐压不合格'),
         done('还样', '王工', '2026-10-17 16:00', '样品库 B-01', '余样还库'),
         done('退样', '赵工', '2026-10-20 10:30', '收样台', '退回客户，快递 SF20261020001')
@@ -192,7 +192,7 @@
       contact: '李客户', phone: '13600000880',
       photos: ['电缆盘', '截面'],
       reportNo: '', reportStatus: '',
-      tests: [tWait(RES, '王工', '检测中'), tWait(APP, '王工')],
+      tests: [tWait(RES, '王工', '检测中', 'SC2026/0088-01-01'), tWait(APP, '王工', '', '', '外观试样未切取')],
       ledger: buildLedger([
         done('委托登记', '李工', '2026-09-20 09:05', '业务室', '委托已受理'),
         done('收样', '李工', '2026-09-20 10:18', '收样台', '到样完好'),
@@ -215,7 +215,7 @@
       contact: '陈工', phone: '13900003200',
       photos: ['外观正面'],
       reportNo: '', reportStatus: '',
-      tests: [tWait(RES, '王工', '检测中'), tWait(BEND, '陈工')],
+      tests: [tWait(RES, '王工', '检测中', 'SC2026/0320-01-01'), tWait(BEND, '陈工', '', '', '待陈工领样')],
       ledger: buildLedger([
         done('委托登记', '李工', '2026-11-10 09:05', '业务室', '委托已受理'),
         done('收样', '李工', '2026-11-10 10:18', '收样台', '到样完好'),
@@ -223,7 +223,7 @@
         done('试样分发', '周主任', '2026-11-10 11:20', '试样分发台', '交流耐压、抗弯试样分发给王工'),
         back('退回试样分发', '王工', '2026-11-12 15:40', '试样分发台', '接收时发现试样与委托规格不符，退回试样分发人，未领样'),
         done('试样分发', '周主任', '2026-11-13 09:20', '试样分发台', '核对规格后重新分发给王工'),
-        done('领样', '王工', '2026-11-13 10:05', '检测室 2', '领取核对后的试样'),
+        done('领样', '王工', '2026-11-13 10:05', '检测室 2', '领取核对后的试样', { specimen: 'SC2026/0320-01-01' }),
         doing('检测', '王工', '2026-11-13 10:30', '检测室 2', '复测中')
       ], '')
     },
@@ -240,13 +240,13 @@
       contact: '吴客户', phone: '13800007700',
       photos: ['外观正面'],
       reportNo: '', reportStatus: '',
-      tests: [tPass(RES, '王工', '2026-11-24 10:20'), tPass(APP, '王工', '2026-11-24 11:05')],
+      tests: [tPass(RES, '王工', '2026-11-24 10:20', 'SC2026/0377-01-01'), tPass(APP, '王工', '2026-11-24 11:05', 'SC2026/0377-01-02')],
       ledger: buildLedger([
         done('委托登记', '李工', '2026-11-20 09:10', '业务室', '委托已受理'),
         done('收样', '赵工', '2026-11-20 10:20', '收样台', '到样完好'),
         done('发样', '赵工', '2026-11-20 14:00', '样品库 B-03', '样品库发给实验室'),
         done('试样分发', '周主任', '2026-11-20 15:10', '试样分发台', '交流耐压、外观试样分发给王工'),
-        done('领样', '王工', '2026-11-21 08:40', '检测室 2', '领取交流耐压、外观试样'),
+        done('领样', '王工', '2026-11-21 08:40', '检测室 2', '领取交流耐压、外观试样', { specimen: 'SC2026/0377-01-01、-02' }),
         done('检测', '王工', '2026-11-24 11:05', '检测室 2', '两项试验均已完成，待组内审核'),
         doing('还样', '王工', '2026-11-24 11:30', '样品库 B-03', '余样已交回，待还样确认')
       ], '')
@@ -264,14 +264,14 @@
       contact: '王客户', phone: '13800003601',
       photos: ['外观正面'],
       reportNo: '', reportStatus: '',
-      tests: [tPass(RES, '陈工', '2026-11-18 09:40'), tPass(BEND, '陈工', '2026-11-18 15:20')],
+      tests: [tPass(RES, '陈工', '2026-11-18 09:40', 'SC2026/0381-01-01'), tPass(BEND, '陈工', '2026-11-18 15:20', 'SC2026/0381-01-02')],
       ledger: buildLedger([
         done('委托登记', '李工', '2026-11-14 09:00', '业务室', '委托已受理'),
         done('收样', '赵工', '2026-11-14 10:30', '收样台', '到样完好'),
         done('制备', '张三', '2026-11-14 11:20', '制备间', '按任务单制样'),
         done('发样', '赵工', '2026-11-14 15:00', '样品库 A-01', '样品库发给实验室'),
         done('试样分发', '周主任', '2026-11-14 16:10', '试样分发台', '交流耐压、抗弯试样分发给陈工'),
-        done('领样', '陈工', '2026-11-15 08:30', '检测室 1', '领取交流耐压、抗弯试样'),
+        done('领样', '陈工', '2026-11-15 08:30', '检测室 1', '领取交流耐压、抗弯试样', { specimen: 'SC2026/0381-01-01、-02' }),
         done('检测', '陈工', '2026-11-18 15:20', '检测室 1', '两项试验均已完成'),
         done('还样', '陈工', '2026-11-18 16:00', '样品库 A-01', '余样还库')
       ], '')
@@ -582,6 +582,17 @@
     return {};
   }
 
+  /** 试验项的试样编码：优先取试验项自身，缺失时回退同一检测员最近一条领样记录；都没有返回空串（页面显示 —）。 */
+  function testSpecimen(s, t) {
+    var code = String((t && t.specimen) || '').trim();
+    if (code) return code;
+    var owner = (t && t.owner) || '';
+    var picks = ((s && s.ledger) || []).filter(function (r) {
+      return r.name === '领样' && r.specimen && (r.who === owner || r.who === '—');
+    });
+    return picks.length ? String(picks[picks.length - 1].specimen) : '';
+  }
+
   function recordsOf(s) {
     return (s.tests || []).filter(function (t) { return t.state === '已完成'; }).map(function (t, i) {
       return {
@@ -798,6 +809,7 @@
     returnAt: returnAt,
     isSigned: isSigned,
     testsDone: testsDone,
+    testSpecimen: testSpecimen,
     resultCopy: resultCopy,
     recordsOf: recordsOf,
     progressText: progressText,
