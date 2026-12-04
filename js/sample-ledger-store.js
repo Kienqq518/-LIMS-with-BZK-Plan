@@ -567,9 +567,10 @@
     }
     if (phase === '检测中') return s.status === '检测中' || s.tests.some(function (t) { return t.state === '检测中'; });
     if (phase === '检测完成') return testsDone(s);
-    if (phase === '待退样') return !!s.returnApplied;
-    if (phase === '留库') return s.place === '留样室';
-    return s.place === '已退回客户';
+    /* 旧九档已并入六档样品状态（App 批注同一张映射）：待退样→检毕、留库→留样、退回客户→退回 */
+    if (phase === '待退样') return flowStatus(s) === '检毕';
+    if (phase === '留库') return flowStatus(s) === '留样';
+    return flowStatus(s) === '退回';
   }
 
   function matchesQuery(s, q) {
