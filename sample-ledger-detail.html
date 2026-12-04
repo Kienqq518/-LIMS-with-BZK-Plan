@@ -46,21 +46,18 @@
     .tp-title { font-size: 13px; font-weight: 600; color: #1e293b; }
     .tp-count { font-size: 12px; color: #64748b; font-variant-numeric: tabular-nums; }
     .tp-count b { color: #2563eb; font-weight: 600; }
-    .tp-count.tp-fail { color: #b91c1c; }
     .tp-pct { margin-left: auto; font-size: 20px; font-weight: 600; color: #2563eb; font-variant-numeric: tabular-nums; line-height: 1; }
     .tp-pct.is-full { color: #15803d; }
     .tp-track { display: flex; gap: 3px; margin-top: 10px; height: 10px; }
-    .tp-seg { flex: 1 1 0; min-width: 8px; border-radius: 3px; background: #e2e8f0; transition: box-shadow .15s; }
+    .tp-seg { flex: 1 1 0; min-width: 8px; border-radius: 3px; background: #fff; box-shadow: inset 0 0 0 1px #dbe3ec; transition: box-shadow .15s; }
     .tp-seg.is-done { background: #2563eb; }
-    .tp-seg.is-fail { background: #dc2626; }
     .tp-seg.is-run { background: #e8a33d; }
     .tp-seg.is-hi { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #1e293b; }
     .tp-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-top: 10px; font-size: 12px; color: #64748b; }
     .tp-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; vertical-align: 1px; }
-    .tp-legend .lg-wait { background: #cbd5e1; }
+    .tp-legend .lg-wait { background: #fff; box-shadow: inset 0 0 0 1px #dbe3ec; }
     .tp-legend .lg-run { background: #e8a33d; }
     .tp-legend .lg-done { background: #2563eb; }
-    .tp-legend .lg-fail { background: #dc2626; }
     .tp-legend span.lg-zero { color: #a3aebd; }
     .tp-legend span.lg-zero i { opacity: .35; }
     .tp-note { margin-left: auto; color: #64748b; }
@@ -202,8 +199,9 @@
 
       /* ---------- 检测进度条：一段一项，颜色只表示状态，结果另看表格 ---------- */
       var TP = L.testProgress(s);
+      /* 进度条只表达进度：蓝＝已完成、黄＝检测中、白＝未开始（未接收试验任务时整条为白） */
       function tpSegClass(t) {
-        if (t.state === '已完成') return t.result === '不合格' ? 'tp-seg is-fail' : 'tp-seg is-done';
+        if (t.state === '已完成') return 'tp-seg is-done';
         if (t.state === '检测中') return 'tp-seg is-run';
         return 'tp-seg is-wait';
       }
@@ -222,15 +220,13 @@
           '<div class="tp-head">' +
             '<span class="tp-title">试验项完成进度</span>' +
             '<span class="tp-count">已完成 <b>' + TP.done + '</b> / ' + TP.total + ' 项</span>' +
-            (TP.fail ? '<span class="tp-count tp-fail">不合格 ' + TP.fail + ' 项</span>' : '') +
             '<span class="tp-pct' + (TP.pct === 100 && !TP.fail ? ' is-full' : '') + '">' + TP.pct + '%</span>' +
           '</div>' +
           '<div class="tp-track" role="img" aria-label="检测进度 ' + TP.pct + '%，已完成 ' + TP.done + ' 项，共 ' + TP.total + ' 项">' + segs + '</div>' +
           '<div class="tp-legend">' +
-            tpLegend('lg-wait', '未开始', TP.wait) +
+            tpLegend('lg-wait', received ? '未开始' : '未接收试验任务', TP.wait) +
             tpLegend('lg-run', '检测中', TP.doing) +
             tpLegend('lg-done', '已完成', TP.done) +
-            tpLegend('lg-fail', '其中不合格', TP.fail) +
             '<span class="tp-note">' + (TP.pct === 100
               ? '最后一项完成 ' + esc(TP.lastDoneAt || s.resultAt || '—')
               : '尚有 ' + (TP.total - TP.done) + ' 项未完成，出具时间为 —') + '</span>' +
@@ -567,14 +563,13 @@
               title: '试样编码列',
               content: '<strong>需求逻辑：</strong>一件样品会切成多份试样，分给不同检测员做不同试验项。原来只能在流转台账的领样记录里看到试样编号，试验项表对不上「这一项是哪份试样做的」，复测、留样、追溯都靠人记。本列把试样编码直接挂到试验项上。<br>' +
                 '<strong>展示规则：</strong>编码规则为<strong>样品编号 + 两位流水</strong>，如 <code>SC2026/0356-01-01</code>；一份试样做多个试验项时，各行的编码可以相同。取数优先用试验项自身绑定的试样，没有则回退同一检测员最近一次领样记录的试样编码；<strong>尚未领样 / 尚未切取试样时显示 —</strong>（待接收、待检样品整列为 —）。同一委托多件样品的编码互不重复，与流转台账领样节点、原始记录单覆盖样品三处同一口径。<br>' +
-                '<strong>交互逻辑：</strong>只读列，不可点、不可改；要改绑定关系去试验检测的领样与试样分发记录，不在台账里补录。<br>' +
-                '<strong>说明：</strong>试验项级异常备注（不合格原因、待领样等）<strong>不在本表单列展示</strong>：不合格原因看结果报告的结论说明，进度与检测员看本表，明细去原始记录单。'
+                '<strong>交互逻辑：</strong>只读列，不可点、不可改；要改绑定关系去试验检测的领样与试样分发记录，不在台账里补录。'
             },
             {
               id: 'ledger-detect-progress', selector: '[data-annotate="ledger-detect-progress"]', position: 'top-right', wide: true, tag: '样品台账',
               title: '检测进度条',
               content: '<strong>需求逻辑：</strong>检测信息原来只有试验项表，看不出这件样品做到哪一步、还剩几项。Web 与 App 统一给出完成度（App 为「检测进度」折叠区，同一口径）。<br>' +
-                '<strong>展示规则：</strong>进度条<strong>按试验项等分，一段一项</strong>，颜色只表示状态且一律纯色（不做斜纹滚动动画，避免闪烁）——灰＝未开始、橙＝检测中、蓝＝已完成；已完成且判不合格的该项标红，<strong>结果仍以表格的合格 / 不合格为准，不与进度混用</strong>。右上百分比＝已完成项／总项（含不合格项）。图例给出未开始、检测中、已完成、其中不合格四个计数，计数为 0 的置灰。右侧写最后一项完成时间（即出具时间）；未全部完成写「尚有 n 项未完成，出具时间为 —」。未安排试验项时整块提示未安排。<br>' +
+                '<strong>展示规则：</strong>进度条<strong>按试验项等分，一段一项</strong>，进度条<strong>只表达进度，不表达结果</strong>，一律纯色（不做斜纹滚动动画，避免闪烁）：<strong>蓝＝已完成、黄＝检测中、白＝未开始</strong>（白色为带 1px 内描边的空槽，尚未接收试验任务时整条都是白的）。不合格项在进度条上<strong>同样计入已完成、显示为蓝色</strong>——合格与否看表格状态列与结果报告的结论说明，页首的检测结果标签也已经标出来了。右上百分比＝已完成项／总项（全部完成且无不合格时才用绿色，有不合格时保持蓝色，避免 100% 一片绿造成误读）。图例只给未开始、检测中、已完成三个计数，计数为 0 的置灰。右侧写最后一项完成时间（即出具时间）；未全部完成写「尚有 n 项未完成，出具时间为 —」。未安排试验项时整块提示未安排。<br>' +
                 '<strong>交互逻辑：</strong>只读。悬停某一段会高亮下方试验项表的对应行，悬停表格行反向高亮该段。不能在进度条上领样、录入或改判。'
             },
             {
@@ -582,7 +577,6 @@
               title: '流转台账改为操作日志',
               content: '<strong>需求逻辑：</strong>实物路径是「按时间发生过什么」的流水，不是流程矩阵。原表格横向六列、上下看不出先后，改成与移动端样品查询一致的时间轴。<br>' +
                 '<strong>展示规则：</strong>一条记录一个节点，<strong>按时间正序</strong>；同一环节分给多名检测员就按次各记一条（办理人不同）。已完成＝蓝底白对勾，进行中＝蓝底带光晕，未发生＝灰色空心数字、排在已发生记录之后且连线改虚线，回退＝橙色 ↩ 并标「回退」。每条三行：节点名＋状态、办理人 · 地点 · 时间、说明（含试样编号）。还样后留样／退样二选一；还没选时以灰色节点「退样/留样」占位，未还样也照样排在最后。<br>' +
-                '<strong>展示规则补充：</strong>时间轴上<strong>不逐条显示对应的流程节点</strong>（节点名与实物路径已经够密，再加一层小标太吵），对应关系以本批注的对照表为准；App 端仍保留逐条小标，两边口径同一张表。<br>' +
                 '<strong>交互逻辑：</strong>只读，不能补录或改台账。右上「全部／已发生」切换是否显示未发生的灰色节点。页首当前节点仍是「合同流程」弹窗（委托 18 步），与本区实物路径分口径，互不替代。<br>' +
               '<strong>台账节点对应流程节点：</strong>委托登记→① 委托登记；收样→② 样品收样；制备→⑤ 样品制备；发样→⑥ 样品发样（样品管理员发给实验室主任）；试样分发→⑦ 试样分发（实验室主任／检测部部长发给检测员，一次下发记一条）；领样→⑦ 试样分发的检测员签收，签收后进入 ⑧ 试验检测；检测→⑧ 试验检测；还样／留样／退样为实物动作，不在 18 步内（还样在 ⑧ 之后，留样与退样二选一）。回退行按「退回 X」写，对应流程节点从当前步退回 X 那一步。'
             }
