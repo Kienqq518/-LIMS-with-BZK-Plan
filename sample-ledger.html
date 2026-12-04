@@ -80,7 +80,7 @@
         </div>
         <div class="flex items-center gap-2">
           <label class="w-28 flex-shrink-0 text-right text-sm text-slate-600">样品名称</label>
-          <input id="q_name" type="text" placeholder="请输入样品名称" class="flex-1 rounded border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-blue-500" />
+          <input id="q_name" type="text" placeholder="样品名称或别名" data-annotate="ledger-name-search" class="flex-1 rounded border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-blue-500" />
         </div>
         <div class="flex items-center gap-2">
           <label class="w-28 flex-shrink-0 text-right text-sm text-slate-600">送检单位</label>
@@ -457,8 +457,15 @@
               id: 'ledger-query', selector: '[data-annotate="ledger-query"]', position: 'bottom-left', wide: true, tag: '样品台账',
               title: '全库样品查询',
               content: '<strong>需求逻辑：</strong>样品台账是样品管理的只读全库查询，一行一件样品，不替代收样 / 发样 / 还样 / 退样。<br>' +
-                '<strong>展示规则：</strong>查询区为 Web 端下拉与输入（样品状态六档：待接收 / 待检 / 在检 / 检毕 / 留样 / 退回；检测状态六档见另一条批注）。日期范围可自选开始、结束日期，按委托日期或收样日期过滤。名单含规格型号、送检单位、联系人/联系方式、收样时间、检测状态、检测结论、检测员、检测时间、下次检测日期、退样时间。固定按样品编号倒序。导出只出当前筛选结果。<br>' +
+                '<strong>展示规则：</strong>查询区为 Web 端下拉与输入（样品状态六档：待接收 / 待检 / 在检 / 检毕 / 留样 / 退回；检测状态六档见另一条批注）。样品名称框与顶栏搜索都接受别名，见「名称与别名一起搜」。日期范围可自选开始、结束日期，按委托日期或收样日期过滤。名单含规格型号、送检单位、联系人/联系方式、收样时间、检测状态、检测结论、检测员、检测时间、下次检测日期、退样时间。固定按样品编号倒序。导出只出当前筛选结果。<br>' +
                 '<strong>交互逻辑：</strong>查询条件写入 sessionStorage，从详情返回时原样还原。'
+            },
+            {
+              id: 'ledger-name-search', selector: '[data-annotate="ledger-name-search"]', position: 'bottom-left', tag: '样品台账',
+              title: '名称与别名一起搜',
+              content: '<strong>需求逻辑：</strong>详情页首名称位显示的是「别名（样品名称）」，业务员记住的是口头名。若搜索只匹配主数据名称，就会出现「页面上看到的名字搜不到」，别名反而成了误导。因此别名与主数据名称同等参与匹配。<br>' +
+                '<strong>展示规则：</strong>「样品名称」框（占位文案已改成「样品名称或别名」）同时匹配主数据名称与样品别名，命中任一即入列；顶栏全局搜索的关键词同样把别名纳入匹配范围。匹配仍按包含关系、忽略横线差异。<br>' +
+                '<strong>交互逻辑：</strong>输入即过滤，不区分输入的是别名还是主数据名；两个都填时与其他条件叠加。无命中走空结果提示。'
             },
             {
               id: 'ledger-scan', selector: '[data-annotate="ledger-scan"]', position: 'bottom-left', tag: '样品台账',

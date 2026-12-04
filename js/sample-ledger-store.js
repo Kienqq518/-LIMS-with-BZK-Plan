@@ -527,12 +527,16 @@
     q = q || {};
     var keyword = (q.keyword || '').trim().toLowerCase().replace(/-/g, '');
     if (keyword) {
-      var hay = (s.sampleNo + ' ' + s.code + ' ' + s.name + ' ' + s.customer).toLowerCase().replace(/-/g, '');
+      /* 别名参与匹配：页首名称位显示的是别名，业务员就会拿别名来搜 */
+      var hay = (s.sampleNo + ' ' + s.code + ' ' + s.name + ' ' + (s.alias || '') + ' ' + s.customer).toLowerCase().replace(/-/g, '');
       if (hay.indexOf(keyword) < 0) return false;
     }
     if (q.code && s.code.indexOf(q.code.trim()) < 0) return false;
     if (q.sampleNo && s.sampleNo.indexOf(q.sampleNo.trim()) < 0) return false;
-    if (q.name && s.name.indexOf(q.name.trim()) < 0) return false;
+    if (q.name) {
+      var nameKey = q.name.trim();
+      if (s.name.indexOf(nameKey) < 0 && String(s.alias || '').indexOf(nameKey) < 0) return false;
+    }
     if (q.customer && s.customer.indexOf(q.customer.trim()) < 0) return false;
     var date = q.dateKind === 'receive' ? s.receivedAt : s.orderDate;
     if (!inRange(date, q.from || '', q.to || '')) return false;
