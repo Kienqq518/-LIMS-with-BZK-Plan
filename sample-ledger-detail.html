@@ -190,11 +190,24 @@
         }
         return html + '</tbody></table>';
       }
+      /* 检测状态列＝六档口径（未收样 / 待检测 / 检测中 / 已检测 / 已审核 / 已复审），
+         与名单页的检测状态同一套词；结论另起一列，两者不混用 */
+      var TEST_STATE_CLASS = {
+        未收样: 'st st-exp',
+        待检测: 'st st-idle',
+        检测中: 'st st-run',
+        已检测: 'st st-keep',
+        已审核: 'st st-keep',
+        已复审: 'st st-ok'
+      };
       function testState(t) {
+        var st = L.testStateLabel(s, t);
+        return '<span class="' + (TEST_STATE_CLASS[st] || 'st st-idle') + '">' + esc(st) + '</span>';
+      }
+      function testResult(t) {
         if (t.result === '不合格') return '<span class="st st-ng">不合格</span>';
         if (t.result === '合格') return '<span class="st st-ok">合格</span>';
-        if (t.state === '检测中') return '<span class="st st-run">检测中</span>';
-        return '<span class="st st-idle">' + esc(t.state) + '</span>';
+        return '<span class="text-slate-400">—</span>';
       }
 
       /* ---------- 检测进度条：一段一项，颜色只表示状态，结果另看表格 ---------- */
@@ -416,13 +429,14 @@
               tpCardHtml() +
               '<h3 class="sec-title">试验项</h3>' +
               '<table class="data-table"><thead><tr>' +
-                '<th>试验项</th><th>检测依据</th><th data-annotate="ledger-specimen">试样编码</th><th>检测员</th><th>状态</th><th>完成时间</th>' +
+                '<th>试验项</th><th>检测依据</th><th data-annotate="ledger-specimen">试样编码</th><th>检测员</th><th data-annotate="ledger-test-state">检测状态</th><th data-annotate="ledger-test-result">检测结论</th><th>完成时间</th>' +
               '</tr></thead><tbody>' +
               s.tests.map(function (t, ti) {
                 var std = /电缆/.test(s.name) ? 'GB/T 12706.2-2020' : 'DL/T 976-2017';
                 var spec = L.testSpecimen(s, t);
                 return '<tr data-tp-row="' + ti + '"><td>' + esc(t.name) + '</td><td>' + esc(std) + '</td>' +
                   '<td class="mono-num">' + esc(spec || '—') + '</td><td>' + esc(t.owner) + '</td><td>' + testState(t) + '</td>' +
+                  '<td>' + testResult(t) + '</td>' +
                   '<td>' + esc(t.finishedAt || '—') + '</td></tr>';
               }).join('') +
               '</tbody></table>' +
@@ -559,6 +573,21 @@
                 '<strong>交互逻辑：</strong>只读，不在此改时间。'
             },
             {
+              id: 'ledger-test-state', selector: '[data-annotate="ledger-test-state"]', position: 'bottom-left', tag: '样品台账',
+              title: '检测状态列（六档）',
+              content: '<strong>需求逻辑：</strong>试验项表这一列原来写「未开始 / 已完成 / 合格 / 不合格」，跟名单页的检测状态是两套词，结论又混在状态里。改为与名单页完全同名的<strong>检测状态</strong>六档，结论单独成列。<br>' +
+                '<strong>展示规则：</strong>未收样＝样品尚未收样（此时整表都是这一档）；待检测＝该项未开始；检测中＝该项在办；已检测＝该项已完成（不论合格与否）；已审核＝该项完成且样品已过 ⑨ 组内审核；已复审＝该项完成且样品已过 ⑩ 数据审核。取数＝<strong>单项自身进度 + 样品当前节点 taskStep</strong>，所以同一件样品的各行可以不同（一项已复审、另一项还在检测中）。配色：未收样灰、待检测灰描边、检测中橙、已检测与已审核青、已复审绿。<br>' +
+                '<strong>与进度条的分工：</strong>上方检测进度条的图例是「未开始 / 检测中 / 已完成」三档，只表达试验项自身完成度；本列是检测状态，多带审核进度两档。两套词各有用途，不要互相替换。<br>' +
+                '<strong>交互逻辑：</strong>只读，不可在本页改状态；状态由试验检测录入与组内 / 数据审核推进。'
+            },
+            {
+              id: 'ledger-test-result', selector: '[data-annotate="ledger-test-result"]', position: 'bottom-left', tag: '样品台账',
+              title: '检测结论列',
+              content: '<strong>需求逻辑：</strong>单项的合格与否要有固定位置，不再挤在状态列里，也不靠颜色去猜。<br>' +
+                '<strong>展示规则：</strong>三档——合格（绿）、不合格（红）、<strong>—</strong>（该项还没完成，或样品尚未收样；不出「待判定」这类占位词）。本列只到单项粒度：样品整体的检测结论（含「已过期」）看页首的检测结果标签，逐项不合格原因看结果报告的结论说明。<br>' +
+                '<strong>交互逻辑：</strong>只读，本页不改判；改判走试验检测与审核环节。'
+            },
+            {
               id: 'ledger-specimen', selector: '[data-annotate="ledger-specimen"]', position: 'bottom-left', tag: '样品台账',
               title: '试样编码列',
               content: '<strong>需求逻辑：</strong>一件样品会切成多份试样，分给不同检测员做不同试验项。原来只能在流转台账的领样记录里看到试样编号，试验项表对不上「这一项是哪份试样做的」，复测、留样、追溯都靠人记。本列把试样编码直接挂到试验项上。<br>' +
@@ -569,7 +598,7 @@
               id: 'ledger-detect-progress', selector: '[data-annotate="ledger-detect-progress"]', position: 'top-right', wide: true, tag: '样品台账',
               title: '检测进度条',
               content: '<strong>需求逻辑：</strong>检测信息原来只有试验项表，看不出这件样品做到哪一步、还剩几项。Web 与 App 统一给出完成度（App 为「检测进度」折叠区，同一口径）。<br>' +
-                '<strong>展示规则：</strong>进度条<strong>按试验项等分，一段一项</strong>，进度条<strong>只表达进度，不表达结果</strong>，一律纯色（不做斜纹滚动动画，避免闪烁）：<strong>蓝＝已完成、黄＝检测中、白＝未开始</strong>（白色为带 1px 内描边的空槽，尚未接收试验任务时整条都是白的）。不合格项在进度条上<strong>同样计入已完成、显示为蓝色</strong>——合格与否看表格状态列与结果报告的结论说明，页首的检测结果标签也已经标出来了。右上百分比＝已完成项／总项（全部完成且无不合格时才用绿色，有不合格时保持蓝色，避免 100% 一片绿造成误读）。图例只给未开始、检测中、已完成三个计数，计数为 0 的置灰。右侧写最后一项完成时间（即出具时间）；未全部完成写「尚有 n 项未完成，出具时间为 —」。未安排试验项时整块提示未安排。<br>' +
+                '<strong>展示规则：</strong>进度条<strong>按试验项等分，一段一项</strong>，进度条<strong>只表达进度，不表达结果</strong>，一律纯色（不做斜纹滚动动画，避免闪烁）：<strong>蓝＝已完成、黄＝检测中、白＝未开始</strong>（白色为带 1px 内描边的空槽，尚未接收试验任务时整条都是白的）。不合格项在进度条上<strong>同样计入已完成、显示为蓝色</strong>——合格与否看表格的<strong>检测结论</strong>列、页首的检测结果标签和结果报告的结论说明。右上百分比＝已完成项／总项（全部完成且无不合格时才用绿色，有不合格时保持蓝色，避免 100% 一片绿造成误读）。图例只给未开始、检测中、已完成三个计数，计数为 0 的置灰。右侧写最后一项完成时间（即出具时间）；未全部完成写「尚有 n 项未完成，出具时间为 —」。未安排试验项时整块提示未安排。<br>' +
                 '<strong>交互逻辑：</strong>只读。悬停某一段会高亮下方试验项表的对应行，悬停表格行反向高亮该段。不能在进度条上领样、录入或改判。'
             },
             {

@@ -393,6 +393,36 @@
    * 检测状态：未收样 / 待检测 / 检测中 / 已检测 / 已审核（完成组内审核）/ 已复审（完成数据审核）。
    * 组内审核＝⑨、数据审核＝⑩，taskStep 是当前在办节点，故 >=10 即组内审核已完成、>=11 即数据审核已完成。
    */
+  /**
+   * 试验项「状态」列取检测状态六档口径：单项自身进度 + 样品审核进度。
+   * 未收样＝样品尚未收样；待检测＝该项未开始；检测中＝该项在办；
+   * 已检测＝该项已完成（不论合格与否，结果看检测结论）；
+   * 已审核＝该项完成且样品已过 ⑨ 组内审核；已复审＝该项完成且样品已过 ⑩ 数据审核。
+   */
+  function testStateLabel(s, t) {
+    if (!isReceived(s)) return '未收样';
+    if (t && t.state === '检测中') return '检测中';
+    if (!t || t.state !== '已完成') return '待检测';
+    if (s.taskStep >= 11) return '已复审';
+    if (s.taskStep >= 10) return '已审核';
+    return '已检测';
+  }
+
+  /**
+   * 试验项「状态」列取检测状态六档口径：单项自身进度 + 样品审核进度。
+   * 未收样＝样品尚未收样；待检测＝该项未开始；检测中＝该项在办；
+   * 已检测＝该项已完成（不论合格与否，结果看检测结论）；
+   * 已审核＝该项完成且样品已过 ⑨ 组内审核；已复审＝该项完成且样品已过 ⑩ 数据审核。
+   */
+  function testStateLabel(s, t) {
+    if (!isReceived(s)) return '未收样';
+    if (t && t.state === '检测中') return '检测中';
+    if (!t || t.state !== '已完成') return '待检测';
+    if (s.taskStep >= 11) return '已复审';
+    if (s.taskStep >= 10) return '已审核';
+    return '已检测';
+  }
+
   function labelDetectStatus(s) {
     if (!isReceived(s)) return '未收样';
     if (s.taskStep >= 11) return '已复审';
@@ -804,6 +834,8 @@
     receiveNote: receiveNote,
     receiveTime: receiveTime,
     labelDetectStatus: labelDetectStatus,
+    testStateLabel: testStateLabel,
+    testStateLabel: testStateLabel,
     specModel: specModel,
     specModelCell: specModelCell,
     contactOf: contactOf,
