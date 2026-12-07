@@ -274,12 +274,6 @@ div.nv-bar { display: flex; gap: 12px; align-items: center; margin-bottom: 16px;
 /* 未选标称值：符号区禁选态（选定后自动推导） */
 .jd-derived.is-off { border-color:#e2e8f0; background:#f8fafc; }
 .jd-derived.is-off b { color:#94a3b8; }
-/* 推导态第三行：报告打印展开式 */
-.jd-derived .jd-rpt { color:#2563eb; font-family:var(--mono, monospace); }
-/* 列表态：满足 → 报告展开注释 */
-.jd-exp { font-size:11.5px; color:#2563eb; background:#eff6ff; border:1px solid #bfdbfe;
-  border-radius:4px; padding:2px 7px; white-space:nowrap; }
-
 /* 计数型判定四要素（飞书 Story 第 8 项，真实系统待迭代） */
 .jd-count { margin-top: 8px; border: 1px solid #ddd6fe; background: #faf5ff; border-radius: 4px; padding: 9px 11px; }
 .jd-crow { display: flex; align-items: center; flex-wrap: wrap; gap: 7px 8px; font-size: 12.5px; color: #475569; }

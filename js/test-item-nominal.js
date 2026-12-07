@@ -11,12 +11,14 @@
   var MIN_OPS = ['>', '≥'], MAX_OPS = ['<', '≤'];
   var CMP_OPS_NUM = ['=', '!=', '<', '≤', '>', '≥'];
   var CMP_OPS_CONFORM = ['满足'];
-  /* 标称值对比的对比符号由被对比标称值的类型**直接推导并置灰**，不让人自己判断该选哪个：
-   *   未选标称值 ⇒ empty，符号区禁选
-   *   非单值     ⇒ derived，唯一取值「满足」，控件置灰不可选，修饰符（百分比 % ± 常量）整体不配置
-   *   单值       ⇒ pick，可选 = != < ≤ > ≥，「满足」不出现在下拉里
-   * 报告打印时再把「满足」按标称值类型展开成实际数学式（≤7 / ≥16 / ∈[5.6,6.5] / 0.1±0.02）：
-   * 配置语言防错，报告语言仍是标准语言，两边都不妥协。 */
+  /* 对比符号不让人工判断，由被对比标称值的类型直接推导并置灰：
+   *   未选标称值 ⇒ empty，符号区禁选；选定后即时推导，避免先选符号再选标称值造成错配
+   *   非单值（公差 / 范围 / 最大值 / 最小值 / 公式）⇒ derived，唯一取值「满足」，控件置灰不可选
+   *   单值 ⇒ pick，放开修饰符与全部对比符号（= != < ≤ > ≥），「满足」不出现在下拉里、也不可被选中
+   * 措辞迭代：原系统用「符合」，语义不准——表达的不是"符合标准"，而是"满足该标称值给出的约束"，
+   * 统一改为「满足」，配置态展示与下拉词表同步替换。
+   * 「百分比 % ± 数值」动态修饰符所有类型均可配置，与符号推导互不影响。
+   * 报告打印口径不在本原型范围内，配置态只展示「满足」。 */
   function cmpOpsFor(nomType) { return nomType === '单值' ? CMP_OPS_NUM : CMP_OPS_CONFORM; }
   function cmpMode(nomName, side) {
     if (side !== '标称值对比') return 'pick';
@@ -24,25 +26,7 @@
     return nomTypeOf(nomName) === '单值' ? 'pick' : 'derived';
   }
   function cmpLocked(nomName, side) { return cmpMode(nomName, side) === 'derived'; }
-  /* 报告展开式：配置里的「满足」在打印时还原成标准数学写法 */
-  function reportExpr(item) {
-    if (!item) return '';
-    if (item.multi) return '按 ' + ((item.rows && item.rows.length) || 'N') + ' 行映射逐行展开';
-    var v = item.v || {}, u = item.unit ? ' ' + item.unit : '';
-    var lo = function (op) { return op === '>' ? '(' : '['; };
-    var hi = function (op) { return op === '<' ? ')' : ']'; };
-    if (item.type === '最小值') return (v.minOp || '≥') + (v.min || '…') + u;
-    if (item.type === '最大值') return (v.maxOp || '≤') + (v.max || '…') + u;
-    if (item.type === '范围') return '∈' + lo(v.minOp) + (v.min || '…') + ', ' + (v.max || '…') + hi(v.maxOp) + u;
-    if (item.type === '公差') {
-      var pos = v.posOn ? v.pos : '', neg = v.negOn ? v.neg : '';
-      var tol = (!pos && !neg) ? '…' : (pos && neg ? (pos === neg ? '±' + pos : '+' + pos + '/-' + neg) : (pos ? '+' + pos : '-' + neg));
-      return (v.single || '…') + tol + u;
-    }
-    if (item.type === '公式') return '按公式 ' + (v.formula || '…') + ' 计算后判定';
-    return (v.single || '…') + u;
-  }
-  TIDN_UTIL = { cmpMode: cmpMode, cmpLocked: cmpLocked, reportExpr: reportExpr, nomItemOf: nomItemOf,
+  TIDN_UTIL = { cmpMode: cmpMode, cmpLocked: cmpLocked, nomItemOf: nomItemOf,
     nomTypeOf: function (n) { return nomTypeOf(n); } };
   global.TIDNU = TIDN_UTIL;
   /* 结论聚合方式两大家族：条件型（任一/全部/取反）与计数型（满足条数达标 / 不满足条数超限）。
@@ -61,14 +45,21 @@
     return c.agg;
   }
   /* 判断层级只有两档：线芯 / 试验。
-   * 「试样」「样段」自 2026-11-30 起永久下线——无论样品是否制样都不出现，
-   * 所以层级不再用「置灰」表达可用性，只剩「线芯」一档受样品「是否电缆」约束。 */
+   * 「试样」「样段」永久下线——无论样品「是否制样」取何值都不出现，选项本身不再渲染，
+   * 不再用置灰表达可用性。「是否制样」不影响判断层级，只决定样品是否走制备环节、
+   * 以及试验信息里是否展示样段与试样数量。 */
   var LEVELS = ['线芯', '试验'];
-  /* 层级可用性：线芯要求样品「是否电缆=是」；「是否制样」不再参与层级判断 */
+  /* 层级可用性只剩一条约束：样品「是否电缆=否」，或「是否电缆=是」且「电缆结构=单芯」时，
+     「线芯」不展示，层级默认落到「试验」 */
   function levelBlock(m) {
-    if (m === '线芯' && !(TID.ctx && TID.ctx.sample && TID.ctx.sample.isCable)) return '样品「是否电缆=否」，不存在线芯';
+    if (m !== '线芯') return '';
+    var s = (TID.ctx && TID.ctx.sample) || {};
+    if (!s.isCable) return '样品「是否电缆=否」，不存在线芯';
+    if (s.cableStruct === '单芯') return '样品「是否电缆=是」且「电缆结构=单芯」，不存在线芯';
     return '';
   }
+  /* 可用档位：不可用的档直接不渲染 */
+  function levelPool() { return LEVELS.filter(function (m) { return !levelBlock(m); }); }
   /* 当前样品可用的第一档，也是新建试验项的默认层级（非电缆样品直接落到「试验」） */
   function levelDefault() {
     for (var i = 0; i < LEVELS.length; i++) { if (!levelBlock(LEVELS[i])) return LEVELS[i]; }
@@ -535,10 +526,9 @@
       '<div class="pm-fi"><span class="pm-lab req">判定方式：</span><span class="pm-ctl"><span class="tid-radios">' +
       ['人工判定', '系统判定'].map(function (m) { return '<label><input type="radio" name="jdM" value="' + m + '"' + (j.method === m ? ' checked' : '') + ' onchange="TIDJ.set(\'method\',this.value)" />' + m + '</label>'; }).join('') + '</span></span></div>' +
       '<div class="pm-fi"><span class="pm-lab req">判断层级：</span><span class="pm-ctl"><span class="tid-radios">' +
-      LEVELS.map(function (m) {
-        var why = levelBlock(m);
-        return '<label' + (why ? ' class="disabled" title="' + esc(why) + '"' : '') + '><input type="radio" name="jdL" value="' + m + '"' +
-          (j.level === m ? ' checked' : '') + (why ? ' disabled' : '') + ' onchange="TIDJ.set(\'level\',this.value)" />' + m + '</label>';
+      levelPool().map(function (m) {
+        return '<label><input type="radio" name="jdL" value="' + m + '"' +
+          (j.level === m ? ' checked' : '') + ' onchange="TIDJ.set(\'level\',this.value)" />' + m + '</label>';
       }).join('') +
       '</span><span class="nv-hint">' + esc(LEVEL_HINT[j.level] || '') + '</span></div>' +
       '</div>';
@@ -569,11 +559,11 @@
   }
   /* 计数型四要素：计数对象 / 目标结论值 / 比较符 / 阈值（常量或规格参数换算） */
   function countRow(c, j, i) {
-    var a = aggOf(c, j), why = levelBlock(a.obj);
+    var a = aggOf(c, j);
     return '<div class="jd-count"><div class="jd-crow">' +
       '<span class="pm-mut">计数对象</span><select onchange="TIDJ.setAgg(' + i + ',\'obj\',this.value)">' +
-      LEVELS.map(function (o) {
-        return '<option' + (o === a.obj ? ' selected' : '') + (levelBlock(o) ? ' disabled' : '') + '>' + o + '</option>';
+      levelPool().map(function (o) {
+        return '<option' + (o === a.obj ? ' selected' : '') + '>' + o + '</option>';
       }).join('') + '</select>' +
       '<span class="pm-mut">目标结论值</span><select onchange="TIDJ.setAgg(' + i + ',\'target\',this.value)">' +
       (j.options || []).map(function (o) { return '<option' + (o === a.target ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>' +
@@ -584,8 +574,7 @@
       COUNT_SRC.map(function (o) { return '<option' + (o === a.src ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select>' +
       (a.src === '规格参数换算' ? '<input class="jd-n" type="text" value="' + esc(a.expr) + '" placeholder="如 试样数 × 0.9" oninput="TIDJ.setAgg(' + i + ',\'expr\',this.value)" />' : '') +
       '</div>' +
-      '<div class="jd-chint">' + (why ? '<i class="fa fa-triangle-o"></i> ' + esc(why) + '，已置灰；'
-        : a.obj === '线芯' ? '每相分别计数，各出一个结论；' : '整个试验项计数，出一个结论；') +
+      '<div class="jd-chint">' + (a.obj === '线芯' ? '每相分别计数，各出一个结论；' : '整个试验项计数，出一个结论；') +
       '读法：<b>结论「' + esc(c.value) + '」= ' + esc(a.target) + ' 的' + esc(a.obj) + '数 ' + esc(a.op) + ' ' +
       (a.src === '规格参数换算' ? esc(a.expr || '…') : esc(a.n || '…')) + '</b>' +
       '　<span class="jd-cfrom">来源：飞书 Story 第 8 项（计数型判定），真实系统待迭代</span></div></div>';
@@ -596,12 +585,6 @@
     }).join('') + '<input type="text" class="ms-opt-add" placeholder="回车添加" onkeydown="TIDJ.addOpt(event)" /></div>';
   }
   function tag(t) { return '<span class="jd-tag">' + esc(t) + '</span>'; }
-  /* 配置态显示「满足」，旁边给出报告打印时的展开式（防错配置 / 标准语言报告两不误） */
-  function expNote(row) {
-    if (!row || row.cmp !== '满足' || row.side !== '标称值对比' && row._side !== '标称值对比') return '';
-    var it = nomItemOf(row.right);
-    return it ? '<span class="jd-exp">报告 ' + esc(reportExpr(it)) + '</span>' : '';
-  }
   function cmpSym(c) {
     var m = { '≥': '>=', '≤': '<=', '>': '>', '<': '<', '=': '=', '!=': '!=' };
     return m[c] || c;
@@ -622,7 +605,7 @@
           (b.thens || []).map(function (t, ti) {
             return '<div class="jd-bline">' +
               '<div><b>' + esc(t.left) + '</b>' + tag('标称值对比') + tag(t.leftType === '实测值' ? '实测参数' : '计算参数') + '</div>' +
-              '<span class="jd-bop">' + cmpSym(t.cmp) + '</span>' + expNote(t) +
+              '<span class="jd-bop">' + cmpSym(t.cmp) + '</span>' +
               '<div><b>' + esc(t.right) + '</b>' + tag(t.rightType || '标称值') + '</div>' +
               (ti > 0 ? '<span class="jd-bjoin">' + (t.join || 'and') + '</span>' : '') + '</div>';
           }).join('') + '</div>';
@@ -637,7 +620,7 @@
     if (c.branch) return branchCard(c, i);
     var left = c.source ? '<div class="jd-c"><b>' + esc(c.source) + '</b><span class="jd-cmp">' + esc(c.op) + '</span><span>' + esc((c.values || []).join('、')) + '</span><span class="nv-tag">下拉选项</span></div>'
       : '<div class="jd-c"><b>' + esc(c.left) + '</b><span class="nv-tag">' + esc(c.leftType) + '</span><span class="jd-cmp">' + esc(c.cmp) + '</span>' +
-        expNote(c) + '<span>' + esc(c.right || '') + '</span><span class="nv-tag">' + esc(c.rightKind || '标称值') + '</span></div>';
+        '<span>' + esc(c.right || '') + '</span><span class="nv-tag">' + esc(c.rightKind || '标称值') + '</span></div>';
     return '<div class="jd-cond"><b>条件' + (i + 1) + '</b><span class="nv-ops">' +
       '<a class="link" onclick="TIDJ.editCond(' + i + ')"><i class="fa fa-pencil"></i> 编辑</a>' +
       '<a class="link danger" onclick="TIDJ.delCond(' + i + ')"><i class="fa fa-trash"></i> 删除</a></span>' +
@@ -676,9 +659,7 @@
   function sepHtml(side, rightName, cur, onSet) {
     var mode = cmpMode(rightName, side);
     if (mode === 'derived') {
-      var it = nomItemOf(rightName);
-      return '<div class="jd-derived"><b>满足</b><span>由标称值类型「' + esc(it.type) + '」推导，不可选择</span>' +
-        '<span class="jd-rpt">报告展开 ' + esc(reportExpr(it)) + '</span></div>';
+      return '<div class="jd-derived"><b>满足</b></div>';
     }
     if (mode === 'empty') return '<div class="jd-derived is-off"><b>—</b><span>选定标称值后自动推导符号</span></div>';
     return '<select onchange="' + onSet + '"><option value="">请选择</option>' +
@@ -726,9 +707,7 @@
         (side === '标称值对比'
           ? '<select onchange="TIDJ.setC(\'right\',this.value)"><option value="">请选择</option>' + nomNames().map(function (n) {
             return '<option' + (n === CD.right ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select>' +
-            (nomTypeOf(CD.right) === '单值'
-              ? '<span class="jd-star">*</span><span class="jd-pct">百分比 %</span><select><option>+</option><option>-</option></select><input type="text" placeholder="输入数值" />'
-              : '<span class="jd-lock"><i class="fa fa-lock"></i> 非单值标称值不配修饰符，对比符号由类型推导为「满足」</span>')
+              '<span class="jd-star">*</span><span class="jd-pct">百分比 %</span><select><option>+</option><option>-</option></select><input type="text" placeholder="输入数值" />'
           : '<select onchange="TIDJ.setC(\'rightWhat\',this.value)"><option>参数</option><option>自定义数值</option></select>' +
             (CD.rightWhat === '自定义数值' ? '<input type="text" value="' + esc(CD.rightVal || '') + '" placeholder="请输入" oninput="TIDJ.setC(\'rightVal\',this.value)" />'
               : '<select onchange="TIDJ.setC(\'right\',this.value)"><option value="">请选择</option>' + paramNames('实测值').map(function (n) {
@@ -747,7 +726,7 @@
     var pool = U.poolFor(TID.state.name);
     return t === '实测值' ? pool.measured : pool.computed;
   }
-  /* PRD §3.4.4：标称值除「单值」外均不配置动态修饰符引擎，对比符号强制「符合」 */
+  /* 动态修饰符「百分比 % ± 数值」所有标称值类型均可配置；对比符号由类型推导为「满足」 */
   function nameKey(n) { return String(n || '').replace(/\uff08/g, '(').replace(/\uff09/g, ')').replace(/\s+/g, '').trim(); }
   function nomItemOf(name) {
     var k = nameKey(name), hit = null;
@@ -859,11 +838,9 @@
       '<div><span class="pm-mut">标称值：</span>' + (t.side === '标称值对比' && t.right ? tag(nt) : '') +
       '<div class="jd-row"><select onchange="TIDJ.setThen(' + i + ',\'right\',this.value)"><option value="">请选择</option>' +
       nomNames().map(function (x) { return '<option' + (x === t.right ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>' +
-      (t.side === '标称值对比' && nt !== '单值'
-        ? '<span class="jd-lock"><i class="fa fa-lock"></i> 非单值不配修饰符，符号推导为「满足」</span>'
-        : '<span class="jd-star">*</span><span class="jd-pct">百分比 %</span>' +
-          '<select onchange="TIDJ.setThen(' + i + ',\'rightPct.sign\',this.value)"><option>+</option><option>-</option></select>' +
-          '<input type="text" value="' + esc((t.rightPct||{}).val) + '" placeholder="输入数值" oninput="TIDJ.setThen(' + i + ',\'rightPct.val\',this.value)" />') +
+      '<span class="jd-star">*</span><span class="jd-pct">百分比 %</span>' +
+      '<select onchange="TIDJ.setThen(' + i + ',\'rightPct.sign\',this.value)"><option>+</option><option>-</option></select>' +
+      '<input type="text" value="' + esc((t.rightPct||{}).val) + '" placeholder="输入数值" oninput="TIDJ.setThen(' + i + ',\'rightPct.val\',this.value)" />' +
       '</div></div></div></div>';
   }
   J.pickBranch = function (i) { CD._bi = i; branchCondRender(); };
@@ -945,7 +922,7 @@
     else {
       if (CD._side === '标称值对比' && CD.right) {
         var nt = nomTypeOf(CD.right);
-        if (nt !== '单值' && CD.cmp !== '满足') { U.toast('被对比标称值类型为「' + nt + '」，不配置修饰符，对比符号由类型推导为「满足」'); return; }
+        if (nt !== '单值' && CD.cmp !== '满足') { U.toast('被对比标称值类型为「' + nt + '」，对比符号由类型推导为「满足」'); return; }
         if (nt === '单值' && CD.cmp === '满足') { U.toast('被对比标称值为单值时，对比符号请用 = != < ≤ > ≥，不可用「满足」'); return; }
       }
       var rightOk = CD.right || (CD.rightWhat === '自定义数值' && CD.rightVal);
