@@ -285,7 +285,7 @@
           }).join('') + '</div>' : '')
         : '<div class="pm-then" style="margin-top:6px"><input type="text" value="' + esc(roundSummary({ condOn: false, base: R.base })) + '" disabled />' +
           '<a class="link ms-ed" onclick="TIDM.roundBase()"><i class="fa fa-pencil"></i> 编辑</a></div>');
-    U.modalShell('编辑修约规则', inner, 'TIDM.roundOk()', '确 定', 0);
+    U.modalShell('编辑修约规则', inner, 'TIDM.roundOk()', '确 定', 0, 'pm-narrow');
   }
   M.roundCond = function (v) { R.condOn = v; roundOuter(); };
   M.roundOk = function () {
@@ -334,7 +334,7 @@
     };
     global.TIDM._cb = M._cb;
     previewInto(cfg);
-    U.modalShell('编辑修约规则', basePanel(cfg, 'TIDM._cb'), 'TIDM._roundBaseOk()', '确 定', 1);
+    U.modalShell('编辑修约规则', basePanel(cfg, 'TIDM._cb'), 'TIDM._roundBaseOk()', '确 定', 1, 'pm-narrow');
     M._baseDone = done; M._baseCfg = cfg;
     function paint() { var i = $('mrIn'), o = $('mrOut'); if (i && o) { i.value = M.in; o.value = M.out; } }
     M._paint = paint;

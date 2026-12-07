@@ -27,7 +27,7 @@
     '全进位（向上取整）': '向正无穷方向取整：只要舍弃部分有非零数字即进位',
     '全舍弃（向零取整/截断）': '向零方向取整（截断）：直接舍去所有多余数字',
     '指定间隔修约': '按指定间隔修约：结果为间隔值的整数倍',
-    '直接取值': '直接取值：直接取值为指定数字'
+    '直接取值': '直接取值为指定数字'
   };
   var INTERVALS = ['0.01', '0.02', '0.05', '0.1', '0.2', '0.5', '1', '5'];
   var OPS_NUM = ['=', '!=', '<', '≤', '>', '≥', 'in', 'not in', 'between', 'is null', 'is not null'];
@@ -150,7 +150,7 @@
     ROUND_HELP: ROUND_HELP, INTERVALS: INTERVALS, OPS_NUM: OPS_NUM, OPS_TEXT: OPS_TEXT,
     OPS_ENUM: OPS_ENUM, VAR_KINDS: VAR_KINDS, LOGIC: LOGIC, poolFor: poolFor, specList: specList,
     specOptions: specOptions, testList: testList, subItemList: subItemList, allVarsOf: allVarsOf,
-    modalShell: function (t, i, ok, l, layer) { modalShell(t, i, ok, l, layer); },
+    modalShell: function (t, i, ok, l, layer, boxClass) { modalShell(t, i, ok, l, layer, boxClass); },
     host: host, toast: function (m) { (global.toast || alert)(m); } };
 
   var P = { list: [], idx: -1, draft: null, sub: 'ctrl', page: 1, mpage: 1, _rin: '7.325', _rout: '', q: { name: '', symbol: '' } };
@@ -299,7 +299,7 @@
     return h;
   }
   function topMask() { var h = host(); return h.lastElementChild; }
-  function modalShell(title, inner, onOk, okLabel, layer) {
+  function modalShell(title, inner, onOk, okLabel, layer, boxClass) {
     var h = host(), li = layer || 0;
     // 同层重绘也必须先摘掉旧的那一层，否则会叠出两层同名弹窗
     for (var k = h.children.length - 1; k >= 0; k--) {
@@ -308,7 +308,7 @@
     var wrap = document.createElement('div');
     wrap.className = 'pm-mask'; wrap.setAttribute('data-layer', String(li));
     wrap.style.zIndex = String(Z[li]);
-    wrap.innerHTML = '<div class="pm-box" role="dialog" aria-modal="true">' +
+    wrap.innerHTML = '<div class="pm-box' + (boxClass ? ' ' + boxClass : '') + '" role="dialog" aria-modal="true">' +
       '<div class="pm-h"><h4>' + title + '</h4><button class="tid-close" onclick="TIDP.closeTop()">✕</button></div>' +
       '<div class="pm-b">' + inner + '</div>' +
       '<div class="pm-f"><button class="btn-outline" onclick="TIDP.closeTop()">取 消</button>' +
@@ -675,7 +675,7 @@
       '<div class="pm-rrow"><span class="pm-lab">输入值：</span><input type="text" id="pmRin" value="' + esc(P._rin) + '" oninput="TIDP.previewRound()" /></div>' +
       '<div class="pm-rrow"><span class="pm-lab">修约后：</span><input type="text" id="pmRout" value="' + esc(P._rout) + '" disabled /></div>' +
       '</div>';
-    modalShell('编辑修约规则', inner, 'TIDP.roundOk()', '确 定', 2);
+    modalShell('编辑修约规则', inner, 'TIDP.roundOk()', '确 定', 2, 'pm-narrow');
     P.previewRound();
   };
   P.setRound = function (k, v) {
