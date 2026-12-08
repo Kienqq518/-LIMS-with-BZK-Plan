@@ -274,10 +274,47 @@
 .jd-sides { display: inline-flex; gap: 4px; margin-bottom: 14px; }
 .jd-side-tab { padding: 5px 12px; font-size: 12.5px; color: #64748b; background: #eef2f7; border-radius: 4px; cursor: pointer; }
 .jd-side-tab.on { background: #fff; color: #2563eb; font-weight: 600; box-shadow: 0 1px 2px rgba(15,23,42,.08); }
-.jd-cmpgrid { display: grid; grid-template-columns: 1.5fr .8fr 1.5fr; gap: 14px; align-items: start; }
-.jd-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
-.jd-row select { width: 150px; }
-.jd-row input { width: 110px; }
+/* ── 编辑条件弹窗（IF-THEN-ELSE 树）：对齐真实系统 ─────────────────
+ * 页签条：IF / ELSE IF / ELSE 作下沿页签，+ELSE IF、+ELSE 推到最右 */
+.jd-btabs { display: flex; align-items: flex-end; gap: 2px; border-bottom: 1px solid #eef2f7; margin: 4px 0 16px; }
+.jd-btab { display: inline-flex; align-items: center; gap: 9px; padding: 9px 18px; font-size: 13px; color: #475569;
+  background: #f8fafc; border: 1px solid #eef2f7; border-bottom: 0; border-radius: 6px 6px 0 0; cursor: pointer; }
+.jd-btab.on { background: #eaf2ff; color: #2563eb; font-weight: 600; border-color: #d7e6fb; }
+.jd-btab i { color: #94a3b8; font-size: 11px; }
+.jd-btabs-r { margin-left: auto; display: flex; gap: 10px; padding-bottom: 9px; }
+/* IF 条件行：一行四段（类型 / 变量 / 操作符 / 取值），不再被 width:100% 撑成竖排 */
+.jd-brow1 { display: grid; grid-template-columns: 42px 1.05fr 1.25fr .8fr minmax(0, 1.5fr) 26px;
+  gap: 12px; align-items: center; }
+.jd-brow1 + .jd-brow1 { margin-top: 10px; }
+.jd-brow1 select, .jd-brow1 input { width: 100%; min-width: 0; }
+.jd-brow1 .ms-tagbox { width: 100%; min-width: 0; }
+.jd-brow1 .jd-jchip { font-size: 11px; color: #64748b; background: #eef2f7; border-radius: 3px;
+  padding: 1px 6px; text-align: center; }
+.jd-brow1 .jd-delc { text-align: center; color: #ef4444; cursor: pointer; font-size: 12px; }
+/* ＋and / ＋or：整行对半的虚线幽灵按钮 */
+.jd-joins { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+.jd-joins button { display: flex; align-items: center; justify-content: center; gap: 6px; height: 34px;
+  font-size: 13px; color: #475569; background: #fff; border: 1px dashed #d3dce8; border-radius: 6px; cursor: pointer; }
+.jd-joins button:hover { border-color: #2563eb; color: #2563eb; }
+/* THEN 块：and/or 切换 + 删除靠右 */
+.jd-sides { display: flex; gap: 4px; align-items: center; width: 100%; margin-bottom: 14px; }
+.jd-bjoin-r { margin-left: auto; display: inline-flex; align-items: center; gap: 12px; }
+.jd-jsegw { display: inline-flex; border: 1px solid #e2e8f0; border-radius: 4px; overflow: hidden; }
+.jd-jseg { padding: 3px 13px; font-size: 12px; color: #64748b; background: #fff; border: 0; cursor: pointer; }
+.jd-jseg.on { background: #eaf2ff; color: #2563eb; font-weight: 600; }
+.jd-thenlab { font-size: 12.5px; color: #64748b; margin: 18px 0 8px; }
+/* 比较三列：参数名吃掉剩余宽度，输入数值不再折行 */
+.jd-cmpgrid { display: grid; grid-template-columns: 1.55fr .72fr 1.55fr; gap: 14px; align-items: start; }
+.jd-cg-cell { min-width: 0; }
+.jd-type { margin-top: 8px; }
+.jd-type select { width: 118px; }
+.jd-row { display: flex; gap: 8px; align-items: center; flex-wrap: nowrap; margin-top: 8px; }
+.jd-row select { width: 150px; flex: 0 0 auto; }
+.jd-row .jd-pname { flex: 1 1 130px; width: auto; min-width: 96px; max-width: 230px; }
+.jd-row .jd-sgn { flex: 0 0 auto; width: 62px; }
+.jd-row input { flex: 1 1 100px; min-width: 78px; width: auto; }
+.jd-star { color: #ef4444; flex: 0 0 auto; }
+.jd-pct { flex: 0 0 auto; padding: 6px 8px; }
 .jd-star { color: #ef4444; }
 .jd-pct { border: 1px solid #dcdfe6; border-radius: 4px; padding: 6px 10px; font-size: 12.5px; color: #64748b; background: #fff; white-space: nowrap; }
 .jd-sep { display: flex; align-items: flex-end; height: 100%; padding-top: 26px; }
