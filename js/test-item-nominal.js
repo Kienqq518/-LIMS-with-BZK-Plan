@@ -117,11 +117,10 @@
   }
   var N = { rail: 0 };
 
-  function railHtml(active, onChange, items, hideRoot) {
+  function railHtml(active, onChange) {
     if (!hasSubs()) return '';
-    var root = (TID.state.name || '').slice(0, 7) + '…';
+    // 试验主项名称已在抽屉「基本信息」给出，左侧只列试验子项，不再重复展示
     return '<div class="nv-rail"><div class="nv-rail-t"><i class="nv-bar"></i>试验子项</div>' +
-      (hideRoot ? '' : '<div class="nv-root">' + esc(root) + '</div>') +
       norm().map(function (s, i) {
         return '<div class="nv-item' + (i === active ? ' on' : '') + '" onclick="' + onChange + '(' + i + ')">' + esc(s) + '</div>';
       }).join('') + '</div>';
@@ -195,9 +194,8 @@
   function renderNom() {
     var body = $('tidBody'), gs = nomGroups();
     var gi = N.rail = Math.min(N.rail, gs.length - 1);
-    // 标称值 tab：左侧只列 3 个试验子项，不展示试验主项名称（对齐真实系统）
-    body.innerHTML = '<div class="nv-wrap">' + railHtml(gi, 'TIDN.pickRail', null, true) +
-      '<div class="nv-main"><div class="nv-bar">' +
+    body.innerHTML = '<div class="nv-wrap">' + railHtml(gi, 'TIDN.pickRail') +
+      '<div class="nv-main"><div class="nv-tools">' +
       '<button class="btn-outline" onclick="TIDN.copyDlg()"><i class="fa fa-copy"></i> 复制标称值</button>' +
       '<button class="btn-primary" onclick="TIDN.editNom(' + gi + ',-1)"><i class="fa fa-plus"></i> 试验项标称值</button>' +
       '<button class="btn-outline nv-del" onclick="TIDN.clearAll()">删 除</button></div>' +
@@ -559,7 +557,7 @@
         }).join('') + '</div>';
     }
     body.innerHTML = '<div class="nv-wrap">' + railHtml(J.rail, 'TIDJ.pickRail') +
-      '<div class="nv-main"><div class="nv-bar"><button class="btn-outline nv-del" onclick="TIDJ.clearAll()">删 除</button></div>' + inner + '</div></div>';
+      '<div class="nv-main"><div class="nv-tools"><button class="btn-outline nv-del" onclick="TIDJ.clearAll()">删 除</button></div>' + inner + '</div></div>';
   }
   /* 计数型四要素：计数对象 / 目标结论值 / 比较符 / 阈值（常量或规格参数换算） */
   function countRow(c, j, i) {

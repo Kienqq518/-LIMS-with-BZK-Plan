@@ -192,18 +192,14 @@
 .nv-rail { flex: 0 0 178px; border-right: 1px solid #eef2f7; padding-right: 12px; }
 .nv-rail-t { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: #1e293b; margin-bottom: 10px; }
 .nv-bar { display: inline-block; width: 3px; height: 13px; background: #2563eb; border-radius: 2px; }
-.nv-root { font-size: 12.5px; color: #64748b; padding: 7px 10px; background: #f8fafc; border-radius: 4px; margin-bottom: 4px; }
 .nv-item { font-size: 13px; color: #475569; padding: 8px 10px; border-radius: 4px; cursor: pointer; }
 .nv-item:hover { background: #f8fafc; }
 .nv-item.on { background: #eef2f7; color: #0f172a; font-weight: 600; }
 .nv-main { flex: 1 1 auto; min-width: 0; }
-.nv-main > .nv-bar:first-child { display: none; }
-.nv-bar-row { display: flex; }
-.nv-bar { display: flex; }
-div.nv-bar { display: flex; gap: 12px; align-items: center; margin-bottom: 16px; }
-.nv-bar.nv-filt { display: none; }
-.nv-main .nv-bar { justify-content: flex-start; }
-.nv-main .nv-bar .nv-del { margin-left: auto; }
+/* 工具条独立成类：过去它和蓝色竖条图标共用 .nv-bar，
+ * 被 .nv-main > .nv-bar:first-child{display:none} 整条吞掉，导致标称值/结果判定的按钮一直看不见 */
+.nv-tools { display: flex; gap: 12px; align-items: center; margin-bottom: 16px; }
+.nv-tools .nv-del { margin-left: auto; }
 .nv-card { border: 1px solid #eef2f7; border-radius: 6px; padding: 14px 16px; margin-bottom: 14px; }
 .nv-card-h { display: flex; align-items: center; gap: 10px; font-size: 13px; color: #1e293b; margin-bottom: 10px; }
 .nv-card-h b { font-weight: 600; }
