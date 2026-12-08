@@ -283,7 +283,7 @@
     var specs = U.specList();
     if (d.type === '公式') return '';
     d.varsByKind = d.varsByKind || {};
-    var pick = '<div class="pm-vars"><div class="pm-vhead"><span class="req">*</span> 请勾选自变量：</div>' +
+    var pick = '<div class="pm-vars"><div class="pm-vhead"><span class="req">*</span> 请勾选自变量：</div><div class="pm-vbody">' +
       '<div class="pm-vrow"><span class="pm-vlab">规格参数：</span><span class="pm-vbox">' +
       specs.map(function (sp) {
         var on = d.vars.some(function (x) { return x.label === sp.name; });
@@ -291,14 +291,24 @@
           ' onchange="TIDN.pickVar(\'' + esc(sp.name) + '\',this.checked)" />' + esc(sp.name) + '</label>';
       }).join('') + '</span></div>' +
       ['preset|预设值', 'measured|实测值', 'computed|计算值'].map(function (t) {
-        var k = t.split('|')[0], lab = t.split('|')[1], sel = d.varsByKind[k] || { test: '', param: '' };
+        var k = t.split('|')[0], lab = t.split('|')[1];
+        var sel = d.varsByKind[k] || (d.varsByKind[k] = { test: '' });
+        var chosen = [];
+        d.vars.forEach(function (v, vi) { if (v.kind === k) chosen.push({ label: v.label, vi: vi }); });
+        var pool = sel.test ? (U.poolFor(sel.test)[k] || []) : [];
+        var rest = pool.filter(function (n) { return !chosen.some(function (c) { return c.label === n; }); });
         return '<div class="pm-vrow"><span class="pm-vlab">' + lab + '：</span><span class="pm-vbox">' +
           '<select class="pm-vtest" onchange="TIDN.varTest(\'' + k + '\',this.value)"><option value="">请选择试验项</option>' +
           U.testList().map(function (x) { return '<option' + (x === sel.test ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>' +
-          '<select class="pm-vpick" ' + (sel.test ? '' : 'disabled') + ' onchange="TIDN.varPick(\'' + k + '\',this.value)"><option value="">请选择</option>' +
-          (sel.test ? U.poolFor(sel.test)[k].map(function (n) { return '<option' + (n === sel.param ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') : '') +
-          '</select></span></div>';
-      }).join('') + '</div>';
+          '<span class="pm-vpick ms-tagbox">' +
+          chosen.map(function (c) {
+            return '<span class="tid-tag"><span>' + esc(c.label) + '</span>' +
+              '<i class="fa fa-times" title="移除该参数" onclick="TIDN.unpickVar(\'' + k + '\',' + c.vi + ',event)"></i></span>';
+          }).join('') +
+          '<select class="pm-vadd"' + (sel.test ? '' : ' disabled') + ' onchange="TIDN.varPick(\'' + k + '\',this.value)">' +
+          '<option value="">' + (sel.test ? '请选择' : '先选试验项') + '</option>' +
+          rest.map(function (n) { return '<option>' + esc(n) + '</option>'; }).join('') + '</select></span></div>';
+      }).join('') + '</div></div>';
     if (!d.vars.length) return pick + '<div class="pm-need">请先勾选至少一个自变量</div>';
     var off = d.vars.length, cols = DEP_COLS[d.type] || [{ k: 'v', h: d.type }];
     var head = d.vars.map(function (v, vi) {
@@ -332,10 +342,24 @@
     }).join('');
     return pick + '<table class="data-table nv-edit"><thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody></table>';
   }
-  N.varTest = function (k, v) { ND.d.varsByKind[k] = { test: v, param: '' }; nomModal(); };
-  N.varPick = function (k, v) {
-    var d = ND.d; d.varsByKind[k] = { test: d.varsByKind[k].test, param: v };
-    if (v && !d.vars.some(function (x) { return x.label === v; })) d.vars.push({ kind: k, label: v, mode: 'fixed' });
+  /* 自变量列与行数据同步：d.vars 是唯一来源，列顺序 = 下标，因变量列一律排在自变量之后 */
+  function addVar(d, kind, label) {
+    if (!label || d.vars.some(function (x) { return x.label === label; })) return false;
+    d.vars.push({ kind: kind, label: label, mode: 'fixed' });
+    d.rows.forEach(function (r) { r.splice(d.vars.length - 1, 0, ''); });   // 新列插到因变量列之前
+    return true;
+  }
+  function delVar(d, vi) {
+    if (vi < 0 || vi >= d.vars.length) return;
+    d.vars.splice(vi, 1);
+    d.rows.forEach(function (r) { r.splice(vi, 1); });
+  }
+  N.varTest = function (k, v) { ND.d.varsByKind[k] = { test: v }; nomModal(); };
+  N.varPick = function (k, v) { if (v) addVar(ND.d, k, v); nomModal(); };
+  N.unpickVar = function (k, vi, ev) {
+    if (ev) ev.stopPropagation();
+    var d = ND.d;
+    if (d.vars[vi] && d.vars[vi].kind === k) delVar(d, vi);
     nomModal();
   };
   N.setNOp = function (ri, ci, v) { var r = ND.d.rows[ri]; if (typeof r[ci] !== 'object') r[ci] = { op: '', val: '' }; r[ci].op = v; };
@@ -362,9 +386,8 @@
   };
   N.pickVar = function (name, on) {
     var d = ND.d;
-    if (on) { if (!d.vars.some(function (x) { return x.label === name; })) d.vars.push({ kind: '规格参数', label: name, mode: 'fixed' }); }
-    else d.vars = d.vars.filter(function (x) { return x.label !== name; });
-    d.rows = d.rows.map(function (r) { return r.slice(0, d.vars.length + 1); });
+    if (on) addVar(d, '规格参数', name);
+    else { var vi = -1; d.vars.forEach(function (x, i) { if (x.label === name) vi = i; }); delVar(d, vi); }
     nomModal();
   };
   N.varMode = function (vi, m) {
@@ -448,13 +471,13 @@
       });
     });
     N._copyRows = rows;
+    // 对齐真实系统：普通单行下拉 + 「请选择」占位，弹窗收窄，不再铺 14 行列表框和层级说明
     var inner = '<div class="pm-grid" style="grid-template-columns:1fr"><div class="pm-fi">' +
       '<span class="pm-lab req">请选择要复制的标称值：</span><span class="pm-ctl">' +
-      '<select size="14" id="nvCopy" style="height:auto">' + rows.map(function (n, i) {
+      '<select id="nvCopy" style="width:320px;max-width:100%"><option value="">请选择</option>' + rows.map(function (n, i) {
         return '<option value="' + i + '"' + (n.sel ? '' : ' disabled') + '>' + Array(n.d + 1).join('　') + (n.sel ? '' : '▾ ') + esc(n.t) + '</option>';
-      }).join('') + '</select>' +
-      '<span class="nv-hint">层级：大类 → 样品 → 型号 → 试验项（试验子项）→ 标称值；灰色为分组节点，只可复制单条标称值。</span></span></div></div>';
-    U.modalShell('复制标称值', inner, 'TIDN.copyOk()', '确 定', 1);
+      }).join('') + '</select></span></div></div>';
+    U.modalShell('复制标称值', inner, 'TIDN.copyOk()', '确 定', 1, 'pm-narrow');
   };
   N.copyOk = function () {
     var s = $('nvCopy');

@@ -366,7 +366,7 @@
           return '<span class="tid-tag"><span>' + esc(n) + '</span><i class="fa fa-times" onclick="TIDP.varUnpick(\'' + p[0] + '\',\'' + esc(n) + '\')"></i></span>';
         }).join('') + '</span></span></div>';
     });
-    return '<div class="pm-vars"><div class="pm-vhead"><span class="req">*</span> 请勾选自变量：</div>' + rows + '</div>';
+    return '<div class="pm-vars"><div class="pm-vhead"><span class="req">*</span> 请勾选自变量：</div><div class="pm-vbody">' + rows + '</div></div>';
   }
 
   function mapTable() {
