@@ -239,11 +239,35 @@
 .jd-rules-h label { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .jd-add { margin-left: auto; padding: 7px 18px; }
 .jd-cond, .jd-concl { border: 1px solid #eef2f7; border-radius: 6px; padding: 12px 16px; margin-bottom: 12px; background: #fff; }
-.jd-cond > b, .jd-concl > b { font-size: 13px; color: #1e293b; }
-.jd-side { font-size: 12px; color: #94a3b8; margin-left: 10px; }
-.jd-c { display: flex; align-items: center; gap: 26px; margin-top: 12px; font-size: 13px; color: #334155; flex-wrap: wrap; }
-.jd-c b { font-weight: 500; color: #1e293b; }
+.jd-concl { background: #f8fafc; }
+.jd-chd { display: flex; align-items: center; gap: 10px; }
+.jd-chd > b { font-size: 13px; color: #1e293b; }
+.jd-del-r { margin-left: auto; }
+.jd-side { font-size: 12px; color: #94a3b8; padding-left: 10px; border-left: 1px solid #e2e8f0; }
+
+/* 判定条件树：IF / ELSE IF 加粗，THEN 转灰；每条比较行 = 浅边框圆角盒，三列（左参数+标签 / 符号 / 右标称值+标签） */
+.jd-brow { margin-top: 4px; }
+.jd-bkey { font-size: 12px; font-weight: 700; color: #334155; letter-spacing: .04em; margin: 14px 0 6px; }
+.jd-bkey.is-then { font-weight: 500; color: #94a3b8; }
+.jd-bline { display: grid; grid-template-columns: minmax(180px, 1.05fr) 104px minmax(0, 2fr);
+  gap: 14px; align-items: center; border: 1px solid #e2e8f0; border-radius: 6px;
+  padding: 10px 16px; background: #fff; }
+.jd-bline + .jd-bline, .jd-bjoin + .jd-bline { margin-top: 8px; }
+.jd-bc { min-width: 0; }
+.jd-bc b { display: block; font-weight: 600; color: #1e293b; font-size: 13px; margin-bottom: 5px;
+  overflow: hidden; text-overflow: ellipsis; }
+.jd-bc b + .jd-btags { margin-bottom: 0; }
+.jd-btags { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.jd-bop { text-align: center; font-size: 13px; color: #475569; }
+.jd-bjoin { font-size: 12px; color: #94a3b8; margin: 8px 0 0; }
+
+/* 普通条件（标称值对比）沿用同一套三列，只是不再套内层盒——卡片本身就是那层盒 */
+.jd-c { display: grid; grid-template-columns: minmax(180px, 1.05fr) 104px minmax(0, 2fr);
+  gap: 14px; align-items: center; margin-top: 12px; font-size: 13px; color: #334155; }
+.jd-c b { font-weight: 600; color: #1e293b; }
 .jd-cmp { color: #475569; }
+.jd-tag { font-size: 11px; color: #2563eb; border: 1px solid #bfdbfe; background: #eff6ff;
+  border-radius: 3px; padding: 1px 6px; white-space: nowrap; }
 .jd-concl-b { display: flex; gap: 14px; margin-top: 12px; }
 .jd-concl-b select { width: 260px; }
 .jd-cmpbox { border: 1px solid #eef2f7; border-radius: 6px; padding: 14px 16px; background: #f8fafc; }

@@ -98,7 +98,7 @@
       ] },
       { sub: '绝缘厚度测量', items: [
         { name: '绝缘标称厚度', symbol: '', unit: 'mm', remark: '', multi: false, type: '最小值', v: { minOp: '≥', min: '4.5' } },
-        { name: '偏心率标称最大值', symbol: '', unit: '', remark: '', multi: false, type: '最大值', v: { maxOp: '≤', max: '0.15' } }
+        { name: '偏心率标称最大值', symbol: '', unit: '%', remark: '', multi: false, type: '最大值', v: { maxOp: '≤', max: '0.15' } }
       ] },
       { sub: '金属屏蔽', items: [
         { name: '铜带标称厚度', symbol: '', unit: 'mm', remark: '', multi: false, type: '单值', v: { single: '0.10' } },
@@ -497,35 +497,80 @@
   };
 
   /* ══════════════ 二、结果判定 ══════════════ */
+  /* 结果判定按「试验子项」各存一份：左侧切 导体 / 绝缘厚度测量 / 金属屏蔽 就是切数据，
+   * 无子项的试验项用固定键 __self__。历史结构 st.judges 是单对象，检测到就迁移到第一位。 */
   function judge() {
     var st = TID.state;
-    if (!st.judges) {
-      st.judges = { param: '结论', paramType: '下拉选项', options: ['合格', '不合格'], method: '系统判定', level: levelDefault(),
-        ruleMode: hasSubs() ? '判定对比' : '试验参数对比', conditions: [], conclusions: [] };
-      var seed = SEED_J[st.name];
-      if (seed) { st.judges.conditions = clone(seed.conditions); st.judges.conclusions = clone(seed.conclusions); }
-      else if (hasSubs()) {
-        st.judges.conditions = norm().map(function (s) { return { source: s + '-结论', op: '包含', values: ['合格'] }; });
-        st.judges.conclusions = [{ value: '合格', logic: '当满足所有条件时' }, { value: '不合格', logic: '不满足任一条件时' }];
-      }
+    if (!st.judges) st.judges = {};
+    if (st.judges.conditions) {                     // 旧结构迁移
+      var legacy = st.judges; st.judges = {}; st.judges[hasSubs() ? (norm()[0] || '#0') : '__self__'] = legacy;
     }
-    return st.judges;
+    var subs = hasSubs();
+    var key = subs ? (norm()[J.rail] || ('#' + J.rail)) : '__self__';
+    if (!st.judges[key]) {
+      var j0 = { param: '结论', paramType: '下拉选项', options: ['合格', '不合格'], method: '系统判定',
+        level: levelDefault(), ruleMode: '试验参数对比', conditions: [], conclusions: [] };
+      var bag = SEED_J[st.name];
+      var seed = subs ? (bag && bag[key]) : bag;
+      if (seed && seed.conditions) {
+        j0.conditions = clone(seed.conditions);
+        j0.conclusions = clone(seed.conclusions);
+      }
+      st.judges[key] = j0;
+    }
+    return st.judges[key];
   }
+  /* 种子按真实系统截图：结构尺寸检查按三个试验子项各一套；无子项的试验项直接给 conditions */
   var SEED_J = {
     '结构尺寸检查': {
-      conditions: [
-        { branch: true, _side: '标称值对比', branches: [
-          { kind: 'IF', ifs: [{ type: '实测值', v: '导体结构', op: '不包含', values: ['实心导体'], join: 'and' }],
-            thens: [{ side: '标称值对比', leftType: '实测值', left: '导体单丝根数(根)', cmp: '满足',
-                      rightType: '最小值', right: '导体最少单线数量(根)', join: 'and' }] },
-          { kind: 'ELSE IF', ifs: [{ type: '实测值', v: '导体结构', op: '包含', values: ['紧压绞合圆形'], join: 'and' }],
-            thens: [{ side: '标称值对比', leftType: '实测值', left: '导体直径(mm)', cmp: '满足',
-                      rightType: '范围', right: '导体最大最小直径（紧压绞合圆型）(mm)', join: 'and' }] }
-        ] },
-        { _side: '标称值对比', leftType: '实测值', left: '导体直径(mm)', cmp: '满足',
-          rightType: '最大值', right: '导体最大直径（铜芯，实心/非紧压绞合）(mm)' }
-      ],
-      conclusions: [{ value: '合格', logic: '当满足所有条件时' }, { value: '不合格', logic: '不满足任一条件时' }]
+      /* 图1 / 图2 / 图3：导体——条件1 单分支，条件2 一个 IF + 两个 ELSE IF，THEN 侧两条用 and 连接 */
+      '导体': {
+        conditions: [
+          { branch: true, _side: '标称值对比', branches: [
+            { kind: 'IF', ifs: [{ type: '实测值', v: '导体结构', op: '不包含', values: ['实心导体'], join: 'and' }],
+              thens: [{ side: '标称值对比', leftType: '实测值', left: '导体单丝根数(根)', cmp: '满足',
+                        rightType: '最小值', right: '导体最少单线数量(根)', join: 'and' }] }
+          ] },
+          { branch: true, _side: '标称值对比', branches: [
+            { kind: 'IF', ifs: [{ type: '实测值', v: '导体结构', op: '包含', values: ['实心导体'], join: 'and' }],
+              thens: [{ side: '标称值对比', leftType: '实测值', left: '导体直径(mm)', cmp: '满足',
+                        rightType: '最大值', right: '导体最大直径（铜芯，实心/非紧压绞合）(mm)', join: 'and' },
+                      { side: '标称值对比', leftType: '实测值', left: '导体直径(mm)', cmp: '满足',
+                        rightType: '最小值', right: '导体最小直径（铜芯，实心）(mm)', join: 'and' }] },
+            { kind: 'ELSE IF', ifs: [{ type: '实测值', v: '导体结构', op: '包含', values: ['非紧压绞合圆形'], join: 'and' }],
+              thens: [{ side: '标称值对比', leftType: '实测值', left: '导体直径(mm)', cmp: '满足',
+                        rightType: '最大值', right: '导体最大直径（铜芯，实心/非紧压绞合）(mm)', join: 'and' }] },
+            { kind: 'ELSE IF', ifs: [{ type: '实测值', v: '导体结构', op: '包含', values: ['紧压绞合圆形'], join: 'and' }],
+              thens: [{ side: '标称值对比', leftType: '实测值', left: '导体直径(mm)', cmp: '满足',
+                        rightType: '范围', right: '导体最大最小直径（紧压绞合圆型）(mm)', join: 'and' }] }
+          ] }
+        ],
+        conclusions: [{ value: '合格', logic: '当满足所有条件时' }, { value: '不合格', logic: '不满足任一条件时' }]
+      },
+      /* 图5：绝缘厚度测量——最小厚度 ≥ 标称×90%−0.1；偏心率 ≤ 标称最大值 */
+      '绝缘厚度测量': {
+        conditions: [
+          { side: '标称值对比', leftType: '计算值', left: '绝缘厚度最小值(mm)', cmp: '满足',
+            right: '绝缘标称厚度（mm）', rightExpr: '*90%-0.1', rightKind: '最小值' },
+          { side: '标称值对比', leftType: '计算值', left: '偏心率(%)', cmp: '满足',
+            right: '偏心率标称最大值（%）', rightKind: '最大值' }
+        ],
+        conclusions: [{ value: '合格', logic: '当满足所有条件时' }, { value: '不合格', logic: '不满足任一条件时' }]
+      },
+      /* 图6 / 图7：金属屏蔽——铜带厚度 ≥ 标称×90%（单值，符号人工选）；三处搭盖率分别 满足 最小搭盖率 */
+      '金属屏蔽': {
+        conditions: [
+          { side: '标称值对比', leftType: '计算值', left: '铜带厚度最小值(mm)', cmp: '≥',
+            right: '铜带标称厚度（mm）', rightExpr: '*90%', rightKind: '单值' },
+          { side: '标称值对比', leftType: '计算值', left: '搭盖率 1(%)', cmp: '满足',
+            right: '铜带最小搭盖率（%）', rightKind: '最小值' },
+          { side: '标称值对比', leftType: '计算值', left: '搭盖率 2(%)', cmp: '满足',
+            right: '铜带最小搭盖率（%）', rightKind: '最小值' },
+          { side: '标称值对比', leftType: '计算值', left: '搭盖率 3(%)', cmp: '满足',
+            right: '铜带最小搭盖率（%）', rightKind: '最小值' }
+        ],
+        conclusions: [{ value: '合格', logic: '当满足所有条件时' }, { value: '不合格', logic: '不满足任一条件时' }]
+      }
     },
     '老化前绝缘的机械性能': {
       conditions: [
@@ -570,8 +615,8 @@
         '<div class="jd-rules-h" style="margin-top:18px"><span class="jd-cap"><i class="nv-bar"></i>结论</span>' +
         '<button class="btn-save jd-add" onclick="TIDJ.addConcl()"><i class="fa fa-plus"></i> 结论</button></div>' +
         j.conclusions.map(function (c, i) {
-          return '<div class="jd-concl"><b>结论' + (i + 1) + '</b>' +
-            '<a class="link danger" onclick="TIDJ.delConcl(' + i + ')"><i class="fa fa-trash"></i> 删除</a>' +
+          return '<div class="jd-concl"><div class="jd-chd"><b>结论' + (i + 1) + '</b>' +
+            '<a class="link danger jd-del-r" onclick="TIDJ.delConcl(' + i + ')"><i class="fa fa-trash"></i> 删除</a></div>' +
             '<div class="jd-concl-b"><select onchange="TIDJ.setConcl(' + i + ',\'value\',this.value)">' +
             j.options.map(function (o) { return '<option' + (o === c.value ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>' +
             '<select onchange="TIDJ.setConcl(' + i + ',\'logic\',this.value)">' +
@@ -615,24 +660,24 @@
     return m[c] || c;
   }
   function branchCard(c, i) {
-    return '<div class="jd-cond jd-branch"><b>条件' + (i + 1) + '</b><span class="jd-side">判断条件</span>' +
+    return '<div class="jd-cond jd-branch"><div class="jd-chd"><b>条件' + (i + 1) + '</b><span class="jd-side">判断条件</span>' +
       '<span class="nv-ops"><a class="link" onclick="TIDJ.editCond(' + i + ')"><i class="fa fa-pencil"></i> 编辑</a>' +
-      '<a class="link danger" onclick="TIDJ.delCond(' + i + ')"><i class="fa fa-trash"></i> 删除</a></span>' +
+      '<a class="link danger" onclick="TIDJ.delCond(' + i + ')"><i class="fa fa-trash"></i> 删除</a></span></div>' +
       (c.branches || []).map(function (b) {
-        return '<div class="jd-brow"><span class="jd-bkey">' + b.kind + '</span>' +
+        return '<div class="jd-brow"><div class="jd-bkey' + (b.kind === 'IF' ? '' : ' is-else') + '">' + b.kind + '</div>' +
           (b.ifs || []).map(function (f) {
             return '<div class="jd-bline">' +
-              '<div><b>' + esc(f.v) + '</b>' + tag(f.type) + (isEnumVar(f) ? tag('下拉选项') : '') + '</div>' +
+              '<div class="jd-bc"><b>' + esc(f.v) + '</b><span class="jd-btags">' + tag(f.type) + (isEnumVar(f) ? tag('下拉选项') : '') + '</span></div>' +
               '<span class="jd-bop">' + esc(f.op) + '</span>' +
-              '<div><b>' + esc((f.values || []).join('、')) + '</b></div></div>';
+              '<div class="jd-bc"><b>' + esc((f.values || []).join('、')) + '</b></div></div>';
           }).join('') +
-          '<span class="jd-bkey">THEN</span>' +
+          '<div class="jd-bkey is-then">THEN</div>' +
           (b.thens || []).map(function (t, ti) {
-            return '<div class="jd-bline">' +
-              '<div><b>' + esc(t.left) + '</b>' + tag('标称值对比') + tag(t.leftType === '实测值' ? '实测参数' : '计算参数') + '</div>' +
-              '<span class="jd-bop">' + cmpSym(t.cmp) + '</span>' +
-              '<div><b>' + esc(t.right) + '</b>' + tag(t.rightType || '标称值') + '</div>' +
-              (ti > 0 ? '<span class="jd-bjoin">' + (t.join || 'and') + '</span>' : '') + '</div>';
+            return (ti > 0 ? '<div class="jd-bjoin">' + esc(t.join || 'and') + '</div>' : '') +
+              '<div class="jd-bline">' +
+                '<div class="jd-bc"><b>' + esc(t.left) + '</b><span class="jd-btags">' + tag('标称值对比') + tag(t.leftType === '实测值' ? '实测参数' : '计算参数') + '</span></div>' +
+                '<span class="jd-bop">' + cmpSym(t.cmp) + '</span>' +
+                '<div class="jd-bc"><b>' + esc(t.right) + '</b><span class="jd-btags">' + tag(t.rightType || '标称值') + '</span></div></div>';
           }).join('') + '</div>';
       }).join('') + '</div>';
   }
@@ -643,13 +688,18 @@
   }
   function condCard(c, i) {
     if (c.branch) return branchCard(c, i);
-    var left = c.source ? '<div class="jd-c"><b>' + esc(c.source) + '</b><span class="jd-cmp">' + esc(c.op) + '</span><span>' + esc((c.values || []).join('、')) + '</span><span class="nv-tag">下拉选项</span></div>'
-      : '<div class="jd-c"><b>' + esc(c.left) + '</b><span class="nv-tag">' + esc(c.leftType) + '</span><span class="jd-cmp">' + esc(c.cmp) + '</span>' +
-        '<span>' + esc(c.right || '') + '</span><span class="nv-tag">' + esc(c.rightKind || '标称值') + '</span></div>';
-    return '<div class="jd-cond"><b>条件' + (i + 1) + '</b><span class="nv-ops">' +
-      '<a class="link" onclick="TIDJ.editCond(' + i + ')"><i class="fa fa-pencil"></i> 编辑</a>' +
-      '<a class="link danger" onclick="TIDJ.delCond(' + i + ')"><i class="fa fa-trash"></i> 删除</a></span>' +
-      (c.source ? '' : '<span class="jd-side">' + esc(c.side) + '</span>') + left + '</div>';
+    var left = c.source
+      ? '<div class="jd-c"><div class="jd-bc"><b>' + esc(c.source) + '</b><span class="jd-btags">' + tag('下拉选项') + '</span></div>' +
+        '<span class="jd-bop">' + esc(c.op) + '</span><div class="jd-bc"><b>' + esc((c.values || []).join('、')) + '</b></div></div>'
+      : '<div class="jd-c"><div class="jd-bc"><b>' + esc(c.left) + '</b><span class="jd-btags">' +
+          tag(c.leftType === '实测值' ? '实测参数' : '计算参数') + '</span></div>' +
+        '<span class="jd-bop">' + cmpSym(c.cmp) + '</span>' +
+        '<div class="jd-bc"><b>' + esc(c.right || '') + esc(c.rightExpr || '') + '</b>' +
+          '<span class="jd-btags">' + tag(c.rightKind || '标称值') + '</span></div></div>';
+    return '<div class="jd-cond"><div class="jd-chd"><b>条件' + (i + 1) + '</b>' +
+      (c.source ? '' : '<span class="jd-side">' + esc(c.side || '标称值对比') + '</span>') +
+      '<span class="nv-ops"><a class="link" onclick="TIDJ.editCond(' + i + ')"><i class="fa fa-pencil"></i> 编辑</a>' +
+      '<a class="link danger" onclick="TIDJ.delCond(' + i + ')"><i class="fa fa-trash"></i> 删除</a></span></div>' + left + '</div>';
   }
   J.pickRail = function (i) { J.rail = i; renderJudge(); };
   J.set = function (k, v) { judge()[k] = v; renderJudge(); };
