@@ -117,11 +117,11 @@
   }
   var N = { rail: 0 };
 
-  function railHtml(active, onChange, items) {
+  function railHtml(active, onChange, items, hideRoot) {
     if (!hasSubs()) return '';
     var root = (TID.state.name || '').slice(0, 7) + '…';
     return '<div class="nv-rail"><div class="nv-rail-t"><i class="nv-bar"></i>试验子项</div>' +
-      '<div class="nv-root">' + esc(root) + '</div>' +
+      (hideRoot ? '' : '<div class="nv-root">' + esc(root) + '</div>') +
       norm().map(function (s, i) {
         return '<div class="nv-item' + (i === active ? ' on' : '') + '" onclick="' + onChange + '(' + i + ')">' + esc(s) + '</div>';
       }).join('') + '</div>';
@@ -195,7 +195,8 @@
   function renderNom() {
     var body = $('tidBody'), gs = nomGroups();
     var gi = N.rail = Math.min(N.rail, gs.length - 1);
-    body.innerHTML = '<div class="nv-wrap">' + railHtml(gi, 'TIDN.pickRail') +
+    // 标称值 tab：左侧只列 3 个试验子项，不展示试验主项名称（对齐真实系统）
+    body.innerHTML = '<div class="nv-wrap">' + railHtml(gi, 'TIDN.pickRail', null, true) +
       '<div class="nv-main"><div class="nv-bar">' +
       '<button class="btn-outline" onclick="TIDN.copyDlg()"><i class="fa fa-copy"></i> 复制标称值</button>' +
       '<button class="btn-primary" onclick="TIDN.editNom(' + gi + ',-1)"><i class="fa fa-plus"></i> 试验项标称值</button>' +
@@ -222,7 +223,10 @@
 
   var ND = null;
   N.editNom = function (gi, ii) {
-    ND = { gi: gi, ii: ii, d: ii >= 0 ? clone(nomGroups()[gi].items[ii]) : blankNom(gi) };
+    var g = nomGroups()[gi];
+    ND = { gi: gi, ii: ii, d: ii >= 0 ? clone(g.items[ii]) : blankNom(gi) };
+    // 种子数据没写 sub 时按所属分组回填，否则「试验子项」下拉匹配不到会错显成第一项
+    if (!ND.d.sub) ND.d.sub = g.sub || norm()[gi] || '';
     nomModal();
   };
   function blankNom(gi) {

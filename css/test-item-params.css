@@ -49,6 +49,9 @@
 .pm-f { flex-shrink: 0; display: flex; justify-content: flex-end; gap: 12px; padding: 12px 22px; border-top: 1px solid #eef2f7; }
 
 .pm-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 28px; align-items: center; }
+/* 相邻 .pm-grid 块之间补竖向节奏：与内部行间距 16px 对齐，避免堆叠块贴在一起
+   （与 .pm-mapsw 的 margin-bottom 折叠取大值，不会叠加） */
+.pm-grid + .pm-grid { margin-top: 16px; }
 .pm-fi { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .pm-fi.pm-wide { grid-column: 1 / -1; }
 .pm-lab { flex: 0 0 auto; font-size: 13px; color: #475569; text-align: right; white-space: nowrap; }
