@@ -757,6 +757,12 @@
     var isNom = side === '标称值对比';
     m.leftPct = m.leftPct || { sign: '+', val: '' };
     m.rightPct = m.rightPct || { sign: '+', val: '' };
+    m.rightParamType = m.rightParamType || '实测值';
+    /* 类型下拉：参数侧（左右都要）只有 实测值 / 计算值 两档 */
+    function typeSel(val, k) {
+      return '<select onchange="' + on(k) + '"><option' + (val === '计算值' ? ' selected' : '') + '>计算值</option>' +
+        '<option' + (val !== '计算值' ? ' selected' : '') + '>实测值</option></select>';
+    }
     function opt(pool, cur) {
       return '<option value="">请选择</option>' + pool.map(function (n) {
         return '<option' + (n === cur ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('');
@@ -767,6 +773,7 @@
         '<input type="text" value="' + esc(p.val) + '" placeholder="输入数值" oninput="' + on(k + '.val') + '" />';
     }
     var leftRow = '<select class="jd-pname" onchange="' + on('left') + '">' + opt(poolFn(m.leftType), m.left) + '</select>' + modTail(m.leftPct, 'leftPct');
+    var rightTypeSlot = '';
     var rightTop, rightRow;
     if (isNom) {
       rightTop = '<span class="pm-mut">标称值：</span>' + (m.right ? tag(nomTypeOf(m.right)) : '');
@@ -776,14 +783,17 @@
       rightTop = '<select class="jd-rwhat" onchange="' + on('rightWhat') + '"><option' + (custom ? '' : ' selected') + '>参数</option><option' + (custom ? ' selected' : '') + '>自定义数值</option></select>';
       rightRow = custom
         ? '<input class="jd-free" type="text" value="' + esc(m.rightVal || '') + '" placeholder="请输入" oninput="' + on('rightVal') + '" />'
-        : '<select class="jd-pname" onchange="' + on('right') + '">' + opt(poolFn('实测值'), m.right) + '</select>' + modTail(m.rightPct, 'rightPct');
+        : '<select class="jd-pname" onchange="' + on('right') + '">' + opt(poolFn(m.rightParamType), m.right) + '</select>' + modTail(m.rightPct, 'rightPct');
+      /* 自定义数值是手填常量，没有参数类型可选，所以只有「参数」形态才出类型下拉 */
+      if (!custom) rightTypeSlot = typeSel(m.rightParamType, 'rightParamType');
     }
     return '<div class="jd-cmpgrid">' +
       '<div class="jd-cg-cell"><span class="pm-mut">参数：</span>' +
-        (isNom ? '<div class="jd-type"><select onchange="' + on('leftType') + '"><option' + (m.leftType === '计算值' ? ' selected' : '') + '>计算值</option><option' + (m.leftType === '实测值' ? ' selected' : '') + '>实测值</option></select></div>' : '') +
+        '<div class="jd-type">' + typeSel(m.leftType, 'leftType') + '</div>' +
         '<div class="jd-row">' + leftRow + '</div></div>' +
       '<div class="jd-sep">' + sepHtml(side, m.right, m.cmp, on('cmp')) + '</div>' +
       '<div class="jd-cg-cell"><div class="jd-type">' + rightTop + '</div>' +
+        (rightTypeSlot ? '<div class="jd-type">' + rightTypeSlot + '</div>' : '') +
         '<div class="jd-row">' + rightRow + '</div></div>' +
       '</div>';
   }
@@ -793,7 +803,7 @@
     var j = judge();
     CD = J._ci >= 0 ? clone(j.conditions[J._ci]) : (j.ruleMode === '判定对比'
       ? { source: (norm()[0] || '') + '-结论', op: '包含', values: ['合格'] }
-      : { side: '标称值对比', leftType: '计算值', left: '', leftPct: { on: false, sign: '+', val: '' }, cmp: '满足', rightKind: '标称值', right: '', rightPct: { on: false, sign: '+', val: '' }, branch: false });
+      : { side: '标称值对比', leftType: '计算值', left: '', leftPct: { on: false, sign: '+', val: '' }, cmp: '满足', rightKind: '标称值', right: '', rightParamType: '实测值', rightPct: { on: false, sign: '+', val: '' }, branch: false });
     CD._side = CD.side || '标称值对比';
     CD.leftPct = CD.leftPct || { on: false, sign: '+', val: '' };
     CD.rightPct = CD.rightPct || { on: false, sign: '+', val: '' };
@@ -863,7 +873,7 @@
   }
   function newCond() { return { type: '实测值', v: '', op: '包含', values: [], join: 'and' }; }
   function newThen() { return { side: '标称值对比', leftType: '实测值', left: '', leftPct: { sign: '+', val: '' },
-    cmp: '满足', rightType: '', right: '', rightPct: { sign: '+', val: '' }, join: 'and' }; }
+    cmp: '满足', rightType: '', right: '', rightParamType: '实测值', rightPct: { sign: '+', val: '' }, join: 'and' }; }
   function blankBranch(kind) { return { kind: kind, ifs: [newCond()], thens: [newThen()] }; }
   function toBranches() {
     var b = blankBranch('IF');
@@ -960,7 +970,10 @@
   J.setThen = function (i, k, v) {
     var t = CD.branches[CD._bi].thens[i], ps = k.split('.');
     if (ps.length > 1) { t[ps[0]] = t[ps[0]] || {}; t[ps[0]][ps[1]] = v; } else t[k] = v;
-    if (k === 'right' || k === 'side' || k === 'leftType' || k === '_side') {
+    if (k === 'leftType') t.left = '';
+    if (k === 'rightParamType') t.right = '';
+    if (k === 'rightWhat') t.right = t.rightWhat === '自定义数值' ? '' : t.right;
+    if (k === 'right' || k === 'side' || k === 'leftType' || k === '_side' || k === 'rightParamType') {
       if (k === '_side') t.side = v;
       if (cmpLocked(t.right, t.side)) t.cmp = '满足';
       else if (t.cmp === '满足') t.cmp = '';
@@ -990,7 +1003,10 @@
       if (cmpLocked(v, CD._side)) CD.cmp = '满足';
       else if (CD.cmp === '满足') CD.cmp = '';
     }
-    if (k === 'leftType' || k === 'rightWhat' || k === 'right') condRender();
+    if (k === 'leftType') CD.left = '';
+    if (k === 'rightParamType') CD.right = '';
+    if (k === 'rightWhat') CD.right = CD.rightWhat === '自定义数值' ? '' : CD.right;
+    if (k === 'leftType' || k === 'rightWhat' || k === 'right' || k === 'rightParamType') condRender();
   };
   J.side = function (s) {
     CD._side = s; CD.side = s;
