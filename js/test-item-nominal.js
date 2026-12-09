@@ -10,24 +10,50 @@
   var NOM_TYPES = ['单值', '公差', '范围', '最大值', '最小值', '公式'];
   var MIN_OPS = ['>', '≥'], MAX_OPS = ['<', '≤'];
   var CMP_OPS_NUM = ['=', '!=', '<', '≤', '>', '≥'];
-  var CMP_OPS_CONFORM = ['满足'];
-  /* 对比符号不让人工判断，由被对比标称值的类型直接推导并置灰：
-   *   未选标称值 ⇒ empty，符号区禁选；选定后即时推导，避免先选符号再选标称值造成错配
-   *   非单值（公差 / 范围 / 最大值 / 最小值 / 公式）⇒ derived，唯一取值「满足」，控件置灰不可选
-   *   单值 ⇒ pick，放开修饰符与全部对比符号（= != < ≤ > ≥），「满足」不出现在下拉里、也不可被选中
-   * 措辞迭代：原系统用「符合」，语义不准——表达的不是"符合标准"，而是"满足该标称值给出的约束"，
-   * 统一改为「满足」，配置态展示与下拉词表同步替换。
-   * 「百分比 % ± 数值」动态修饰符所有类型均可配置，与符号推导互不影响。
-   * 报告打印口径不在本原型范围内，配置态只展示「满足」。 */
-  function cmpOpsFor(nomType) { return nomType === '单值' ? CMP_OPS_NUM : CMP_OPS_CONFORM; }
-  function cmpMode(nomName, side) {
-    if (side !== '标称值对比') return 'pick';
-    if (!nomName) return 'empty';
-    return nomTypeOf(nomName) === '单值' ? 'pick' : 'derived';
+  var CMP_CONFORM = '满足';
+  /* ── 符号区口径（只有一条规则）──────────────────────────────────
+   * 对比符号 = 被对比标称值「自带的上下限符号」，不让配置人员判断方向：
+   *   单值 / 公式     没有自带方向 → 人工选 = != < ≤ > ≥（「满足」不可选）
+   *   最大值          锁定它的 maxOp（产品标准里通常是 ≤）
+   *   最小值          锁定它的 minOp（通常是 ≥）
+   *   范围 / 公差     两端同时约束，单个符号表达不了 → 锁定「满足」
+   *   上下限符号没填  空态，提示去标称值里补，绝不给默认值
+   * 「满足」只承担一个精确定义：区间两端同时成立；它不是「非单值」的同义词。
+   * 措辞迭代：原系统写「符合」，语义不准——不是"符合标准"，而是"满足该标称值给出的区间约束"，
+   * 统一改为「满足」。
+   * 百分比修饰符只有 单值 / 公式 可配：修饰符的用途是把「基准值」推导成「阈值」
+   *   （GB/T 12706.2 式(4) t_min ≥ 0.9t_n − 0.1，t_n 是表8 的标称厚度=单值）。
+   *   最大/最小值 本身已是阈值，范围/公差 是阈值区间，再打折会造出标准里不存在的判据；
+   *   真需要折减应新增一条标称值条目，保留名称与来源条款，可追溯。 */
+  function cmpSpec(nomName, side) {
+    if (side !== '标称值对比') return { kind: 'pick', ops: CMP_OPS_NUM };
+    if (!nomName) return { kind: 'empty' };
+    var it = nomItemOf(nomName);
+    if (!it) return { kind: 'pick', ops: CMP_OPS_NUM };   // 跨项/历史引用，清单里查不到 → 退回人工选
+    var v = it.v || {};
+    if (it.type === '单值' || it.type === '公式') return { kind: 'pick', ops: CMP_OPS_NUM };
+    if (it.type === '范围' || it.type === '公差') return { kind: 'locked', op: CMP_CONFORM };
+    if (it.type === '最大值') return v.maxOp ? { kind: 'locked', op: v.maxOp } : { kind: 'unset', miss: '上限符号' };
+    return v.minOp ? { kind: 'locked', op: v.minOp } : { kind: 'unset', miss: '下限符号' };
   }
-  function cmpLocked(nomName, side) { return cmpMode(nomName, side) === 'derived'; }
-  TIDN_UTIL = { cmpMode: cmpMode, cmpLocked: cmpLocked, nomItemOf: nomItemOf,
-    nomTypeOf: function (n) { return nomTypeOf(n); } };
+  function cmpForcedOp(nomName, side) { var sp = cmpSpec(nomName, side); return sp.kind === 'locked' ? sp.op : ''; }
+  /* 修饰符门槛：只有单值/公式（以及还没选标称值时）渲染，选了收窄类型就整段不渲染 */
+  function modAllowed(nomName, side) {
+    if (side !== '标称值对比') return true;
+    var it = nomItemOf(nomName);
+    if (!it) return true;
+    return it.type === '单值' || it.type === '公式';
+  }
+  /* 判定式自检：锁定态必须等于推导值，人工态不许出现「满足」 */
+  function thenCmpErr(t) {
+    var sp = cmpSpec(t.right, t.side || '标称值对比');
+    if (sp.kind === 'unset') return '被对比标称值还没选' + sp.miss + '，请先到标称值里补上';
+    if (sp.kind === 'locked' && t.cmp !== sp.op) return '对比符号由被对比标称值推导为「' + sp.op + '」，不可改成「' + (t.cmp || '空') + '」';
+    if (sp.kind === 'pick' && t.cmp === CMP_CONFORM) return '被对比标称值是单值/公式，对比符号请用 = != < ≤ > ≥，不可用「满足」';
+    return '';
+  }
+  TIDN_UTIL = { cmpSpec: cmpSpec, cmpForcedOp: cmpForcedOp, modAllowed: modAllowed, thenCmpErr: thenCmpErr,
+    nomItemOf: nomItemOf, nomTypeOf: function (n) { return nomTypeOf(n); } };
   global.TIDNU = TIDN_UTIL;
   /* 结论聚合方式两大家族：条件型（任一/全部/取反）与计数型（满足条数达标 / 不满足条数超限）。
    * 计数型是飞书 Story 第 8 项要求新增的形态：典型场景落锤冲击——
@@ -80,6 +106,13 @@
 
   /* ══════════════ 一、标称值 ══════════════ */
   var SEED_N = {
+    /* GB/T 2951.11-2008 老化前绝缘机械性能要求（判定条件引用的两条下限） */
+    '老化前绝缘的机械性能': [
+      { sub: '', items: [
+        { name: '抗张强度最小值（老化前）', symbol: '', unit: 'N/mm²', remark: 'GBT 2951.11-2008 表3', multi: false, type: '最小值', v: { minOp: '≥', min: '12.5' } },
+        { name: '断裂伸长率最小值（老化前）', symbol: '', unit: '%', remark: 'GBT 2951.11-2008 表3', multi: false, type: '最小值', v: { minOp: '≥', min: '150' } }
+      ] }
+    ],
     '结构尺寸检查': [
       { sub: '导体', items: [
         { name: '导体最少单线数量', symbol: '', unit: '根', remark: '', multi: true, type: '最小值',
@@ -94,10 +127,16 @@
         { name: '导体最大直径（铜芯，实心/非紧压绞合）', symbol: '', unit: 'mm', remark: '', multi: true, type: '最大值',
           vars: [{ kind: '规格参数', label: '导体结构', mode: 'fixed' }, { kind: '规格参数', label: '导体标称截面积S(mm²)', mode: 'fixed' }],
           rows: (function (flat, w) { var o = []; for (var i = 0; i < flat.length; i += w) o.push(flat.slice(i, i + w)); return o; })(
-            '实心导体|25|5.7|实心导体|35|6.7|实心导体|50|7.8|实心导体|70|9.4|实心导体|95|11.0|实心导体|120|12.4|实心导体|150|13.8|实心导体|185|15.4|实心导体|240|17.6|实心导体|300|19.8'.split('|'), 3) }
+            '实心导体|25|5.7|实心导体|35|6.7|实心导体|50|7.8|实心导体|70|9.4|实心导体|95|11.0|实心导体|120|12.4|实心导体|150|13.8|实心导体|185|15.4|实心导体|240|17.6|实心导体|300|19.8'.split('|'), 3) },
+        { name: '导体最小直径（铜芯，实心）', symbol: '', unit: 'mm', remark: '', multi: true, type: '最小值',
+          vars: [{ kind: '规格参数', label: '导体结构', mode: 'fixed' }, { kind: '规格参数', label: '导体标称截面积S(mm²)', mode: 'fixed' }],
+          rows: (function (flat, w) { var o = []; for (var i = 0; i < flat.length; i += w) o.push(flat.slice(i, i + w)); return o; })(
+            '实心导体|25|5.5|实心导体|35|6.5|实心导体|50|7.5|实心导体|70|9.1|实心导体|95|10.7|实心导体|120|12.1|实心导体|150|13.5|实心导体|185|15.0|实心导体|240|17.2|实心导体|300|19.3'.split('|'), 3) }
       ] },
       { sub: '绝缘厚度测量', items: [
-        { name: '绝缘标称厚度', symbol: '', unit: 'mm', remark: '', multi: false, type: '最小值', v: { minOp: '≥', min: '4.5' } },
+        /* GB/T 12706.2 表8 的「绝缘标称厚度」是固定基准值 → 单值；
+           式(4) t_min ≥ 0.9t_n − 0.1 的下限由判定侧的百分比修饰符推导，不写在标称值里 */
+        { name: '绝缘标称厚度', symbol: 't_n', unit: 'mm', remark: 'GBT 12706.2 表8', multi: false, type: '单值', v: { single: '3.4' } },
         { name: '偏心率标称最大值', symbol: '', unit: '%', remark: '', multi: false, type: '最大值', v: { maxOp: '≤', max: '0.15' } }
       ] },
       { sub: '金属屏蔽', items: [
@@ -528,17 +567,17 @@
         conditions: [
           { branch: true, _side: '标称值对比', branches: [
             { kind: 'IF', ifs: [{ type: '实测值', v: '导体结构', op: '不包含', values: ['实心导体'], join: 'and' }],
-              thens: [{ side: '标称值对比', leftType: '实测值', left: '导体单丝根数(根)', cmp: '满足',
+              thens: [{ side: '标称值对比', leftType: '实测值', left: '导体单丝根数(根)', cmp: '≥',
                         rightType: '最小值', right: '导体最少单线数量(根)', join: 'and' }] }
           ] },
           { branch: true, _side: '标称值对比', branches: [
             { kind: 'IF', ifs: [{ type: '实测值', v: '导体结构', op: '包含', values: ['实心导体'], join: 'and' }],
-              thens: [{ side: '标称值对比', leftType: '实测值', left: '导体直径(mm)', cmp: '满足',
+              thens: [{ side: '标称值对比', leftType: '实测值', left: '导体直径(mm)', cmp: '≤',
                         rightType: '最大值', right: '导体最大直径（铜芯，实心/非紧压绞合）(mm)', join: 'and' },
-                      { side: '标称值对比', leftType: '实测值', left: '导体直径(mm)', cmp: '满足',
+                      { side: '标称值对比', leftType: '实测值', left: '导体直径(mm)', cmp: '≥',
                         rightType: '最小值', right: '导体最小直径（铜芯，实心）(mm)', join: 'and' }] },
             { kind: 'ELSE IF', ifs: [{ type: '实测值', v: '导体结构', op: '包含', values: ['非紧压绞合圆形'], join: 'and' }],
-              thens: [{ side: '标称值对比', leftType: '实测值', left: '导体直径(mm)', cmp: '满足',
+              thens: [{ side: '标称值对比', leftType: '实测值', left: '导体直径(mm)', cmp: '≤',
                         rightType: '最大值', right: '导体最大直径（铜芯，实心/非紧压绞合）(mm)', join: 'and' }] },
             { kind: 'ELSE IF', ifs: [{ type: '实测值', v: '导体结构', op: '包含', values: ['紧压绞合圆形'], join: 'and' }],
               thens: [{ side: '标称值对比', leftType: '实测值', left: '导体直径(mm)', cmp: '满足',
@@ -550,25 +589,25 @@
       /* 图5：绝缘厚度测量——最小厚度 ≥ 标称×90%−0.1；偏心率 ≤ 标称最大值 */
       '绝缘厚度测量': {
         conditions: [
-          { side: '标称值对比', leftType: '计算值', left: '绝缘厚度最小值(mm)', cmp: '满足',
-            right: '绝缘标称厚度（mm）', rightKind: '最小值',
+          { side: '标称值对比', leftType: '计算值', left: '绝缘厚度最小值(mm)', cmp: '≥',
+            right: '绝缘标称厚度（mm）', rightKind: '单值',
             rightPct: { pct: '90', sign: '-', val: '0.1' } },
-          { side: '标称值对比', leftType: '计算值', left: '偏心率(%)', cmp: '满足',
+          { side: '标称值对比', leftType: '计算值', left: '偏心率(%)', cmp: '≤',
             right: '偏心率标称最大值（%）', rightKind: '最大值' }
         ],
         conclusions: [{ value: '合格', logic: '当满足所有条件时' }, { value: '不合格', logic: '不满足任一条件时' }]
       },
-      /* 图6 / 图7：金属屏蔽——铜带厚度 ≥ 标称×90%（单值，符号人工选）；三处搭盖率分别 满足 最小搭盖率 */
+      /* 图6 / 图7：金属屏蔽——铜带厚度 ≥ 标称×90%（单值，符号人工选）；三处搭盖率 ≥ 最小搭盖率（最小值自带 ≥） */
       '金属屏蔽': {
         conditions: [
           { side: '标称值对比', leftType: '计算值', left: '铜带厚度最小值(mm)', cmp: '≥',
             right: '铜带标称厚度（mm）', rightKind: '单值',
             rightPct: { pct: '90', sign: '', val: '' } },
-          { side: '标称值对比', leftType: '计算值', left: '搭盖率 1(%)', cmp: '满足',
+          { side: '标称值对比', leftType: '计算值', left: '搭盖率 1(%)', cmp: '≥',
             right: '铜带最小搭盖率（%）', rightKind: '最小值' },
-          { side: '标称值对比', leftType: '计算值', left: '搭盖率 2(%)', cmp: '满足',
+          { side: '标称值对比', leftType: '计算值', left: '搭盖率 2(%)', cmp: '≥',
             right: '铜带最小搭盖率（%）', rightKind: '最小值' },
-          { side: '标称值对比', leftType: '计算值', left: '搭盖率 3(%)', cmp: '满足',
+          { side: '标称值对比', leftType: '计算值', left: '搭盖率 3(%)', cmp: '≥',
             right: '铜带最小搭盖率（%）', rightKind: '最小值' }
         ],
         conclusions: [{ value: '合格', logic: '当满足所有条件时' }, { value: '不合格', logic: '不满足任一条件时' }]
@@ -576,8 +615,8 @@
     },
     '老化前绝缘的机械性能': {
       conditions: [
-        { side: '标称值对比', leftType: '计算值', left: '抗张强度中间值(N/mm²)', cmp: '满足', right: '抗张强度最小值（老化前）(N/mm²)', rightKind: '最小值' },
-        { side: '标称值对比', leftType: '计算值', left: '断裂伸长率中间值(%)', cmp: '满足', right: '断裂伸长率最小值（老化前）(%)', rightKind: '最小值' }
+        { side: '标称值对比', leftType: '计算值', left: '抗张强度中间值(N/mm²)', cmp: '≥', right: '抗张强度最小值（老化前）(N/mm²)', rightKind: '最小值' },
+        { side: '标称值对比', leftType: '计算值', left: '断裂伸长率中间值(%)', cmp: '≥', right: '断裂伸长率最小值（老化前）(%)', rightKind: '最小值' }
       ],
       conclusions: [{ value: '合格', logic: '当满足所有条件时' }, { value: '不合格', logic: '不满足任一条件时' }]
     }
@@ -734,14 +773,12 @@
 
   /* 符号区：条件行与分支 THEN 共用，杜绝两处规则不一致 */
   function sepHtml(side, rightName, cur, onSet) {
-    var mode = cmpMode(rightName, side);
-    if (mode === 'derived') {
-      return '<div class="jd-derived"><b>满足</b></div>';
-    }
-    if (mode === 'empty') return '<div class="jd-derived is-off"><b>—</b><span>选定标称值后自动推导符号</span></div>';
+    var sp = cmpSpec(rightName, side);
+    if (sp.kind === 'empty') return '<div class="jd-derived is-off"><b>—</b><span>选定标称值后自动推导符号</span></div>';
+    if (sp.kind === 'unset') return '<div class="jd-derived is-off"><b>—</b><span>该标称值未选' + esc(sp.miss) + '，请先去标称值里补</span></div>';
+    if (sp.kind === 'locked') return '<div class="jd-derived"><b>' + esc(sp.op) + '</b></div>';
     return '<select onchange="' + onSet + '"><option value="">请选择</option>' +
-      cmpOpsFor(side === '标称值对比' ? nomTypeOf(rightName) : '单值').map(function (o) {
-        return '<option' + (o === cur ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select>';
+      sp.ops.map(function (o) { return '<option' + (o === cur ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select>';
   }
 
   /* ± 符号下拉：两边共用，避免三处写法漂移。默认「请选择」= 不叠加百分比修饰符 */
@@ -791,7 +828,8 @@
     var rightTop, rightRow;
     if (isNom) {
       rightTop = '<span class="pm-mut">标称值：</span>' + (m.right ? tag(nomTypeOf(m.right)) : '');
-      rightRow = '<select class="jd-pname" onchange="' + on('right') + '">' + opt(nomNames(), m.right) + '</select>' + modTail(m.rightPct, 'rightPct');
+      rightRow = '<select class="jd-pname" onchange="' + on('right') + '">' + opt(nomNames(), m.right) + '</select>' +
+        (modAllowed(m.right, side) ? modTail(m.rightPct, 'rightPct') : '');
     } else {
       var custom = m.rightWhat === '自定义数值';
       rightTop = '<select class="jd-rwhat" onchange="' + on('rightWhat') + '"><option' + (custom ? '' : ' selected') + '>参数</option><option' + (custom ? ' selected' : '') + '>自定义数值</option></select>';
@@ -817,7 +855,7 @@
     var j = judge();
     CD = J._ci >= 0 ? clone(j.conditions[J._ci]) : (j.ruleMode === '判定对比'
       ? { source: (norm()[0] || '') + '-结论', op: '包含', values: ['合格'] }
-      : { side: '标称值对比', leftType: '计算值', left: '', leftPct: { pct: '', sign: '', val: '' }, cmp: '满足', rightKind: '标称值', right: '', rightParamType: '实测值', rightPct: { pct: '', sign: '', val: '' }, branch: false });
+      : { side: '标称值对比', leftType: '计算值', left: '', leftPct: { pct: '', sign: '', val: '' }, cmp: '', rightKind: '标称值', right: '', rightParamType: '实测值', rightPct: { pct: '', sign: '', val: '' }, branch: false });
     CD._side = CD.side || '标称值对比';
     CD.leftPct = CD.leftPct || { pct: '', sign: '', val: '' };
     CD.rightPct = CD.rightPct || { pct: '', sign: '', val: '' };
@@ -887,7 +925,7 @@
   }
   function newCond() { return { type: '实测值', v: '', op: '包含', values: [], join: 'and' }; }
   function newThen() { return { side: '标称值对比', leftType: '实测值', left: '', leftPct: { pct: '', sign: '', val: '' },
-    cmp: '满足', rightType: '', right: '', rightParamType: '实测值', rightPct: { pct: '', sign: '', val: '' }, join: 'and' }; }
+    cmp: '', rightType: '', right: '', rightParamType: '实测值', rightPct: { pct: '', sign: '', val: '' }, join: 'and' }; }
   function blankBranch(kind) { return { kind: kind, ifs: [newCond()], thens: [newThen()] }; }
   function toBranches() {
     var b = blankBranch('IF');
@@ -989,8 +1027,9 @@
     if (k === 'rightWhat') t.right = t.rightWhat === '自定义数值' ? '' : t.right;
     if (k === 'right' || k === 'side' || k === 'leftType' || k === '_side' || k === 'rightParamType') {
       if (k === '_side') t.side = v;
-      if (cmpLocked(t.right, t.side)) t.cmp = '满足';
-      else if (t.cmp === '满足') t.cmp = '';
+      var forced = cmpForcedOp(t.right, t.side);
+      if (forced) t.cmp = forced;
+      else if (t.cmp === CMP_CONFORM) t.cmp = '';
     }
     branchCondRender();
   };
@@ -1014,8 +1053,9 @@
       return;
     }
     if (k === 'right' && CD._side === '标称值对比') {
-      if (cmpLocked(v, CD._side)) CD.cmp = '满足';
-      else if (CD.cmp === '满足') CD.cmp = '';
+      var forced = cmpForcedOp(v, CD._side);
+      if (forced) CD.cmp = forced;
+      else if (CD.cmp === CMP_CONFORM) CD.cmp = '';
     }
     if (k === 'leftType') CD.left = '';
     if (k === 'rightParamType') CD.right = '';
@@ -1024,7 +1064,7 @@
   };
   J.side = function (s) {
     CD._side = s; CD.side = s;
-    if (s === '标称值对比' && cmpLocked(CD.right, s)) CD.cmp = '满足';
+    CD.cmp = cmpForcedOp(CD.right, s) || (CD.cmp === CMP_CONFORM ? '' : CD.cmp);
     condRender();
   };
   J.addVal = function (v) { if (v && CD.values.indexOf(v) < 0) CD.values.push(v); condRender(); };
@@ -1037,8 +1077,13 @@
         if (b.kind !== 'ELSE' && (!b.ifs.length || b.ifs.some(function (f) { return !f.v || !f.op || (!(f.values || []).length && !f.target); }))) {
           U.toast('分支「' + b.kind + '」的条件没填全（变量、对比符号、目标值都必填）'); return;
         }
-        if (!b.thens.length || b.thens.some(function (t) { return !t.left || !t.cmp || !t.right; })) {
-          U.toast('分支「' + b.kind + '」的 THEN 判定没填全（参数、对比符号、标称值都必填）'); return;
+        for (var ti = 0; ti < b.thens.length; ti++) {
+          var th = b.thens[ti];
+          if (!th.left || !th.cmp || !th.right) {
+            U.toast('分支「' + b.kind + '」第 ' + (ti + 1) + ' 条 THEN 没填全（参数、对比符号、标称值都必填）'); return;
+          }
+          var err = thenCmpErr(th);
+          if (err) { U.toast('分支「' + b.kind + '」第 ' + (ti + 1) + ' 条 THEN：' + err); return; }
         }
       }
       var out = { branch: true, branches: clone(CD.branches) };
@@ -1048,9 +1093,8 @@
     if (j.ruleMode === '判定对比') { if (!CD.source || !CD.op || !CD.values.length) { U.toast('请补全判定参数、对比符号与目标结论'); return; } }
     else {
       if (CD._side === '标称值对比' && CD.right) {
-        var nt = nomTypeOf(CD.right);
-        if (nt !== '单值' && CD.cmp !== '满足') { U.toast('被对比标称值类型为「' + nt + '」，对比符号由类型推导为「满足」'); return; }
-        if (nt === '单值' && CD.cmp === '满足') { U.toast('被对比标称值为单值时，对比符号请用 = != < ≤ > ≥，不可用「满足」'); return; }
+        var err = thenCmpErr({ right: CD.right, side: CD._side, cmp: CD.cmp });
+        if (err) { U.toast(err); return; }
       }
       var rightOk = CD.right || (CD.rightWhat === '自定义数值' && CD.rightVal);
       if (!CD.left || !CD.cmp || !rightOk) { U.toast('请补全参数、对比符号与被对比值'); return; }
