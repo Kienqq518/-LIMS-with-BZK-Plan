@@ -675,9 +675,9 @@
           (b.thens || []).map(function (t, ti) {
             return (ti > 0 ? '<div class="jd-bjoin">' + esc(t.join || 'and') + '</div>' : '') +
               '<div class="jd-bline">' +
-                '<div class="jd-bc"><b>' + esc(t.left) + '</b><span class="jd-btags">' + tag('标称值对比') + tag(t.leftType === '实测值' ? '实测参数' : '计算参数') + '</span></div>' +
+                '<div class="jd-bc"><b>' + esc(t.left) + esc(pctExpr(t.leftPct)) + '</b><span class="jd-btags">' + tag('标称值对比') + tag(t.leftType === '实测值' ? '实测参数' : '计算参数') + '</span></div>' +
                 '<span class="jd-bop">' + cmpSym(t.cmp) + '</span>' +
-                '<div class="jd-bc"><b>' + esc(t.right) + '</b><span class="jd-btags">' + tag(t.rightType || '标称值') + '</span></div></div>';
+                '<div class="jd-bc"><b>' + esc(t.right) + esc(pctExpr(t.rightPct)) + '</b><span class="jd-btags">' + tag(t.rightType || '标称值') + '</span></div></div>';
           }).join('') + '</div>';
       }).join('') + '</div>';
   }
@@ -691,10 +691,10 @@
     var left = c.source
       ? '<div class="jd-c"><div class="jd-bc"><b>' + esc(c.source) + '</b><span class="jd-btags">' + tag('下拉选项') + '</span></div>' +
         '<span class="jd-bop">' + esc(c.op) + '</span><div class="jd-bc"><b>' + esc((c.values || []).join('、')) + '</b></div></div>'
-      : '<div class="jd-c"><div class="jd-bc"><b>' + esc(c.left) + '</b><span class="jd-btags">' +
+      : '<div class="jd-c"><div class="jd-bc"><b>' + esc(c.left) + esc(pctExpr(c.leftPct)) + '</b><span class="jd-btags">' +
           tag(c.leftType === '实测值' ? '实测参数' : '计算参数') + '</span></div>' +
         '<span class="jd-bop">' + cmpSym(c.cmp) + '</span>' +
-        '<div class="jd-bc"><b>' + esc(c.right || '') + esc(c.rightExpr || '') + '</b>' +
+        '<div class="jd-bc"><b>' + esc(c.right || '') + esc(c.rightExpr || pctExpr(c.rightPct)) + '</b>' +
           '<span class="jd-btags">' + tag(c.rightKind || '标称值') + '</span></div></div>';
     return '<div class="jd-cond"><div class="jd-chd"><b>条件' + (i + 1) + '</b>' +
       (c.source ? '' : '<span class="jd-side">' + esc(c.side || '标称值对比') + '</span>') +
@@ -742,10 +742,13 @@
         return '<option' + (o === cur ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select>';
   }
 
-  /* ± 符号下拉：两边共用，避免三处写法漂移 */
+  /* ± 符号下拉：两边共用，避免三处写法漂移。默认「请选择」= 不叠加百分比修饰符 */
   function sgnSel(v, on) {
-    return '<select class="jd-sgn" onchange="' + on + '"><option' + (v === '-' ? '' : ' selected') + '>+</option><option' + (v === '-' ? ' selected' : '') + '>-</option></select>';
+    return '<select class="jd-sgn" onchange="' + on + '"><option value=""' + (!v ? ' selected' : '') + '>请选择</option>' +
+      '<option' + (v === '+' ? ' selected' : '') + '>+</option><option' + (v === '-' ? ' selected' : '') + '>-</option></select>';
   }
+  /* 修饰符回显：配了符号+数值才拼出表达式，卡片与弹窗口径一致 */
+  function pctExpr(p) { return (p && p.sign && p.val) ? (p.sign + p.val + '%') : ''; }
   /* 比较区（参数 | 符号 | 标称值/参数）——分支 THEN 与非分支条件共用，杜绝两处漂移。
    * 对齐口径（图2 / 图3 / 图4）：
    *   标称值对比    左 = 参数：/ 类型下拉 / 控件行    右 = 标称值：+类型标签 / 控件行
@@ -755,8 +758,8 @@
   function cmpGrid(m, on, poolFn) {
     var side = m._side || m.side || '标称值对比';
     var isNom = side === '标称值对比';
-    m.leftPct = m.leftPct || { sign: '+', val: '' };
-    m.rightPct = m.rightPct || { sign: '+', val: '' };
+    m.leftPct = m.leftPct || { sign: '', val: '' };
+    m.rightPct = m.rightPct || { sign: '', val: '' };
     m.rightParamType = m.rightParamType || '实测值';
     /* 类型下拉：参数侧（左右都要）只有 实测值 / 计算值 两档 */
     function typeSel(val, k) {
@@ -788,7 +791,7 @@
       if (!custom) rightTypeSlot = typeSel(m.rightParamType, 'rightParamType');
     }
     return '<div class="jd-cmpgrid">' +
-      '<div class="jd-cg-cell"><span class="pm-mut">参数：</span>' +
+      '<div class="jd-cg-cell"><div class="jd-type"><span class="pm-mut">参数：</span></div>' +
         '<div class="jd-type">' + typeSel(m.leftType, 'leftType') + '</div>' +
         '<div class="jd-row">' + leftRow + '</div></div>' +
       '<div class="jd-sep">' + sepHtml(side, m.right, m.cmp, on('cmp')) + '</div>' +
@@ -803,10 +806,10 @@
     var j = judge();
     CD = J._ci >= 0 ? clone(j.conditions[J._ci]) : (j.ruleMode === '判定对比'
       ? { source: (norm()[0] || '') + '-结论', op: '包含', values: ['合格'] }
-      : { side: '标称值对比', leftType: '计算值', left: '', leftPct: { on: false, sign: '+', val: '' }, cmp: '满足', rightKind: '标称值', right: '', rightParamType: '实测值', rightPct: { on: false, sign: '+', val: '' }, branch: false });
+      : { side: '标称值对比', leftType: '计算值', left: '', leftPct: { on: false, sign: '', val: '' }, cmp: '满足', rightKind: '标称值', right: '', rightParamType: '实测值', rightPct: { on: false, sign: '', val: '' }, branch: false });
     CD._side = CD.side || '标称值对比';
-    CD.leftPct = CD.leftPct || { on: false, sign: '+', val: '' };
-    CD.rightPct = CD.rightPct || { on: false, sign: '+', val: '' };
+    CD.leftPct = CD.leftPct || { on: false, sign: '', val: '' };
+    CD.rightPct = CD.rightPct || { on: false, sign: '', val: '' };
     CD._bi = 0;
     condRender();
   }
@@ -872,14 +875,14 @@
     return out.length ? out : U.poolFor(TID.state.name).measured;
   }
   function newCond() { return { type: '实测值', v: '', op: '包含', values: [], join: 'and' }; }
-  function newThen() { return { side: '标称值对比', leftType: '实测值', left: '', leftPct: { sign: '+', val: '' },
-    cmp: '满足', rightType: '', right: '', rightParamType: '实测值', rightPct: { sign: '+', val: '' }, join: 'and' }; }
+  function newThen() { return { side: '标称值对比', leftType: '实测值', left: '', leftPct: { sign: '', val: '' },
+    cmp: '满足', rightType: '', right: '', rightParamType: '实测值', rightPct: { sign: '', val: '' }, join: 'and' }; }
   function blankBranch(kind) { return { kind: kind, ifs: [newCond()], thens: [newThen()] }; }
   function toBranches() {
     var b = blankBranch('IF');
     b.thens = [{ side: CD._side || '标称值对比', leftType: CD.leftType || '实测值', left: CD.left || '',
-      leftPct: CD.leftPct || { sign: '+', val: '' }, cmp: CD.cmp || '', rightType: CD.rightType || '',
-      right: CD.right || '', rightPct: CD.rightPct || { sign: '+', val: '' }, join: 'and' }];
+      leftPct: CD.leftPct || { sign: '', val: '' }, cmp: CD.cmp || '', rightType: CD.rightType || '',
+      right: CD.right || '', rightPct: CD.rightPct || { sign: '', val: '' }, join: 'and' }];
     if (CD.source) { b.ifs = [{ type: '下拉选项', v: CD.source, op: CD.op || '包含', values: (CD.values || []).slice(), join: 'and' }]; }
     return [b];
   }
@@ -887,8 +890,8 @@
     var bi = CD._bi = Math.min(CD._bi || 0, CD.branches.length - 1);
     var b = CD.branches[bi];
     (b.thens || []).forEach(function (t) {
-      t.leftPct = t.leftPct || { sign: '+', val: '' };
-      t.rightPct = t.rightPct || { sign: '+', val: '' };
+      t.leftPct = t.leftPct || { sign: '', val: '' };
+      t.rightPct = t.rightPct || { sign: '', val: '' };
     });
     (b.ifs || []).forEach(function (f) { f.values = f.values || []; });
     var tabs = CD.branches.map(function (x, i) {
