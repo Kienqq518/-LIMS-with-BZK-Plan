@@ -746,6 +746,48 @@
   function sgnSel(v, on) {
     return '<select class="jd-sgn" onchange="' + on + '"><option' + (v === '-' ? '' : ' selected') + '>+</option><option' + (v === '-' ? ' selected' : '') + '>-</option></select>';
   }
+  /* 比较区（参数 | 符号 | 标称值/参数）——分支 THEN 与非分支条件共用，杜绝两处漂移。
+   * 对齐口径（图2 / 图3 / 图4）：
+   *   标称值对比    左 = 参数：/ 类型下拉 / 控件行    右 = 标称值：+类型标签 / 控件行
+   *   非标称值对比  左 = 参数：/ 控件行（无类型下拉）  右 = 参数·自定义数值 / 控件行
+   *   三格底边对齐，控件行永远落在同一行。
+   * on(field) 生成 onchange 片段，poolFn(kind) 生成参数候选池。 */
+  function cmpGrid(m, on, poolFn) {
+    var side = m._side || m.side || '标称值对比';
+    var isNom = side === '标称值对比';
+    m.leftPct = m.leftPct || { sign: '+', val: '' };
+    m.rightPct = m.rightPct || { sign: '+', val: '' };
+    function opt(pool, cur) {
+      return '<option value="">请选择</option>' + pool.map(function (n) {
+        return '<option' + (n === cur ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('');
+    }
+    function modTail(p, k) {
+      return '<span class="jd-star">*</span><span class="jd-pct">百分比 %</span>' +
+        sgnSel(p.sign, on(k + '.sign')) +
+        '<input type="text" value="' + esc(p.val) + '" placeholder="输入数值" oninput="' + on(k + '.val') + '" />';
+    }
+    var leftRow = '<select class="jd-pname" onchange="' + on('left') + '">' + opt(poolFn(m.leftType), m.left) + '</select>' + modTail(m.leftPct, 'leftPct');
+    var rightTop, rightRow;
+    if (isNom) {
+      rightTop = '<span class="pm-mut">标称值：</span>' + (m.right ? tag(nomTypeOf(m.right)) : '');
+      rightRow = '<select class="jd-pname" onchange="' + on('right') + '">' + opt(nomNames(), m.right) + '</select>' + modTail(m.rightPct, 'rightPct');
+    } else {
+      var custom = m.rightWhat === '自定义数值';
+      rightTop = '<select class="jd-rwhat" onchange="' + on('rightWhat') + '"><option' + (custom ? '' : ' selected') + '>参数</option><option' + (custom ? ' selected' : '') + '>自定义数值</option></select>';
+      rightRow = custom
+        ? '<input class="jd-free" type="text" value="' + esc(m.rightVal || '') + '" placeholder="请输入" oninput="' + on('rightVal') + '" />'
+        : '<select class="jd-pname" onchange="' + on('right') + '">' + opt(poolFn('实测值'), m.right) + '</select>' + modTail(m.rightPct, 'rightPct');
+    }
+    return '<div class="jd-cmpgrid">' +
+      '<div class="jd-cg-cell"><span class="pm-mut">参数：</span>' +
+        (isNom ? '<div class="jd-type"><select onchange="' + on('leftType') + '"><option' + (m.leftType === '计算值' ? ' selected' : '') + '>计算值</option><option' + (m.leftType === '实测值' ? ' selected' : '') + '>实测值</option></select></div>' : '') +
+        '<div class="jd-row">' + leftRow + '</div></div>' +
+      '<div class="jd-sep">' + sepHtml(side, m.right, m.cmp, on('cmp')) + '</div>' +
+      '<div class="jd-cg-cell"><div class="jd-type">' + rightTop + '</div>' +
+        '<div class="jd-row">' + rightRow + '</div></div>' +
+      '</div>';
+  }
+
   var CD = null;
   function condModal() {
     var j = judge();
@@ -776,29 +818,7 @@
       inner += '<div class="jd-cmpbox"><div class="jd-sides">' +
         ['标称值对比', '非标称值对比'].map(function (s) {
           return '<span class="jd-side-tab' + (s === side ? ' on' : '') + '" onclick="TIDJ.side(\'' + s + '\')">' + s + '</span>'; }).join('') + '</div>' +
-        '<div class="jd-cmpgrid">' +
-        '<div class="jd-cg-cell"><span class="pm-mut">参数：</span>' +
-          '<div class="jd-type"><select onchange="TIDJ.setC(\'leftType\',this.value)"><option' + (CD.leftType === '计算值' ? ' selected' : '') + '>计算值</option><option' + (CD.leftType === '实测值' ? ' selected' : '') + '>实测值</option></select></div>' +
-          '<div class="jd-row">' +
-          '<select class="jd-pname" onchange="TIDJ.setC(\'left\',this.value)"><option value="">请选择</option>' + paramNames(CD.leftType).map(function (n) {
-            return '<option' + (n === CD.left ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select>' +
-          '<span class="jd-star">*</span><span class="jd-pct">百分比 %</span>' + sgnSel(CD.leftPct.sign, "TIDJ.setC('leftPct.sign',this.value)") +
-          '<input type="text" value="' + esc(CD.leftPct.val) + '" placeholder="输入数值" oninput="TIDJ.setC(\'leftPct.val\',this.value)" /></div></div>' +
-        '<div class="jd-sep">' + sepHtml(side, CD.right, CD.cmp, "TIDJ.setC('cmp',this.value)") + '</div>' +
-        '<div class="jd-cg-cell"><span class="pm-mut">' + (side === '标称值对比' ? '标称值：' : '') + '</span><div class="jd-row">' +
-        (side === '标称值对比'
-          ? '<select class="jd-pname" onchange="TIDJ.setC(\'right\',this.value)"><option value="">请选择</option>' + nomNames().map(function (n) {
-              return '<option' + (n === CD.right ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select>' +
-            '<span class="jd-star">*</span><span class="jd-pct">百分比 %</span>' + sgnSel(CD.rightPct.sign, "TIDJ.setC('rightPct.sign',this.value)") +
-            '<input type="text" value="' + esc(CD.rightPct.val) + '" placeholder="输入数值" oninput="TIDJ.setC(\'rightPct.val\',this.value)" />'
-          : '<select class="jd-pname" onchange="TIDJ.setC(\'rightWhat\',this.value)"><option>参数</option><option' + (CD.rightWhat === '自定义数值' ? ' selected' : '') + '>自定义数值</option></select>' +
-            (CD.rightWhat === '自定义数值'
-              ? '<input type="text" value="' + esc(CD.rightVal || '') + '" placeholder="请输入" oninput="TIDJ.setC(\'rightVal\',this.value)" />'
-              : '<select class="jd-pname" onchange="TIDJ.setC(\'right\',this.value)"><option value="">请选择</option>' + paramNames('实测值').map(function (n) {
-                  return '<option' + (n === CD.right ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select>' +
-                '<span class="jd-star">*</span><span class="jd-pct">百分比 %</span>' + sgnSel(CD.rightPct.sign, "TIDJ.setC('rightPct.sign',this.value)") +
-                '<input type="text" value="' + esc(CD.rightPct.val) + '" placeholder="输入数值" oninput="TIDJ.setC(\'rightPct.val\',this.value)" />')) +
-        '</div></div></div></div>';
+        cmpGrid(CD, function (f) { return "TIDJ.setC('" + f + "',this.value)"; }, paramNames) + '</div>';
     }
     U.modalShell(J._ci >= 0 ? '编辑条件' : '添加条件', inner, 'TIDJ.condOk()', '确 定', 1);
   }
@@ -910,47 +930,15 @@
     return sp ? sp.options : [];
   }
   function thenBlock(t, i, n) {
-    var nt = nomTypeOf(t.right);
-    t.leftPct = t.leftPct || { sign: '+', val: '' };
-    t.rightPct = t.rightPct || { sign: '+', val: '' };
-    function sgn(v, on) {
-      return '<select class="jd-sgn" onchange="' + on + '"><option' + (v !== '-' ? ' selected' : '') + '>+</option><option' + (v === '-' ? ' selected' : '') + '>-</option></select>';
-    }
-    var leftRow = '<select class="jd-pname" onchange="TIDJ.setThen(' + i + ',\'left\',this.value)"><option value="">请选择</option>' +
-        varPool(t.leftType).map(function (x) { return '<option' + (x === t.left ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>' +
-      '<span class="jd-star">*</span><span class="jd-pct">百分比 %</span>' +
-      sgn(t.leftPct.sign, "TIDJ.setThen(" + i + ",'leftPct.sign',this.value)") +
-      '<input type="text" value="' + esc(t.leftPct.val) + '" placeholder="输入数值" oninput="TIDJ.setThen(' + i + ',\'leftPct.val\',this.value)" />';
-    var rightRow = t.side === '标称值对比'
-      ? '<select class="jd-pname" onchange="TIDJ.setThen(' + i + ',\'right\',this.value)"><option value="">请选择</option>' +
-          nomNames().map(function (x) { return '<option' + (x === t.right ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>' +
-        '<span class="jd-star">*</span><span class="jd-pct">百分比 %</span>' +
-        sgn(t.rightPct.sign, "TIDJ.setThen(" + i + ",'rightPct.sign',this.value)") +
-        '<input type="text" value="' + esc(t.rightPct.val) + '" placeholder="输入数值" oninput="TIDJ.setThen(' + i + ',\'rightPct.val\',this.value)" />'
-      : '<select class="jd-pname" onchange="TIDJ.setThen(' + i + ',\'rightWhat\',this.value)"><option>参数</option><option' + (t.rightWhat === '自定义数值' ? ' selected' : '') + '>自定义数值</option></select>' +
-        (t.rightWhat === '自定义数值'
-          ? '<input type="text" value="' + esc(t.rightVal || '') + '" placeholder="请输入" oninput="TIDJ.setThen(' + i + ',\'rightVal\',this.value)" />'
-          : '<select class="jd-pname" onchange="TIDJ.setThen(' + i + ',\'right\',this.value)"><option value="">请选择</option>' +
-              paramNames('实测值').map(function (x) { return '<option' + (x === t.right ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>' +
-            '<span class="jd-star">*</span><span class="jd-pct">百分比 %</span>' +
-            sgn(t.rightPct.sign, "TIDJ.setThen(" + i + ",'rightPct.sign',this.value)") +
-            '<input type="text" value="' + esc(t.rightPct.val) + '" placeholder="输入数值" oninput="TIDJ.setThen(' + i + ',\'rightPct.val\',this.value)" />');
     return '<div class="jd-cmpbox"><div class="jd-sides">' +
       ['标称值对比', '非标称值对比'].map(function (sd) {
-        return '<span class="jd-side-tab' + (sd === t.side ? ' on' : '') + '" onclick="TIDJ.setThen(' + i + ',\'_side\',\'' + sd + '\')">' + sd + '</span>'; }).join('') +
+        return '<span class="jd-side-tab' + (sd === (t.side || '标称值对比') ? ' on' : '') + '" onclick="TIDJ.setThen(' + i + ',\'_side\',\'' + sd + '\')">' + sd + '</span>'; }).join('') +
       (n > 1 ? '<span class="jd-bjoin-r"><span class="jd-jsegw">' +
         ['and', 'or'].map(function (o) {
           return '<button class="jd-jseg' + ((t.join || 'and') === o ? ' on' : '') + '" onclick="TIDJ.setThen(' + i + ',\'join\',\'' + o + '\')">' + o + '</button>'; }).join('') +
         '</span><a class="link danger" onclick="TIDJ.delThen(' + i + ')"><i class="fa fa-trash"></i> 删除</a></span>' : '') +
       '</div>' +
-      '<div class="jd-cmpgrid">' +
-      '<div class="jd-cg-cell"><span class="pm-mut">参数：</span>' +
-        '<div class="jd-type"><select onchange="TIDJ.setThen(' + i + ',\'leftType\',this.value)"><option' + (t.leftType === '实测值' ? ' selected' : '') + '>实测值</option><option' + (t.leftType === '计算值' ? ' selected' : '') + '>计算值</option></select></div>' +
-        '<div class="jd-row">' + leftRow + '</div></div>' +
-      '<div class="jd-sep">' + sepHtml(t.side, t.right, t.cmp, "TIDJ.setThen(" + i + ",'cmp',this.value)") + '</div>' +
-      '<div class="jd-cg-cell"><span class="pm-mut">标称值：</span>' + (t.side === '标称值对比' && t.right ? tag(nt) : '') +
-        '<div class="jd-row">' + rightRow + '</div></div>' +
-      '</div></div>';
+      cmpGrid(t, function (f) { return "TIDJ.setThen(" + i + ",'" + f + "',this.value)"; }, varPool) + '</div>';
   }
   J.pickBranch = function (i) { CD._bi = i; branchCondRender(); };
   J.addBranch = function (kind) {
