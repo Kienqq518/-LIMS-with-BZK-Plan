@@ -780,10 +780,11 @@
         return '<option' + (n === cur ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('');
     }
     function modTail(p, k) {
-      return '<span class="jd-star">*</span><span class="jd-pct">百分比 %</span>' +
-        '<input class="jd-num" type="text" value="' + esc(p.pct) + '" placeholder="如90" oninput="' + on(k + '.pct') + '" />' +
+      /* 对齐真实系统：百分比就是一个输入框，框内灰字「百分比 %」即提示，不再另设标签 */
+      return '<span class="jd-star">*</span>' +
+        '<input class="jd-pctin" type="text" value="' + esc(p.pct) + '" placeholder="百分比 %" oninput="' + on(k + '.pct') + '" />' +
         sgnSel(p.sign, on(k + '.sign')) +
-        '<input class="jd-off" type="text" value="' + esc(p.val) + '" placeholder="如0.1" oninput="' + on(k + '.val') + '" />';
+        '<input class="jd-off" type="text" value="' + esc(p.val) + '" placeholder="输入数值" oninput="' + on(k + '.val') + '" />';
     }
     var leftRow = '<select class="jd-pname" onchange="' + on('left') + '">' + opt(poolFn(m.leftType), m.left) + '</select>' + modTail(m.leftPct, 'leftPct');
     var rightTypeSlot = '';

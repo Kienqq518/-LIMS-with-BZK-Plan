@@ -310,17 +310,16 @@
 .jd-type select { width: 118px; flex: 0 0 auto; }
 .jd-rwhat { width: 118px; }
 .jd-free { flex: 1 1 auto; min-width: 0; width: auto; }
-/* 修饰符行：参数名 * 百分比% [数值] [±] [偏移]；单元格约 439px，按此预算分配宽度 */
+/* 修饰符行：参数名 * [百分比 %输入框] [±] [偏移输入框]；单元格约 442px，按此预算分配宽度 */
 .jd-row { display: flex; gap: 8px; align-items: center; flex-wrap: nowrap; margin-top: 8px; }
 .jd-row select { width: 150px; flex: 0 0 auto; }
 .jd-row .jd-pname { flex: 1 1 110px; width: auto; min-width: 92px; max-width: 170px; }
 .jd-row .jd-sgn { flex: 0 0 auto; width: 54px; }
-.jd-row .jd-num { flex: 0 0 50px; width: 50px; min-width: 0; }
-.jd-row .jd-off { flex: 1 1 54px; width: auto; min-width: 50px; }
+.jd-row .jd-pctin { flex: 0 0 96px; width: 96px; min-width: 0; }
+.jd-row .jd-off { flex: 1 1 60px; width: auto; min-width: 54px; }
 .jd-row input { flex: 1 1 0; min-width: 0; width: auto; }
 .jd-star { color: #ef4444; flex: 0 0 auto; }
-.jd-pct { flex: 0 0 auto; border: 1px solid #dcdfe6; border-radius: 4px; padding: 5px 7px;
-  font-size: 12px; color: #64748b; background: #fff; white-space: nowrap; }
+
 .jd-sep { display: flex; align-items: flex-end; align-self: end; }
 .jd-sep select { width: 118px; }
 
