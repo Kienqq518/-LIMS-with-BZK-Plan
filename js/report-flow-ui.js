@@ -647,7 +647,7 @@
       if (rec && !e.target.closest('[data-open],[data-pass],[data-back],[data-ship]')) {
         e.preventDefault();
         var code = rec.getAttribute('data-record');
-        if (global.ReportRecordDrawer && ReportRecordDrawer.open(code)) return;
+        if (global.ReportRecordDrawer && ReportRecordDrawer.open(code, stage)) return;
         var t = ReportFlowStore.get(code);
         alert((t && t.logs && t.logs.length)
           ? t.logs.map(function (l) { return l.at + '  ' + l.node + '  ' + l.by + '  ' + l.text; }).join('\n')

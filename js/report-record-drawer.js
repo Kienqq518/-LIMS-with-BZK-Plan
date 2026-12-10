@@ -74,7 +74,7 @@
     '<button type="button" id="flowLogOrderBtn" class="text-xs text-blue-600 hover:underline">时间倒序</button></div>' +
     '<div id="flowRecordLog"></div></div></div></aside></div>';
 
-  var state = { code: '', reportId: '', order: 'desc' };
+  var state = { code: '', reportId: '', order: 'desc', stage: '' };
   var hideTimer = null;
   var bound = false;
 
@@ -112,20 +112,55 @@
     if (/通过|归档/.test(t)) return { text: t, icon: 'fa-check-circle', tone: 'pass' };
     return { text: t, icon: 'fa-circle-o', tone: 'muted' };
   }
-  function stateChip(task, rep) {
-    var stage = currentOfReport(task, rep);
-    if (stage === '已退回审核') return '<span class="rounded-full bg-red-50 px-2 py-0.5 text-xs text-red-700">已退回审核</span>';
-    if (stage === '任务完成') return '<span class="rounded-full bg-emerald-50 px-2 py-0.5 text-xs text-emerald-700">已完成</span>';
-    return '<span class="rounded-full bg-amber-50 px-2 py-0.5 text-xs text-amber-800">当前：' + esc(stage) + '</span>';
+  function normStage(stage) {
+    if (stage === '已退回审核') return '报告审核';
+    return stage || '';
   }
-  function reportHasReturn(task, rep) {
+  function stateChip(task, rep) {
+    var stage = normStage(currentOfReport(task, rep));
+    if (stage === '任务完成') {
+      return '<span class="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs text-emerald-700 shrink-0">任务完成</span>';
+    }
+    if (rep && rep.issued && stage === '报告发放') {
+      return '<span class="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs text-emerald-700 shrink-0">已发放</span>';
+    }
+    var isCurrent = state.stage && stage === state.stage;
+    var cls = isCurrent
+      ? 'border-blue-200 bg-blue-50 text-blue-700 font-medium'
+      : 'border-slate-200 bg-slate-100 text-slate-500';
+    var main = '<span class="rounded-full border px-2 py-0.5 text-xs shrink-0 ' + cls + '">' + esc(stage || '—') + '</span>';
+    if (stage === '报告审核') {
+      var sub = '<span class="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs text-amber-800 shrink-0">待复核</span>';
+      return '<span class="inline-flex items-center gap-1.5 shrink-0">' + main + sub + '</span>';
+    }
+    return main;
+  }
+  function activeReturnForReport(task, rep) {
+    var stage = normStage(currentOfReport(task, rep));
     var no = normNo(rep && (rep.no || rep.id));
-    var own = (task.returns || []).some(function (rec) {
+    var list = (task.returns || []).filter(function (rec) {
       return !rec.reportNo || normNo(rec.reportNo) === no;
     });
-    if (own) return true;
-    if (!(task.returns || []).length && global.ReturnStore && ReturnStore.listByCode(task.code).length) return true;
-    return false;
+    if (!list.length && global.ReturnStore) {
+      list = ReturnStore.listByCode(task.code).filter(function (rec) {
+        return !rec.reportNo || normNo(rec.reportNo) === no;
+      });
+    }
+    if (!list.length) return null;
+    list.sort(function (a, b) { return String(b.time || '').localeCompare(String(a.time || '')); });
+    var latest = list[0];
+    if (!latest) return null;
+    var toStage = normStage(latest.to);
+    if (toStage && stage && toStage !== stage) return null;
+    return latest;
+  }
+  function reportReturnTag(task, rep) {
+    if (!global.ReturnUI) return '';
+    var rec = activeReturnForReport(task, rep);
+    if (!rec) return '';
+    var label = ReturnUI.sourceLabel ? ReturnUI.sourceLabel(rec.from, rec.kind) : '退回';
+    var title = '从「' + (rec.from || '') + '」退回' + (rec.reason ? ' · ' + rec.reason : '');
+    return ReturnUI.tagHtml({ label: label, title: title });
   }
   function ensure() {
     if (!document.getElementById('flowRecordDrawerStyle')) {
@@ -160,7 +195,7 @@
     document.getElementById('flowRecordRoster').innerHTML = reps.map(function (rep) {
       return '<button type="button" class="rr-rep-card' + (rep.id === state.reportId ? ' is-on' : '') + '" data-rid="' + esc(rep.id) + '">' +
         '<div class="flex items-center justify-between gap-2"><span class="font-semibold text-slate-800">' + esc(rep.no || rep.id) +
-        (reportHasReturn(task, rep) && global.ReturnUI ? ReturnUI.tagHtml() : '') +
+        reportReturnTag(task, rep) +
         '</span>' + stateChip(task, rep) + '</div>' +
         '<div class="mt-1 flex items-center justify-between text-xs text-slate-400"><span><i class="fa ' + (/\.pdf$/i.test(rep.name || '') ? 'fa-file-pdf-o' : 'fa-file-word-o') + ' mr-1"></i>' + esc(rep.name || '') + '</span><span>' + esc(rep.at || '') + '</span></div>' +
         '</button>';
@@ -215,7 +250,7 @@
     document.getElementById('flowLogReport').textContent = rep ? '· ' + (rep.no || rep.id) : '';
     document.getElementById('flowRecordSubtitle').textContent = (rep ? (rep.no || '') + ' · ' : '') + (task.code || '');
     var raw = logsForReport(task, rep);
-    var current = currentOfReport(task, rep);
+    var current = normStage(currentOfReport(task, rep));
     var logs = global.AuditLog
       ? AuditLog.present(raw, state.order, current)
       : raw.slice();
@@ -228,11 +263,12 @@
       return global.AuditLog ? AuditLog.itemHtml(log) : '';
     }).join('') + '</ol>';
   }
-  function open(code) {
+  function open(code, currentStage) {
     ensure();
     var task = global.ReportFlowStore && ReportFlowStore.get(code);
     if (!task) return false;
     state.code = code;
+    state.stage = normStage(currentStage || task.status || '');
     state.reportId = (task.reports && task.reports[0]) ? task.reports[0].id : '';
     paintRoster(task);
     paintLog();

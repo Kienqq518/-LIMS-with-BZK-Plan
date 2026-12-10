@@ -76,6 +76,29 @@
     st.textContent = CSS;
     document.head.appendChild(st);
   }
+  function sourceLabel(from, kind) {
+    if (kind === 'AI' || from === 'AI' || from === 'AI审核' || from === 'AI 审核引擎') return 'AI 退回';
+    var map = {
+      '委托确认': '确认退回',
+      '费用审核': '费用退回',
+      '样品制备': '制备退回',
+      '样品发样': '发样退回',
+      '试样分发': '分发退回',
+      '试验检测': '检测退回',
+      '组内审核': '组审退回',
+      '数据审核': '数审退回',
+      '报告编制': '编制退回',
+      '报告审核': '审核退回',
+      '报告签发': '签发退回',
+      '报告处理': '处理退回',
+      '收费审批': '收费退回',
+      '报告发放': '发放退回',
+      '任务归档': '归档退回'
+    };
+    if (from && map[from]) return map[from];
+    if (from) return String(from).replace(/^报告|^任务/, '') + '退回';
+    return '退回';
+  }
   function tagHtml(opt) {
     opt = opt || {};
     var label = opt.label || '退回';
@@ -501,6 +524,7 @@
   bindWarnTips();
 
   global.ReturnUI = {
+    sourceLabel: sourceLabel,
     tagHtml: tagHtml,
     aiPillHtml: aiPillHtml,
     warnIcon: warnIcon,

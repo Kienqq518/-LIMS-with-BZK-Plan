@@ -259,28 +259,49 @@
       if (/生成报告/.test(t)) return { text: '生成报告', icon: 'fa-check-square-o', tone: 'muted' };
       return { text: t, icon: 'fa-circle-o', tone: 'muted' };
     }
-    function rvStateChip(rep) {
-      if (rep.aiRun === 'running') return '<span class="rounded-full bg-blue-50 px-2 py-0.5 text-xs text-blue-700">AI 审核中</span>';
-      if (rep.aiRun === 'error') return '<span class="rounded-full bg-red-50 px-2 py-0.5 text-xs text-red-700">AI 审核异常</span>';
-      if (rep.disposition) return '<span class="rounded-full bg-emerald-50 px-2 py-0.5 text-xs text-emerald-700">已' + rvEsc(rep.disposition.final) + '</span>';
-      if (rep.state === '自动退回编制') return '<span class="rounded-full bg-red-50 px-2 py-0.5 text-xs text-red-700">已自动退回编制</span>';
-      if (rep.state === '签发退回待复核') return '<span class="rounded-full bg-amber-50 px-2 py-0.5 text-xs text-amber-800">签发退回 · 待复核</span>';
-      return '<span class="rounded-full bg-amber-50 px-2 py-0.5 text-xs text-amber-800">待处置</span>';
+    function rvStageInfo(rep) {
+      if (rep.disposition) return { stage: '报告签发', isCurrent: false, sub: null };
+      if (rep.state === '自动退回编制') return { stage: '报告编制', isCurrent: false, sub: null };
+      if (rep.aiRun === 'running') {
+        return { stage: '报告审核', isCurrent: true, sub: { label: 'AI 审核中', cls: 'border-sky-200 bg-sky-50 text-sky-700' } };
+      }
+      if (rep.aiRun === 'error') {
+        return { stage: '报告审核', isCurrent: true, sub: { label: 'AI 异常', cls: 'border-red-200 bg-red-50 text-red-700' } };
+      }
+      return { stage: '报告审核', isCurrent: true, sub: { label: '待复核', cls: 'border-amber-200 bg-amber-50 text-amber-800' } };
     }
-    function rvAiChip(rep) {
-      if (rep.aiRun === 'running') return '<span class="rounded border border-blue-200 px-1.5 py-0.5 text-[11px] text-blue-700">AI 审核中</span>';
-      if (rep.aiRun === 'error') return '<span class="rounded border border-red-200 px-1.5 py-0.5 text-[11px] text-red-700">AI 异常</span>';
-      var r = ReportReviewMock.evalReport(rep);
-      var cls = r.conclusion === '通过' ? 'border-emerald-200 text-emerald-700' : (r.conclusion === '需复核' ? 'border-amber-200 text-amber-700' : 'border-red-200 text-red-700');
-      return '<span class="rounded border px-1.5 py-0.5 text-[11px] ' + cls + '">AI ' + rvEsc(r.conclusion) + '</span>';
+    function rvStateChip(rep) {
+      var info = rvStageInfo(rep);
+      var mainCls = info.isCurrent
+        ? 'border-blue-200 bg-blue-50 text-blue-700 font-medium'
+        : 'border-slate-200 bg-slate-100 text-slate-500';
+      var main = '<span class="rounded-full border px-2 py-0.5 text-xs shrink-0 ' + mainCls + '">' + rvEsc(info.stage) + '</span>';
+      if (info.sub) {
+        var sub = '<span class="rounded-full border px-2 py-0.5 text-xs shrink-0 ' + info.sub.cls + '">' + rvEsc(info.sub.label) + '</span>';
+        return '<span class="inline-flex items-center gap-1.5 shrink-0">' + main + sub + '</span>';
+      }
+      return main;
+    }
+    function rvReturnTag(rep) {
+      if (!window.ReturnUI) return '';
+      if (rep.signOff && rep.signOff.returned) {
+        var label = ReturnUI.sourceLabel ? ReturnUI.sourceLabel('报告签发', '人工') : '签发退回';
+        var title = '从「报告签发」退回' + (rep.signOff.opinion ? ' · ' + rep.signOff.opinion : '');
+        return ReturnUI.tagHtml({ label: label, title: title });
+      }
+      if (rep.state === '自动退回编制') {
+        var aiLabel = ReturnUI.sourceLabel ? ReturnUI.sourceLabel('AI审核', 'AI') : 'AI 退回';
+        return ReturnUI.tagHtml({ label: aiLabel, title: '报告审核 AI 预审命中严重项，已自动退回编制' });
+      }
+      return '';
     }
     function rvRenderRoster(ent) {
       document.getElementById('rvRecordCount').textContent = '· ' + ent.reports.length + ' 份';
       document.getElementById('rvRecordRoster').innerHTML = ent.reports.map(function (rep) {
-        var retTag = (rep.signOff && rep.signOff.returned && window.ReturnUI) ? ReturnUI.tagHtml({ label: '签发退回', title: rep.signOff.opinion || '' }) : '';
+        var retTag = rvReturnTag(rep);
         return '<button type="button" class="rv-rep-card' + (rep.id === rvOpen.reportId ? ' is-on' : '') + '" data-rid="' + rvEsc(rep.id) + '">' +
           '<div class="flex items-center justify-between gap-2"><span class="font-semibold text-slate-800">' + rvEsc(rep.reportNo) + retTag + '</span>' + rvStateChip(rep) + '</div>' +
-          '<div class="mt-1 flex items-center justify-between text-xs text-slate-400"><span>版本 ' + rvEsc((rep.rounds[rep.rounds.length - 1] || {}).revision || 'V1.0') + '</span>' + rvAiChip(rep) + '</div>' +
+          '<div class="mt-1 flex items-center justify-between text-xs text-slate-400"><span>版本 ' + rvEsc((rep.rounds[rep.rounds.length - 1] || {}).revision || 'V1.0') + '</span></div>' +
           '</button>';
       }).join('');
       document.querySelectorAll('#rvRecordRoster .rv-rep-card').forEach(function (b) {
