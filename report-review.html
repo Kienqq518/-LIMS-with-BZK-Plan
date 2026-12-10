@@ -40,11 +40,11 @@
       border-radius: 999px; border: 2px solid var(--audit-dot, #3b82f6);
       background: var(--audit-dot, #3b82f6);
     }
-    #rvRecordDrawer .audit-tl-item.is-pending .audit-dot { background: #fff; }
-    #rvRecordDrawer .audit-tl-item.is-pass { --audit-rail: #3b82f6; --audit-dot: #3b82f6; }
-    #rvRecordDrawer .audit-tl-item.is-reject { --audit-rail: #3b82f6; --audit-dot: #ef4444; }
-    #rvRecordDrawer .audit-tl-item.is-pending { --audit-rail: #3b82f6; --audit-dot: #f59e0b; }
-    #rvRecordDrawer .audit-tl-item.is-return-rail { --audit-rail: #ef4444; }
+    #rvRecordDrawer .audit-tl-item.is-pending .audit-dot { background: #fffbeb; }
+    #rvRecordDrawer .audit-tl-item.is-pass { --audit-rail: #cbd5e1; --audit-dot: #2563eb; }
+    #rvRecordDrawer .audit-tl-item.is-reject { --audit-rail: #cbd5e1; --audit-dot: #e11d48; }
+    #rvRecordDrawer .audit-tl-item.is-pending { --audit-rail: #cbd5e1; --audit-dot: #d97706; }
+    #rvRecordDrawer .audit-tl-item.is-return-rail { --audit-rail: #fda4af; }
     #rvRecordDrawer .audit-main { min-width: 0; padding: 0 0 20px; }
     #rvRecordDrawer .audit-tl-item:last-child .audit-main { padding-bottom: 2px; }
     #rvRecordDrawer .audit-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
@@ -55,19 +55,22 @@
     #rvRecordDrawer .audit-avatar { display: inline-flex; width: 22px; height: 22px; align-items: center; justify-content: center; border-radius: 999px; color: #fff; font-size: 11px; }
     #rvRecordDrawer .audit-status { flex-shrink: 0; display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 500; }
     #rvRecordDrawer .audit-status.is-muted { color: #64748b; }
-    #rvRecordDrawer .audit-status.is-pass { color: #16a34a; }
-    #rvRecordDrawer .audit-status.is-reject { color: #dc2626; }
+    #rvRecordDrawer .audit-status.is-pass { color: #059669; }
+    #rvRecordDrawer .audit-status.is-reject { color: #e11d48; }
     #rvRecordDrawer .audit-status.is-pending { color: #d97706; }
     #rvRecordDrawer .audit-legend { display: flex; flex-wrap: wrap; gap: 10px 12px; font-size: 12px; color: #94a3b8; }
     #rvRecordDrawer .audit-legend span { display: inline-flex; align-items: center; gap: 4px; }
     #rvRecordDrawer .lg-k { color: #64748b; font-weight: 600; }
-    #rvRecordDrawer .lg-dot { display: inline-block; width: 10px; height: 10px; border-radius: 999px; border: 2px solid #3b82f6; box-sizing: border-box; }
-    #rvRecordDrawer .lg-line { display: inline-block; width: 14px; height: 2px; border-radius: 999px; background: #3b82f6; }
-    #rvRecordDrawer .lg-pass { border-color: #3b82f6; background: #3b82f6; }
-    #rvRecordDrawer .lg-reject { border-color: #ef4444; background: #ef4444; }
-    #rvRecordDrawer .lg-pending { border-color: #f59e0b; background: #fff; }
-    .rv-rep-card { border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 12px; text-align: left; background: #fff; width: 100%; }
-    .rv-rep-card.is-on { border-color: #143C9A; box-shadow: inset 3px 0 0 #143C9A; background: linear-gradient(90deg, rgba(20,60,154,.08), #fff); }
+    #rvRecordDrawer .lg-dot { display: inline-block; width: 10px; height: 10px; border-radius: 999px; border: 2px solid #2563eb; box-sizing: border-box; }
+    #rvRecordDrawer .lg-line { display: inline-block; width: 14px; height: 2px; border-radius: 999px; background: #cbd5e1; }
+    #rvRecordDrawer .lg-pass { border-color: #2563eb; background: #2563eb; }
+    #rvRecordDrawer .lg-line.lg-pass { background: #cbd5e1; }
+    #rvRecordDrawer .lg-reject { border-color: #e11d48; background: #e11d48; }
+    #rvRecordDrawer .lg-line.lg-reject { background: #fda4af; }
+    #rvRecordDrawer .lg-pending { border-color: #d97706; background: #fffbeb; }
+    .rv-rep-card { border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; text-align: left; background: #fff; width: 100%; transition: border-color .15s, background .15s; }
+    .rv-rep-card:hover { border-color: #cbd5e1; background: #fafcff; }
+    .rv-rep-card.is-on { border-color: #93c5fd; box-shadow: inset 3px 0 0 #2563eb; background: #f8fbff; }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-700">
@@ -165,7 +168,7 @@
 
   <div id="rvRecordDrawer" class="rr-mask hidden" onclick="closeRvRecord()">
     <aside class="rr-panel" data-annotate="rv-record-drawer" onclick="event.stopPropagation()">
-      <div class="flex items-center justify-between border-b border-slate-100 px-6 py-3">
+      <div class="flex items-center justify-between border-b border-slate-200 bg-slate-50/80 px-6 py-3">
         <div>
           <h3 class="text-base font-medium text-slate-800">报告记录</h3>
           <p id="rvRecordSubtitle" class="mt-0.5 text-xs text-slate-500"></p>

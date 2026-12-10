@@ -19,11 +19,11 @@
     '#flowRecordDrawer .audit-dot { position: relative; z-index: 1; display: block; width: 16px; height: 16px;',
     '  margin: 2px auto 0; box-sizing: border-box; border-radius: 999px; border: 2px solid var(--audit-dot, #3b82f6);',
     '  background: var(--audit-dot, #3b82f6); }',
-    '#flowRecordDrawer .audit-tl-item.is-pending .audit-dot { background: #fff; }',
-    '#flowRecordDrawer .audit-tl-item.is-pass { --audit-rail: #3b82f6; --audit-dot: #3b82f6; }',
-    '#flowRecordDrawer .audit-tl-item.is-reject { --audit-rail: #3b82f6; --audit-dot: #ef4444; }',
-    '#flowRecordDrawer .audit-tl-item.is-pending { --audit-rail: #3b82f6; --audit-dot: #f59e0b; }',
-    '#flowRecordDrawer .audit-tl-item.is-return-rail { --audit-rail: #ef4444; }',
+    '#flowRecordDrawer .audit-tl-item.is-pending .audit-dot { background: #fffbeb; }',
+    '#flowRecordDrawer .audit-tl-item.is-pass { --audit-rail: #cbd5e1; --audit-dot: #2563eb; }',
+    '#flowRecordDrawer .audit-tl-item.is-reject { --audit-rail: #cbd5e1; --audit-dot: #e11d48; }',
+    '#flowRecordDrawer .audit-tl-item.is-pending { --audit-rail: #cbd5e1; --audit-dot: #d97706; }',
+    '#flowRecordDrawer .audit-tl-item.is-return-rail { --audit-rail: #fda4af; }',
     '#flowRecordDrawer .audit-main { min-width: 0; padding: 0 0 20px; }',
     '#flowRecordDrawer .audit-tl-item:last-child .audit-main { padding-bottom: 2px; }',
     '#flowRecordDrawer .audit-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }',
@@ -34,25 +34,28 @@
     '#flowRecordDrawer .audit-avatar { display: inline-flex; width: 22px; height: 22px; align-items: center; justify-content: center; border-radius: 999px; color: #fff; font-size: 11px; }',
     '#flowRecordDrawer .audit-status { flex-shrink: 0; display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 500; }',
     '#flowRecordDrawer .audit-status.is-muted { color: #64748b; }',
-    '#flowRecordDrawer .audit-status.is-pass { color: #16a34a; }',
-    '#flowRecordDrawer .audit-status.is-reject { color: #dc2626; }',
+    '#flowRecordDrawer .audit-status.is-pass { color: #059669; }',
+    '#flowRecordDrawer .audit-status.is-reject { color: #e11d48; }',
     '#flowRecordDrawer .audit-status.is-pending { color: #d97706; }',
     '#flowRecordDrawer .audit-legend { display: flex; flex-wrap: wrap; gap: 10px 12px; font-size: 12px; color: #94a3b8; }',
     '#flowRecordDrawer .audit-legend span { display: inline-flex; align-items: center; gap: 4px; }',
     '#flowRecordDrawer .lg-k { color: #64748b; font-weight: 600; }',
-    '#flowRecordDrawer .lg-dot { display: inline-block; width: 10px; height: 10px; border-radius: 999px; border: 2px solid #3b82f6; box-sizing: border-box; }',
-    '#flowRecordDrawer .lg-line { display: inline-block; width: 14px; height: 2px; border-radius: 999px; background: #3b82f6; }',
-    '#flowRecordDrawer .lg-pass { border-color: #3b82f6; background: #3b82f6; }',
-    '#flowRecordDrawer .lg-reject { border-color: #ef4444; background: #ef4444; }',
-    '#flowRecordDrawer .lg-pending { border-color: #f59e0b; background: #fff; }',
-    '#flowRecordDrawer .rr-rep-card { border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 12px; text-align: left; background: #fff; width: 100%; }',
-    '#flowRecordDrawer .rr-rep-card.is-on { border-color: #143C9A; box-shadow: inset 3px 0 0 #143C9A; background: linear-gradient(90deg, rgba(20,60,154,.08), #fff); }',
+    '#flowRecordDrawer .lg-dot { display: inline-block; width: 10px; height: 10px; border-radius: 999px; border: 2px solid #2563eb; box-sizing: border-box; }',
+    '#flowRecordDrawer .lg-line { display: inline-block; width: 14px; height: 2px; border-radius: 999px; background: #cbd5e1; }',
+    '#flowRecordDrawer .lg-pass { border-color: #2563eb; background: #2563eb; }',
+    '#flowRecordDrawer .lg-line.lg-pass { background: #cbd5e1; }',
+    '#flowRecordDrawer .lg-reject { border-color: #e11d48; background: #e11d48; }',
+    '#flowRecordDrawer .lg-line.lg-reject { background: #fda4af; }',
+    '#flowRecordDrawer .lg-pending { border-color: #d97706; background: #fffbeb; }',
+    '#flowRecordDrawer .rr-rep-card { border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; text-align: left; background: #fff; width: 100%; transition: border-color .15s, background .15s; }',
+    '#flowRecordDrawer .rr-rep-card:hover { border-color: #cbd5e1; background: #fafcff; }',
+    '#flowRecordDrawer .rr-rep-card.is-on { border-color: #93c5fd; box-shadow: inset 3px 0 0 #2563eb; background: #f8fbff; }',
     '@media (prefers-reduced-motion: reduce) { #flowRecordDrawer .rr-panel { transition: none; } }'
   ].join('\n');
 
   var HTML = '<div id="flowRecordDrawer" class="rr-mask hidden" data-annotate="flow-record-drawer">' +
     '<aside class="rr-panel">' +
-    '<div class="flex items-center justify-between border-b border-slate-100 px-6 py-3">' +
+    '<div class="flex items-center justify-between border-b border-slate-200 bg-slate-50/80 px-6 py-3">' +
     '<div><h3 class="text-base font-medium text-slate-800">报告记录</h3>' +
     '<p id="flowRecordSubtitle" class="mt-0.5 text-xs text-slate-500"></p></div>' +
     '<button type="button" id="flowRecordClose" class="text-slate-400 hover:text-slate-600" aria-label="关闭"><i class="fa fa-times"></i></button></div>' +
