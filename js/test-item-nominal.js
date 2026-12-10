@@ -181,10 +181,10 @@
         { name: '断裂伸长率最小值（老化前）', symbol: '', unit: '%', remark: 'GBT 2951.11-2008 表3', multi: false, type: '最小值', v: { minOp: '≥', min: '150' } }
       ] }
     ],
-    '结构尺寸检查': [
+    '结构尺寸检查— 导体&绝缘厚度&金属屏蔽': [
       { sub: '导体', items: [
         { name: '导体最少单线数量', symbol: '', unit: '根', remark: '', multi: true, type: '最小值',
-          vars: [{ kind: 'measured', label: '导体结构', mode: 'fixed', test: '结构尺寸检查' },
+          vars: [{ kind: 'measured', label: '导体结构', mode: 'fixed', test: '结构尺寸检查— 导体&绝缘厚度&金属屏蔽' },
                  { kind: '规格参数', label: '导体标称截面积S(mm²)', mode: 'interval' }],
           rows: [['非紧压绞合圆形', { a: '25', b: '35' }, '7'], ['非紧压绞合圆形', { a: '50', b: '95' }, '19'],
                  ['非紧压绞合圆形', { a: '120', b: '240' }, '37'], ['非紧压绞合圆形', { a: '630', b: '1000' }, '91'],
@@ -628,7 +628,7 @@
       if (g.sub !== src.sub) return;
       g.items.forEach(function (it) { if (it.name === src.item) found = clone(it); });
     });
-    if (!found) { U.toast('原型内仅预置了「结构尺寸检查」的标称值数据'); return; }
+    if (!found) { U.toast('原型内仅预置了「结构尺寸检查— 导体&绝缘厚度&金属屏蔽」的标称值数据'); return; }
     found.sub = norm()[N.rail] || found.sub;
     nomGroups()[N.rail].items.push(found);
     U.host().innerHTML = ''; renderNom();
@@ -706,7 +706,7 @@
       ],
       conclusions: [{ value: '合格', logic: '当满足所有条件时' }, { value: '不合格', logic: '不满足任一条件时' }]
     },
-    '结构尺寸检查': {
+    '结构尺寸检查— 导体&绝缘厚度&金属屏蔽': {
       /* 图1 / 图2 / 图3：导体——条件1 单分支，条件2 一个 IF + 两个 ELSE IF，THEN 侧两条用 and 连接 */
       '导体': {
         conditions: [

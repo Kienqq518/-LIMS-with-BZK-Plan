@@ -33,7 +33,7 @@
       P1('反向测量', 'dcdz_F', { unit: 'μΩ' }),
       P1('导体类型', 'dcdz_c', { type: '下拉选项', options: ['不镀金属退火铜线', '镀金属退火铜线'], defVal: '不镀金属退火铜线', unit: '' })
     ] }],
-    '结构尺寸检查': [
+    '结构尺寸检查— 导体&绝缘厚度&金属屏蔽': [
       { sub: '导体', params: [
         P1('导体结构', 'jgcc1_cdtj', { type: '下拉选项', options: ['实心导体', '非紧压绞合圆形', '紧压绞合圆形', '绞合成型'], defVal: '紧压绞合圆形' }),
         P1('导体单丝根数', 'jgcc1_nwire', { unit: '根' }),
@@ -91,7 +91,7 @@
       C1('外护套厚度最小值', 'jgcc3a', { symbol: 't_s,min', unit: 'mm', bind: '试样',
         stat: { source: '外护套各点厚度t_n(mm)', kind: '最小值' } })
     ] }],
-    '结构尺寸检查': [{ sub: '导体', params: [] }, { sub: '绝缘厚度测量', params: [
+    '结构尺寸检查— 导体&绝缘厚度&金属屏蔽': [{ sub: '导体', params: [] }, { sub: '绝缘厚度测量', params: [
       C1('绝缘厚度最小值', 'jgcc1_tmin', { unit: 'mm', bind: '线芯', calcType: '汇总统计型', stat: { source: '绝缘各测量点厚度(mm)', kind: '最小值' } }),
       C1('绝缘厚度最大值', 'jgcc1_tmax', { unit: 'mm', bind: '线芯', calcType: '汇总统计型', stat: { source: '绝缘各测量点厚度(mm)', kind: '最大值' } }),
       C1('偏心率', 'jgcc1_ecc', { bind: '线芯', calcType: '算术表达式型', expr: { binding: '计算参数层级', formula: '(t_max(mm)-t_min(mm))/t_max(mm)*100' } })

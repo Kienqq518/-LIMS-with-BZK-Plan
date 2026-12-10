@@ -122,7 +122,7 @@
             ],
             tests: [
               { name: '导体直流电阻', quality: '', category: '抽样试验', basis: 'GBT 3956-2008', req: '20℃时，导体直流电阻应符合标准要求', on: true },
-              { name: '结构尺寸检查', quality: '', category: '型式试验', basis: 'GBT 12706.2-2020', req: '绝缘厚度、外护套厚度等符合标准', on: true },
+              { name: '结构尺寸检查— 导体&绝缘厚度&金属屏蔽', quality: '', category: '型式试验', basis: 'GBT 12706.2-2020', req: '绝缘厚度、外护套厚度等符合标准', on: true },
               { name: '老化前绝缘的机械性能', quality: '', category: '型式试验', basis: 'GBT 2951.11-2008', req: '老化前：抗张强度中间值≥12.5 N/mm²', on: true },
               { name: '非金属护套老化前机械性能', quality: '', category: '型式试验', basis: 'GBT 2951.11-2008', req: '抗张强度中间值≥12.5 N/mm²；断裂伸长率中间值≥150%', on: true },
               { name: 'XLPE绝缘的热延伸试验', quality: '', category: '型式试验', basis: 'GBT 2951.21-2008', req: '负荷下伸长率 ≤ 175%；冷却后永久伸长率 ≤ 15%', on: true },
@@ -155,7 +155,7 @@
             ],
             tests: [
               { name: '导体直流电阻', quality: '', category: '抽样试验', basis: 'GBT 3956-2008', req: '20℃时，导体直流电阻应符合标准要求', on: true },
-              { name: '结构尺寸检查', quality: '', category: '型式试验', basis: 'GBT 12706.2-2020', req: '铠装层、护套厚度符合标准', on: true }
+              { name: '结构尺寸检查— 导体&绝缘厚度&金属屏蔽', quality: '', category: '型式试验', basis: 'GBT 12706.2-2020', req: '铠装层、护套厚度符合标准', on: true }
             ],
             judges: [
               { category: '例行试验', scheme: '规则判定方案-简单合格/不合格判定' },
@@ -187,7 +187,7 @@
               { name: '局部放电试验', quality: '', category: '例行试验', basis: 'GBT 12706.2-2020', req: '1.73U0 下放电量不大于 10pC', qty: 1, price: 150, on: true },
               { name: '导体直流电阻测量', quality: '', category: '例行试验', basis: 'GBT 12706.2-2020', req: '20℃ 直流电阻不超过标准规定值', qty: 1, price: 60, on: true },
               { name: '绝缘电阻测量', quality: '', category: '例行试验', basis: 'GBT 12706.2-2020', req: '换算至 20℃ 不小于 1000MΩ·km', qty: 1, price: 60, on: true },
-              { name: '结构尺寸检查', quality: '', category: '型式试验', basis: 'GBT 12706.2-2020', req: '绝缘厚度、护套厚度等符合标准', qty: 1, price: 80, on: true }
+              { name: '结构尺寸检查— 导体&绝缘厚度&金属屏蔽', quality: '', category: '型式试验', basis: 'GBT 12706.2-2020', req: '绝缘厚度、护套厚度等符合标准', qty: 1, price: 80, on: true }
             ],
             judges: [{ category: '例行试验', scheme: '规则判定方案-简单合格/不合格判定' }]
           },

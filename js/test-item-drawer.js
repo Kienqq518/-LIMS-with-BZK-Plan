@@ -59,7 +59,7 @@
       makeSample: true, sampleSegments: 1, segFlag: true, specimenQty: 1, specimenCode: '',
       coreMode: '每芯（只检测主线）'
     },
-    '结构尺寸检查': {
+    '结构尺寸检查— 导体&绝缘厚度&金属屏蔽': {
       code: 'jgcc1', fee: '0', quality: '',
       categories: ['型式试验', '抽样试验'],
       basis: [{ std: 'GBT 12706.2-2020 额定电压1kV(Um1.2kV)到35kV(Um40.5kV)挤包绝缘电力电缆及附件 第2部分', clause: '16.4、16.5' }],
@@ -141,7 +141,7 @@
   /* 试验编码由后端生成，前端只回显、不允许人工编制。
    * 原型内用「已知名称映射 + 冲突加后缀」模拟，真实生成规则待与后端对齐（已列入下个迭代）。 */
   var CODE_BY_NAME = {
-    '导体直流电阻': 'dcdz', '导体直流电阻测量': 'dcdzcl', '结构尺寸检查': 'jgcc',
+    '导体直流电阻': 'dcdz', '导体直流电阻测量': 'dcdzcl', '结构尺寸检查— 导体&绝缘厚度&金属屏蔽': 'jgcc',
     '结构尺寸检查— 非金属护套': 'jgcc3a', '老化前绝缘的机械性能': 'lhqjy',
     '非金属护套老化前机械性能': 'fjslh', 'XLPE绝缘的热延伸试验': 'rexys',
     '局部放电试验': 'jufd', '交流耐压试验': 'jlny',
