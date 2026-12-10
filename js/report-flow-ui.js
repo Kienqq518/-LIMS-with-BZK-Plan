@@ -229,10 +229,6 @@
   }
 
   function stageLabel(stage, task) {
-    if (!global.ReportFlowStore || !ReportFlowStore.reportsAt) return task.status;
-    var total = (task.reports || []).length;
-    var here = ReportFlowStore.reportsAt(task, stage).length;
-    if (total > 1 && here > 0 && here < total) return stage + '（' + here + '/' + total + '）';
     return stage || task.status;
   }
   function reportsOnStage(task, stage) {
