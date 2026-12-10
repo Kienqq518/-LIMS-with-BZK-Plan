@@ -33,8 +33,26 @@
     var v = it.v || {};
     if (it.type === '单值' || it.type === '公式') return { kind: 'pick', ops: CMP_OPS_NUM };
     if (it.type === '范围' || it.type === '公差') return { kind: 'locked', op: CMP_CONFORM };
+    /* 多行映射的标称值没有 v.minOp / v.maxOp——上下限符号逐行落在因变量列里，
+       所以符号要从行数据取，取不到才算「未填」，绝不能因为读错位置而报「未选符号」 */
+    if (it.multi) return multiOpSpec(it);
     if (it.type === '最大值') return v.maxOp ? { kind: 'locked', op: v.maxOp } : { kind: 'unset', miss: '上限符号' };
     return v.minOp ? { kind: 'locked', op: v.minOp } : { kind: 'unset', miss: '下限符号' };
+  }
+  /* 多行映射标称值的符号：同一列各行语义上应一致。
+     全部为空 → unset（提示去标称值补）；出现两种以上 → mixed（禁止判定侧随便挑一个） */
+  function multiOpSpec(it) {
+    var miss = it.type === '最大值' ? '上限符号' : '下限符号';
+    var col = ((DEP_COLS[it.type] || [])[0]) || { k: 'v' };
+    if (col.k !== 'op') return { kind: 'unset', miss: miss };
+    var off = (it.vars || []).length, seen = [];
+    (it.rows || []).forEach(function (r) {
+      var o = depVal(col, r[off]).op;
+      if (o && seen.indexOf(o) < 0) seen.push(o);
+    });
+    if (!seen.length) return { kind: 'unset', miss: miss };
+    if (seen.length > 1) return { kind: 'mixed', ops: seen };
+    return { kind: 'locked', op: seen[0] };
   }
   function cmpForcedOp(nomName, side) { var sp = cmpSpec(nomName, side); return sp.kind === 'locked' ? sp.op : ''; }
   /* 修饰符门槛：只有单值/公式（以及还没选标称值时）渲染，选了收窄类型就整段不渲染 */
@@ -47,6 +65,7 @@
   /* 判定式自检：锁定态必须等于推导值，人工态不许出现「满足」 */
   function thenCmpErr(t) {
     var sp = cmpSpec(t.right, t.side || '标称值对比');
+    if (sp.kind === 'mixed') return '被对比标称值各行符号（' + sp.ops.join('/') + '）不一致，请先在标称值里统一';
     if (sp.kind === 'unset') return '被对比标称值还没选' + sp.miss + '，请先到标称值里补上';
     if (sp.kind === 'locked' && t.cmp !== sp.op) return '对比符号由被对比标称值推导为「' + sp.op + '」，不可改成「' + (t.cmp || '空') + '」';
     if (sp.kind === 'pick' && t.cmp === CMP_CONFORM) return '被对比标称值是单值/公式，对比符号请用 = != < ≤ > ≥，不可用「满足」';
@@ -581,20 +600,20 @@
           { branch: true, _side: '标称值对比', branches: [
             { kind: 'IF', ifs: [{ type: '实测值', v: '导体结构', op: '不包含', values: ['实心导体'], join: 'and' }],
               thens: [{ side: '标称值对比', leftType: '实测值', left: '导体单丝根数(根)', cmp: '≥',
-                        rightType: '最小值', right: '导体最少单线数量(根)', join: 'and' }] }
+                        rightType: '最小值', right: '导体最少单线数量（根）', join: 'and' }] }
           ] },
           { branch: true, _side: '标称值对比', branches: [
             { kind: 'IF', ifs: [{ type: '实测值', v: '导体结构', op: '包含', values: ['实心导体'], join: 'and' }],
               thens: [{ side: '标称值对比', leftType: '实测值', left: '导体直径(mm)', cmp: '≤',
-                        rightType: '最大值', right: '导体最大直径（铜芯，实心/非紧压绞合）(mm)', join: 'and' },
+                        rightType: '最大值', right: '导体最大直径（铜芯，实心/非紧压绞合）（mm）', join: 'and' },
                       { side: '标称值对比', leftType: '实测值', left: '导体直径(mm)', cmp: '≥',
-                        rightType: '最小值', right: '导体最小直径（铜芯，实心）(mm)', join: 'and' }] },
+                        rightType: '最小值', right: '导体最小直径（铜芯，实心）（mm）', join: 'and' }] },
             { kind: 'ELSE IF', ifs: [{ type: '实测值', v: '导体结构', op: '包含', values: ['非紧压绞合圆形'], join: 'and' }],
               thens: [{ side: '标称值对比', leftType: '实测值', left: '导体直径(mm)', cmp: '≤',
-                        rightType: '最大值', right: '导体最大直径（铜芯，实心/非紧压绞合）(mm)', join: 'and' }] },
+                        rightType: '最大值', right: '导体最大直径（铜芯，实心/非紧压绞合）（mm）', join: 'and' }] },
             { kind: 'ELSE IF', ifs: [{ type: '实测值', v: '导体结构', op: '包含', values: ['紧压绞合圆形'], join: 'and' }],
               thens: [{ side: '标称值对比', leftType: '实测值', left: '导体直径(mm)', cmp: '满足',
-                        rightType: '范围', right: '导体最大最小直径（紧压绞合圆型）(mm)', join: 'and' }] }
+                        rightType: '范围', right: '导体最大最小直径（紧压绞合圆型）（mm）', join: 'and' }] }
           ] }
         ],
         conclusions: [{ value: '合格', logic: '当满足所有条件时' }, { value: '不合格', logic: '不满足任一条件时' }]
@@ -628,8 +647,8 @@
     },
     '老化前绝缘的机械性能': {
       conditions: [
-        { side: '标称值对比', leftType: '计算值', left: '抗张强度中间值(N/mm²)', cmp: '≥', right: '抗张强度最小值（老化前）(N/mm²)', rightKind: '最小值' },
-        { side: '标称值对比', leftType: '计算值', left: '断裂伸长率中间值(%)', cmp: '≥', right: '断裂伸长率最小值（老化前）(%)', rightKind: '最小值' }
+        { side: '标称值对比', leftType: '计算值', left: '抗张强度中间值(N/mm²)', cmp: '≥', right: '抗张强度最小值（老化前）（N/mm²）', rightKind: '最小值' },
+        { side: '标称值对比', leftType: '计算值', left: '断裂伸长率中间值(%)', cmp: '≥', right: '断裂伸长率最小值（老化前）（%）', rightKind: '最小值' }
       ],
       conclusions: [{ value: '合格', logic: '当满足所有条件时' }, { value: '不合格', logic: '不满足任一条件时' }]
     }
@@ -789,6 +808,7 @@
     var sp = cmpSpec(rightName, side);
     if (sp.kind === 'empty') return '<div class="jd-derived is-off"><b>—</b><span>选定标称值后自动推导符号</span></div>';
     if (sp.kind === 'unset') return '<div class="jd-derived is-off"><b>—</b><span>该标称值未选' + esc(sp.miss) + '，请先去标称值里补</span></div>';
+    if (sp.kind === 'mixed') return '<div class="jd-derived is-off"><b>—</b><span>该标称值各行' + esc(sp.ops.join('/')) + '不一致，请先在标称值里统一</span></div>';
     if (sp.kind === 'locked') return '<div class="jd-derived"><b>' + esc(sp.op) + '</b></div>';
     return '<select onchange="' + onSet + '"><option value="">请选择</option>' +
       sp.ops.map(function (o) { return '<option' + (o === cur ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select>';
@@ -826,8 +846,14 @@
         '<option' + (val !== '计算值' ? ' selected' : '') + '>实测值</option></select>';
     }
     function opt(pool, cur) {
-      return '<option value="">请选择</option>' + pool.map(function (n) {
-        return '<option' + (n === cur ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('');
+      /* 括号宽窄等书写差异会让存量值匹配不上候选池，弹窗就显示成「请选择」，
+         看起来像数据被清空：先按归一键找，池里确实没有的存量值补一项进候选 */
+      var list = pool.slice();
+      var hit = null;
+      for (var i = 0; i < list.length && !hit; i++) if (nameKey(list[i]) === nameKey(cur)) hit = list[i];
+      if (!hit && cur) { list.unshift(cur); hit = cur; }
+      return '<option value="">请选择</option>' + list.map(function (n) {
+        return '<option' + (n === hit ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('');
     }
     function modTail(p, k) {
       /* 对齐真实系统：百分比就是一个输入框，框内灰字「百分比 %」即提示，不再另设标签 */
@@ -906,7 +932,6 @@
     var pool = U.poolFor(TID.state.name);
     return t === '实测值' ? pool.measured : pool.computed;
   }
-  /* 动态修饰符「百分比 % ± 数值」所有标称值类型均可配置；对比符号由类型推导为「满足」 */
   function nameKey(n) { return String(n || '').replace(/\uff08/g, '(').replace(/\uff09/g, ')').replace(/\s+/g, '').trim(); }
   function nomItemOf(name) {
     var k = nameKey(name), hit = null;
