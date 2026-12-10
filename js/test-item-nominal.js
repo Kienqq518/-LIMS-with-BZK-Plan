@@ -434,8 +434,21 @@
     if (d.vars[vi] && d.vars[vi].kind === k) delVar(d, vi);
     nomModal();
   };
-  N.setNOp = function (ri, ci, v) { var r = ND.d.rows[ri]; if (typeof r[ci] !== 'object') r[ci] = { op: '', val: '' }; r[ci].op = v; };
-  N.setNVal = function (ri, ci, v) { var r = ND.d.rows[ri]; if (typeof r[ci] !== 'object') r[ci] = { op: '', val: '' }; r[ci].val = v; };
+  /* 因变量列绝对下标 → 列定义 */
+  function depColAt(ci) {
+    var d = ND.d, cols = DEP_COLS[d.type] || [{ k: 'v', h: d.type }];
+    return cols[ci - d.vars.length] || { k: 'v' };
+  }
+  /* 就地升级成 {op,val}：裸值先按 depVal 归一，符号和数值都不许在编辑另一格时被抹掉 */
+  function depCell(ri, ci) {
+    var r = ND.d.rows[ri];
+    if (r[ci] && typeof r[ci] === 'object') return r[ci];
+    var n = depVal(depColAt(ci), r[ci]);
+    r[ci] = { op: n.op || '', val: n.val || '' };
+    return r[ci];
+  }
+  N.setNOp = function (ri, ci, v) { depCell(ri, ci).op = v; };
+  N.setNVal = function (ri, ci, v) { depCell(ri, ci).val = v; };
 
   N.setN = function (k, v) {
     ND.d[k] = v;
@@ -804,6 +817,13 @@
   };
 
   /* 符号区：条件行与分支 THEN 共用，杜绝两处规则不一致 */
+  /* 标称值清单与参数池互不相交：切换对比口径后右值在新清单里不存在就必须清掉，
+     否则「非标称值对比」的参数下拉里会挂着一个标称值名，存下去就是脏数据 */
+  function sideRightValid(side, right, pool) {
+    if (!right) return true;
+    if (side === '标称值对比') return !!nomItemOf(right);
+    return pool.some(function (n) { return nameKey(n) === nameKey(right); });
+  }
   function sepHtml(side, rightName, cur, onSet) {
     var sp = cmpSpec(rightName, side);
     if (sp.kind === 'empty') return '<div class="jd-derived is-off"><b>—</b><span>选定标称值后自动推导符号</span></div>';
@@ -1064,7 +1084,10 @@
     if (k === 'rightParamType') t.right = '';
     if (k === 'rightWhat') t.right = t.rightWhat === '自定义数值' ? '' : t.right;
     if (k === 'right' || k === 'side' || k === 'leftType' || k === '_side' || k === 'rightParamType') {
-      if (k === '_side') t.side = v;
+      if (k === '_side') {
+        t.side = v;
+        if (!sideRightValid(v, t.right, varPool(t.rightParamType))) { t.right = ''; t.rightVal = ''; }
+      }
       var forced = cmpForcedOp(t.right, t.side);
       if (forced) t.cmp = forced;
       else if (t.cmp === CMP_CONFORM) t.cmp = '';
@@ -1102,6 +1125,7 @@
   };
   J.side = function (s) {
     CD._side = s; CD.side = s;
+    if (!sideRightValid(s, CD.right, paramNames(CD.rightParamType))) { CD.right = ''; CD.rightVal = ''; }
     CD.cmp = cmpForcedOp(CD.right, s) || (CD.cmp === CMP_CONFORM ? '' : CD.cmp);
     condRender();
   };
