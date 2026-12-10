@@ -3,7 +3,7 @@
  * 编制 / 审核通过后进入本链；状态落 localStorage，刷新不丢。
  */
 (function (global) {
-  var STORAGE_KEY = 'lims-report-flow-v13';
+  var STORAGE_KEY = 'lims-report-flow-v14';
   var ORDER = ['报告签发', '报告处理', '收费审批', '报告发放', '任务归档', '任务完成'];
   var SIGNED = ['报告处理', '收费审批', '报告发放', '任务归档', '任务完成'];
   function isSigned(status) { return SIGNED.indexOf(status) >= 0; }
@@ -161,7 +161,20 @@
     row({ code: 'SC2026/0256', customer: '远东电缆股份有限公司', sample: '8.7/10kV 电力电缆',
       sendDate: '2026-07-17', requireDate: '2026-07-28', acceptDate: '2026-07-17',
       status: '报告签发', at: '2026-07-17 13:33:21',
-      reports: reports('SC2026/0256', 2, '2026-07-17 13:33:21'),
+      reports: (function () {
+        var reps = reports('SC2026/0256', 12, '2026-07-17 13:33:21');
+        reps[2].stage = '报告处理';
+        reps[3].stage = '报告处理';
+        reps[5].stage = '报告审核';
+        reps[7].stage = '收费审批';
+        reps[9].stage = '报告编制';
+        reps[11].stage = '报告处理';
+        return reps;
+      })(),
+      returns: [
+        { from: '报告处理', to: '报告签发', by: '王处理', time: '2026-07-19 10:15', reason: '签发日期与检测日期需复核一致。', kind: '人工', reportNo: 'SC2026-0256-02' },
+        { from: '报告处理', to: '报告签发', by: '王处理', time: '2026-07-19 11:08', reason: '封面资质章位置偏移，退回重签。', kind: '人工', reportNo: 'SC2026-0256-05' }
+      ],
       records: [{ name: 'SC202607001吊装带-静负荷试验记录单.docx', at: '2026-07-17 13:30:28' }] }),
     row({ code: 'SC2026/0439', customer: '贵州送变电有限公司', sample: '绝缘手套 10kV',
       sendDate: '2026-11-09', requireDate: '2026-11-18', acceptDate: '2026-11-09',

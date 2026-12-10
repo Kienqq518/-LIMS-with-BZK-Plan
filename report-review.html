@@ -19,13 +19,23 @@
     #rvRecordDrawer.rr-mask.hidden { display: none; }
     #rvRecordDrawer .rr-panel {
       position: fixed; top: 0; right: 0; bottom: 0; z-index: 61;
-      width: min(680px, 96vw); background: #fff;
+      width: min(920px, 96vw); background: #fff;
       box-shadow: -8px 0 28px rgba(15, 23, 42, .16);
       display: flex; flex-direction: column;
       transform: translateX(100%); transition: transform .22s ease;
     }
     #rvRecordDrawer.open .rr-panel { transform: translateX(0); }
-    #rvRecordDrawer .rr-body { flex: 1; overflow: auto; padding: 16px 24px; }
+    #rvRecordDrawer .rr-body { flex: 1; min-height: 0; display: flex; overflow: hidden; }
+    #rvRecordDrawer .rr-left { width: 340px; flex-shrink: 0; display: flex; flex-direction: column; min-height: 0; border-right: 1px solid #e2e8f0; background: #f8fafc; }
+    #rvRecordDrawer .rr-left-head { padding: 12px 14px; border-bottom: 1px solid #e2e8f0; background: #fff; }
+    #rvRecordDrawer .rr-roster-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 14px; }
+    #rvRecordDrawer .rr-right { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; background: #fff; }
+    #rvRecordDrawer .rr-right-head { padding: 12px 20px; border-bottom: 1px solid #f1f5f9; }
+    #rvRecordDrawer .rr-log-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 22px; }
+    #rvRecordDrawer .rr-filter-pill { border: 1px solid #e2e8f0; background: #fff; color: #64748b; border-radius: 999px; padding: 2px 9px; font-size: 11px; line-height: 1.5; transition: all .15s; }
+    #rvRecordDrawer .rr-filter-pill:hover { border-color: #cbd5e1; color: #334155; }
+    #rvRecordDrawer .rr-filter-pill.is-on { border-color: #93c5fd; background: #eff6ff; color: #1d4ed8; font-weight: 500; }
+    @media (max-width: 768px) { #rvRecordDrawer .rr-body { flex-direction: column; overflow: auto; } #rvRecordDrawer .rr-left { width: 100%; border-right: none; border-bottom: 1px solid #e2e8f0; max-height: 45vh; } }
     #rvRecordDrawer .audit-tl { list-style: none; margin: 0; padding: 2px 2px 0 0; }
     #rvRecordDrawer .audit-tl-item { display: grid; grid-template-columns: 20px 1fr; gap: 12px; }
     #rvRecordDrawer .audit-rail { position: relative; }
@@ -176,15 +186,26 @@
         <button type="button" onclick="closeRvRecord()" class="text-slate-400 hover:text-slate-600" aria-label="关闭"><i class="fa fa-times"></i></button>
       </div>
       <div class="rr-body">
-        <div class="mb-4">
-          <div class="mb-2 flex items-center justify-between text-sm">
-            <span class="font-medium text-slate-700"><i class="fa fa-files-o mr-1 text-blue-600"></i>报告列表 <span id="rvRecordCount" class="font-normal text-slate-400"></span></span>
-            <span id="rvRecordSummary" class="text-xs text-slate-400"></span>
+        <div class="rr-left">
+          <div class="rr-left-head">
+            <div class="flex items-center justify-between text-sm">
+              <span class="font-medium text-slate-700"><i class="fa fa-files-o mr-1 text-blue-600"></i>报告列表 <span id="rvRecordCount" class="font-normal text-slate-400"></span></span>
+              <span id="rvRecordSummary" class="truncate max-w-[140px] text-xs text-slate-400"></span>
+            </div>
+            <div id="rvRecordTools" class="mt-2.5 hidden space-y-2">
+              <div class="relative">
+                <i class="fa fa-search pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-400"></i>
+                <input id="rvRecordSearch" type="text" placeholder="搜索报告编号…" class="w-full rounded-md border border-slate-200 bg-slate-50 py-1 pl-7 pr-2.5 text-xs text-slate-700 outline-none focus:border-blue-400 focus:bg-white" />
+              </div>
+              <div id="rvRecordFilters" class="flex flex-wrap gap-1.5"></div>
+            </div>
           </div>
-          <div id="rvRecordRoster" class="space-y-2"></div>
+          <div class="rr-roster-scroll">
+            <div id="rvRecordRoster" class="space-y-2"></div>
+          </div>
         </div>
-        <div class="border-t border-slate-100 pt-4">
-          <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="rr-right">
+          <div class="rr-right-head flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
               <h4 class="flex items-center gap-2 text-sm font-medium text-slate-700">操作日志 <span id="rvLogReport" class="rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700"></span></h4>
               <span class="audit-legend">
@@ -197,7 +218,7 @@
             </div>
             <button type="button" id="rvLogOrderBtn" class="text-xs text-blue-600 hover:underline">时间倒序</button>
           </div>
-          <div id="rvRecordLog"></div>
+          <div id="rvRecordLog" class="rr-log-scroll"></div>
         </div>
       </div>
     </aside>
@@ -227,7 +248,7 @@
         });
       });
     })();
-    var rvOpen = { code: '', reportId: '', order: 'desc' };
+    var rvOpen = { code: '', reportId: '', order: 'desc', filter: 'all', q: '' };
     var rvHideTimer = null;
 
     function rvEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
@@ -299,16 +320,60 @@
       return '';
     }
     function rvRenderRoster(ent) {
-      document.getElementById('rvRecordCount').textContent = '· ' + ent.reports.length + ' 份';
-      document.getElementById('rvRecordRoster').innerHTML = ent.reports.map(function (rep) {
+      var reps = ent.reports || [];
+      document.getElementById('rvRecordCount').textContent = '· ' + reps.length + ' 份';
+      document.getElementById('rvRecordSummary').textContent = ent.customer || '';
+      var tools = document.getElementById('rvRecordTools');
+      var showTools = reps.length >= 4;
+      if (tools) tools.classList.toggle('hidden', !showTools);
+      var curCount = 0, retCount = 0, otherCount = 0;
+      reps.forEach(function (rep) {
+        if (rvStageInfo(rep).isCurrent) curCount++;
+        else otherCount++;
+        if (rvReturnTag(rep)) retCount++;
+      });
+      var filterBox = document.getElementById('rvRecordFilters');
+      if (filterBox && showTools) {
+        var opts = [
+          { k: 'all', label: '全部 ' + reps.length },
+          { k: 'current', label: '本环节 ' + curCount },
+          { k: 'return', label: '有退回 ' + retCount },
+          { k: 'other', label: '其他阶段 ' + otherCount }
+        ];
+        filterBox.innerHTML = opts.map(function (o) {
+          return '<button type="button" class="rr-filter-pill' + (rvOpen.filter === o.k ? ' is-on' : '') + '" data-rf="' + o.k + '">' + o.label + '</button>';
+        }).join('');
+        filterBox.querySelectorAll('[data-rf]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            rvOpen.filter = btn.getAttribute('data-rf');
+            rvRenderRoster(ent);
+          });
+        });
+      }
+      var q = (rvOpen.q || '').toLowerCase();
+      var filtered = reps.filter(function (rep) {
+        var info = rvStageInfo(rep);
+        if (rvOpen.filter === 'current' && !info.isCurrent) return false;
+        if (rvOpen.filter === 'return' && !rvReturnTag(rep)) return false;
+        if (rvOpen.filter === 'other' && info.isCurrent) return false;
+        if (q && String(rep.reportNo || '').toLowerCase().indexOf(q) < 0) return false;
+        return true;
+      });
+      document.getElementById('rvRecordRoster').innerHTML = filtered.map(function (rep) {
         var retTag = rvReturnTag(rep);
         return '<button type="button" class="rv-rep-card' + (rep.id === rvOpen.reportId ? ' is-on' : '') + '" data-rid="' + rvEsc(rep.id) + '">' +
-          '<div class="flex items-center justify-between gap-2"><span class="font-semibold text-slate-800">' + rvEsc(rep.reportNo) + retTag + '</span>' + rvStateChip(rep) + '</div>' +
-          '<div class="mt-1 flex items-center justify-between text-xs text-slate-400"><span>版本 ' + rvEsc((rep.rounds[rep.rounds.length - 1] || {}).revision || 'V1.0') + '</span></div>' +
+          '<div class="flex items-center justify-between gap-2"><span class="font-semibold text-slate-800 truncate">' + rvEsc(rep.reportNo) + retTag + '</span></div>' +
+          '<div class="mt-1.5 flex items-center justify-between gap-2">' + rvStateChip(rep) + '<span class="text-[11px] text-slate-400 shrink-0">版本 ' + rvEsc((rep.rounds[rep.rounds.length - 1] || {}).revision || 'V1.0') + '</span></div>' +
           '</button>';
-      }).join('');
+      }).join('') || '<p class="py-6 text-center text-xs text-slate-400">暂无匹配报告</p>';
       document.querySelectorAll('#rvRecordRoster .rv-rep-card').forEach(function (b) {
-        b.addEventListener('click', function () { rvOpen.reportId = b.getAttribute('data-rid'); rvPaintLog(ent); rvRenderRoster(ent); });
+        b.addEventListener('click', function () {
+          rvOpen.reportId = b.getAttribute('data-rid');
+          rvPaintLog(ent);
+          rvRenderRoster(ent);
+          var logBox = document.getElementById('rvRecordLog');
+          if (logBox) logBox.scrollTop = 0;
+        });
       });
     }
     function rvPaintLog(ent) {
@@ -329,6 +394,10 @@
       if (!ent) { alert('未找到委托 ' + code); return; }
       rvOpen.code = code;
       rvOpen.reportId = ent.reports[0] ? ent.reports[0].id : '';
+      rvOpen.filter = 'all';
+      rvOpen.q = '';
+      var searchEl = document.getElementById('rvRecordSearch');
+      if (searchEl) searchEl.value = '';
       document.getElementById('rvRecordSubtitle').textContent = code + ' · ' + (ent.reports[0] && ent.reports[0].file ? ent.reports[0].file.word : '');
       rvRenderRoster(ent); rvPaintLog(ent);
       var drawer = document.getElementById('rvRecordDrawer');
@@ -347,6 +416,11 @@
       rvOpen.order = rvOpen.order === 'desc' ? 'asc' : 'desc';
       var ent = ReportReviewMock.getEntrust(rvOpen.code);
       if (ent) rvPaintLog(ent);
+    });
+    document.getElementById('rvRecordSearch').addEventListener('input', function (e) {
+      rvOpen.q = (e.target.value || '').trim();
+      var ent = ReportReviewMock.getEntrust(rvOpen.code);
+      if (ent) rvRenderRoster(ent);
     });
 
     function frameText(row) {

@@ -6,10 +6,20 @@
     '#flowRecordDrawer.rr-mask { position: fixed; inset: 0; z-index: 60; background: rgba(15, 23, 42, .45); }',
     '#flowRecordDrawer.rr-mask.hidden { display: none; }',
     '#flowRecordDrawer .rr-panel { position: fixed; top: 0; right: 0; bottom: 0; z-index: 61;',
-    '  width: min(680px, 96vw); background: #fff; box-shadow: -8px 0 28px rgba(15, 23, 42, .16);',
+    '  width: min(920px, 96vw); background: #fff; box-shadow: -8px 0 28px rgba(15, 23, 42, .16);',
     '  display: flex; flex-direction: column; transform: translateX(100%); transition: transform .22s ease; }',
     '#flowRecordDrawer.open .rr-panel { transform: translateX(0); }',
-    '#flowRecordDrawer .rr-body { flex: 1; overflow: auto; padding: 16px 24px; }',
+    '#flowRecordDrawer .rr-body { flex: 1; min-height: 0; display: flex; overflow: hidden; }',
+    '#flowRecordDrawer .rr-left { width: 340px; flex-shrink: 0; display: flex; flex-direction: column; min-height: 0; border-right: 1px solid #e2e8f0; background: #f8fafc; }',
+    '#flowRecordDrawer .rr-left-head { padding: 12px 14px; border-bottom: 1px solid #e2e8f0; background: #fff; }',
+    '#flowRecordDrawer .rr-roster-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 14px; }',
+    '#flowRecordDrawer .rr-right { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; background: #fff; }',
+    '#flowRecordDrawer .rr-right-head { padding: 12px 20px; border-bottom: 1px solid #f1f5f9; }',
+    '#flowRecordDrawer .rr-log-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 22px; }',
+    '#flowRecordDrawer .rr-filter-pill { border: 1px solid #e2e8f0; background: #fff; color: #64748b; border-radius: 999px; padding: 2px 9px; font-size: 11px; line-height: 1.5; transition: all .15s; }',
+    '#flowRecordDrawer .rr-filter-pill:hover { border-color: #cbd5e1; color: #334155; }',
+    '#flowRecordDrawer .rr-filter-pill.is-on { border-color: #93c5fd; background: #eff6ff; color: #1d4ed8; font-weight: 500; }',
+    '@media (max-width: 768px) { #flowRecordDrawer .rr-body { flex-direction: column; overflow: auto; } #flowRecordDrawer .rr-left { width: 100%; border-right: none; border-bottom: 1px solid #e2e8f0; max-height: 45vh; } }',
     '#flowRecordDrawer .audit-tl { list-style: none; margin: 0; padding: 2px 2px 0 0; }',
     '#flowRecordDrawer .audit-tl-item { display: grid; grid-template-columns: 20px 1fr; gap: 12px; }',
     '#flowRecordDrawer .audit-rail { position: relative; }',
@@ -60,12 +70,18 @@
     '<p id="flowRecordSubtitle" class="mt-0.5 text-xs text-slate-500"></p></div>' +
     '<button type="button" id="flowRecordClose" class="text-slate-400 hover:text-slate-600" aria-label="关闭"><i class="fa fa-times"></i></button></div>' +
     '<div class="rr-body">' +
-    '<div class="mb-4"><div class="mb-2 flex items-center justify-between text-sm">' +
+    '<div class="rr-left">' +
+    '<div class="rr-left-head">' +
+    '<div class="flex items-center justify-between text-sm">' +
     '<span class="font-medium text-slate-700"><i class="fa fa-files-o mr-1 text-blue-600"></i>报告列表 <span id="flowRecordCount" class="font-normal text-slate-400"></span></span>' +
-    '<span id="flowRecordSummary" class="text-xs text-slate-400"></span></div>' +
-    '<div id="flowRecordRoster" class="space-y-2"></div></div>' +
-    '<div class="border-t border-slate-100 pt-4">' +
-    '<div class="mb-3 flex flex-wrap items-center justify-between gap-2">' +
+    '<span id="flowRecordSummary" class="truncate max-w-[140px] text-xs text-slate-400"></span></div>' +
+    '<div id="flowRecordTools" class="mt-2.5 hidden space-y-2">' +
+    '<div class="relative"><i class="fa fa-search pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-400"></i>' +
+    '<input id="flowRecordSearch" type="text" placeholder="搜索报告编号…" class="w-full rounded-md border border-slate-200 bg-slate-50 py-1 pl-7 pr-2.5 text-xs text-slate-700 outline-none focus:border-blue-400 focus:bg-white" /></div>' +
+    '<div id="flowRecordFilters" class="flex flex-wrap gap-1.5"></div></div></div>' +
+    '<div class="rr-roster-scroll"><div id="flowRecordRoster" class="space-y-2"></div></div></div>' +
+    '<div class="rr-right">' +
+    '<div class="rr-right-head flex flex-wrap items-center justify-between gap-2">' +
     '<div class="flex flex-wrap items-center gap-x-3 gap-y-1">' +
     '<h4 class="flex items-center gap-2 text-sm font-medium text-slate-700">操作日志 <span id="flowLogReport" class="rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700"></span></h4>' +
     '<span class="audit-legend">' +
@@ -75,9 +91,9 @@
     '<span><i class="lg-line lg-pass"></i>推进</span>' +
     '<span><i class="lg-line lg-reject"></i>回退</span></span></div>' +
     '<button type="button" id="flowLogOrderBtn" class="text-xs text-blue-600 hover:underline">时间倒序</button></div>' +
-    '<div id="flowRecordLog"></div></div></div></aside></div>';
+    '<div id="flowRecordLog" class="rr-log-scroll"></div></div></div></aside></div>';
 
-  var state = { code: '', reportId: '', order: 'desc', stage: '' };
+  var state = { code: '', reportId: '', order: 'desc', stage: '', filter: 'all', q: '' };
   var hideTimer = null;
   var bound = false;
 
@@ -187,27 +203,74 @@
       state.order = state.order === 'desc' ? 'asc' : 'desc';
       paintLog();
     });
+    document.getElementById('flowRecordSearch').addEventListener('input', function (e) {
+      state.q = (e.target.value || '').trim();
+      var task = global.ReportFlowStore && ReportFlowStore.get(state.code);
+      if (task) paintRoster(task);
+    });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && drawer.classList.contains('open')) close();
     });
+  }
+  function isCurrentReport(task, rep) {
+    var stage = normStage(currentOfReport(task, rep));
+    if (rep && rep.issued && stage === '报告发放') return false;
+    return !!(state.stage && stage === state.stage);
   }
   function paintRoster(task) {
     var reps = task.reports || [];
     document.getElementById('flowRecordCount').textContent = '· ' + reps.length + ' 份';
     document.getElementById('flowRecordSummary').textContent = task.customer || '';
-    document.getElementById('flowRecordRoster').innerHTML = reps.map(function (rep) {
+    var tools = document.getElementById('flowRecordTools');
+    var showTools = reps.length >= 4;
+    if (tools) tools.classList.toggle('hidden', !showTools);
+    var curCount = 0, retCount = 0, otherCount = 0;
+    reps.forEach(function (rep) {
+      if (isCurrentReport(task, rep)) curCount++;
+      else otherCount++;
+      if (activeReturnForReport(task, rep)) retCount++;
+    });
+    var filterBox = document.getElementById('flowRecordFilters');
+    if (filterBox && showTools) {
+      var opts = [
+        { k: 'all', label: '全部 ' + reps.length },
+        { k: 'current', label: '本环节 ' + curCount },
+        { k: 'return', label: '有退回 ' + retCount },
+        { k: 'other', label: '其他阶段 ' + otherCount }
+      ];
+      filterBox.innerHTML = opts.map(function (o) {
+        return '<button type="button" class="rr-filter-pill' + (state.filter === o.k ? ' is-on' : '') + '" data-rf="' + o.k + '">' + o.label + '</button>';
+      }).join('');
+      filterBox.querySelectorAll('[data-rf]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.filter = btn.getAttribute('data-rf');
+          paintRoster(task);
+        });
+      });
+    }
+    var q = (state.q || '').toLowerCase();
+    var filtered = reps.filter(function (rep) {
+      if (state.filter === 'current' && !isCurrentReport(task, rep)) return false;
+      if (state.filter === 'return' && !activeReturnForReport(task, rep)) return false;
+      if (state.filter === 'other' && isCurrentReport(task, rep)) return false;
+      if (q && String(rep.no || rep.id || '').toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    });
+    document.getElementById('flowRecordRoster').innerHTML = filtered.map(function (rep) {
       return '<button type="button" class="rr-rep-card' + (rep.id === state.reportId ? ' is-on' : '') + '" data-rid="' + esc(rep.id) + '">' +
-        '<div class="flex items-center justify-between gap-2"><span class="font-semibold text-slate-800">' + esc(rep.no || rep.id) +
-        reportReturnTag(task, rep) +
-        '</span>' + stateChip(task, rep) + '</div>' +
-        '<div class="mt-1 flex items-center justify-between text-xs text-slate-400"><span><i class="fa ' + (/\.pdf$/i.test(rep.name || '') ? 'fa-file-pdf-o' : 'fa-file-word-o') + ' mr-1"></i>' + esc(rep.name || '') + '</span><span>' + esc(rep.at || '') + '</span></div>' +
+        '<div class="flex items-center justify-between gap-2"><span class="font-semibold text-slate-800 truncate">' + esc(rep.no || rep.id) +
+        reportReturnTag(task, rep) + '</span></div>' +
+        '<div class="mt-1.5 flex items-center justify-between gap-2">' + stateChip(task, rep) +
+        '<span class="text-[11px] text-slate-400 shrink-0">' + esc((rep.at || '').slice(0, 10)) + '</span></div>' +
         '</button>';
-    }).join('') || '<p class="py-4 text-center text-sm text-slate-400">暂无报告文件</p>';
+    }).join('') || '<p class="py-6 text-center text-xs text-slate-400">暂无匹配报告</p>';
     document.querySelectorAll('#flowRecordRoster .rr-rep-card').forEach(function (b) {
       b.addEventListener('click', function () {
         state.reportId = b.getAttribute('data-rid');
         paintRoster(task);
         paintLog();
+        var logBox = document.getElementById('flowRecordLog');
+        if (logBox) logBox.scrollTop = 0;
       });
     });
   }
@@ -277,6 +340,10 @@
     state.code = code;
     state.stage = normStage(currentStage || task.status || '');
     state.reportId = (task.reports && task.reports[0]) ? task.reports[0].id : '';
+    state.filter = 'all';
+    state.q = '';
+    var searchEl = document.getElementById('flowRecordSearch');
+    if (searchEl) searchEl.value = '';
     paintRoster(task);
     paintLog();
     var drawer = document.getElementById('flowRecordDrawer');
