@@ -183,7 +183,7 @@
         <div class="border-t border-slate-100 pt-4">
           <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <h4 class="text-sm font-medium text-slate-700">操作日志 <span id="rvLogReport" class="font-normal text-slate-400"></span></h4>
+              <h4 class="flex items-center gap-2 text-sm font-medium text-slate-700">操作日志 <span id="rvLogReport" class="rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700"></span></h4>
               <span class="audit-legend">
                 <span><i class="lg-dot lg-pass"></i>通过</span>
                 <span><i class="lg-dot lg-reject"></i>拒绝</span>
@@ -311,7 +311,7 @@
     function rvPaintLog(ent) {
       var rep = ent.reports.filter(function (r) { return r.id === rvOpen.reportId; })[0] || ent.reports[0];
       if (!rep) { document.getElementById('rvRecordLog').innerHTML = '<p class="py-6 text-center text-sm text-slate-400">暂无流转记录</p>'; return; }
-      document.getElementById('rvLogReport').textContent = '· ' + rep.reportNo;
+      document.getElementById('rvLogReport').textContent = rep.reportNo;
       document.getElementById('rvRecordSubtitle').textContent = rep.reportNo + ' · ' + (rep.file && rep.file.word ? rep.file.word : '');
       var logs = window.AuditLog
         ? AuditLog.present(rep.log || [], rvOpen.order, AuditLog.currentNodeForReview(rep))

@@ -137,6 +137,17 @@
     return NEXT[nodeOf(log)] || '';
   }
 
+  var PASS_LABEL = {
+    '报告编制': '提交审核',
+    '报告审核': '审核通过',
+    '报告签发': '签发通过',
+    '报告处理': '处理通过',
+    '收费审批': '审批通过',
+    '报告发放': '发放通过',
+    '任务归档': '归档完成',
+    '任务完成': '任务完成'
+  };
+
   function face(log) {
     if (isCurrentMarker(log)) return { kind: 'current', text: '当前节点', icon: 'fa-circle-o', rail: 'pending', statusTone: 'pending' };
     if (isAiLog(log)) {
@@ -148,12 +159,19 @@
       return { kind: 'forward', text: generationText(log), icon: 'fa-check-circle', rail: 'pass', statusTone: 'pass' };
     }
     if (isReturnLog(log) || (/异常|超时/.test(t) && !/预审/.test(t))) {
-      return { kind: 'reject', text: '审批拒绝', icon: 'fa-minus-circle', rail: 'reject', statusTone: 'reject' };
+      var target = returnTarget(log);
+      return {
+        kind: 'reject',
+        text: target ? ('退回至' + target) : '已退回',
+        icon: 'fa-minus-circle',
+        rail: 'reject',
+        statusTone: 'reject'
+      };
     }
-    var dest = forwardDest(log);
+    var node = nodeOf(log);
     return {
       kind: 'forward',
-      text: dest ? ('推进到' + dest + '节点') : '推进到下一节点',
+      text: PASS_LABEL[node] || '通过',
       icon: 'fa-check-circle',
       rail: 'pass',
       statusTone: 'pass'
@@ -260,7 +278,7 @@
   function reasonHtml(log) {
     if (!log || log.hop || isCurrentMarker(log)) return '';
     var reason = pickReason(log);
-    if (reason && face(log).text === '审批拒绝') return '<div class="ret-log-reason">退回原因：' + esc(reason) + '</div>';
+    if (reason && face(log).kind === 'reject') return '<div class="ret-log-reason">退回原因：' + esc(reason) + '</div>';
     var note = log.opinion || '';
     if (!note && /命中|仍剩|不通过|异常|超时|不一致/.test(textOf(log))) note = textOf(log);
     if (!note) return '';
@@ -273,6 +291,7 @@
     if (log && log.hop) return hopHtml(log);
     var view = face(log || {});
     var node = nodeOf(log) || '操作记录';
+    if (isAiLog(log) && node === '报告审核') node = 'AI审核';
     var no = opts.no ? '<span class="audit-no">' + esc(opts.no) + '</span>' : '';
     if (view.kind === 'current') {
       return '<li class="audit-tl-item is-pending' + (log && log.returnRail ? ' is-return-rail' : '') + '" data-current="1">' +
@@ -360,7 +379,7 @@
       '.audit-tl-item.is-return-rail{--audit-rail:#ef4444;--rail:#ef4444}',
       '.audit-tl-item.is-pending.is-return-rail{--audit-rail:#ef4444;--audit-dot:#f59e0b;--rail:#ef4444;--dot:#f59e0b}',
       '.audit-tl-item.is-pending .audit-dot,.audit-tl-item.is-pending.is-return-rail .audit-dot{background:#fff}',
-      '.ret-log-reason{margin-top:8px;padding:8px 12px;border-radius:8px;background:#fef2f2;color:#991b1b;font-size:12px;line-height:1.55}',
+      '.ret-log-reason{margin-top:8px;padding:8px 12px;border-radius:6px;background:#fef2f2;border:1px solid #fecaca;border-left:3px solid #ef4444;color:#991b1b;font-size:12px;line-height:1.55}',
       '.audit-opinion{margin-top:8px;border-radius:8px;background:#f8fafc;border:1px solid #eef2f7;padding:8px 12px}',
       '.audit-opinion-text{font-size:13px;line-height:1.55;color:#4b5563}'
     ].join('') + scopes.map(function (s) {

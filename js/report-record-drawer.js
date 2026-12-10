@@ -64,7 +64,7 @@
     '<div class="border-t border-slate-100 pt-4">' +
     '<div class="mb-3 flex flex-wrap items-center justify-between gap-2">' +
     '<div class="flex flex-wrap items-center gap-x-3 gap-y-1">' +
-    '<h4 class="text-sm font-medium text-slate-700">操作日志 <span id="flowLogReport" class="font-normal text-slate-400"></span></h4>' +
+    '<h4 class="flex items-center gap-2 text-sm font-medium text-slate-700">操作日志 <span id="flowLogReport" class="rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700"></span></h4>' +
     '<span class="audit-legend">' +
     '<span><i class="lg-dot lg-pass"></i>通过</span>' +
     '<span><i class="lg-dot lg-reject"></i>拒绝</span>' +
@@ -247,7 +247,11 @@
       return;
     }
     var rep = (task.reports || []).filter(function (r) { return r.id === state.reportId; })[0] || (task.reports || [])[0];
-    document.getElementById('flowLogReport').textContent = rep ? '· ' + (rep.no || rep.id) : '';
+    var logRepEl = document.getElementById('flowLogReport');
+    if (logRepEl) {
+      logRepEl.textContent = rep ? (rep.no || rep.id) : '';
+      logRepEl.classList.toggle('hidden', !rep);
+    }
     document.getElementById('flowRecordSubtitle').textContent = (rep ? (rep.no || '') + ' · ' : '') + (task.code || '');
     var raw = logsForReport(task, rep);
     var current = normStage(currentOfReport(task, rep));
