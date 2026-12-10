@@ -170,14 +170,6 @@
     var st = TID.state || {};
     return (st.subItems || []).map(function (s) { return s.name; }).filter(Boolean);
   }
-  function allVars() {
-    var v = cur().vars, out = [];
-    v.spec.forEach(function (n) { out.push({ kind: '规格参数', label: n }); });
-    [['preset', '预设值'], ['measured', '实测值'], ['computed', '计算值']].forEach(function (p) {
-      (v[p[0]].params || []).forEach(function (n) { out.push({ kind: p[1], label: n }); });
-    });
-    return out;
-  }
 
   TIDP_UTIL = { esc: esc, $: $, clone: clone, roundBy: roundBy, ROUND_MODES: ROUND_MODES,
     ROUND_HELP: ROUND_HELP, INTERVALS: INTERVALS, OPS_NUM: OPS_NUM, OPS_TEXT: OPS_TEXT,
@@ -224,9 +216,9 @@
         return '<span class="pm-sub' + (P.sub === s[0] ? ' active' : '') + '" onclick="TIDP.setSub(\'' + s[0] + '\')">' + s[1] + '</span>';
       }).join('') + '</div>';
     if (P.sub !== 'ctrl') {
-      body.innerHTML = head + '<div class="tid-soon"><i class="fa fa-flask"></i><b>' +
-        (P.sub === 'meas' ? '测量参数（实测值）' : '计算参数（计算值）') + ' 待补</b>' +
-        '类型 / 可选项 / 测量次数 / 修约规则 / 计算公式 / 绑定层级——等下一批截图后按同一套弹窗实现。</div>';
+      /* 测量/计算两个子 Tab 由 test-item-measure.js 整块接管，这里直接让位给它渲染，
+         不再画早已过期的占位，也避免两边先后写同一个容器 */
+      if (global.TIDM && global.TIDM.render) global.TIDM.render(P.sub === 'meas' ? 'm' : 'c');
       return;
     }
     var list = store();
@@ -331,7 +323,6 @@
     if (!h) { h = document.createElement('div'); h.id = 'pmLayers'; document.body.appendChild(h); }
     return h;
   }
-  function topMask() { var h = host(); return h.lastElementChild; }
   function modalShell(title, inner, onOk, okLabel, layer, boxClass) {
     var h = host(), li = layer || 0;
     // 同层重绘也必须先摘掉旧的那一层，否则会叠出两层同名弹窗
@@ -365,12 +356,6 @@
   }
   function sw(key, val) {
     return '<label class="toggle"><input type="checkbox" ' + (val ? 'checked' : '') + ' onchange="TIDP.setD(\'' + key + '\',this.checked)" /><span class="toggle-slider"></span></label>';
-  }
-  function sel(key, val, opts, ph, onchange) {
-    return '<select ' + (onchange ? 'onchange="' + onchange + '"' : 'onchange="TIDP.setD(\'' + key + '\',this.value)"') + '>' +
-      '<option value="">' + (ph || '请选择') + '</option>' +
-      opts.map(function (o) { var v = typeof o === 'string' ? o : o.v, l = typeof o === 'string' ? o : o.l;
-        return '<option value="' + esc(v) + '"' + (String(v) === String(val) ? ' selected' : '') + '>' + esc(l) + '</option>'; }).join('') + '</select>';
   }
 
   function varPanel() {
@@ -658,7 +643,6 @@
   }
   TIDP.ruleSet = function (k, v) { TIDP._rule[k] = v; openRuleModal(TIDP._rule); };
   P.ruleLogic = function (v) { TIDP._rule.logic = v; openRuleModal(TIDP._rule); };
-  function refreshRuleLayer() { openRuleModal(TIDP._rule); }
   P.ruleThenMode = function (v) { TIDP._rule.thenMode = v; openRuleModal(TIDP._rule); };
   P.ruleAddIf = function () { TIDP._rule.ifs.push({ test: (TID.state && TID.state.name) || '' }); openRuleModal(TIDP._rule); };
   P.ruleDelIf = function (i) {

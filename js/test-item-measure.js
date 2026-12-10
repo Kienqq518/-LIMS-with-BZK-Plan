@@ -106,6 +106,7 @@
   }
 
   var M = { in: '7.325', out: '', openSubs: {}, drag: -1 };
+  M.render = renderInto;   // 控制/测量/计算三个子 Tab 的接管入口，params.js 让位时调它
   global.TIDM = M;
 
   function groups(kind) {
