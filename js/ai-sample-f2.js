@@ -17,7 +17,7 @@
     '70_测量参数': '参数键', '80_计算参数': '参数键', '60_控制参数': '参数键', 'B0_采集配置': '参数键' };
   /* 空值语义化：留空往往不是"没填"，而是"现在还不能填"——不说清楚就会被当成丢数据 */
   var EMPTY_HINT = {
-    '对比符号': '待推导', '报告展开式': '待生成', '被对比标称值键': '未指定', '对比参数键': '未指定',
+    '对比符号': '待推导', '被对比标称值键': '未指定', '对比参数键': '未指定',
     '单值': '—', '最小值': '—', '最大值': '—', '公式': '—', '修约方式': '未配', '多行映射': '否'
   };
   function hint(sh, c, v) {
@@ -25,7 +25,7 @@
     if (sh === 'A1_判定条件' && c === '对比符号') return '待推导';
     return EMPTY_HINT[c] || null;
   }
-  var DERIVED = { '05_系统对齐': [], '90_标称值': ['报告展开式'], 'A1_判定条件': ['报告展开式'], '61_映射明细': [],
+  var DERIVED = { '05_系统对齐': [], '90_标称值': [], 'A1_判定条件': [], '61_映射明细': [],
     '70_测量参数': [], '80_计算参数': ['规范公式', '符号对照'], '60_控制参数': [], 'B0_采集配置': ['计算顺序'] };
   var FRONT = {
     '61_映射明细': ['归属键', '行号', '自变量序号', '自变量类型', '自变量键', '自变量形态', '自变量值',
@@ -37,11 +37,10 @@
     'B0_采集配置': ['参数键', '类型', '参数编码', '计算顺序', '是否覆盖LIMS参数'],
     '90_标称值': ['标称值键', '试验项键', '标称值名称', '符号', '单位', '标称值类型', '多行映射', '单值',
       '最小值符号', '最小值', '最大值符号', '最大值', '负偏差', '正偏差', '公式', '修约方式', '修约精度', '原文说明'],
-    'A1_判定条件': ['试验项键', '条件序号', '条件类型', '对比符号', '报告展开式', '被对比标称值键', '对比参数键',
+    'A1_判定条件': ['试验项键', '条件序号', '条件类型', '对比符号', '被对比标称值键', '对比参数键',
       '被对比参数键', '自定义数值', '修饰符百分比', '修饰符符号', '修饰符常量', '子项结论来源', '子项键', '原文条件']
   };
   var ST = { sheet: SHEETS[0], sel: -1, edits: {}, hl: null, derived: 0, dFilter: '全部' };
-  var EXTRA = { '90_标称值': ['报告展开式'] };   // 界面派生列，契约里不落存储列
 
   function cleanUnit(u) {
     u = String(u || '').trim();
@@ -53,97 +52,6 @@
     var r = SEED[sh] && SEED[sh].rows[ri];
     return r ? String(r[col] == null ? '' : r[col]) : '';
   }
-  function valExpr(type, v1, v2, v3, sym1, u) {
-    var sfx = u ? ' ' + u : '';
-    if (type === '最小值') return (sym1 || '≥') + (v1 || '…') + sfx;
-    if (type === '最大值') return (sym1 || '≤') + (v1 || '…') + sfx;
-    if (type === '范围') return '∈[' + (v1 || '…') + ', ' + (v2 || '…') + ']' + sfx;
-    if (type === '公差') {
-      if (v1 && v2 && v2 === v3) return v1 + '±' + v2 + sfx;
-      if (v1 && (v2 || v3)) return v1 + (v2 ? '+' + v2 : '') + (v3 ? '-' + v3 : '') + sfx;
-      return (v1 || '…') + sfx;
-    }
-    if (type === '公式') return '按公式计算' + sfx;
-    return (v1 || '…') + sfx;
-  }
-  /* 一条标称值 → 报告展开式（多行映射逐行列出） */
-  function nominalExpr(nomRi) {
-    var sh = '90_标称值';
-    var type = cellOf(sh, nomRi, '标称值类型') || '单值';
-    var u = cleanUnit(cellOf(sh, nomRi, '单位'));
-    if (cellOf(sh, nomRi, '多行映射') === '是') {
-      var key = cellOf(sh, nomRi, '标称值键');
-      var m = (SEED['61_映射明细'] || {}).rows || [], by = {}, order = [];
-      m.forEach(function (x, i) {
-        if (x['归属键'] !== key) return;
-        var rn = String(x['行号'] || i + 1);
-        if (!by[rn]) { by[rn] = []; order.push(rn); }
-        by[rn].push(i);
-      });
-      if (!order.length) return '多行映射=是 但 61 无数据行（缺映射，见收件箱）';
-      var su = {};
-      ((SEED['30_规格参数'] || {}).rows || []).forEach(function (x) { su[x['规格键']] = cleanUnit(x['单位']); });
-      return order.map(function (rn) {
-        var idxs = by[rn], d = SEED['61_映射明细'].rows[idxs[0]], lhs = [], seen = {};
-        idxs.forEach(function (i2) {
-          var x = SEED['61_映射明细'].rows[i2];
-          var v = cellOf('61_映射明细', i2, '自变量值');
-          if (!v) {
-            var lo = cellOf('61_映射明细', i2, '自变量下限'), hi = cellOf('61_映射明细', i2, '自变量上限');
-            if (!lo && !hi) return;
-            v = (cellOf('61_映射明细', i2, '区间下限符号') || '≥') + (lo || '…') + ' ~ ' +
-                (cellOf('61_映射明细', i2, '区间上限符号') || '≤') + (hi || '…');
-          }
-          var un = su[x['自变量键'] || ''];
-          if (un && v.indexOf('~') < 0 && v.slice(-un.length) !== un) v += un;
-          if (!seen[v]) { seen[v] = 1; lhs.push(v); }
-        });
-        var rhs = valExpr(type, cellOf('61_映射明细', idxs[0], '因变量1'), cellOf('61_映射明细', idxs[0], '因变量2'),
-                          cellOf('61_映射明细', idxs[0], '因变量3'), cellOf('61_映射明细', idxs[0], '因变量1符号'), u);
-        return (lhs.length ? lhs.join('且') + '→' : '') + rhs;
-      }).join('、');
-    }
-    if (type === '公式') return '按公式 ' + (cellOf(sh, nomRi, '公式') || '…') + ' 计算后判定';
-    if (type === '单值') return (cellOf(sh, nomRi, '单值') || '…') + (u ? ' ' + u : '');
-    if (type === '公差') {
-      var pos = cellOf(sh, nomRi, '正偏差'), neg = cellOf(sh, nomRi, '负偏差'), base = cellOf(sh, nomRi, '单值') || '…';
-      return base + (pos && neg ? (pos === neg ? '±' + pos : '+' + pos + '/-' + neg)
-                    : (pos ? '+' + pos : (neg ? '-' + neg : '…'))) + (u ? ' ' + u : '');
-    }
-    if (type === '最小值') return (cellOf(sh, nomRi, '最小值符号') || '≥') + (cellOf(sh, nomRi, '最小值') || '…') + (u ? ' ' + u : '');
-    if (type === '最大值') return (cellOf(sh, nomRi, '最大值符号') || '≤') + (cellOf(sh, nomRi, '最大值') || '…') + (u ? ' ' + u : '');
-    if (type === '范围') {
-      var lb = (cellOf(sh, nomRi, '最小值符号') || '≥') === '>' ? '(' : '[';
-      var rb = (cellOf(sh, nomRi, '最大值符号') || '≤') === '<' ? ')' : ']';
-      return '∈' + lb + (cellOf(sh, nomRi, '最小值') || '…') + ', ' + (cellOf(sh, nomRi, '最大值') || '…') + rb + (u ? ' ' + u : '');
-    }
-    return '';
-  }
-  /* A1 的报告展开式 = 被对比标称值的展开式；没定标称值就是「待生成」 */
-  function a1Expr(ri) {
-    var key = cellOf('A1_判定条件', ri, '被对比标称值键');
-    if (!key) return '待生成';
-    var rs = SEED['90_标称值'].rows;
-    for (var i = 0; i < rs.length; i++) if (rs[i]['标称值键'] === key) return nominalExpr(i);
-    return '待生成';
-  }
-  function derivedVal(sh, ri, col) {
-    if (col !== '报告展开式') return null;
-    if (sh === '90_标称值') return nominalExpr(ri);
-    if (sh === 'A1_判定条件') return a1Expr(ri);
-    if (sh === '80_计算参数') {
-      var f = cellOf(sh, ri, '公式原文');
-      return f ? '待转译' : '';
-    }
-    return null;
-  }
-  function recomputeAll() {
-    var before = ST.derived;
-    var n = 0;
-    (SEED['90_标称值'].rows || []).forEach(function (r, i) { derivedVal('90_标称值', i, '报告展开式'); n++; });
-    (SEED['A1_判定条件'].rows || []).forEach(function (r, i) { derivedVal('A1_判定条件', i, '报告展开式'); n++; });
-    ST.derived = n; return n - before;
-  }
   var SEED = null;
 
   function applyExternalAt(sh, ri, col, v) {
@@ -152,10 +60,8 @@
   }
 
   function cols(sh) {
-    var all = SEED[sh].cols.slice(), ex = EXTRA[sh] || [];
-    ex.forEach(function (c) { if (all.indexOf(c) < 0) all.push(c); });
+    var all = SEED[sh].cols.slice();
     var f = (FRONT[sh] || []).slice();
-    ex.forEach(function (c) { if (f.indexOf(c) < 0) f.splice(Math.max(0, f.length - 1), 0, c); });
     return f.filter(function (c) { return all.indexOf(c) >= 0; })
       .concat(all.filter(function (c) { return f.indexOf(c) < 0; }));
   }
@@ -163,10 +69,6 @@
   function val(sh, r, c, ri) {
     var k = sh + '|' + ri + '|' + c;
     if (ST.edits[k] !== undefined) return ST.edits[k];
-    if (DERIVED[sh].indexOf(c) >= 0 || (EXTRA[sh] || []).indexOf(c) >= 0) {
-      var d = derivedVal(sh, ri, c);
-      if (d !== null) return d;
-    }
     return r[c] || '';
   }
   function keyOf(sh, r) { return r[KEYCOL[sh]] || ''; }
@@ -227,14 +129,13 @@
     }).join('');
   }
   function hintTitle(c) {
-    if (c === '对比符号') return '被对比标称值还没定，符号区是禁选态；选定标称值后由类型自动推导（V19b）';
-    if (c === '报告展开式') return '派生列：符号定为「满足」后按标称值类型逐行展开';
+    if (c === '对比符号') return '被对比标称值还没定，符号区是禁选态；选定后按其自带的上下限符号推导，单值/公式才放开人工选（V19）';
     if (c === '被对比标称值键' || c === '对比参数键') return '判定条件仍是自然语言，键未解析——这是挂在收件箱里的问题';
     return '本行不适用该列';
   }
-  /* 改了哪些列会影响多少处展开式：61 的因变量/自变量 → 该标称值 + 引用它的 A1 */
+  /* 改了哪些列会影响下游多少条判定：61 的因变量/自变量 → 该标称值 + 引用它的 A1 */
   function affected(sh, col) {
-    if (sh === 'A1_判定条件') return 0;   // A1 的展开式是终端，不再向下游传导
+    if (sh === 'A1_判定条件') return 0;   // A1 是判定链的终端，不再向下游传导
     var keys = {};
     if (sh === '61_映射明细') {
       var m = SEED['61_映射明细'].rows, hit = null;
@@ -405,12 +306,10 @@
     var k = d.sheet + '|' + d.ri + '|' + d.col;
     if (d.verdict === 'accept') {
       ST.edits[k] = d.next;
-      recomputeAll();
       if (WB.say) WB.say('sys', '系统', '接受线下改动 <span class="tg">' + esc(d.sheet) + '</span><span class="tg">' +
         esc(d.row) + '</span><span class="tg">' + esc(d.col) + '</span> ' + esc(d.prev || '∅') + ' → <b>' + esc(d.next) + '</b>');
     } else if (d.verdict === 'revert') {
       if (ST.edits[k] !== undefined && String(ST.edits[k]) === String(d.next)) delete ST.edits[k];
-      recomputeAll();
     }
   }
   /* ── 版本对比：跨全部 sheet 逐格比对 上一版稿件 ↔ 本次上传 ──
@@ -430,7 +329,7 @@
     { sh: 'B0_采集配置', col: '计算顺序', kind: '冲突', fixed: '1', why: '顺序改成 1，与已有序号重复，拓扑序断裂（V23）' },
     { sh: 'B0_采集配置', col: '是否覆盖LIMS参数', kind: '人改', flip: true, why: '该参数改由 LIMS 侧维护' },
     { sh: 'A1_判定条件', col: '修饰符常量', kind: '人改', dlt: 1, why: '判定容差按新版标准收紧' },
-    { sh: 'A1_判定条件', col: '对比符号', kind: '冲突', fixed: '≥', why: '被对比标称值是非单值，符号由类型推导为「满足」，不能手填（V19）' },
+    { sh: 'A1_判定条件', col: '对比符号', kind: '冲突', fixed: '≥', why: '被对比标称值是最大值型，符号取其自带上限符号（此处为 ≥），不可手填成别的（V19）' },
     { sh: 'A2_结论映射', col: '阈值', kind: '冲突', fixed: '11', why: '阈值 11 超过计数对象总条数 10（V28b）' },
     { sh: 'A2_结论映射', col: '目标结论值', kind: '人改', fixed: '未破裂', why: '按系统可选项字面统一，避免统计一个不存在的值' },
     { sh: 'A1_判定条件', col: '被对比标称值键', kind: '人改', fill: 'S01-T02-N02', why: '线下把自然语言条件补成了具体标称值键' }
