@@ -126,9 +126,7 @@
               { name: '老化前绝缘的机械性能', quality: '', category: '型式试验', basis: 'GBT 2951.11-2008', req: '老化前：抗张强度中间值≥12.5 N/mm²', on: true },
               { name: '非金属护套老化前机械性能', quality: '', category: '型式试验', basis: 'GBT 2951.11-2008', req: '抗张强度中间值≥12.5 N/mm²；断裂伸长率中间值≥150%', on: true },
               { name: 'XLPE绝缘的热延伸试验', quality: '', category: '型式试验', basis: 'GBT 2951.21-2008', req: '负荷下伸长率 ≤ 175%；冷却后永久伸长率 ≤ 15%', on: true },
-              { name: '结构尺寸检查（铜带屏蔽）', quality: '', category: '抽样试验', basis: 'GBT 12706.2-2020', req: '铜带屏蔽：搭盖率平均值≥15%', on: true },
-              { name: '局部放电试验', quality: '', category: '型式试验', basis: 'GBT 3048.12-2007', req: '在规定电压下局部放电量不超过标准限值', on: true },
-              { name: '4h电压试验', quality: '', category: '型式试验', basis: 'GBT 12706.2-2020', req: '施加规定电压 4h 不击穿', on: true }
+              { name: '结构尺寸检查— 非金属护套', quality: '', category: '抽样试验', basis: 'GBT 12706.2-2020', req: '外护套最小厚度 ≥ 外护套标称厚度 × 80% - 0.2mm；出处：GB/T 12706.2—2020 第17.5.3节', on: true }
             ],
             judges: [
               { category: '例行试验', scheme: '规则判定方案-简单合格/不合格判定' },

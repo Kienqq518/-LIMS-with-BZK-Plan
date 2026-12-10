@@ -125,6 +125,55 @@
 
   /* ══════════════ 一、标称值 ══════════════ */
   var SEED_N = {
+    /* 图1：GB/T 3956-2008 表2 铜芯 20℃ 最大直流电阻（不镀金属退火铜线，10 档截面） */
+    '导体直流电阻': [
+      { sub: '', items: [
+        { name: '导体直流电阻限值（铜芯）', symbol: 'R₂₀_max', unit: 'Ω/km', remark: 'GB/T 3956-2008 表2', multi: true, type: '最大值',
+          vars: [{ kind: 'measured', label: '导体类型', mode: 'fixed', test: '导体直流电阻' },
+                 { kind: '规格参数', label: '导体标称截面积S(mm²)', mode: 'fixed' }],
+          rows: [['不镀金属退火铜线', '25', '0.727'], ['不镀金属退火铜线', '35', '0.524'],
+                 ['不镀金属退火铜线', '50', '0.387'], ['不镀金属退火铜线', '70', '0.268'],
+                 ['不镀金属退火铜线', '95', '0.193'], ['不镀金属退火铜线', '120', '0.153'],
+                 ['不镀金属退火铜线', '150', '0.124'], ['不镀金属退火铜线', '185', '0.0991'],
+                 ['不镀金属退火铜线', '240', '0.0754'], ['不镀金属退火铜线', '300', '0.0601']] }
+      ] }
+    ],
+    /* 图3：GB/T 2951.11-2008 表5 护套老化前机械性能下限 */
+    '非金属护套老化前机械性能': [
+      { sub: '', items: [
+        { name: '护套抗张强度最小值（老化前）', symbol: 'sig_sh_min', unit: 'N/mm²', remark: 'GB/T 2951.11-2008 表5', multi: false, type: '最小值',
+          v: { minOp: '≥', min: '12.5' } },
+        { name: '护套断裂伸长率下限（老化前）', symbol: 'eps_sh_min', unit: '%', remark: 'GB/T 2951.11-2008 表5', multi: false, type: '最小值',
+          v: { minOp: '≥', min: '150' } }
+      ] }
+    ],
+    /* 图5：GB/T 12706.2-2020 表 热延伸限值（XLPE 绝缘） */
+    'XLPE绝缘的热延伸试验': [
+      { sub: '', items: [
+        { name: '负荷下最大伸长率', symbol: 'e_load_max', unit: '%', remark: 'GB/T 12706.2-2020 表10', multi: false, type: '最大值',
+          v: { maxOp: '≤', max: '175' } },
+        { name: '冷却后最大永久伸长率', symbol: 'e_perm_max', unit: '%', remark: 'GB/T 12706.2-2020 表10', multi: false, type: '最大值',
+          v: { maxOp: '≤', max: '15' } }
+      ] }
+    ],
+    /* 图11-图13：两条公式型标称值，外护套标称厚度带条件修约 */
+    '结构尺寸检查— 非金属护套': [
+      { sub: '', items: [
+        { name: '金属屏蔽标称截面积', symbol: 'S_m', unit: 'mm²', remark: '', multi: false, type: '公式',
+          v: { formula: 'n_s(根)*t_s_total(mm)*b_w_avg(mm)',
+               round: { condOn: false, base: { mode: '四舍六入五成双', digits: 2, interval: '0.01', direct: '' }, rules: [] } } },
+        { name: '外护套标称厚度', symbol: 't_os', unit: 'mm',
+          remark: 't_os = 0.035×D_os + 1.0（mm）；修约保留1位小数（附录B）；单芯计算值<1.4mm时取1.4mm；3芯计算值<1.8mm时取1.8mm',
+          multi: false, type: '公式',
+          v: { formula: '0.035*D_os(mm)+1.0',
+               round: { condOn: true, base: { mode: '四舍六入五成双', digits: 1, interval: '0.01', direct: '' }, rules: [
+                 { logic: '当满足所有条件时', ifs: [{ kind: '计算参数', varName: '外护套标称厚度t_os(mm)', op: '<', target: '1.8' }],
+                   then: { mode: '直接取值', digits: 1, interval: '0.01', direct: '1.8' } },
+                 { logic: '当满足所有条件时', ifs: [{ kind: '计算参数', varName: '外护套标称厚度t_os(mm)', op: '≥', target: '1.8' }],
+                   then: { mode: '四舍六入五成双', digits: 1, interval: '0.01', direct: '' } }
+               ] } } }
+      ] }
+    ],
     /* GB/T 2951.11-2008 老化前绝缘机械性能要求（判定条件引用的两条下限） */
     '老化前绝缘的机械性能': [
       { sub: '', items: [
@@ -135,7 +184,8 @@
     '结构尺寸检查': [
       { sub: '导体', items: [
         { name: '导体最少单线数量', symbol: '', unit: '根', remark: '', multi: true, type: '最小值',
-          vars: [{ kind: '规格参数', label: '导体结构', mode: 'fixed' }, { kind: '规格参数', label: '导体标称截面积S(mm²)', mode: 'interval' }],
+          vars: [{ kind: 'measured', label: '导体结构', mode: 'fixed', test: '结构尺寸检查' },
+                 { kind: '规格参数', label: '导体标称截面积S(mm²)', mode: 'interval' }],
           rows: [['非紧压绞合圆形', { a: '25', b: '35' }, '7'], ['非紧压绞合圆形', { a: '50', b: '95' }, '19'],
                  ['非紧压绞合圆形', { a: '120', b: '240' }, '37'], ['非紧压绞合圆形', { a: '630', b: '1000' }, '91'],
                  ['紧压绞合圆形', { a: '25', b: '50' }, '6'], ['紧压绞合圆形', { a: '70', b: '95' }, '15'],
@@ -354,7 +404,12 @@
       }).join('') + '</span></div>' +
       ['preset|预设值', 'measured|实测值', 'computed|计算值'].map(function (t) {
         var k = t.split('|')[0], lab = t.split('|')[1];
-        var sel = d.varsByKind[k] || (d.varsByKind[k] = { test: '' });
+        var sel = d.varsByKind[k];
+        if (!sel) {
+          /* 种子只存 vars 不存 varsByKind：试验项从已选变量反推，否则回显成「请选择试验项」 */
+          var first = d.vars.filter(function (v) { return v.kind === k; })[0];
+          sel = d.varsByKind[k] = { test: (first && first.test) || '' };
+        }
         var chosen = [];
         d.vars.forEach(function (v, vi) { if (v.kind === k) chosen.push({ label: v.label, vi: vi }); });
         var pool = sel.test ? (U.poolFor(sel.test)[k] || []) : [];
@@ -599,13 +654,58 @@
       if (seed && seed.conditions) {
         j0.conditions = clone(seed.conditions);
         j0.conclusions = clone(seed.conclusions);
+        /* 层级/判定方式随真实配置走：热延伸按线芯判，其余按试验判 */
+        if (seed.level) j0.level = seed.level;
+        if (seed.method) j0.method = seed.method;
       }
+      j0.level = levelOf(j0);
       st.judges[key] = j0;
     }
     return st.judges[key];
   }
   /* 种子按真实系统截图：结构尺寸检查按三个试验子项各一套；无子项的试验项直接给 conditions */
   var SEED_J = {
+    /* 图2：R₂₀ ≤ 表2 限值；层级=试验 */
+    '导体直流电阻': {
+      level: '试验',
+      conditions: [
+        { side: '标称值对比', leftType: '计算值', left: '20℃导体直流电阻R₂₀(Ω/km)', cmp: '≤',
+          right: '导体直流电阻限值（铜芯）（Ω/km）', rightKind: '最大值' }
+      ],
+      conclusions: [{ value: '合格', logic: '当满足所有条件时' }, { value: '不合格', logic: '不满足任一条件时' }]
+    },
+    /* 图4：中间值 ≥ 护套下限；层级=试验 */
+    '非金属护套老化前机械性能': {
+      level: '试验',
+      conditions: [
+        { side: '标称值对比', leftType: '计算值', left: '抗张强度中间值σ_med(N/mm²)', cmp: '≥',
+          right: '护套抗张强度最小值（老化前）（N/mm²）', rightKind: '最小值' },
+        { side: '标称值对比', leftType: '计算值', left: '断裂伸长率中间值ε_med(%)', cmp: '≥',
+          right: '护套断裂伸长率下限（老化前）（%）', rightKind: '最小值' }
+      ],
+      conclusions: [{ value: '合格', logic: '当满足所有条件时' }, { value: '不合格', logic: '不满足任一条件时' }]
+    },
+    /* 图6：平均值 ≤ 最大伸长率；层级=线芯（每相各判一条结论） */
+    'XLPE绝缘的热延伸试验': {
+      level: '线芯',
+      conditions: [
+        { side: '标称值对比', leftType: '计算值', left: '负荷下伸长率平均值e_load_avg(%)', cmp: '≤',
+          right: '负荷下最大伸长率（%）', rightKind: '最大值' },
+        { side: '标称值对比', leftType: '计算值', left: '冷却后永久伸长率平均值e_perm_avg(%)', cmp: '≤',
+          right: '冷却后最大永久伸长率（%）', rightKind: '最大值' }
+      ],
+      conclusions: [{ value: '合格', logic: '当满足所有条件时' }, { value: '不合格', logic: '不满足任一条件时' }]
+    },
+    /* 图14：t_s,min ≥ 外护套标称厚度 ×80% −0.2（公式型标称值 + 百分比修饰符）；层级=试验 */
+    '结构尺寸检查— 非金属护套': {
+      level: '试验',
+      conditions: [
+        { side: '标称值对比', leftType: '计算值', left: '外护套厚度最小值t_s,min(mm)', cmp: '≥',
+          right: '外护套标称厚度（mm）', rightKind: '公式',
+          rightPct: { pct: '80', sign: '-', val: '0.2' } }
+      ],
+      conclusions: [{ value: '合格', logic: '当满足所有条件时' }, { value: '不合格', logic: '不满足任一条件时' }]
+    },
     '结构尺寸检查': {
       /* 图1 / 图2 / 图3：导体——条件1 单分支，条件2 一个 IF + 两个 ELSE IF，THEN 侧两条用 and 连接 */
       '导体': {
@@ -741,10 +841,8 @@
     }).join('') + '<input type="text" class="ms-opt-add" placeholder="回车添加" onkeydown="TIDJ.addOpt(event)" /></div>';
   }
   function tag(t) { return '<span class="jd-tag">' + esc(t) + '</span>'; }
-  function cmpSym(c) {
-    var m = { '≥': '>=', '≤': '<=', '>': '>', '<': '<', '=': '=', '!=': '!=' };
-    return m[c] || c;
-  }
+  /* 符号字形与弹窗推导框同源，一律 ≥ ≤，不再在卡片侧翻成 >= <= 造成两套写法 */
+  function cmpSym(c) { return c || ''; }
   function branchCard(c, i) {
     return '<div class="jd-cond jd-branch"><div class="jd-chd"><b>条件' + (i + 1) + '</b><span class="jd-side">判断条件</span>' +
       '<span class="nv-ops"><a class="link" onclick="TIDJ.editCond(' + i + ')"><i class="fa fa-pencil"></i> 编辑</a>' +

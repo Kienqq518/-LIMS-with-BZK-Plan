@@ -45,9 +45,25 @@
       preset: ['导体假设直径(mm)', '线缆成缆系数', '屏蔽总厚度(mm)', '金属屏蔽层直径增量(mm)']
     },
     '导体直流电阻': {
-      measured: ['导体直流电阻实测值(Ω/km)', '试验温度(℃)', '试样长度(m)'],
-      computed: ['20℃换算电阻值(Ω/km)', '电阻温度修正系数'],
+      measured: ['导体直流电阻实测值(Ω/km)', '试验温度(℃)', '试样长度(m)', '导体类型'],
+      computed: ['20℃导体直流电阻R₂₀(Ω/km)', '电阻温度修正系数'],
       preset: ['电阻温度系数 α(1/℃)', '20℃标准电阻值(Ω/km)']
+    },
+    /* 名称一律「名称+符号(单位)」，与判定侧引用的字符串同源，否则弹窗回显不上 */
+    '非金属护套老化前机械性能': {
+      measured: ['拉断力(N)', '试样截面积(mm²)', '断裂伸长率(%)'],
+      computed: ['抗张强度中间值σ_med(N/mm²)', '断裂伸长率中间值ε_med(%)'],
+      preset: ['拉伸速度v(mm/min)', '烘箱温度(℃)']
+    },
+    'XLPE绝缘的热延伸试验': {
+      measured: ['负荷下伸长率(%)', '冷却后永久伸长率(%)'],
+      computed: ['负荷下伸长率平均值e_load_avg(%)', '冷却后永久伸长率平均值e_perm_avg(%)'],
+      preset: ['试验温度(℃)', '载荷应力(20N/mm²)']
+    },
+    '结构尺寸检查— 非金属护套': {
+      measured: ['金属屏蔽绕包方式', '金属屏蔽层根数n_s(根)', '外护套各点厚度t_n(mm)'],
+      computed: ['绝缘线芯假设直径D_c(mm)', '缆芯假设直径D_f(mm)', '挤包外护套前假设直径D_os(mm)', '外护套厚度最小值t_s,min(mm)'],
+      preset: ['导体假设直径(mm)', '线缆成缆系数', '屏蔽总厚度(mm)', '金属屏蔽层直径增量(mm)']
     }
   };
   function poolFor(testName) {
@@ -74,6 +90,22 @@
     '导体直流电阻': [
       { name: '电阻温度系数 α', symbol: 'α', unit: '1/℃', show: true, sort: 1, remark: '铜 0.00393 / 铝 0.00403',
         mappingOn: false, fixedValue: '0.00393', rows: [] }
+    ],
+    /* 图8：改名后的试验项沿用同一套控制参数（真实系统里就挂在这个试验项下） */
+    '结构尺寸检查— 非金属护套': [
+      { name: '导体假设直径', symbol: 'd_L', unit: 'mm', show: true, sort: 3, remark: '',
+        mappingOn: true, mappingType: '离散映射',
+        vars: { spec: ['导体标称截面积S(mm²)'], preset: { test: '', params: [] }, measured: { test: '', params: [] }, computed: { test: '', params: [] } },
+        rows: [['25', '5.6'], ['35', '6.7'], ['50', '8.0'], ['70', '9.4'], ['95', '11.0'], ['120', '12.4'],
+               ['150', '13.8'], ['185', '15.3'], ['240', '17.5'], ['300', '19.5']] },
+      { name: '线缆成缆系数', symbol: 'K', unit: '', show: true, sort: 4, remark: '',
+        mappingOn: false, fixedValue: '2.16', rows: [] },
+      { name: '屏蔽总厚度', symbol: 't_s_total', unit: 'mm', show: true, sort: 5, remark: '',
+        mappingOn: false, fixedValue: '1', rows: [] },
+      { name: '金属屏蔽层直径增量', symbol: 'Δd_S', unit: 'mm', show: true, sort: 7, remark: '',
+        mappingOn: true, mappingType: '离散映射',
+        vars: { spec: ['导体标称截面积S(mm²)'], preset: { test: '', params: [] }, measured: { test: '', params: [] }, computed: { test: '', params: [] } },
+        rows: [['25', '0.2'], ['35', '0.2'], ['50', '0.3']] }
     ]
   };
 

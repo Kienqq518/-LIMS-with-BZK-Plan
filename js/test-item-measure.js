@@ -44,9 +44,53 @@
         [1, 2, 3, 4, 5].reduce(function (a, n) { return a.concat([
           P1('铜带宽度 ' + n, 'jgcc1_bw' + n, { unit: 'mm' }),
           P1('搭盖宽度 ' + n, 'jgcc1_ov' + n, { unit: 'mm' })]); }, [])) }
-    ]
+    ],
+    '非金属护套老化前机械性能': [{ sub: '', params: [
+      P1('拉断力', 'fjslh_F', { symbol: 'F', unit: 'N', times: 3 }),
+      P1('试样截面积', 'fjslh_A', { symbol: 'A', unit: 'mm²', times: 3 }),
+      P1('断裂伸长率', 'fjslh_eps', { symbol: 'ε', unit: '%', times: 3 })
+    ] }],
+    'XLPE绝缘的热延伸试验': [{ sub: '', params: [
+      P1('负荷下伸长率', 'rexys_load', { symbol: 'e_load', unit: '%', times: 3 }),
+      P1('冷却后永久伸长率', 'rexys_perm', { symbol: 'e_perm', unit: '%', times: 3 })
+    ] }],
+    /* 图9：金属屏蔽绕包方式（下拉）+ 根数 + 外护套各点厚度 6 次测量 */
+    '结构尺寸检查— 非金属护套': [{ sub: '', params: [
+      P1('金属屏蔽绕包方式', 'jgcc3a', { type: '下拉选项',
+        options: ['单根金属带重叠绕包', '两层金属带间隙绕包', '金属带纵包'], defVal: '单根金属带重叠绕包', unit: '' }),
+      P1('金属屏蔽层根数', 'jgcc3a', { symbol: 'n_s', unit: '根', times: 1 }),
+      P1('外护套各点厚度', 'jgcc3a', { symbol: 't_n', unit: 'mm', times: 6, round: mkRound('四舍六入五成双') })
+    ] }]
   };
   var SEED_C = {
+    /* 计算值名称一律「名称+符号(单位)」，与 PARAM_POOL 和判定侧引用同一串字，三处不再各写一套 */
+    '导体直流电阻': [{ sub: '', params: [
+      C1('20℃导体直流电阻', 'dcdz_r20', { symbol: 'R₂₀', unit: 'Ω/km', calcType: '算术表达式型',
+        expr: { binding: '计算参数层级', formula: 'R_t(mm)/(1+α(t-20))' } })
+    ] }],
+    '非金属护套老化前机械性能': [{ sub: '', params: [
+      C1('抗张强度中间值', 'fjslh_sig', { symbol: 'σ_med', unit: 'N/mm²', calcType: '算术表达式型',
+        expr: { binding: '计算参数层级', formula: 'F_med(N)/A_med(mm²)' } }),
+      C1('断裂伸长率中间值', 'fjslh_eps', { symbol: 'ε_med', unit: '%', calcType: '汇总统计型',
+        stat: { source: '断裂伸长率(%)', kind: '中间值' } })
+    ] }],
+    'XLPE绝缘的热延伸试验': [{ sub: '', params: [
+      C1('负荷下伸长率平均值', 'rexys_load', { symbol: 'e_load_avg', unit: '%', calcType: '汇总统计型',
+        stat: { source: '负荷下伸长率L_load(%)', kind: '算术平均值' } }),
+      C1('冷却后永久伸长率平均值', 'rexys_perm', { symbol: 'e_perm_avg', unit: '%', calcType: '汇总统计型',
+        stat: { source: '冷却后永久伸长率L_perm(%)', kind: '算术平均值' } })
+    ] }],
+    /* 图10：四条计算参数，前三条按试验、最后一条按试样取最小值 */
+    '结构尺寸检查— 非金属护套': [{ sub: '', params: [
+      C1('绝缘线芯假设直径', 'jgcc3a', { symbol: 'D_c', unit: 'mm', bind: '试验',
+        calcType: '算术表达式型', expr: { binding: '计算参数层级', formula: '导体假设直径' } }),
+      C1('缆芯假设直径', 'jgcc3a', { symbol: 'D_f', unit: 'mm', bind: '试验',
+        calcType: '算术表达式型', expr: { binding: '计算参数层级', formula: '线缆成缆系数' } }),
+      C1('挤包外护套前假设直径', 'jgcc3a', { symbol: 'D_os', unit: 'mm', bind: '试验',
+        calcType: '算术表达式型', expr: { binding: '计算参数层级', formula: '缆芯假设直径' } }),
+      C1('外护套厚度最小值', 'jgcc3a', { symbol: 't_s,min', unit: 'mm', bind: '试样',
+        stat: { source: '外护套各点厚度t_n(mm)', kind: '最小值' } })
+    ] }],
     '结构尺寸检查': [{ sub: '导体', params: [] }, { sub: '绝缘厚度测量', params: [
       C1('绝缘厚度最小值', 'jgcc1_tmin', { unit: 'mm', bind: '线芯', calcType: '汇总统计型', stat: { source: '绝缘各测量点厚度(mm)', kind: '最小值' } }),
       C1('绝缘厚度最大值', 'jgcc1_tmax', { unit: 'mm', bind: '线芯', calcType: '汇总统计型', stat: { source: '绝缘各测量点厚度(mm)', kind: '最大值' } }),
