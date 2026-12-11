@@ -94,7 +94,24 @@
     '结构尺寸检查— 导体&绝缘厚度&金属屏蔽': [{ sub: '导体', params: [] }, { sub: '绝缘厚度测量', params: [
       C1('绝缘厚度最小值', 'jgcc1_tmin', { unit: 'mm', bind: '线芯', calcType: '汇总统计型', stat: { source: '绝缘各测量点厚度(mm)', kind: '最小值' } }),
       C1('绝缘厚度最大值', 'jgcc1_tmax', { unit: 'mm', bind: '线芯', calcType: '汇总统计型', stat: { source: '绝缘各测量点厚度(mm)', kind: '最大值' } }),
-      C1('偏心率', 'jgcc1_ecc', { bind: '线芯', calcType: '算术表达式型', expr: { binding: '计算参数层级', formula: '(t_max(mm)-t_min(mm))/t_max(mm)*100' } })
+      C1('偏心率', 'jgcc1_ecc', {
+        bind: '线芯',
+        calcType: '算术表达式型',
+        expr: {
+          binding: '计算参数层级',
+          formula: '[F-001 v1] 绝缘偏心率：e = (t_max − t_min) / t_max × 100%',
+          formulaRef: {
+            formulaId: 'F-001',
+            version: 1,
+            formulaName: '绝缘偏心率',
+            mapping: {
+              t_max: { targetTest: '结构尺寸检查— 导体&绝缘厚度&金属屏蔽', targetKind: '计算值', targetName: '绝缘厚度最大值(mm)', status: '自动匹配' },
+              t_min: { targetTest: '结构尺寸检查— 导体&绝缘厚度&金属屏蔽', targetKind: '计算值', targetName: '绝缘厚度最小值(mm)', status: '自动匹配' },
+              '100': { targetKind: '常量', targetName: '100', status: '常量' }
+            }
+          }
+        }
+      })
     ] }, { sub: '金属屏蔽', params: [] }]
   };
   function C1(name, code, o) {
@@ -491,53 +508,47 @@
         return '<option' + (k === p.stat.kind ? ' selected' : '') + '>' + k + '</option>'; }).join('') + '</select></span></div></div>';
   }
   function exprPanel(p) {
-    var tests = U.testList();
-    return '<div class="pm-grid" style="grid-template-columns:1fr">' +
-      '<div class="pm-fi"><span class="pm-lab">绑定：</span><span class="pm-ctl"><span class="tid-radios">' +
-      ['计算参数层级', '实测值测量次数'].map(function (t) {
-        return '<label><input type="radio" name="mcB" value="' + t + '"' + (p.expr.binding === t ? ' checked' : '') +
-          ' onchange="TIDM.cfBind(this.value)" />' + t + '</label>'; }).join('') + '</span></span></div>' +
-      '<div class="pm-fi"><span class="pm-lab">计算公式：</span><span class="pm-ctl"><div class="ms-fbox">' +
-      '<input type="text" id="mcF" value="' + esc(p.expr.formula) + '" placeholder="请输入计算公式" disabled />' +
-      '<button class="btn-outline" onclick="TIDM.cfBack()">退 回</button><button class="btn-outline" onclick="TIDM.cfClear()">清 除</button></div></span></div>' +
-      '<div class="pm-fi"><span class="pm-lab">请选择试验：</span><span class="pm-ctl">' +
-      '<select onchange="TIDM.cfTest(this.value)"><option value="">请选择</option>' +
-      tests.map(function (t) { return '<option' + (t === M._cftest ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></span></div>' +
-      '<div class="pm-fi"><span class="pm-lab">请选择参数：</span><span class="pm-ctl"><div class="ms-frow">' +
-      '<select id="mcP" ' + (M._cftest ? '' : 'disabled') + '><option value="">请选择参数</option>' +
-      (M._cftest ? U.poolFor(M._cftest).measured.concat(U.poolFor(M._cftest).computed) : []).map(function (n) { return '<option>' + esc(n) + '</option>'; }).join('') +
-      '</select><button class="btn-outline" ' + (M._cftest ? '' : 'disabled') + ' onclick="TIDM.cfIns(\'#mcP\')">插 入</button></div></span></div>' +
-      '<div class="pm-fi"><span class="pm-lab">插入数值：</span><span class="pm-ctl"><div class="ms-frow">' +
-      '<input type="text" id="mcN" placeholder="请输入" /><button class="btn-outline" onclick="TIDM.cfInsRaw(\'#mcN\')">插 入</button></div></span></div>' +
-      '<div class="pm-fi"><span class="pm-lab">规格参数：</span><span class="pm-ctl"><div class="ms-frow">' +
-      '<select id="mcS"><option value="">请选择规格参数</option>' + U.specList().map(function (s) { return '<option>' + esc(s.name) + '</option>'; }).join('') +
-      '</select><button class="btn-outline" onclick="TIDM.cfIns(\'#mcS\')">插 入</button></div></span></div>' +
-      '<div class="pm-fi"><span class="pm-lab">数学常数：</span><span class="pm-ctl"><span class="ms-ops">' +
-      ['e', 'π'].map(function (k) { return '<button onclick="TIDM.cfRaw(\'' + k + '\')">' + k + '</button>'; }).join('') + '</span></span></div>' +
-      '<div class="pm-fi"><span class="pm-lab">插入次方：</span><span class="pm-ctl"><div class="ms-frow">' +
-      '<input type="text" id="mcE" placeholder="请输入" /><button class="btn-outline" onclick="TIDM.cfExp()">插 入</button></div></span></div>' +
-      '<div class="pm-fi"><span class="pm-lab">运算符快捷按钮：</span><span class="pm-ctl"><span class="ms-ops">' +
-      ['+', '-', '*', '/', '(', ')', '^', '.', '√', 'ln', 'lg', '%'].map(function (k) {
-        return '<button onclick="TIDM.cfRaw(\'' + k.replace(/'/g, "\\'") + '\')">' + k + '</button>'; }).join('') + '</span></span></div></div>';
+    var ref = p.expr && p.expr.formulaRef;
+    var hasF = !!(p.expr && p.expr.formula);
+    return '<div class="pm-divide">从公式库引用标准公式并映射当前试验项参数</div>' +
+      '<div class="pm-grid" style="grid-template-columns:1fr">' +
+      '<div class="pm-fi"><span class="pm-lab req">引用公式：</span><span class="pm-ctl"><div class="ms-fbox">' +
+      '<input type="text" id="mcF" value="' + esc((p.expr && p.expr.formula) || '') + '" placeholder="请从公式库选择公式并完成符号映射" disabled />' +
+      '<button type="button" class="btn-save" onclick="TIDM.pickFromLib(false)">' + (hasF ? '更换公式' : '选择公式') + '</button>' +
+      (ref && ref.formulaId ? '<button type="button" class="btn-outline" onclick="TIDM.pickFromLib(true)">编辑映射</button>' : '') +
+      '</div></span></div>' +
+      '<div class="pm-fi"><span class="pm-lab">绑定层级：</span><span class="pm-ctl" style="color:#2563eb;font-weight:500;">' +
+      esc((p.expr && p.expr.binding) || '选择公式后由符号种类自动推导') + '</span></div>' +
+      (ref && ref.mapping
+        ? '<div class="pm-fi"><span class="pm-lab">符号映射：</span><span class="pm-ctl" style="font-size:12px;color:#475569;line-height:1.7;">' +
+          Object.keys(ref.mapping).map(function (k) {
+            var m = ref.mapping[k];
+            return '<span class="tid-tag" style="margin:0 6px 4px 0;"><code>' + esc(k) + '</code> → ' + esc(m.targetName || '未映射') + '</span>';
+          }).join('') + '</span></div>'
+        : '') +
+      '</div>';
   }
-  function setFormula(v) { M._cf.expr.formula = v; var f = $('mcF'); if (f) f.value = v; }
+  M.pickFromLib = function (directMap) {
+    if (!global.FormulaPicker) { U.toast('公式库组件未加载'); return; }
+    var p = M._cf;
+    global.FormulaPicker.open({
+      slot: '计算参数',
+      targetName: p.name || '未命名计算参数',
+      directMap: !!directMap,
+      current: (p.expr && p.expr.formulaRef) || null
+    }, function (res) {
+      p.expr.formula = res.formula;
+      p.expr.binding = res.binding;
+      p.expr.formulaRef = res;
+      calcModal();
+    });
+  };
   M.cfType = function (v) { M._cf.calcType = v; calcModal(); };
-  M.cfBind = function (v) { M._cf.expr.binding = v; calcModal(); };
   M.cfStat = function (k, v) { M._cf.stat[k] = v; };
-  M.cfTest = function (v) { M._cftest = v; calcModal(); };
-  M.cfIns = function (sel) { var e = $(sel.slice(1)); if (e && e.value) setFormula((M._cf.expr.formula || '') + e.value); };
-  M.cfInsRaw = function (sel) { var e = $(sel.slice(1)); if (e && e.value.trim()) setFormula((M._cf.expr.formula || '') + e.value.trim()); };
-  M.cfRaw = function (k) { setFormula((M._cf.expr.formula || '') + k); };
-  M.cfExp = function () { var e = $('mcE'); if (e && e.value.trim()) setFormula((M._cf.expr.formula || '') + '^(' + e.value.trim() + ')'); };
-  M.cfBack = function () { setFormula(String(M._cf.expr.formula || '').slice(0, -1)); };
-  M.cfClear = function () { setFormula(''); };
   M.cfOk = function () {
     var p = M._cf;
     if (p.calcType === '汇总统计型' && !p.stat.source) { U.toast('请选择数据源'); return; }
-    if (p.calcType === '算术表达式型' && !p.expr.formula) { U.toast('计算公式不能为空'); return; }
-    if (p.calcType === '算术表达式型' && p.expr.binding === '实测值测量次数') {
-      U.toast('数组运算要求参与计算的实测值测量次数一致，本原型未做跨参数校验（真实系统会阻断保存）');
-    }
+    if (p.calcType === '算术表达式型' && !p.expr.formula) { U.toast('请从公式库选择公式并完成符号映射'); return; }
     var tgt = groups('c')[CC.gi].params[CC.pi];
     ['calcType', 'stat', 'expr'].forEach(function (k) { tgt[k] = clone(p[k]); });
     var h = U.host(); while (h.children.length > 1) h.removeChild(h.lastChild);

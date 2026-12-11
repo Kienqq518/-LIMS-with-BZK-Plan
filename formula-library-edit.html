@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>公式入库 / 编辑 - 智慧实验室</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" />
+  <link rel="stylesheet" href="css/ui-baseline.css" />
+  <style>
+    .fe-wrap { padding: 16px 20px; max-width: 1180px; margin: 0 auto; }
+    .fe-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 18px 20px; }
+    .steps { display: flex; align-items: center; gap: 0; margin-bottom: 18px; border-bottom: 1px solid #e2e8f0; padding-bottom: 14px; }
+    .step { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #94a3b8; cursor: pointer; }
+    .step .num { width: 24px; height: 24px; border-radius: 50%; border: 1px solid #cbd5e1; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; }
+    .step.active { color: #2563eb; font-weight: 600; }
+    .step.active .num { background: #2563eb; border-color: #2563eb; color: #fff; }
+    .step.done { color: #059669; }
+    .step.done .num { background: #ecfdf5; border-color: #10b981; color: #059669; }
+    .step-line { flex: 1; height: 1px; background: #e2e8f0; margin: 0 12px; }
+    .fi-label { display: block; font-size: 13px; color: #475569; margin-bottom: 5px; font-weight: 500; }
+    .fi-input, .fi-select, .fi-textarea { width: 100%; border: 1px solid #cbd5e1; border-radius: 4px; padding: 8px 10px; font-size: 13px; outline: none; background: #fff; }
+    .fi-input:focus, .fi-select:focus, .fi-textarea:focus { border-color: #2563eb; }
+    .btn-primary { border: none; border-radius: 4px; background: #2563eb; color: #fff; padding: 7px 16px; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-primary:disabled { opacity: .55; cursor: not-allowed; }
+    .btn-outline { border: 1px solid #cbd5e1; border-radius: 4px; background: #fff; color: #334155; padding: 6px 14px; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+    .btn-outline:hover { background: #f8fafc; }
+    .drop-zone { border: 2px dashed #cbd5e1; border-radius: 6px; padding: 24px; text-align: center; cursor: pointer; background: #f8fafc; transition: .15s; }
+    .drop-zone:hover { border-color: #2563eb; background: #eff6ff; }
+    .sym-tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .sym-tbl th, .sym-tbl td { border: 1px solid #e2e8f0; padding: 6px 8px; }
+    .sym-tbl th { background: #f8fafc; color: #64748b; font-weight: 500; text-align: left; white-space: nowrap; }
+    .sym-tbl input, .sym-tbl select { width: 100%; border: 1px solid #e2e8f0; border-radius: 4px; padding: 4px 6px; font-size: 12px; }
+    .sym-tbl tr.unconfirmed { background: #fefce8; }
+    .fe-toast { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 8px 16px; border-radius: 6px; font-size: 13px; z-index: 99999; display: none; }
+    .fe-modal-bg { position: fixed; inset: 0; background: rgba(15,23,42,.45); z-index: 9990; display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .fe-modal { background: #fff; border-radius: 8px; width: 600px; max-width: 100%; max-height: 85vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 50px rgba(15,23,42,.25); }
+    .opt-card { border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px 12px; cursor: pointer; display: flex; gap: 10px; align-items: flex-start; }
+    .opt-card:hover { border-color: #93c5fd; background: #f8fafc; }
+    .opt-card.sel { border-color: #2563eb; background: #eff6ff; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-700">
+
+<div id="pageTabs" class="flex items-center gap-1 overflow-x-auto border-b border-slate-200 bg-white px-4 pt-2 text-sm whitespace-nowrap">
+  <a href="dashboard.html" class="tab-workbench cursor-pointer rounded-t px-3 py-1.5 text-slate-500 hover:text-slate-700">工作台</a>
+  <a href="formula-library.html" class="cursor-pointer rounded-t px-3 py-1.5 text-slate-500 hover:text-slate-700">公式库</a>
+  <span id="tabTitle" class="tab-active flex items-center gap-2 rounded-t border border-b-0 border-slate-200 bg-white px-3 py-1.5 text-blue-600">新建公式</span>
+</div>
+
+<div class="fe-wrap">
+  <div class="fe-card">
+    <div class="flex items-center justify-between mb-4">
+      <div class="flex items-center gap-3">
+        <a href="formula-library.html" class="text-slate-500 hover:text-blue-600 text-sm"><i class="fa fa-angle-left"></i> 返回公式库</a>
+        <h1 id="pageTitle" class="text-base font-semibold text-slate-800">新建公式</h1>
+      </div>
+      <button type="button" class="btn-outline" id="btnAiCfg"><i class="fa fa-magic text-blue-600"></i> AI 转译设置</button>
+    </div>
+
+    <div class="steps" id="stepsBar"></div>
+    <div id="stepBody"></div>
+  </div>
+</div>
+
+<div id="feToast" class="fe-toast"></div>
+<div id="modalRoot"></div>
+
+<script src="js/ui-a11y.js"></script>
+<script src="js/formula-library-store.js"></script>
+<script src="js/formula-ai.js"></script>
+<script>
+(function () {
+  var params = new URLSearchParams(location.search);
+  var editId = params.get('id') || '';
+  var existing = editId ? FormulaStore.get(editId) : null;
+
+  var STEP_NAMES = ['① 录入原图 / 原文', '② AI 转译核对', '③ 符号清单确认', '④ 上架 / 保存'];
+  var KINDS = ['参数变量', '下标变量', '条件变量', '常量', '单位', '数值'];
+  var DEF_TYPES = ['实测值', '计算值', '预设值', '规格参数', '标称值', '常量'];
+
+  var S = {
+    step: 0,
+    translating: false,
+    aiNotice: '',
+    name: existing ? existing.formula.name : '',
+    standardNo: existing ? existing.formula.standardNo : '',
+    clause: existing ? existing.formula.clause : '',
+    note: existing ? existing.formula.note : '',
+    sourceMode: existing ? (existing.currentVer.sourceMode || 'text') : 'image',
+    sourceText: existing ? (existing.currentVer.sourceText || '') : '',
+    sourceImage: existing ? (existing.currentVer.sourceImage || '') : '',
+    normalExpr: existing ? (existing.currentVer.normalExpr || '') : '',
+    humanExpr: existing ? (existing.currentVer.humanExpr || '') : '',
+    uncertain: existing ? !!existing.currentVer.uncertain : false,
+    uncertainNote: existing ? (existing.currentVer.uncertainNote || '') : '',
+    symbols: existing ? JSON.parse(JSON.stringify(existing.currentVer.symbols || [])) : [],
+    origExpr: existing ? (existing.currentVer.normalExpr || '') : '',
+    origSymsJson: existing ? JSON.stringify((existing.currentVer.symbols || []).map(function (x) { return x.key + '|' + x.kind; })) : ''
+  };
+
+  if (existing) {
+    document.getElementById('pageTitle').textContent = '编辑公式：' + existing.formula.name + '（' + existing.formula.id + ' · v' + existing.formula.currentVersion + '）';
+    document.getElementById('tabTitle').textContent = '编辑公式';
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+  function toast(msg) {
+    var el = document.getElementById('feToast');
+    el.textContent = msg;
+    el.style.display = 'block';
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { el.style.display = 'none'; }, 2800);
+  }
+  document.getElementById('btnAiCfg').onclick = function () {
+    FormulaAI.openConfigModal(function () { toast('AI 模型配置已保存'); });
+  };
+
+  function renderSteps() {
+    document.getElementById('stepsBar').innerHTML = STEP_NAMES.map(function (n, i) {
+      var cls = i === S.step ? 'active' : (i < S.step ? 'done' : '');
+      return '<div class="step ' + cls + '" onclick="goStep(' + i + ')"><span class="num">' + (i + 1) + '</span><span>' + n + '</span></div>' +
+        (i < STEP_NAMES.length - 1 ? '<div class="step-line"></div>' : '');
+    }).join('');
+  }
+
+  window.goStep = function (i) {
+    if (i > 0 && !S.name.trim()) { toast('请先填写公式名称'); return; }
+    S.step = i;
+    render();
+  };
+
+  function renderStep0() {
+    var dup = FormulaStore.findDuplicate(S.standardNo, S.clause, editId);
+    return (
+      '<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">' +
+        '<div><label class="fi-label"><span class="text-red-500">*</span> 公式名称</label>' +
+          '<input class="fi-input" value="' + esc(S.name) + '" placeholder="如：绝缘偏心率" oninput="S.name=this.value" /></div>' +
+        '<div><label class="fi-label"><span class="text-red-500">*</span> 标准号</label>' +
+          '<input class="fi-input" value="' + esc(S.standardNo) + '" placeholder="如：GB/T 3048.4-2007" oninput="S.standardNo=this.value;checkDup()" /></div>' +
+        '<div><label class="fi-label"><span class="text-red-500">*</span> 条款</label>' +
+          '<input class="fi-input" value="' + esc(S.clause) + '" placeholder="如：§5.2" oninput="S.clause=this.value;checkDup()" /></div>' +
+      '</div>' +
+      '<div id="dupBox">' + (dup ? dupBanner(dup) : '') + '</div>' +
+      '<div class="mb-4"><label class="fi-label">备注（可选）</label>' +
+        '<input class="fi-input" value="' + esc(S.note) + '" placeholder="适用范围、特殊说明等" oninput="S.note=this.value" /></div>' +
+      '<div class="mb-3 flex items-center gap-4 text-sm">' +
+        '<span class="font-medium text-slate-600">录入方式：</span>' +
+        '<label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="radio" name="sm" ' + (S.sourceMode === 'image' ? 'checked' : '') + ' onchange="S.sourceMode=\'image\';render()" /> 上传公式图片（标准截图 / 扫描件）</label>' +
+        '<label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="radio" name="sm" ' + (S.sourceMode === 'text' ? 'checked' : '') + ' onchange="S.sourceMode=\'text\';render()" /> 手动输入公式文本</label>' +
+      '</div>' +
+      (S.sourceMode === 'image'
+        ? '<div class="drop-zone mb-4" onclick="document.getElementById(\'imgFile\').click()">' +
+            '<input id="imgFile" type="file" accept="image/*" class="hidden" onchange="onPickImg(this)" />' +
+            (S.sourceImage
+              ? '<img src="' + S.sourceImage + '" alt="公式截图" style="max-height:180px;margin:0 auto;border-radius:4px;border:1px solid #e2e8f0;" /><div class="text-xs text-blue-600 mt-2">点击更换图片，或直接 Ctrl/Cmd+V 粘贴截图</div>'
+              : '<i class="fa fa-image text-3xl text-slate-300"></i><div class="text-sm text-slate-600 mt-2">点击上传标准公式截图，或直接 <b>Ctrl/Cmd + V</b> 粘贴</div><div class="text-xs text-slate-400 mt-1">支持 PNG / JPG / WebP，AI 将自动识别并转译</div>') +
+          '</div>'
+        : '<div class="mb-4"><label class="fi-label">公式原文文本</label>' +
+            '<textarea class="fi-textarea" rows="3" placeholder="例如：ρ = (m_S,A × ρ_w) / (m_S,A - m_S,IL)" oninput="S.sourceText=this.value">' + esc(S.sourceText) + '</textarea></div>') +
+      '<div class="flex justify-end gap-2 pt-3 border-t border-slate-200">' +
+        '<a href="formula-library.html" class="btn-outline">取消</a>' +
+        '<button type="button" class="btn-primary" ' + (S.translating ? 'disabled' : '') + ' onclick="runAiTranslate()">' +
+          '<i class="fa ' + (S.translating ? 'fa-spinner fa-spin' : 'fa-magic') + '"></i> ' + (S.translating ? 'AI 转译中...' : 'AI 转译并进入核对') +
+        '</button>' +
+      '</div>'
+    );
+  }
+
+  function dupBanner(dup) {
+    return '<div class="mb-4 px-3 py-2 rounded border border-amber-300 bg-amber-50 text-xs text-amber-800 flex items-center justify-between">' +
+      '<span><i class="fa fa-exclamation-triangle mr-1"></i> 命中同标准同条款公式：<b>' + esc(dup.name) + '（' + esc(dup.id) + '）</b>，建议直接引用避免重复转译。</span>' +
+      '<a href="formula-library-edit.html?id=' + encodeURIComponent(dup.id) + '" class="text-blue-600 underline">查看已有公式</a></div>';
+  }
+
+  window.checkDup = function () {
+    var box = document.getElementById('dupBox');
+    if (!box) return;
+    var dup = FormulaStore.findDuplicate(S.standardNo, S.clause, editId);
+    box.innerHTML = dup ? dupBanner(dup) : '';
+  };
+
+  window.onPickImg = function (inp) {
+    var file = inp.files && inp.files[0];
+    if (!file) return;
+    FormulaAI.compressImage(file).then(function (dataUrl) {
+      S.sourceImage = dataUrl;
+      render();
+    }).catch(function (e) { toast(e.message || '图片处理失败'); });
+  };
+
+  document.addEventListener('paste', function (e) {
+    if (S.step !== 0 || S.sourceMode !== 'image') return;
+    var items = e.clipboardData && e.clipboardData.items;
+    if (!items) return;
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].type.indexOf('image/') === 0) {
+        var file = items[i].getAsFile();
+        if (file) {
+          FormulaAI.compressImage(file).then(function (url) { S.sourceImage = url; render(); toast('已粘贴公式截图'); });
+        }
+        break;
+      }
+    }
+  });
+
+  window.runAiTranslate = function () {
+    if (!S.name.trim()) { toast('请先填写公式名称'); return; }
+    if (S.sourceMode === 'image' && !S.sourceImage) { toast('请先上传或粘贴公式图片'); return; }
+    if (S.sourceMode === 'text' && !S.sourceText.trim()) { toast('请先输入公式原文'); return; }
+    S.translating = true;
+    render();
+    FormulaAI.translate({
+      mode: S.sourceMode,
+      imageDataUrl: S.sourceImage,
+      text: S.sourceText,
+      name: S.name,
+      standardNo: S.standardNo,
+      clause: S.clause
+    }).then(function (res) {
+      S.translating = false;
+      S.normalExpr = res.data.normalExpr || '';
+      S.humanExpr = res.data.humanExpr || '';
+      S.uncertain = !!res.data.uncertain;
+      S.uncertainNote = res.data.uncertainNote || '';
+      S.symbols = res.data.symbols || [];
+      S.aiNotice = res.notice || (res.source === 'local' ? '已通过自定义模型（' + res.model + '）完成转译' : '已通过服务端 AI 模型（' + res.model + '）完成转译');
+      S.step = 1;
+      render();
+    }).catch(function (err) {
+      S.translating = false;
+      render();
+      toast('AI 转译失败：' + (err.message || err));
+    });
+  };
+
+  function renderStep1() {
+    return (
+      (S.aiNotice ? '<div class="mb-4 px-3 py-2 rounded border border-blue-200 bg-blue-50 text-xs text-blue-700"><i class="fa fa-info-circle mr-1"></i>' + esc(S.aiNotice) + '</div>' : '') +
+      '<div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">' +
+        '<div class="border border-slate-200 rounded p-3 bg-slate-50">' +
+          '<div class="text-xs font-semibold text-slate-600 mb-2">原图 / 原文对照</div>' +
+          (S.sourceImage
+            ? '<img src="' + S.sourceImage + '" alt="原图" style="max-height:220px;margin:0 auto;border-radius:4px;border:1px solid #e2e8f0;background:#fff;" />'
+            : '<div class="p-3 bg-white border border-slate-200 rounded font-mono text-sm text-slate-800">' + esc(S.sourceText || '（无原文）') + '</div>') +
+        '</div>' +
+        '<div class="border border-slate-200 rounded p-3">' +
+          '<div class="flex items-center justify-between mb-2">' +
+            '<span class="text-xs font-semibold text-slate-600">AI 转译结果（可人工修正）</span>' +
+            '<button type="button" class="btn-outline" style="padding:3px 10px;font-size:12px;" onclick="runAiTranslate()"><i class="fa fa-refresh"></i> 重新转译</button>' +
+          '</div>' +
+          '<div class="mb-3"><label class="fi-label">规范公式（机器可读，变量写成 <code>{参数名称|符号}</code>）</label>' +
+            '<textarea class="fi-textarea font-mono text-xs" rows="3" oninput="S.normalExpr=this.value">' + esc(S.normalExpr) + '</textarea></div>' +
+          '<div class="mb-3"><label class="fi-label">人可读数学式</label>' +
+            '<input class="fi-input font-mono text-xs" value="' + esc(S.humanExpr) + '" oninput="S.humanExpr=this.value" /></div>' +
+          '<label class="inline-flex items-center gap-2 text-xs text-amber-700 cursor-pointer">' +
+            '<input type="checkbox" ' + (S.uncertain ? 'checked' : '') + ' onchange="S.uncertain=this.checked;render()" /> 与原图不一致 / 存疑（标记存疑后只能保存为草稿，不可上架引用）' +
+          '</label>' +
+          (S.uncertain ? '<input class="fi-input mt-2 text-xs" value="' + esc(S.uncertainNote) + '" placeholder="请说明存疑点" oninput="S.uncertainNote=this.value" />' : '') +
+        '</div>' +
+      '</div>' +
+      '<div class="flex justify-between pt-3 border-t border-slate-200">' +
+        '<button type="button" class="btn-outline" onclick="goStep(0)">上一步</button>' +
+        '<button type="button" class="btn-primary" onclick="goStep(2)">下一步：确认符号清单</button>' +
+      '</div>'
+    );
+  }
+
+  function renderStep2() {
+    var rows = S.symbols.map(function (sym, idx) {
+      var ok = sym.confirmed && sym.key && sym.meaning && sym.kind;
+      return '<tr class="' + (ok ? '' : 'unconfirmed') + '">' +
+        '<td><input value="' + esc(sym.key) + '" oninput="updSym(' + idx + ',\'key\',this.value)" /></td>' +
+        '<td><select onchange="updSym(' + idx + ',\'kind\',this.value)">' + KINDS.map(function (k) { return '<option' + (k === sym.kind ? ' selected' : '') + '>' + k + '</option>'; }).join('') + '</select></td>' +
+        '<td><input value="' + esc(sym.meaning) + '" placeholder="必填：中文含义" oninput="updSym(' + idx + ',\'meaning\',this.value)" /></td>' +
+        '<td><input value="' + esc(sym.unit) + '" placeholder="如 mm" oninput="updSym(' + idx + ',\'unit\',this.value)" /></td>' +
+        '<td><select onchange="updSym(' + idx + ',\'defaultType\',this.value)">' + DEF_TYPES.map(function (t) { return '<option' + (t === sym.defaultType ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></td>' +
+        '<td><input value="' + esc(sym.constValue) + '" placeholder="仅常量" oninput="updSym(' + idx + ',\'constValue\',this.value)" /></td>' +
+        '<td><input value="' + esc(sym.bindLevel) + '" placeholder="如 试样多次测量" oninput="updSym(' + idx + ',\'bindLevel\',this.value)" /></td>' +
+        '<td class="text-center"><input type="checkbox" style="width:auto;" ' + (sym.confirmed ? 'checked' : '') + ' onchange="updSym(' + idx + ',\'confirmed\',this.checked)" /></td>' +
+        '<td class="text-center"><button type="button" class="text-red-500 text-xs" onclick="delSym(' + idx + ')"><i class="fa fa-trash"></i></button></td>' +
+      '</tr>';
+    }).join('');
+
+    return (
+      '<div class="flex items-center justify-between mb-3">' +
+        '<div class="text-xs text-slate-500">请逐行确认 AI 拆解出的全部符号（含下标、条件变量、单位、常量）。全部勾选「已确认」且无存疑后方可上架。</div>' +
+        '<button type="button" class="btn-outline" style="padding:4px 10px;font-size:12px;" onclick="addSym()"><i class="fa fa-plus"></i> 新增符号</button>' +
+      '</div>' +
+      '<div class="overflow-x-auto mb-4">' +
+        '<table class="sym-tbl"><thead><tr>' +
+          '<th style="width:88px;">符号</th><th style="width:104px;">种类</th><th>业务含义 *</th><th style="width:76px;">单位</th><th style="width:94px;">推荐类型</th><th style="width:76px;">常量值</th><th style="width:130px;">条件/绑定说明</th><th style="width:58px;">已确认</th><th style="width:44px;">删</th>' +
+        '</tr></thead><tbody>' + (rows || '<tr><td colspan="9" class="text-center text-slate-400 py-6">暂无符号，请点击右上角「新增符号」</td></tr>') + '</tbody></table>' +
+      '</div>' +
+      '<div class="flex justify-between pt-3 border-t border-slate-200">' +
+        '<button type="button" class="btn-outline" onclick="goStep(1)">上一步</button>' +
+        '<button type="button" class="btn-primary" onclick="goStep(3)">下一步：上架 / 保存</button>' +
+      '</div>'
+    );
+  }
+
+  window.updSym = function (i, k, v) { S.symbols[i][k] = v; if (k === 'confirmed') render(); };
+  window.addSym = function () {
+    S.symbols.push({ key: '', kind: '参数变量', meaning: '', unit: '', defaultType: '实测值', constValue: '', bindLevel: '', confirmed: false });
+    render();
+  };
+  window.delSym = function (i) { S.symbols.splice(i, 1); render(); };
+
+  function renderStep3() {
+    var stats = FormulaStore.symbolStats({ symbols: S.symbols });
+    var canPublish = stats.complete && !S.uncertain && !!S.normalExpr.trim();
+    return (
+      '<div class="border border-slate-200 rounded p-4 bg-slate-50 mb-4 text-sm space-y-2">' +
+        '<div><span class="text-slate-500">公式名称：</span><b>' + esc(S.name) + '</b>　<span class="text-slate-500">标准与条款：</span>' + esc(S.standardNo) + ' ' + esc(S.clause) + '</div>' +
+        '<div><span class="text-slate-500">规范公式：</span><code class="bg-white px-2 py-0.5 rounded border border-slate-200 text-xs">' + esc(S.normalExpr) + '</code></div>' +
+        '<div><span class="text-slate-500">人可读式：</span><code class="bg-white px-2 py-0.5 rounded border border-slate-200 text-xs">' + esc(S.humanExpr) + '</code></div>' +
+        '<div><span class="text-slate-500">符号确认：</span><b class="' + (stats.complete ? 'text-emerald-600' : 'text-amber-600') + '">' + stats.confirmed + ' / ' + stats.total + '</b>' +
+          (S.uncertain ? '　<span class="text-amber-600">（当前标记为存疑，仅可存为草稿）</span>' : '') + '</div>' +
+      '</div>' +
+      '<div class="flex justify-between pt-3 border-t border-slate-200">' +
+        '<button type="button" class="btn-outline" onclick="goStep(2)">上一步</button>' +
+        '<div class="flex gap-2">' +
+          '<button type="button" class="btn-outline" onclick="handleSave(true)">保存为草稿</button>' +
+          '<button type="button" class="btn-primary" ' + (canPublish ? '' : 'disabled title="需全部确认符号且无存疑才可上架"') + ' onclick="handleSave(false)">' + (existing ? '保存修改' : '确认上架（可被引用）') + '</button>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  window.handleSave = function (asDraft) {
+    var payload = {
+      name: S.name.trim(),
+      standardNo: S.standardNo.trim(),
+      clause: S.clause.trim(),
+      note: S.note.trim(),
+      sourceMode: S.sourceMode,
+      sourceText: S.sourceText,
+      sourceImage: S.sourceImage,
+      normalExpr: S.normalExpr.trim(),
+      humanExpr: S.humanExpr.trim(),
+      uncertain: S.uncertain,
+      uncertainNote: S.uncertainNote,
+      symbols: S.symbols,
+      asDraft: asDraft
+    };
+    if (!existing) {
+      var res = FormulaStore.create(payload);
+      toast(asDraft ? '已保存为草稿（' + res.formula.id + '）' : '已上架公式（' + res.formula.id + '）');
+      setTimeout(function () { location.href = 'formula-library.html'; }, 600);
+      return;
+    }
+
+    var curSymsJson = JSON.stringify(S.symbols.map(function (x) { return x.key + '|' + x.kind; }));
+    var exprChanged = payload.normalExpr !== S.origExpr || curSymsJson !== S.origSymsJson;
+    if (!exprChanged) {
+      FormulaStore.updateMeta(editId, payload);
+      toast('已更新公式基础信息');
+      setTimeout(function () { location.href = 'formula-library.html'; }, 500);
+      return;
+    }
+
+    // H3 分流：改表达式或增删符号
+    var refs = existing.refs || [];
+    openH3Modal(payload, refs);
+  };
+
+  function openH3Modal(payload, refs) {
+    var hasRefs = refs.length > 0;
+    var defaultChoice = hasRefs ? 'keep_refs_new_ver' : 'new_ver';
+    window._h3Choice = defaultChoice;
+    window._h3Payload = payload;
+
+    var refHtml = hasRefs
+      ? '<div class="mb-3 p-2.5 rounded bg-amber-50 border border-amber-200 text-xs text-amber-900">' +
+          '<div class="font-semibold mb-1">该公式当前被 ' + refs.length + ' 处试验项引用：</div>' +
+          refs.map(function (r) { return '<div>· ' + esc(r.sampleName) + ' → ' + esc(r.testItemName) + ' → ' + esc(r.slot) + '「' + esc(r.targetName) + '」（v' + r.version + '）</div>'; }).join('') +
+        '</div>'
+      : '<div class="mb-3 text-xs text-slate-500">该公式当前未被任何试验项引用，请选择保存方式：</div>';
+
+    var opts = hasRefs
+      ? [
+          { id: 'keep_refs_new_ver', title: '引用方不更改，保留原公式', desc: '生成新版本（v' + (existing.formula.currentVersion + 1) + '），已有引用继续使用旧版，新引用默认使用新版。' },
+          { id: 'sync_refs_new_ver', title: '引用方也一同更改，保留原公式', desc: '生成新版本（v' + (existing.formula.currentVersion + 1) + '）并归档旧版，同时将已有引用切换至新版（若有新增符号将标为「待补映射」）。' },
+          { id: 'sync_refs_overwrite', title: '引用方也一同更改，原公式不用保留，直接更新', desc: '直接覆盖当前版本并同步到所有引用方，不保留历史版本。' }
+        ]
+      : [
+          { id: 'new_ver', title: '生成新版本，旧版本保留', desc: '保留 v' + existing.formula.currentVersion + '，生成 v' + (existing.formula.currentVersion + 1) + '。' },
+          { id: 'overwrite', title: '直接更改', desc: '直接覆盖当前版本 v' + existing.formula.currentVersion + '，不新增版本号。' }
+        ];
+
+    function paintModal() {
+      document.getElementById('modalRoot').innerHTML =
+        '<div class="fe-modal-bg">' +
+          '<div class="fe-modal">' +
+            '<div class="px-4 py-3 border-b border-slate-200 font-semibold text-slate-800">确认公式变更方式</div>' +
+            '<div class="p-4 overflow-y-auto">' +
+              refHtml +
+              '<div class="space-y-2">' +
+                opts.map(function (o) {
+                  var sel = window._h3Choice === o.id;
+                  return '<div class="opt-card ' + (sel ? 'sel' : '') + '" onclick="pickH3(\'' + o.id + '\')">' +
+                    '<input type="radio" ' + (sel ? 'checked' : '') + ' style="margin-top:3px;" />' +
+                    '<div><div class="font-medium text-slate-800 text-sm">' + o.title + '</div><div class="text-xs text-slate-500 mt-0.5">' + o.desc + '</div></div>' +
+                  '</div>';
+                }).join('') +
+              '</div>' +
+            '</div>' +
+            '<div class="px-4 py-3 border-t border-slate-200 bg-slate-50 flex justify-end gap-2">' +
+              '<button type="button" class="btn-outline" onclick="document.getElementById(\'modalRoot\').innerHTML=\'\'">取消</button>' +
+              '<button type="button" class="btn-primary" onclick="confirmH3()">确认保存</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+    }
+    window.pickH3 = function (id) { window._h3Choice = id; paintModal(); };
+    window.confirmH3 = function () {
+      FormulaStore.updateFormula(editId, window._h3Payload, window._h3Choice);
+      document.getElementById('modalRoot').innerHTML = '';
+      toast('公式已按所选策略更新');
+      setTimeout(function () { location.href = 'formula-library.html'; }, 600);
+    };
+    paintModal();
+  }
+
+  function render() {
+    renderSteps();
+    var body = document.getElementById('stepBody');
+    body.innerHTML = S.step === 0 ? renderStep0() : S.step === 1 ? renderStep1() : S.step === 2 ? renderStep2() : renderStep3();
+  }
+  render();
+})();
+</script>
+</body>
+</html>

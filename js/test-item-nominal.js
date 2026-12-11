@@ -553,6 +553,18 @@
     else r[ci] = v;
   };
   N.formula = function () {
+    if (global.FormulaPicker) {
+      global.FormulaPicker.open({
+        slot: '标称值',
+        targetName: ND.d.name || '公式型标称值',
+        current: ND.d.v.formulaRef || null
+      }, function (res) {
+        ND.d.v.formula = res.formula;
+        ND.d.v.formulaRef = res;
+        nomModal();
+      });
+      return;
+    }
     TIDM.editFormula({ binding: '计算参数层级', formula: ND.d.v.formula || '' }, function (f2) { ND.d.v.formula = f2.formula; nomModal(); });
   };
   N.round = function () {

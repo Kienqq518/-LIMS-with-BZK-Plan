@@ -611,8 +611,8 @@
       (rr.thenMode === '固定值'
         ? '<input type="text" value="' + esc(rr.thenValue) + '" placeholder="请输入" oninput="TIDP.ruleSet(\'thenValue\',this.value)" />' +
           '<a class="link pm-ed" onclick="TIDP.ruleDelIf(-1)"><i class="fa fa-trash"></i> 删除</a>'
-        : '<input type="text" value="' + esc(rr.formula || '') + '" placeholder="请输入" disabled />' +
-          '<a class="link pm-ed" onclick="TIDP.toast(\'公式编辑器（算术表达式 / 汇总统计型）待下一批截图后补\')"><i class="fa fa-pencil"></i> 编辑</a>') +
+        : '<input type="text" value="' + esc(rr.formula || '') + '" placeholder="请从公式库选择公式" disabled />' +
+          '<a class="link pm-ed" onclick="TIDP.openFormula()"><i class="fa fa-pencil"></i> 选择公式</a>') +
       '</div>' +
       (rr.thenMode === '公式计算'
         ? '<div class="pm-then" style="margin-top:10px"><span class="pm-lab">修约规则：</span>' +
@@ -644,6 +644,18 @@
   TIDP.ruleSet = function (k, v) { TIDP._rule[k] = v; openRuleModal(TIDP._rule); };
   P.ruleLogic = function (v) { TIDP._rule.logic = v; openRuleModal(TIDP._rule); };
   P.ruleThenMode = function (v) { TIDP._rule.thenMode = v; openRuleModal(TIDP._rule); };
+  P.openFormula = function () {
+    if (!global.FormulaPicker) { (global.toast || alert)('公式库组件未加载'); return; }
+    global.FormulaPicker.open({
+      slot: '控制参数条件映射',
+      targetName: (cur() && cur().name) || '控制参数',
+      current: TIDP._rule.formulaRef || null
+    }, function (res) {
+      TIDP._rule.formula = res.formula;
+      TIDP._rule.formulaRef = res;
+      openRuleModal(TIDP._rule);
+    });
+  };
   P.ruleAddIf = function () { TIDP._rule.ifs.push({ test: (TID.state && TID.state.name) || '' }); openRuleModal(TIDP._rule); };
   P.ruleDelIf = function (i) {
     if (i < 0) { (global.toast || alert)('规则本身删除请在列表里操作'); return; }

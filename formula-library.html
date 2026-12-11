@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>公式库 - 智慧实验室</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" />
+  <link rel="stylesheet" href="css/ui-baseline.css" />
+  <style>
+    .fl-wrap { padding: 16px 20px; }
+    .fl-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 16px 18px; }
+    .fl-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .fl-search { position: relative; flex: 1; min-width: 220px; max-width: 340px; }
+    .fl-search i { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 13px; }
+    .fl-search input { width: 100%; border: 1px solid #cbd5e1; border-radius: 4px; padding: 7px 10px 7px 30px; font-size: 13px; outline: none; }
+    .fl-search input:focus { border-color: #2563eb; }
+    .fl-sel { border: 1px solid #cbd5e1; border-radius: 4px; padding: 7px 10px; font-size: 13px; background: #fff; color: #334155; outline: none; }
+    .btn-primary { border: none; border-radius: 4px; background: #2563eb; color: #fff; padding: 7px 14px; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-outline { border: 1px solid #cbd5e1; border-radius: 4px; background: #fff; color: #334155; padding: 6px 12px; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+    .btn-outline:hover { background: #f8fafc; }
+    .fl-tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .fl-tbl th, .fl-tbl td { border: 1px solid #e2e8f0; padding: 9px 10px; text-align: left; vertical-align: middle; }
+    .fl-tbl th { background: #f8fafc; color: #64748b; font-weight: 500; white-space: nowrap; }
+    .fl-tbl td { color: #334155; }
+    .fl-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; background: #f1f5f9; color: #0f172a; padding: 2px 6px; border-radius: 4px; }
+    .fl-expr { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: #1e293b; max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 500; }
+    .badge-ok { background: #ecfdf5; color: #059669; }
+    .badge-draft { background: #fefce8; color: #b45309; }
+    .badge-off { background: #f1f5f9; color: #64748b; }
+    .badge-warn { background: #fef2f2; color: #dc2626; }
+    .act { color: #2563eb; cursor: pointer; margin-right: 10px; font-size: 12px; text-decoration: none; }
+    .act:hover { text-decoration: underline; }
+    .act.danger { color: #dc2626; }
+    .act.disabled { color: #cbd5e1; cursor: not-allowed; text-decoration: none; }
+    .fl-toast { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 8px 16px; border-radius: 6px; font-size: 13px; z-index: 99999; display: none; box-shadow: 0 10px 25px rgba(15,23,42,.25); }
+    .fl-modal-bg { position: fixed; inset: 0; background: rgba(15,23,42,.45); z-index: 9990; display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .fl-modal { background: #fff; border-radius: 8px; width: 640px; max-width: 100%; max-height: 82vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 50px rgba(15,23,42,.25); }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-700">
+
+<div id="pageTabs" class="flex items-center gap-1 overflow-x-auto border-b border-slate-200 bg-white px-4 pt-2 text-sm whitespace-nowrap">
+  <a href="dashboard.html" class="tab-workbench cursor-pointer rounded-t px-3 py-1.5 text-slate-500 hover:text-slate-700">工作台</a>
+  <span class="tab-active flex items-center gap-2 rounded-t border border-b-0 border-slate-200 bg-white px-3 py-1.5 text-blue-600">公式库</span>
+</div>
+
+<div class="fl-wrap">
+  <div class="fl-card">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+      <div>
+        <h1 class="text-base font-semibold text-slate-800">公式库</h1>
+        <p class="text-xs text-slate-500 mt-0.5">标准计算公式统一转译、拆解抽象符号并上架管理；样品试验项按公式库键引用并在引用侧映射具体参数。</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="button" class="btn-outline" id="btnAiCfg"><i class="fa fa-magic text-blue-600"></i> <span id="aiCfgLabel">AI 转译设置</span></button>
+        <a href="formula-library-edit.html" class="btn-primary"><i class="fa fa-plus"></i> 新建公式</a>
+      </div>
+    </div>
+
+    <div class="fl-bar">
+      <div class="fl-search">
+        <i class="fa fa-search"></i>
+        <input id="qInput" type="text" placeholder="搜索公式名称 / 库键 / 标准号 / 条款 / 符号" oninput="render()" />
+      </div>
+      <select id="statusSel" class="fl-sel" onchange="render()">
+        <option value="">全部状态</option>
+        <option value="启用">启用（可引用）</option>
+        <option value="草稿">草稿（符号未全确认）</option>
+        <option value="停用">停用</option>
+      </select>
+      <span id="statText" class="text-xs text-slate-500 ml-auto"></span>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="fl-tbl">
+        <thead>
+          <tr>
+            <th style="width:76px;">公式库键</th>
+            <th>公式名称</th>
+            <th>标准号 / 条款</th>
+            <th>规范公式（人可读预览）</th>
+            <th style="width:68px;">版本</th>
+            <th style="width:94px;">符号确认</th>
+            <th style="width:74px;">引用数</th>
+            <th style="width:78px;">状态</th>
+            <th style="width:175px;">操作</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div id="flToast" class="fl-toast"></div>
+<div id="modalRoot"></div>
+
+<script src="js/ui-a11y.js"></script>
+<script src="js/formula-library-store.js"></script>
+<script src="js/formula-ai.js"></script>
+<script>
+(function () {
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+  function toast(msg) {
+    var el = document.getElementById('flToast');
+    el.textContent = msg;
+    el.style.display = 'block';
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { el.style.display = 'none'; }, 2600);
+  }
+  function refreshAiLabel() {
+    var cfg = FormulaAI.getConfig();
+    var lab = document.getElementById('aiCfgLabel');
+    lab.textContent = (cfg.apiKey && cfg.baseUrl) ? ('AI 已连：' + (cfg.model || '自定义')) : 'AI 转译设置';
+  }
+  document.getElementById('btnAiCfg').onclick = function () {
+    FormulaAI.openConfigModal(function () { refreshAiLabel(); toast('AI 模型配置已保存'); });
+  };
+
+  window.showRefs = function (id) {
+    var item = FormulaStore.get(id);
+    if (!item) return;
+    var f = item.formula, refs = item.refs;
+    var rows = refs.length ? refs.map(function (r) {
+      return '<tr><td>' + esc(r.sampleName) + '</td><td>' + esc(r.testItemName) + '</td><td>' + esc(r.slot) + ' · ' + esc(r.targetName) + '</td>' +
+        '<td><span class="fl-code">v' + r.version + '</span></td>' +
+        '<td><span class="badge ' + (r.status === '有效' ? 'badge-ok' : 'badge-draft') + '">' + esc(r.status) + '</span></td>' +
+        '<td><a class="act danger" onclick="unbindRef(\'' + esc(r.refKey).replace(/'/g, "\\'") + '\',\'' + esc(id) + '\')">解除引用</a></td></tr>';
+    }).join('') : '<tr><td colspan="6" class="text-center text-slate-400 py-6">当前暂无试验项引用该公式</td></tr>';
+
+    document.getElementById('modalRoot').innerHTML =
+      '<div class="fl-modal-bg" onclick="if(event.target===this)closeModal()">' +
+        '<div class="fl-modal">' +
+          '<div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">' +
+            '<div class="font-semibold text-slate-800">引用清单：' + esc(f.name) + ' <span class="fl-code ml-1">' + esc(f.id) + '</span></div>' +
+            '<button type="button" class="text-slate-400 hover:text-slate-600 text-lg" onclick="closeModal()">&times;</button>' +
+          '</div>' +
+          '<div class="p-4 overflow-y-auto">' +
+            '<p class="text-xs text-slate-500 mb-3">提示：已被引用的公式不可删除或停用；如需停用/删除，请先解除全部引用。</p>' +
+            '<table class="fl-tbl"><thead><tr><th>样品</th><th>试验项</th><th>引用位置</th><th>版本</th><th>状态</th><th>操作</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+          '</div>' +
+          '<div class="px-4 py-3 border-t border-slate-200 bg-slate-50 text-right">' +
+            '<button type="button" class="btn-outline" onclick="closeModal()">关 闭</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+  };
+
+  window.unbindRef = function (refKey, formulaId) {
+    FormulaStore.removeRef(refKey);
+    toast('已解除该处引用');
+    render();
+    showRefs(formulaId);
+  };
+
+  window.closeModal = function () { document.getElementById('modalRoot').innerHTML = ''; };
+
+  window.toggleStatus = function (id, nextStatus) {
+    var r = FormulaStore.setStatus(id, nextStatus);
+    if (!r.ok) { toast(r.error); return; }
+    toast('已将公式状态更新为「' + nextStatus + '」');
+    render();
+  };
+
+  window.delFormula = function (id) {
+    var r = FormulaStore.remove(id);
+    if (!r.ok) { toast(r.error); return; }
+    toast('已删除公式 ' + id);
+    render();
+  };
+
+  window.render = function () {
+    var list = FormulaStore.list({
+      q: document.getElementById('qInput').value,
+      status: document.getElementById('statusSel').value
+    });
+    document.getElementById('statText').textContent = '共 ' + list.length + ' 条公式';
+    var tb = document.getElementById('tbody');
+    if (!list.length) {
+      tb.innerHTML = '<tr><td colspan="9" class="text-center text-slate-400 py-10">暂无符合条件的公式，点击右上角「新建公式」录入</td></tr>';
+      return;
+    }
+    tb.innerHTML = list.map(function (row) {
+      var f = row.formula, v = row.currentVer || {}, st = row.symStats;
+      var statusBadge = f.status === '启用' ? 'badge-ok' : f.status === '草稿' ? 'badge-draft' : 'badge-off';
+      var symBadge = st.complete ? 'badge-ok' : 'badge-draft';
+      var canOff = row.refCount === 0;
+      var toggleHtml = f.status === '停用'
+        ? '<a class="act" onclick="toggleStatus(\'' + f.id + '\',\'启用\')">启用</a>'
+        : (canOff
+            ? '<a class="act" onclick="toggleStatus(\'' + f.id + '\',\'停用\')">停用</a>'
+            : '<span class="act disabled" title="已被 ' + row.refCount + ' 处试验项引用，不可停用">停用</span>');
+      var delHtml = canOff
+        ? '<a class="act danger" onclick="delFormula(\'' + f.id + '\')">删除</a>'
+        : '<span class="act disabled" title="已被 ' + row.refCount + ' 处试验项引用，不可删除">删除</span>';
+      return '<tr>' +
+        '<td><span class="fl-code">' + esc(f.id) + '</span></td>' +
+        '<td class="font-medium text-slate-800">' + esc(f.name) + '</td>' +
+        '<td>' + esc(f.standardNo || '—') + (f.clause ? ' <span class="text-slate-400">' + esc(f.clause) + '</span>' : '') + '</td>' +
+        '<td><div class="fl-expr" title="' + esc(v.normalExpr || '') + '">' + esc(v.humanExpr || v.normalExpr || '—') + '</div></td>' +
+        '<td><span class="fl-code">v' + f.currentVersion + '</span></td>' +
+        '<td><span class="badge ' + symBadge + '">' + st.confirmed + ' / ' + st.total + '</span></td>' +
+        '<td><a class="act" style="margin:0" onclick="showRefs(\'' + f.id + '\')">' + row.refCount + ' 处</a></td>' +
+        '<td><span class="badge ' + statusBadge + '">' + esc(f.status) + '</span></td>' +
+        '<td>' +
+          '<a class="act" href="formula-library-edit.html?id=' + encodeURIComponent(f.id) + '">编辑</a>' +
+          toggleHtml + delHtml +
+        '</td>' +
+      '</tr>';
+    }).join('');
+  };
+
+  refreshAiLabel();
+  render();
+})();
+</script>
+</body>
+</html>

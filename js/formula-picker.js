@@ -1,0 +1,429 @@
+/**
+ * 试验项抽屉通用「选择公式 + 弹窗内新建入库 + 符号映射」组件
+ * 统一接入 3 处：
+ *   1. 计算参数（算术表达式型）
+ *   2. 标称值（公式型）
+ *   3. 控制参数条件映射 THEN 侧（公式计算）
+ *
+ * 依赖：window.FormulaStore、window.FormulaAI、window.TID、window.TIDPU
+ */
+(function (global) {
+  'use strict';
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+
+  function rootEl() {
+    var el = document.getElementById('formulaPickerRoot');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'formulaPickerRoot';
+      document.body.appendChild(el);
+    }
+    return el;
+  }
+
+  function close() {
+    var el = document.getElementById('formulaPickerRoot');
+    if (el) el.innerHTML = '';
+  }
+
+  function toast(msg) {
+    if (global.TIDPU && global.TIDPU.toast) { global.TIDPU.toast(msg); return; }
+    alert(msg);
+  }
+
+  function isConstSym(sym) {
+    return sym.kind === '常量' || sym.kind === '数值' || sym.defaultType === '常量';
+  }
+
+  function isArraySym(sym) {
+    return sym.kind === '下标变量' || sym.kind === '条件变量';
+  }
+
+  function testList() {
+    return (global.TIDPU && global.TIDPU.testList) ? global.TIDPU.testList() : [];
+  }
+
+  function specNames() {
+    return (global.TIDPU && global.TIDPU.specList) ? global.TIDPU.specList().map(function (s) { return s.name; }) : [];
+  }
+
+  function paramOptionsForTest(testName) {
+    if (!global.TIDPU || !global.TIDPU.poolFor) return [];
+    var pool = global.TIDPU.poolFor(testName || '');
+    var out = [];
+    (pool.measured || []).forEach(function (n) { out.push({ kind: '实测值', name: n, times: inferTimes(n) }); });
+    (pool.computed || []).forEach(function (n) { out.push({ kind: '计算值', name: n, times: 1 }); });
+    (pool.preset || []).forEach(function (n) { out.push({ kind: '预设值', name: n, times: 1 }); });
+    return out;
+  }
+
+  function inferTimes(paramName) {
+    var st = global.TID && global.TID.state;
+    if (st && st.measures) {
+      for (var i = 0; i < st.measures.length; i++) {
+        var ps = st.measures[i].params || [];
+        for (var j = 0; j < ps.length; j++) {
+          var full = ps[j].name + (ps[j].unit ? '(' + ps[j].unit + ')' : '');
+          if (full === paramName || ps[j].name === paramName) return Number(ps[j].times) || 1;
+        }
+      }
+    }
+    if (String(paramName).indexOf('绝缘各测量点厚度') >= 0) return 6;
+    if (String(paramName).indexOf('铜带厚度') >= 0) return 3;
+    return 1;
+  }
+
+  function autoMatch(sym, curTest) {
+    if (isConstSym(sym)) {
+      return { targetTest: '', targetKind: '常量', targetName: sym.constValue || sym.key, status: '常量' };
+    }
+    var opts = paramOptionsForTest(curTest);
+    var meaning = String(sym.meaning || '').replace(/\s+/g, '');
+    var key = String(sym.key || '').toLowerCase();
+    for (var i = 0; i < opts.length; i++) {
+      var nm = opts[i].name;
+      if (meaning && nm.indexOf(meaning) >= 0) {
+        return { targetTest: curTest, targetKind: opts[i].kind, targetName: nm, status: '自动匹配' };
+      }
+      if (key && nm.toLowerCase().indexOf(key) >= 0) {
+        return { targetTest: curTest, targetKind: opts[i].kind, targetName: nm, status: '自动匹配' };
+      }
+    }
+    var specs = specNames();
+    for (var j = 0; j < specs.length; j++) {
+      if (meaning && specs[j].indexOf(meaning) >= 0) {
+        return { targetTest: '', targetKind: '规格参数', targetName: specs[j], status: '自动匹配' };
+      }
+    }
+    return { targetTest: curTest, targetKind: '', targetName: '', status: '未映射' };
+  }
+
+  /**
+   * 打开公式选择器
+   * opts: { slot: '计算参数'|'标称值'|'控制参数条件映射', targetName, current: { formulaId, version, mapping } }
+   * onDone: function (result)
+   */
+  function open(opts, onDone) {
+    opts = opts || {};
+    var curSample = (global.TID && global.TID.ctx && global.TID.ctx.sampleName) || '电力电缆';
+    var curTest = (global.TID && global.TID.state && global.TID.state.name) || testList()[0] || '当前试验项';
+
+    var st = {
+      screen: opts.directMap && opts.current && opts.current.formulaId ? 'map' : 'pick',
+      q: '',
+      selectedId: (opts.current && opts.current.formulaId) || '',
+      mapping: (opts.current && opts.current.mapping) ? JSON.parse(JSON.stringify(opts.current.mapping)) : {},
+      // 弹窗内新建公式状态
+      nf: { name: '', standardNo: '', clause: '', mode: 'text', text: '', image: '', translating: false, normalExpr: '', humanExpr: '', symbols: [], notice: '' }
+    };
+
+    function initMappingFor(fId) {
+      var item = global.FormulaStore.get(fId);
+      if (!item) return;
+      var syms = (item.currentVer && item.currentVer.symbols) || [];
+      var next = {};
+      syms.forEach(function (sym) {
+        if (st.mapping && st.mapping[sym.key] && st.mapping[sym.key].targetName) {
+          next[sym.key] = st.mapping[sym.key];
+        } else {
+          next[sym.key] = autoMatch(sym, curTest);
+        }
+      });
+      st.mapping = next;
+    }
+
+    if (st.screen === 'map' && st.selectedId) initMappingFor(st.selectedId);
+
+    function paint() {
+      var body = st.screen === 'pick' ? renderPick() : st.screen === 'new' ? renderNew() : renderMap();
+      rootEl().innerHTML =
+        '<div style="position:fixed;inset:0;z-index:9995;background:rgba(15,23,42,.5);display:flex;align-items:center;justify-content:center;padding:16px;font-size:13px;">' +
+          '<div style="background:#fff;border-radius:8px;width:760px;max-width:100%;max-height:86vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 60px rgba(15,23,42,.3);">' +
+            body +
+          '</div>' +
+        '</div>';
+    }
+
+    function renderPick() {
+      var list = global.FormulaStore.list({ q: st.q });
+      var rows = list.map(function (r) {
+        var f = r.formula, v = r.currentVer || {};
+        var selectable = f.status === '启用' && r.symStats.complete;
+        var active = st.selectedId === f.id;
+        return '<div style="border:1px solid ' + (active ? '#2563eb' : '#e2e8f0') + ';background:' + (active ? '#eff6ff' : (selectable ? '#fff' : '#f8fafc')) + ';border-radius:6px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:12px;opacity:' + (selectable ? '1' : '.6') + ';cursor:' + (selectable ? 'pointer' : 'not-allowed') + ';" ' +
+          (selectable ? 'onclick="FormulaPicker._pick(\'' + f.id + '\')"' : '') + '>' +
+          '<div style="min-width:0;flex:1;">' +
+            '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+              '<span style="font-weight:600;color:#1e293b;">' + esc(f.name) + '</span>' +
+              '<span style="font-family:monospace;font-size:11px;background:#f1f5f9;padding:1px 6px;border-radius:4px;color:#475569;">' + esc(f.id) + ' · v' + f.currentVersion + '</span>' +
+              '<span style="font-size:12px;color:#64748b;">' + esc(f.standardNo) + ' ' + esc(f.clause) + '</span>' +
+              (!selectable ? '<span style="font-size:11px;background:#fef3c7;color:#b45309;padding:1px 6px;border-radius:999px;">' + esc(f.status) + ' · 不可选</span>' : '') +
+            '</div>' +
+            '<div style="font-family:monospace;font-size:12px;color:#334155;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(v.humanExpr || v.normalExpr) + '</div>' +
+          '</div>' +
+          '<div>' + (selectable
+            ? '<button type="button" style="border:1px solid #2563eb;background:' + (active ? '#2563eb' : '#fff') + ';color:' + (active ? '#fff' : '#2563eb') + ';border-radius:4px;padding:4px 12px;font-size:12px;cursor:pointer;" onclick="event.stopPropagation();FormulaPicker._pickAndNext(\'' + f.id + '\')">选用并映射</button>'
+            : '<span style="font-size:12px;color:#94a3b8;">不可引用</span>') + '</div>' +
+        '</div>';
+      }).join('');
+
+      return (
+        '<div style="padding:14px 18px;border-bottom:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;">' +
+          '<div style="font-weight:600;color:#1e293b;font-size:14px;">从公式库选择公式 <span style="font-weight:400;font-size:12px;color:#64748b;margin-left:6px;">(' + esc(opts.slot || '公式配置') + ')</span></div>' +
+          '<div style="display:flex;align-items:center;gap:8px;">' +
+            '<button type="button" style="border:1px solid #2563eb;background:#eff6ff;color:#2563eb;border-radius:4px;padding:5px 10px;font-size:12px;cursor:pointer;" onclick="FormulaPicker._goNew()"><i class="fa fa-plus"></i> 新建公式并入库</button>' +
+            '<button type="button" style="border:none;background:none;font-size:18px;color:#94a3b8;cursor:pointer;" onclick="FormulaPicker.close()">&times;</button>' +
+          '</div>' +
+        '</div>' +
+        '<div style="padding:12px 18px;border-bottom:1px solid #f1f5f9;">' +
+          '<input type="text" value="' + esc(st.q) + '" placeholder="搜索公式名称 / 库键 / 标准号 / 符号..." oninput="FormulaPicker._search(this.value)" style="width:100%;border:1px solid #cbd5e1;border-radius:4px;padding:7px 10px;outline:none;" />' +
+        '</div>' +
+        '<div style="padding:14px 18px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:8px;">' +
+          (rows || '<div style="text-align:center;color:#94a3b8;padding:30px 0;">未找到匹配公式，可点击右上角「新建公式并入库」</div>') +
+        '</div>' +
+        '<div style="padding:12px 18px;border-top:1px solid #e2e8f0;background:#f8fafc;display:flex;justify-content:flex-end;gap:8px;">' +
+          '<button type="button" style="border:1px solid #cbd5e1;background:#fff;color:#334155;border-radius:4px;padding:6px 14px;cursor:pointer;" onclick="FormulaPicker.close()">取消</button>' +
+        '</div>'
+      );
+    }
+
+    function renderNew() {
+      var nf = st.nf;
+      return (
+        '<div style="padding:14px 18px;border-bottom:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;">' +
+          '<div style="font-weight:600;color:#1e293b;font-size:14px;">新建公式并入库（入库后自动进入映射）</div>' +
+          '<button type="button" style="border:none;background:none;font-size:18px;color:#94a3b8;cursor:pointer;" onclick="FormulaPicker.close()">&times;</button>' +
+        '</div>' +
+        '<div style="padding:14px 18px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:10px;">' +
+          '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">' +
+            '<input value="' + esc(nf.name) + '" placeholder="* 公式名称" oninput="FormulaPicker._nf(\'name\',this.value)" style="border:1px solid #cbd5e1;border-radius:4px;padding:6px 8px;" />' +
+            '<input value="' + esc(nf.standardNo) + '" placeholder="标准号（如 GB/T 3956）" oninput="FormulaPicker._nf(\'standardNo\',this.value)" style="border:1px solid #cbd5e1;border-radius:4px;padding:6px 8px;" />' +
+            '<input value="' + esc(nf.clause) + '" placeholder="条款（如 §5.1）" oninput="FormulaPicker._nf(\'clause\',this.value)" style="border:1px solid #cbd5e1;border-radius:4px;padding:6px 8px;" />' +
+          '</div>' +
+          '<div style="display:flex;gap:14px;align-items:center;font-size:12px;">' +
+            '<label><input type="radio" name="nfm" ' + (nf.mode === 'text' ? 'checked' : '') + ' onchange="FormulaPicker._nfMode(\'text\')" /> 手输公式文本</label>' +
+            '<label><input type="radio" name="nfm" ' + (nf.mode === 'image' ? 'checked' : '') + ' onchange="FormulaPicker._nfMode(\'image\')" /> 上传公式图片</label>' +
+          '</div>' +
+          (nf.mode === 'text'
+            ? '<textarea rows="2" placeholder="输入公式原文，如：(t_max - t_min) / t_max * 100" oninput="FormulaPicker._nf(\'text\',this.value)" style="width:100%;border:1px solid #cbd5e1;border-radius:4px;padding:7px 9px;">' + esc(nf.text) + '</textarea>'
+            : '<div style="border:1px dashed #cbd5e1;border-radius:6px;padding:12px;text-align:center;background:#f8fafc;">' +
+                '<input type="file" accept="image/*" onchange="FormulaPicker._nfImg(this)" />' +
+                (nf.image ? '<img src="' + nf.image + '" style="max-height:110px;margin:8px auto 0;border-radius:4px;" />' : '') +
+              '</div>') +
+          '<div><button type="button" style="border:none;background:#2563eb;color:#fff;border-radius:4px;padding:6px 14px;cursor:pointer;" ' + (nf.translating ? 'disabled' : '') + ' onclick="FormulaPicker._nfAi()">' +
+            '<i class="fa ' + (nf.translating ? 'fa-spinner fa-spin' : 'fa-magic') + '"></i> ' + (nf.translating ? 'AI 转译中...' : 'AI 转译并拆解符号') +
+          '</button></div>' +
+          (nf.notice ? '<div style="font-size:12px;color:#1d4ed8;background:#eff6ff;padding:6px 10px;border-radius:4px;">' + esc(nf.notice) + '</div>' : '') +
+          (nf.normalExpr
+            ? '<div style="border:1px solid #e2e8f0;border-radius:6px;padding:10px;background:#f8fafc;">' +
+                '<div style="font-size:12px;color:#475569;margin-bottom:4px;"><b>规范公式：</b><code>' + esc(nf.normalExpr) + '</code></div>' +
+                '<div style="font-size:12px;color:#475569;margin-bottom:6px;"><b>拆解符号（' + nf.symbols.length + ' 个）：</b>' +
+                  nf.symbols.map(function (s) { return '<span style="display:inline-block;background:#fff;border:1px solid #cbd5e1;border-radius:4px;padding:1px 6px;margin:2px;font-size:11px;">' + esc(s.key) + '（' + esc(s.meaning || s.kind) + '）</span>'; }).join('') +
+                '</div>' +
+              '</div>'
+            : '') +
+        '</div>' +
+        '<div style="padding:12px 18px;border-top:1px solid #e2e8f0;background:#f8fafc;display:flex;justify-content:space-between;">' +
+          '<button type="button" style="border:1px solid #cbd5e1;background:#fff;color:#334155;border-radius:4px;padding:6px 14px;cursor:pointer;" onclick="FormulaPicker._goPick()">返回列表</button>' +
+          '<button type="button" style="border:none;background:#2563eb;color:#fff;border-radius:4px;padding:6px 16px;cursor:pointer;opacity:' + (nf.normalExpr && nf.name ? '1' : '.5') + ';" onclick="FormulaPicker._nfCommit()">入库并进入映射</button>' +
+        '</div>'
+      );
+    }
+
+    function renderMap() {
+      var item = global.FormulaStore.get(st.selectedId);
+      if (!item) return renderPick();
+      var f = item.formula, v = item.currentVer || {}, syms = v.symbols || [];
+      var tests = testList();
+      var specs = specNames();
+
+      // 绑定层级由符号种类自动推导
+      var hasArray = syms.some(isArraySym);
+      var bindingMode = hasArray ? '实测值测量次数' : '计算参数层级';
+
+      // V14 测量次数一致校验
+      var arrTimes = [];
+      var unmappedCount = 0;
+
+      var rows = syms.map(function (sym) {
+        var m = st.mapping[sym.key] || { targetTest: curTest, targetKind: '', targetName: '', status: '未映射' };
+        if (isConstSym(sym)) {
+          return '<tr><td><code>' + esc(sym.key) + '</code></td><td>' + esc(sym.kind) + '</td><td>' + esc(sym.meaning) + '</td>' +
+            '<td colspan="2" style="color:#64748b;">常量值：<b>' + esc(sym.constValue || sym.key) + '</b></td>' +
+            '<td><span style="color:#059669;font-size:12px;">✓ 常量</span></td></tr>';
+        }
+        var mapped = !!m.targetName;
+        if (!mapped) unmappedCount++;
+        var pOpts = paramOptionsForTest(m.targetTest || curTest);
+        var curTimes = 1;
+        if (mapped && m.targetKind === '实测值') curTimes = inferTimes(m.targetName);
+        if (mapped && isArraySym(sym) && m.targetKind === '实测值') arrTimes.push({ key: sym.key, times: curTimes });
+
+        var valKey = m.targetKind === '规格参数' ? ('SPEC|' + m.targetName) : (m.targetKind ? (m.targetKind + '|' + m.targetName) : '');
+        return '<tr style="background:' + (mapped ? '#fff' : '#fefce8') + ';">' +
+          '<td><code>' + esc(sym.key) + '</code></td>' +
+          '<td>' + esc(sym.kind) + '</td>' +
+          '<td>' + esc(sym.meaning) + (sym.unit ? ' <span style="color:#94a3b8;">(' + esc(sym.unit) + ')</span>' : '') + '</td>' +
+          '<td><select onchange="FormulaPicker._mapTest(\'' + esc(sym.key) + '\',this.value)" style="width:100%;border:1px solid #cbd5e1;border-radius:4px;padding:4px 6px;font-size:12px;">' +
+            tests.map(function (t) { return '<option value="' + esc(t) + '"' + (t === (m.targetTest || curTest) ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') +
+          '</select></td>' +
+          '<td><select onchange="FormulaPicker._mapParam(\'' + esc(sym.key) + '\',this.value)" style="width:100%;border:1px solid #cbd5e1;border-radius:4px;padding:4px 6px;font-size:12px;">' +
+            '<option value="">请选择参数</option>' +
+            '<optgroup label="试验项参数（实测/计算/预设）">' +
+              pOpts.map(function (o) {
+                var vk = o.kind + '|' + o.name;
+                return '<option value="' + esc(vk) + '"' + (vk === valKey ? ' selected' : '') + '>[' + o.kind + '] ' + esc(o.name) + (o.kind === '实测值' ? ' (次数=' + o.times + ')' : '') + '</option>';
+              }).join('') +
+            '</optgroup>' +
+            '<optgroup label="样品规格参数">' +
+              specs.map(function (sp) {
+                var vk = 'SPEC|' + sp;
+                return '<option value="' + esc(vk) + '"' + (vk === valKey ? ' selected' : '') + '>[规格] ' + esc(sp) + '</option>';
+              }).join('') +
+            '</optgroup>' +
+          '</select></td>' +
+          '<td>' + (mapped
+            ? '<span style="color:#059669;font-size:12px;">✓ ' + esc(m.status || '已映射') + '</span>'
+            : '<span style="color:#d97706;font-size:12px;">⚠ 未映射</span>') + '</td>' +
+        '</tr>';
+      }).join('');
+
+      var v14Conflict = false;
+      if (arrTimes.length > 1) {
+        var firstT = arrTimes[0].times;
+        v14Conflict = arrTimes.some(function (x) { return x.times !== firstT; });
+      }
+      var canSave = unmappedCount === 0 && !v14Conflict;
+
+      return (
+        '<div style="padding:14px 18px;border-bottom:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;">' +
+          '<div style="font-weight:600;color:#1e293b;font-size:14px;">符号字段映射：' + esc(f.name) + ' <span style="font-family:monospace;font-size:12px;color:#2563eb;">' + esc(f.id) + ' · v' + f.currentVersion + '</span></div>' +
+          '<button type="button" style="border:none;background:none;font-size:18px;color:#94a3b8;cursor:pointer;" onclick="FormulaPicker.close()">&times;</button>' +
+        '</div>' +
+        '<div style="padding:12px 18px;background:#f8fafc;border-bottom:1px solid #e2e8f0;font-size:12px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;">' +
+          '<span><b>表达式：</b><code>' + esc(v.humanExpr || v.normalExpr) + '</code></span>' +
+          '<span><b>推导绑定层级：</b><span style="color:#2563eb;font-weight:600;">' + bindingMode + '</span></span>' +
+          (hasArray ? (v14Conflict
+            ? '<span style="color:#dc2626;font-weight:600;">✗ V14 冲突：数组符号关联的实测值测量次数不一致</span>'
+            : '<span style="color:#059669;">✓ V14 测量次数一致</span>') : '') +
+        '</div>' +
+        '<div style="padding:14px 18px;overflow-y:auto;flex:1;">' +
+          '<table style="width:100%;border-collapse:collapse;font-size:12px;">' +
+            '<thead><tr style="background:#f8fafc;color:#64748b;"><th style="border:1px solid #e2e8f0;padding:6px;">符号</th><th style="border:1px solid #e2e8f0;padding:6px;">种类</th><th style="border:1px solid #e2e8f0;padding:6px;">含义</th><th style="border:1px solid #e2e8f0;padding:6px;width:155px;">所属试验项</th><th style="border:1px solid #e2e8f0;padding:6px;width:210px;">映射到系统参数</th><th style="border:1px solid #e2e8f0;padding:6px;width:82px;">状态</th></tr></thead>' +
+            '<tbody>' + rows + '</tbody>' +
+          '</table>' +
+          (unmappedCount > 0 ? '<div style="margin-top:10px;font-size:12px;color:#b45309;">提示：还有 ' + unmappedCount + ' 个符号未完成映射，未映完不可保存引用。</div>' : '') +
+        '</div>' +
+        '<div style="padding:12px 18px;border-top:1px solid #e2e8f0;background:#f8fafc;display:flex;justify-content:space-between;">' +
+          '<button type="button" style="border:1px solid #cbd5e1;background:#fff;color:#334155;border-radius:4px;padding:6px 14px;cursor:pointer;" onclick="FormulaPicker._goPick()">更换公式</button>' +
+          '<div style="display:flex;gap:8px;">' +
+            '<button type="button" style="border:1px solid #cbd5e1;background:#fff;color:#334155;border-radius:4px;padding:6px 14px;cursor:pointer;" onclick="FormulaPicker.close()">取消</button>' +
+            '<button type="button" style="border:none;background:#2563eb;color:#fff;border-radius:4px;padding:6px 16px;cursor:pointer;opacity:' + (canSave ? '1' : '.45') + ';" ' + (canSave ? '' : 'disabled') + ' onclick="FormulaPicker._commitMap(\'' + bindingMode + '\')">保存映射</button>' +
+          '</div>' +
+        '</div>'
+      );
+    }
+
+    global.FormulaPicker._search = function (v) { st.q = v; paint(); };
+    global.FormulaPicker._pick = function (id) { st.selectedId = id; paint(); };
+    global.FormulaPicker._pickAndNext = function (id) { st.selectedId = id; st.mapping = {}; initMappingFor(id); st.screen = 'map'; paint(); };
+    global.FormulaPicker._goPick = function () { st.screen = 'pick'; paint(); };
+    global.FormulaPicker._goNew = function () { st.screen = 'new'; paint(); };
+    global.FormulaPicker._nf = function (k, v) { st.nf[k] = v; };
+    global.FormulaPicker._nfMode = function (m) { st.nf.mode = m; paint(); };
+    global.FormulaPicker._nfImg = function (inp) {
+      var file = inp.files && inp.files[0];
+      if (!file) return;
+      global.FormulaAI.compressImage(file).then(function (u) { st.nf.image = u; paint(); });
+    };
+    global.FormulaPicker._nfAi = function () {
+      var nf = st.nf;
+      if (nf.mode === 'text' && !nf.text.trim()) { toast('请输入公式原文'); return; }
+      if (nf.mode === 'image' && !nf.image) { toast('请先上传公式图片'); return; }
+      nf.translating = true; paint();
+      global.FormulaAI.translate({ mode: nf.mode, text: nf.text, imageDataUrl: nf.image, name: nf.name, standardNo: nf.standardNo, clause: nf.clause })
+        .then(function (res) {
+          nf.translating = false;
+          nf.normalExpr = res.data.normalExpr || '';
+          nf.humanExpr = res.data.humanExpr || '';
+          nf.symbols = (res.data.symbols || []).map(function (s) { s.confirmed = true; return s; });
+          nf.notice = res.notice || 'AI 转译完成';
+          paint();
+        }).catch(function (e) { nf.translating = false; paint(); toast('转译失败：' + (e.message || e)); });
+    };
+    global.FormulaPicker._nfCommit = function () {
+      var nf = st.nf;
+      if (!nf.name.trim() || !nf.normalExpr) { toast('请先填写名称并完成 AI 转译'); return; }
+      var created = global.FormulaStore.create({
+        name: nf.name.trim(),
+        standardNo: nf.standardNo.trim(),
+        clause: nf.clause.trim(),
+        sourceMode: nf.mode,
+        sourceText: nf.text,
+        sourceImage: nf.image,
+        normalExpr: nf.normalExpr,
+        humanExpr: nf.humanExpr,
+        symbols: nf.symbols,
+        asDraft: false
+      });
+      st.selectedId = created.formula.id;
+      st.mapping = {};
+      initMappingFor(st.selectedId);
+      st.screen = 'map';
+      toast('已入库公式 ' + created.formula.id + '，请完成符号映射');
+      paint();
+    };
+    global.FormulaPicker._mapTest = function (symKey, t) {
+      st.mapping[symKey] = { targetTest: t, targetKind: '', targetName: '', status: '未映射' };
+      paint();
+    };
+    global.FormulaPicker._mapParam = function (symKey, vk) {
+      var curT = (st.mapping[symKey] && st.mapping[symKey].targetTest) || curTest;
+      if (!vk) { st.mapping[symKey] = { targetTest: curT, targetKind: '', targetName: '', status: '未映射' }; paint(); return; }
+      var parts = vk.split('|');
+      var kind = parts[0] === 'SPEC' ? '规格参数' : parts[0];
+      var name = parts.slice(1).join('|');
+      st.mapping[symKey] = { targetTest: kind === '规格参数' ? '' : curT, targetKind: kind, targetName: name, status: '已映射' };
+      paint();
+    };
+    global.FormulaPicker._commitMap = function (bindingMode) {
+      var item = global.FormulaStore.get(st.selectedId);
+      if (!item) return;
+      var f = item.formula, v = item.currentVer;
+      var refKey = curSample + '|' + curTest + '|' + (opts.slot || '公式') + '|' + (opts.targetName || '未命名');
+      global.FormulaStore.upsertRef({
+        refKey: refKey,
+        formulaId: f.id,
+        version: f.currentVersion,
+        sampleName: curSample,
+        testItemName: curTest,
+        slot: opts.slot || '计算参数',
+        targetName: opts.targetName || '未命名',
+        status: '有效',
+        mapping: st.mapping
+      });
+      close();
+      if (onDone) {
+        onDone({
+          formulaId: f.id,
+          version: f.currentVersion,
+          formulaName: f.name,
+          normalExpr: v.normalExpr,
+          humanExpr: v.humanExpr,
+          binding: bindingMode,
+          mapping: st.mapping,
+          formula: '[' + f.id + ' v' + f.currentVersion + '] ' + f.name + '：' + (v.humanExpr || v.normalExpr)
+        });
+      }
+    };
+
+    paint();
+  }
+
+  global.FormulaPicker = { open: open, close: close };
+})(typeof window !== 'undefined' ? window : globalThis);
