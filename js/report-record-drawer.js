@@ -73,8 +73,7 @@
     '<div class="rr-left">' +
     '<div class="rr-left-head">' +
     '<div class="flex items-center justify-between text-sm">' +
-    '<span class="font-medium text-slate-700"><i class="fa fa-files-o mr-1 text-blue-600"></i>报告列表 <span id="flowRecordCount" class="font-normal text-slate-400"></span></span>' +
-    '<span id="flowRecordSummary" class="truncate max-w-[140px] text-xs text-slate-400"></span></div>' +
+    '<span class="font-medium text-slate-700"><i class="fa fa-files-o mr-1 text-blue-600"></i>报告列表 <span id="flowRecordCount" class="font-normal text-slate-400"></span></span></div>' +
     '<div id="flowRecordTools" class="mt-2.5 hidden space-y-2">' +
     '<div class="relative"><i class="fa fa-search pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-400"></i>' +
     '<input id="flowRecordSearch" type="text" placeholder="搜索报告编号…" class="w-full rounded-md border border-slate-200 bg-slate-50 py-1 pl-7 pr-2.5 text-xs text-slate-700 outline-none focus:border-blue-400 focus:bg-white" /></div>' +
@@ -220,7 +219,6 @@
   function paintRoster(task) {
     var reps = task.reports || [];
     document.getElementById('flowRecordCount').textContent = '· ' + reps.length + ' 份';
-    document.getElementById('flowRecordSummary').textContent = task.customer || '';
     var tools = document.getElementById('flowRecordTools');
     var showTools = reps.length >= 4;
     if (tools) tools.classList.toggle('hidden', !showTools);

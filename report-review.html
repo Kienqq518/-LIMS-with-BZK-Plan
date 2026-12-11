@@ -190,7 +190,6 @@
           <div class="rr-left-head">
             <div class="flex items-center justify-between text-sm">
               <span class="font-medium text-slate-700"><i class="fa fa-files-o mr-1 text-blue-600"></i>报告列表 <span id="rvRecordCount" class="font-normal text-slate-400"></span></span>
-              <span id="rvRecordSummary" class="truncate max-w-[140px] text-xs text-slate-400"></span>
             </div>
             <div id="rvRecordTools" class="mt-2.5 hidden space-y-2">
               <div class="relative">
@@ -322,7 +321,6 @@
     function rvRenderRoster(ent) {
       var reps = ent.reports || [];
       document.getElementById('rvRecordCount').textContent = '· ' + reps.length + ' 份';
-      document.getElementById('rvRecordSummary').textContent = ent.customer || '';
       var tools = document.getElementById('rvRecordTools');
       var showTools = reps.length >= 4;
       if (tools) tools.classList.toggle('hidden', !showTools);
