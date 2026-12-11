@@ -352,7 +352,7 @@
           nf.normalExpr = res.data.normalExpr || '';
           nf.humanExpr = res.data.humanExpr || '';
           nf.symbols = (res.data.symbols || []).map(function (s) { s.confirmed = true; return s; });
-          nf.notice = res.notice || 'AI 转译完成';
+          nf.notice = '已完成转译，请核对下方转译结果';
           paint();
         }).catch(function (e) { nf.translating = false; paint(); toast('转译失败：' + (e.message || e)); });
     };

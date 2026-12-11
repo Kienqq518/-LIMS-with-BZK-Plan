@@ -231,7 +231,7 @@
       S.uncertain = !!res.data.uncertain;
       S.uncertainNote = res.data.uncertainNote || '';
       S.symbols = res.data.symbols || [];
-      S.aiNotice = res.notice || (res.source === 'local' ? '已通过自定义模型（' + res.model + '）完成转译' : '已通过服务端 AI 模型（' + res.model + '）完成转译');
+      S.aiNotice = '已完成转译，请核对下方转译结果';
       S.step = 1;
       render();
     }).catch(function (err) {
