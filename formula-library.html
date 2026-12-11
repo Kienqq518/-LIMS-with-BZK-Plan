@@ -54,7 +54,6 @@
         <p class="text-xs text-slate-500 mt-0.5">标准计算公式统一转译、拆解抽象符号并上架管理；样品试验项按公式库键引用并在引用侧映射具体参数。</p>
       </div>
       <div class="flex items-center gap-2">
-        <button type="button" class="btn-outline" id="btnAiCfg" data-annotate="fl-ai-cfg"><i class="fa fa-magic text-blue-600"></i> <span id="aiCfgLabel">AI 转译设置</span></button>
         <a href="formula-library-edit.html" class="btn-primary"><i class="fa fa-plus"></i> 新建公式</a>
       </div>
     </div>
@@ -119,15 +118,6 @@
     clearTimeout(toast._t);
     toast._t = setTimeout(function () { el.style.display = 'none'; }, 2600);
   }
-  function refreshAiLabel() {
-    var cfg = FormulaAI.getConfig();
-    var lab = document.getElementById('aiCfgLabel');
-    lab.textContent = (cfg.apiKey && cfg.baseUrl) ? ('AI 已连：' + (cfg.model || '自定义')) : 'AI 转译设置';
-  }
-  document.getElementById('btnAiCfg').onclick = function () {
-    FormulaAI.openConfigModal(function () { refreshAiLabel(); toast('AI 模型配置已保存'); });
-  };
-
   window.showRefs = function (id) {
     var item = FormulaStore.get(id);
     if (!item) return;
@@ -233,7 +223,6 @@
     }).join('');
   };
 
-  refreshAiLabel();
   render();
 
   if (window.PrototypeAnnotation) {
@@ -247,18 +236,8 @@
           tag: '公式库',
           title: '公式库定位与两层解耦',
           content: '<strong>需求逻辑：</strong>公式库位于「检测管理」第一位（大类管理上方），同环境内共享、跨环境不共享。采用两层解耦：库内只维护标准公式本体与抽象符号，不绑具体样品参数；样品级映射在试验项抽屉引用侧完成。<br>' +
-            '<strong>展示规则：</strong>顶部展示模块说明、AI 转译模型配置入口与「新建公式」主按钮。<br>' +
+            '<strong>展示规则：</strong>顶部展示模块说明与「新建公式」主按钮。<br>' +
             '<strong>交互逻辑：</strong>点击「新建公式」进入四步入库向导（录入 → AI 转译核对 → 符号清单确认 → 上架）。'
-        },
-        {
-          id: 'fl-ai-cfg',
-          selector: '[data-annotate="fl-ai-cfg"]',
-          position: 'bottom-right',
-          tag: 'AI 转译',
-          title: '真实 AI 多模态转译配置',
-          content: '<strong>需求逻辑：</strong>支持对接 OpenAI 兼容多模态大模型（如 qwen-vl-max / gpt-4o-mini），实现公式截图与文本的真实转译及符号拆解。<br>' +
-            '<strong>展示规则：</strong>未填本地 Key 时显示「AI 转译设置」，已填则回显当前模型名。<br>' +
-            '<strong>交互逻辑：</strong>调用优先级为：浏览器本地 Key → Vercel 服务端环境变量 FORMULA_AI_API_KEY → 内置演示降级，未配 Key 时仍可跑通原型。'
         },
         {
           id: 'fl-filter',

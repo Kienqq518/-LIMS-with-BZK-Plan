@@ -56,7 +56,6 @@
         <a href="formula-library.html" class="text-slate-500 hover:text-blue-600 text-sm"><i class="fa fa-angle-left"></i> 返回公式库</a>
         <h1 id="pageTitle" class="text-base font-semibold text-slate-800">新建公式</h1>
       </div>
-      <button type="button" class="btn-outline" id="btnAiCfg" data-annotate="fe-ai-cfg"><i class="fa fa-magic text-blue-600"></i> AI 转译设置</button>
     </div>
 
     <div class="steps" id="stepsBar" data-annotate="fe-steps"></div>
@@ -118,9 +117,6 @@
     clearTimeout(toast._t);
     toast._t = setTimeout(function () { el.style.display = 'none'; }, 2800);
   }
-  document.getElementById('btnAiCfg').onclick = function () {
-    FormulaAI.openConfigModal(function () { toast('AI 模型配置已保存'); });
-  };
 
   function renderSteps() {
     document.getElementById('stepsBar').innerHTML = STEP_NAMES.map(function (n, i) {
@@ -449,15 +445,6 @@
           content: '<strong>需求逻辑：</strong>将标准公式沉淀拆解为「① 录入原图/原文 → ② AI 转译核对 → ③ 符号清单确认 → ④ 上架/保存」四步，确保人可读、机器可读且符号无遗漏。<br>' +
             '<strong>展示规则：</strong>顶部步骤条标示当前步、已完成步与待完成步。<br>' +
             '<strong>交互逻辑：</strong>填写公式名称后可点击步骤条自由回退核对。'
-        },
-        {
-          id: 'fe-ai-cfg',
-          selector: '[data-annotate="fe-ai-cfg"]',
-          position: 'bottom-right',
-          tag: 'AI 转译',
-          title: 'AI 转译模型配置',
-          content: '<strong>需求逻辑：</strong>与公式库列表页共用同一套本地模型配置（Base URL / Model / API Key），支持随时切换通义千问、OpenAI 等多模态模型。<br>' +
-            '<strong>交互逻辑：</strong>点击弹窗配置并保存后，下一步「AI 转译」立即生效。'
         },
         {
           id: 'fe-body',
