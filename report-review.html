@@ -357,11 +357,18 @@
         if (q && String(rep.reportNo || '').toLowerCase().indexOf(q) < 0) return false;
         return true;
       });
+      function rvReportGenDate(rep) {
+        var logs = (rep && rep.log) || [];
+        for (var i = 0; i < logs.length; i++) {
+          if (logs[i] && logs[i].node === '报告生成' && logs[i].at) return String(logs[i].at).slice(0, 10);
+        }
+        return String((rep && rep.at) || (logs[0] && logs[0].at) || '').slice(0, 10);
+      }
       document.getElementById('rvRecordRoster').innerHTML = filtered.map(function (rep) {
         var retTag = rvReturnTag(rep);
         return '<button type="button" class="rv-rep-card' + (rep.id === rvOpen.reportId ? ' is-on' : '') + '" data-rid="' + rvEsc(rep.id) + '">' +
           '<div class="flex items-center justify-between gap-2"><span class="font-semibold text-slate-800 truncate">' + rvEsc(rep.reportNo) + retTag + '</span></div>' +
-          '<div class="mt-1.5 flex items-center justify-between gap-2">' + rvStateChip(rep) + '<span class="text-[11px] text-slate-400 shrink-0">版本 ' + rvEsc((rep.rounds[rep.rounds.length - 1] || {}).revision || 'V1.0') + '</span></div>' +
+          '<div class="mt-1.5 flex items-center justify-between gap-2">' + rvStateChip(rep) + '<span class="text-[11px] text-slate-400 shrink-0">' + rvEsc(rvReportGenDate(rep)) + '</span></div>' +
           '</button>';
       }).join('') || '<p class="py-6 text-center text-xs text-slate-400">暂无匹配报告</p>';
       document.querySelectorAll('#rvRecordRoster .rv-rep-card').forEach(function (b) {
