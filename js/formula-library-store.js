@@ -326,7 +326,18 @@
   }
 
   function save(db) {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) {}
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+    } catch (e) {
+      // 若因多张高清截图导致 localStorage 超限，剥离旧版本原图后重试，避免公式丢失
+      try {
+        var slim = clone(db);
+        (slim.formulas || []).forEach(function (f) {
+          (f.versions || []).forEach(function (v) { if (v.sourceImage && v.sourceImage.length > 60000) v.sourceImage = ''; });
+        });
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(slim));
+      } catch (e2) {}
+    }
   }
 
   function getVer(f, verNum) {

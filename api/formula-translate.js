@@ -81,12 +81,13 @@ module.exports = async function handler(req, res) {
 
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
-    const { mode, imageDataUrl, text, name, standardNo, clause } = body;
+    const { mode, imageDataUrl, text, name, standardNo, clause, note } = body;
 
     const metaHint = [
       name ? `公式名称：${name}` : '',
       standardNo ? `标准号：${standardNo}` : '',
-      clause ? `条款：${clause}` : ''
+      clause ? `条款：${clause}` : '',
+      note ? `备注/符号说明：${note}` : ''
     ]
       .filter(Boolean)
       .join('；');

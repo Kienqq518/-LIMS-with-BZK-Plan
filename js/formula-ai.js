@@ -79,13 +79,13 @@
         var img = new Image();
         img.onerror = function () { resolve(reader.result); };
         img.onload = function () {
-          var maxW = 1280;
+          var maxW = 800;
           var w = img.width, h = img.height;
           if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
           var cv = document.createElement('canvas');
           cv.width = w; cv.height = h;
           cv.getContext('2d').drawImage(img, 0, 0, w, h);
-          resolve(cv.toDataURL('image/jpeg', 0.85));
+          resolve(cv.toDataURL('image/jpeg', 0.75));
         };
         img.src = reader.result;
       };
@@ -188,11 +188,12 @@
       var base = cfg.baseUrl.replace(/\/+$/, '');
       var model = cfg.model || 'gpt-4o-mini';
       var content = [];
+      var extra = [payload.name ? '公式名：' + payload.name : '', payload.note ? '符号说明：' + payload.note : ''].filter(Boolean).join('；');
       if (payload.mode === 'image' && payload.imageDataUrl) {
-        content.push({ type: 'text', text: '请识别下图中的标准计算公式并按 JSON 格式返回。' + (payload.name ? ' 公式名：' + payload.name : '') });
+        content.push({ type: 'text', text: '请识别下图中的标准计算公式并按 JSON 格式返回。' + (extra ? ' ' + extra : '') });
         content.push({ type: 'image_url', image_url: { url: payload.imageDataUrl } });
       } else {
-        content.push({ type: 'text', text: '请转译以下标准公式并拆解符号清单：\n' + (payload.text || '') });
+        content.push({ type: 'text', text: '请转译以下标准公式并拆解符号清单：' + (extra ? '\n' + extra : '') + '\n' + (payload.text || '') });
       }
       return fetch(base + '/chat/completions', {
         method: 'POST',

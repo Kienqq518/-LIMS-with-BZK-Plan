@@ -81,7 +81,7 @@
   var KINDS = ['参数变量', '下标变量', '条件变量', '常量', '单位', '数值'];
   var DEF_TYPES = ['实测值', '计算值', '预设值', '规格参数', '标称值', '常量'];
 
-  var S = {
+  var S = window.S = {
     step: 0,
     translating: false,
     aiNotice: '',
@@ -222,7 +222,8 @@
       text: S.sourceText,
       name: S.name,
       standardNo: S.standardNo,
-      clause: S.clause
+      clause: S.clause,
+      note: S.note
     }).then(function (res) {
       S.translating = false;
       S.normalExpr = res.data.normalExpr || '';
@@ -428,11 +429,11 @@
     paintModal();
   }
 
-  function render() {
+  window.render = function render() {
     renderSteps();
     var body = document.getElementById('stepBody');
     body.innerHTML = S.step === 0 ? renderStep0() : S.step === 1 ? renderStep1() : S.step === 2 ? renderStep2() : renderStep3();
-  }
+  };
   render();
 
   if (window.PrototypeAnnotation) {
