@@ -56,11 +56,11 @@
         <a href="formula-library.html" class="text-slate-500 hover:text-blue-600 text-sm"><i class="fa fa-angle-left"></i> 返回公式库</a>
         <h1 id="pageTitle" class="text-base font-semibold text-slate-800">新建公式</h1>
       </div>
-      <button type="button" class="btn-outline" id="btnAiCfg"><i class="fa fa-magic text-blue-600"></i> AI 转译设置</button>
+      <button type="button" class="btn-outline" id="btnAiCfg" data-annotate="fe-ai-cfg"><i class="fa fa-magic text-blue-600"></i> AI 转译设置</button>
     </div>
 
-    <div class="steps" id="stepsBar"></div>
-    <div id="stepBody"></div>
+    <div class="steps" id="stepsBar" data-annotate="fe-steps"></div>
+    <div id="stepBody" data-annotate="fe-body"></div>
   </div>
 </div>
 
@@ -68,6 +68,7 @@
 <div id="modalRoot"></div>
 
 <script src="js/ui-a11y.js"></script>
+<script src="js/prototype-annotation.js"></script>
 <script src="js/formula-library-store.js"></script>
 <script src="js/formula-ai.js"></script>
 <script>
@@ -433,6 +434,43 @@
     body.innerHTML = S.step === 0 ? renderStep0() : S.step === 1 ? renderStep1() : S.step === 2 ? renderStep2() : renderStep3();
   }
   render();
+
+  if (window.PrototypeAnnotation) {
+    PrototypeAnnotation.init({
+      annotations: [
+        {
+          id: 'fe-steps',
+          selector: '[data-annotate="fe-steps"]',
+          position: 'bottom-left',
+          wide: true,
+          tag: '四步入库',
+          title: '公式入库四步向导',
+          content: '<strong>需求逻辑：</strong>将标准公式沉淀拆解为「① 录入原图/原文 → ② AI 转译核对 → ③ 符号清单确认 → ④ 上架/保存」四步，确保人可读、机器可读且符号无遗漏。<br>' +
+            '<strong>展示规则：</strong>顶部步骤条标示当前步、已完成步与待完成步。<br>' +
+            '<strong>交互逻辑：</strong>填写公式名称后可点击步骤条自由回退核对。'
+        },
+        {
+          id: 'fe-ai-cfg',
+          selector: '[data-annotate="fe-ai-cfg"]',
+          position: 'bottom-right',
+          tag: 'AI 转译',
+          title: 'AI 转译模型配置',
+          content: '<strong>需求逻辑：</strong>与公式库列表页共用同一套本地模型配置（Base URL / Model / API Key），支持随时切换通义千问、OpenAI 等多模态模型。<br>' +
+            '<strong>交互逻辑：</strong>点击弹窗配置并保存后，下一步「AI 转译」立即生效。'
+        },
+        {
+          id: 'fe-body',
+          selector: '[data-annotate="fe-body"]',
+          position: 'top-left',
+          wide: true,
+          tag: '核心工作区',
+          title: '查重、并排核对、符号确认与 H3 变更分流',
+          content: '<strong>需求逻辑：</strong>① 录入步按「标准号 + 条款」实时查重，命中时提示直接引用；支持上传/Ctrl+V 粘贴公式截图或手输文本；② 核对步将原图/原文与规范公式（{参数名称|符号}）并排展示，支持标记「存疑」（存疑仅可存草稿）；③ 符号步逐行确认含义、种类、单位、常量值与条件变量绑定说明；④ 编辑已有公式改动表达式或符号时，按 H3 弹出 3 选 1（已引用）或 2 选 1（未引用）确认弹窗。<br>' +
+            '<strong>交互逻辑：</strong>符号全部确认且无存疑时「确认上架」按钮解锁，上架后即可在试验项抽屉被引用。'
+        }
+      ]
+    });
+  }
 })();
 </script>
 </body>

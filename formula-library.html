@@ -49,18 +49,18 @@
 
 <div class="fl-wrap">
   <div class="fl-card">
-    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-3" data-annotate="fl-header">
       <div>
         <h1 class="text-base font-semibold text-slate-800">公式库</h1>
         <p class="text-xs text-slate-500 mt-0.5">标准计算公式统一转译、拆解抽象符号并上架管理；样品试验项按公式库键引用并在引用侧映射具体参数。</p>
       </div>
       <div class="flex items-center gap-2">
-        <button type="button" class="btn-outline" id="btnAiCfg"><i class="fa fa-magic text-blue-600"></i> <span id="aiCfgLabel">AI 转译设置</span></button>
+        <button type="button" class="btn-outline" id="btnAiCfg" data-annotate="fl-ai-cfg"><i class="fa fa-magic text-blue-600"></i> <span id="aiCfgLabel">AI 转译设置</span></button>
         <a href="formula-library-edit.html" class="btn-primary"><i class="fa fa-plus"></i> 新建公式</a>
       </div>
     </div>
 
-    <div class="fl-bar">
+    <div class="fl-bar" data-annotate="fl-filter">
       <div class="fl-search">
         <i class="fa fa-search"></i>
         <input id="qInput" type="text" placeholder="搜索公式名称 / 库键 / 标准号 / 条款 / 符号" oninput="render()" />
@@ -83,10 +83,10 @@
             <th>标准号 / 条款</th>
             <th>规范公式（人可读预览）</th>
             <th style="width:68px;">版本</th>
-            <th style="width:94px;">符号确认</th>
-            <th style="width:74px;">引用数</th>
+            <th style="width:94px;" data-annotate="fl-sym-col">符号确认</th>
+            <th style="width:74px;" data-annotate="fl-ref-col">引用数</th>
             <th style="width:78px;">状态</th>
-            <th style="width:175px;">操作</th>
+            <th style="width:175px;" data-annotate="fl-ops-col">操作</th>
           </tr>
         </thead>
         <tbody id="tbody"></tbody>
@@ -99,6 +99,7 @@
 <div id="modalRoot"></div>
 
 <script src="js/ui-a11y.js"></script>
+<script src="js/prototype-annotation.js"></script>
 <script src="js/formula-library-store.js"></script>
 <script src="js/formula-ai.js"></script>
 <script>
@@ -219,6 +220,75 @@
 
   refreshAiLabel();
   render();
+
+  if (window.PrototypeAnnotation) {
+    PrototypeAnnotation.init({
+      annotations: [
+        {
+          id: 'fl-header',
+          selector: '[data-annotate="fl-header"]',
+          position: 'bottom-left',
+          wide: true,
+          tag: '公式库',
+          title: '公式库定位与两层解耦',
+          content: '<strong>需求逻辑：</strong>公式库位于「检测管理」第一位（大类管理上方），同环境内共享、跨环境不共享。采用两层解耦：库内只维护标准公式本体与抽象符号，不绑具体样品参数；样品级映射在试验项抽屉引用侧完成。<br>' +
+            '<strong>展示规则：</strong>顶部展示模块说明、AI 转译模型配置入口与「新建公式」主按钮。<br>' +
+            '<strong>交互逻辑：</strong>点击「新建公式」进入四步入库向导（录入 → AI 转译核对 → 符号清单确认 → 上架）。'
+        },
+        {
+          id: 'fl-ai-cfg',
+          selector: '[data-annotate="fl-ai-cfg"]',
+          position: 'bottom-right',
+          tag: 'AI 转译',
+          title: '真实 AI 多模态转译配置',
+          content: '<strong>需求逻辑：</strong>支持对接 OpenAI 兼容多模态大模型（如 qwen-vl-max / gpt-4o-mini），实现公式截图与文本的真实转译及符号拆解。<br>' +
+            '<strong>展示规则：</strong>未填本地 Key 时显示「AI 转译设置」，已填则回显当前模型名。<br>' +
+            '<strong>交互逻辑：</strong>调用优先级为：浏览器本地 Key → Vercel 服务端环境变量 FORMULA_AI_API_KEY → 内置演示降级，未配 Key 时仍可跑通原型。'
+        },
+        {
+          id: 'fl-filter',
+          selector: '[data-annotate="fl-filter"]',
+          position: 'bottom-left',
+          tag: '查询筛选',
+          title: '多维度检索与状态筛选',
+          content: '<strong>需求逻辑：</strong>方便快速查找已有公式，避免同标准同条款重复转译；同时与 AI 建模工作台 Excel 契约的「公式库键」互通。<br>' +
+            '<strong>展示规则：</strong>支持按名称、公式库键（如 F-001）、标准号、条款、符号检索；状态分「启用 / 草稿 / 停用」。<br>' +
+            '<strong>交互逻辑：</strong>输入或切换下拉实时过滤列表，右侧同步刷新条数统计。'
+        },
+        {
+          id: 'fl-sym-col',
+          selector: '[data-annotate="fl-sym-col"]',
+          position: 'bottom-left',
+          tag: '符号拆解',
+          title: '符号确认进度（与样品映射分离）',
+          content: '<strong>需求逻辑：</strong>公式入库前必须确认全部符号的种类（参数变量/下标变量/条件变量/常量/单位/数值）与业务含义；确认齐全后方可上架为「启用」。<br>' +
+            '<strong>展示规则：</strong>显示「已确认数 / 总符号数」，全部确认绿标，未满黄标且状态为「草稿」。<br>' +
+            '<strong>交互逻辑：</strong>草稿状态在试验项抽屉「选择公式」弹窗中置灰不可选。'
+        },
+        {
+          id: 'fl-ref-col',
+          selector: '[data-annotate="fl-ref-col"]',
+          position: 'bottom-left',
+          tag: '引用治理',
+          title: '引用计数与引用清单',
+          content: '<strong>需求逻辑：</strong>同一公式可被多个样品、多个试验项的计算参数、公式型标称值、控制参数条件映射 THEN 侧复用。<br>' +
+            '<strong>展示规则：</strong>展示当前被引用总次数，数字可点击。<br>' +
+            '<strong>交互逻辑：</strong>点击弹出引用清单（样品 → 试验项 → 引用位置 → 版本 → 状态），支持逐条「解除引用」。'
+        },
+        {
+          id: 'fl-ops-col',
+          selector: '[data-annotate="fl-ops-col"]',
+          position: 'bottom-right',
+          wide: true,
+          tag: '版本与停用',
+          title: '编辑分流（H3）与停用/删除强拦截（H4）',
+          content: '<strong>需求逻辑：</strong>① 已被引用的公式既不可删除、也不可停用（避免已引用试验项无法计算），必须先解除全部引用；② 编辑表达式或增删符号时，已引用弹 3 选 1（引用方不改留原版 / 一同改留原版 / 一同改直接覆盖），未引用弹 2 选 1（生成新版 / 直接覆盖）。<br>' +
+            '<strong>展示规则：</strong>引用数 > 0 时「停用」「删除」置灰并带 tooltip 说明原因。<br>' +
+            '<strong>交互逻辑：</strong>点击「编辑」进入四步编辑页，保存时自动判定是否改动表达式并触发对应弹窗。'
+        }
+      ]
+    });
+  }
 })();
 </script>
 </body>
