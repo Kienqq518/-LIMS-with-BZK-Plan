@@ -357,13 +357,24 @@
 
   function list(filter) {
     var db = load();
-    var q = String((filter && filter.q) || '').trim().toLowerCase();
-    var status = (filter && filter.status) || '';
+    filter = filter || {};
+    var q = String(filter.q || '').trim().toLowerCase();
+    var qName = String(filter.name || '').trim().toLowerCase();
+    var qId = String(filter.id || '').trim().toLowerCase();
+    var qStd = String(filter.standardNo || '').trim().toLowerCase();
+    var qClause = String(filter.clause || '').trim().toLowerCase();
+    var qSym = String(filter.symbol || '').trim().toLowerCase();
+    var status = filter.status || '';
     return db.formulas.filter(function (f) {
       if (status && f.status !== status) return false;
-      if (!q) return true;
       var v = getVer(f);
       var symStr = ((v && v.symbols) || []).map(function (s) { return s.key + ' ' + s.meaning; }).join(' ').toLowerCase();
+      if (qName && f.name.toLowerCase().indexOf(qName) < 0) return false;
+      if (qId && f.id.toLowerCase().indexOf(qId) < 0) return false;
+      if (qStd && (f.standardNo || '').toLowerCase().indexOf(qStd) < 0) return false;
+      if (qClause && (f.clause || '').toLowerCase().indexOf(qClause) < 0) return false;
+      if (qSym && symStr.indexOf(qSym) < 0) return false;
+      if (!q) return true;
       return (
         f.id.toLowerCase().indexOf(q) >= 0 ||
         f.name.toLowerCase().indexOf(q) >= 0 ||

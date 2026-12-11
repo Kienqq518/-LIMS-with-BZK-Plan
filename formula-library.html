@@ -10,12 +10,11 @@
   <style>
     .fl-wrap { padding: 16px 20px; }
     .fl-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 16px 18px; }
-    .fl-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
-    .fl-search { position: relative; flex: 1; min-width: 220px; max-width: 340px; }
-    .fl-search i { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 13px; }
-    .fl-search input { width: 100%; border: 1px solid #cbd5e1; border-radius: 4px; padding: 7px 10px 7px 30px; font-size: 13px; outline: none; }
-    .fl-search input:focus { border-color: #2563eb; }
-    .fl-sel { border: 1px solid #cbd5e1; border-radius: 4px; padding: 7px 10px; font-size: 13px; background: #fff; color: #334155; outline: none; }
+    .fl-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: 14px; }
+    .fl-fi { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #475569; }
+    .fl-fi input { width: 136px; border: 1px solid #cbd5e1; border-radius: 4px; padding: 6px 9px; font-size: 13px; outline: none; background: #fff; }
+    .fl-fi input:focus { border-color: #2563eb; }
+    .fl-sel { border: 1px solid #cbd5e1; border-radius: 4px; padding: 6px 10px; font-size: 13px; background: #fff; color: #334155; outline: none; }
     .btn-primary { border: none; border-radius: 4px; background: #2563eb; color: #fff; padding: 7px 14px; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
     .btn-primary:hover { background: #1d4ed8; }
     .btn-outline { border: 1px solid #cbd5e1; border-radius: 4px; background: #fff; color: #334155; padding: 6px 12px; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
@@ -61,16 +60,20 @@
     </div>
 
     <div class="fl-bar" data-annotate="fl-filter">
-      <div class="fl-search">
-        <i class="fa fa-search"></i>
-        <input id="qInput" type="text" placeholder="搜索公式名称 / 库键 / 标准号 / 条款 / 符号" oninput="render()" />
-      </div>
-      <select id="statusSel" class="fl-sel" onchange="render()">
-        <option value="">全部状态</option>
-        <option value="启用">启用（可引用）</option>
-        <option value="草稿">草稿（符号未全确认）</option>
-        <option value="停用">停用</option>
-      </select>
+      <label class="fl-fi"><span>公式名称：</span><input id="qName" type="text" placeholder="请输入名称" oninput="render()" /></label>
+      <label class="fl-fi"><span>公式库键：</span><input id="qId" type="text" style="width:104px;" placeholder="如 F-001" oninput="render()" /></label>
+      <label class="fl-fi"><span>标准号：</span><input id="qStd" type="text" placeholder="如 GB/T 3048.4" oninput="render()" /></label>
+      <label class="fl-fi"><span>条款：</span><input id="qClause" type="text" style="width:96px;" placeholder="如 §5.2" oninput="render()" /></label>
+      <label class="fl-fi"><span>符号：</span><input id="qSym" type="text" style="width:104px;" placeholder="如 t_max" oninput="render()" /></label>
+      <label class="fl-fi"><span>状态：</span>
+        <select id="statusSel" class="fl-sel" onchange="render()">
+          <option value="">全部状态</option>
+          <option value="启用">启用（可引用）</option>
+          <option value="草稿">草稿（符号未全确认）</option>
+          <option value="停用">停用</option>
+        </select>
+      </label>
+      <button type="button" class="btn-outline" onclick="resetFilter()">重 置</button>
       <span id="statText" class="text-xs text-slate-500 ml-auto"></span>
     </div>
 
@@ -177,9 +180,21 @@
     render();
   };
 
+  window.resetFilter = function () {
+    ['qName', 'qId', 'qStd', 'qClause', 'qSym', 'statusSel'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.value = '';
+    });
+    render();
+  };
+
   window.render = function () {
     var list = FormulaStore.list({
-      q: document.getElementById('qInput').value,
+      name: document.getElementById('qName').value,
+      id: document.getElementById('qId').value,
+      standardNo: document.getElementById('qStd').value,
+      clause: document.getElementById('qClause').value,
+      symbol: document.getElementById('qSym').value,
       status: document.getElementById('statusSel').value
     });
     document.getElementById('statText').textContent = '共 ' + list.length + ' 条公式';
