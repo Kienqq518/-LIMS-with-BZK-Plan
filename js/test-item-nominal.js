@@ -160,12 +160,14 @@
     '结构尺寸检查— 非金属护套': [
       { sub: '', items: [
         { name: '金属屏蔽标称截面积', symbol: 'S_m', unit: 'mm²', remark: '', multi: false, type: '公式',
-          v: { formula: 'n_s(根)*t_s_total(mm)*b_w_avg(mm)',
+          v: { formula: '[F-006 v1] 金属屏蔽标称截面积：S_m = n_s × t_s_total × b_w_avg',
+               formulaRef: { formulaId: 'F-006', version: 1, formulaName: '金属屏蔽标称截面积' },
                round: { condOn: false, base: { mode: '四舍六入五成双', digits: 2, interval: '0.01', direct: '' }, rules: [] } } },
         { name: '外护套标称厚度', symbol: 't_os', unit: 'mm',
           remark: 't_os = 0.035×D_os + 1.0（mm）；修约保留1位小数（附录B）；单芯计算值<1.4mm时取1.4mm；3芯计算值<1.8mm时取1.8mm',
           multi: false, type: '公式',
-          v: { formula: '0.035*D_os(mm)+1.0',
+          v: { formula: '[F-007 v1] 外护套标称厚度：t_os = 0.035 × D_os + 1.0',
+               formulaRef: { formulaId: 'F-007', version: 1, formulaName: '外护套标称厚度' },
                round: { condOn: true, base: { mode: '四舍六入五成双', digits: 1, interval: '0.01', direct: '' }, rules: [
                  { logic: '当满足所有条件时', ifs: [{ kind: '计算参数', varName: '外护套标称厚度t_os(mm)', op: '<', target: '1.8' }],
                    then: { mode: '直接取值', digits: 1, interval: '0.01', direct: '1.8' } },

@@ -66,11 +66,13 @@
     /* 计算值名称一律「名称+符号(单位)」，与 PARAM_POOL 和判定侧引用同一串字，三处不再各写一套 */
     '导体直流电阻': [{ sub: '', params: [
       C1('20℃导体直流电阻', 'dcdz_r20', { symbol: 'R₂₀', unit: 'Ω/km', calcType: '算术表达式型',
-        expr: { binding: '计算参数层级', formula: 'R_t(mm)/(1+α(t-20))' } })
+        expr: { binding: '计算参数层级', formula: '[F-002 v1] 导体 20℃ 直流电阻换算：R₂₀ = Rₜ × (1000 / L) / [1 + α₂₀ × (T − 20)]',
+          formulaRef: { formulaId: 'F-002', version: 1, formulaName: '导体 20℃ 直流电阻换算' } } })
     ] }],
     '非金属护套老化前机械性能': [{ sub: '', params: [
       C1('抗张强度中间值', 'fjslh_sig', { symbol: 'σ_med', unit: 'N/mm²', calcType: '算术表达式型',
-        expr: { binding: '计算参数层级', formula: 'F_med(N)/A_med(mm²)' } }),
+        expr: { binding: '计算参数层级', formula: '[F-005 v1] 抗张强度计算：σ_med = F_med / A_med',
+          formulaRef: { formulaId: 'F-005', version: 1, formulaName: '抗张强度计算' } } }),
       C1('断裂伸长率中间值', 'fjslh_eps', { symbol: 'ε_med', unit: '%', calcType: '汇总统计型',
         stat: { source: '断裂伸长率(%)', kind: '中间值' } })
     ] }],

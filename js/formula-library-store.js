@@ -10,7 +10,7 @@
 (function (global) {
   'use strict';
 
-  var STORAGE_KEY = 'lims_formula_library_v1';
+  var STORAGE_KEY = 'lims_formula_library_v2';
 
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function nowStr() {
@@ -20,7 +20,7 @@
   }
 
   var SEED = {
-    seq: 5,
+    seq: 8,
     formulas: [
       {
         id: 'F-001',
@@ -141,6 +141,95 @@
             ]
           }
         ]
+      },
+      {
+        id: 'F-005',
+        name: '抗张强度计算',
+        standardNo: 'GB/T 2951.11-2008',
+        clause: '§9.1.7',
+        note: '护套/绝缘试片老化前抗张强度中间值计算',
+        status: '启用',
+        currentVersion: 1,
+        createdBy: '张工',
+        createdAt: '2026-12-10 14:00',
+        updatedAt: '2026-12-10 14:00',
+        versions: [
+          {
+            version: 1,
+            sourceMode: 'text',
+            sourceText: 'σ_med = F_med / A_med',
+            sourceImage: '',
+            normalExpr: '{最大拉力中间值|F_med} / {试片截面积中间值|A_med}',
+            humanExpr: 'σ_med = F_med / A_med',
+            uncertain: false,
+            uncertainNote: '',
+            createdAt: '2026-12-10 14:00',
+            symbols: [
+              { key: 'F_med', kind: '参数变量', meaning: '最大拉力中间值', unit: 'N', defaultType: '实测值', constValue: '', bindLevel: '', confirmed: true },
+              { key: 'A_med', kind: '参数变量', meaning: '试片截面积中间值', unit: 'mm²', defaultType: '实测值', constValue: '', bindLevel: '', confirmed: true }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'F-006',
+        name: '金属屏蔽标称截面积',
+        standardNo: 'GB/T 12706.2-2020',
+        clause: '§10.2',
+        note: '公式型标称值：铜带金属屏蔽截面积计算',
+        status: '启用',
+        currentVersion: 1,
+        createdBy: '李工',
+        createdAt: '2026-12-10 14:10',
+        updatedAt: '2026-12-10 14:10',
+        versions: [
+          {
+            version: 1,
+            sourceMode: 'text',
+            sourceText: 'S_m = n_s × t_s_total × b_w_avg',
+            sourceImage: '',
+            normalExpr: '{铜带根数|n_s} * {铜带总厚度|t_s_total} * {铜带平均宽度|b_w_avg}',
+            humanExpr: 'S_m = n_s × t_s_total × b_w_avg',
+            uncertain: false,
+            uncertainNote: '',
+            createdAt: '2026-12-10 14:10',
+            symbols: [
+              { key: 'n_s', kind: '参数变量', meaning: '铜带根数', unit: '根', defaultType: '实测值', constValue: '', bindLevel: '', confirmed: true },
+              { key: 't_s_total', kind: '参数变量', meaning: '铜带总厚度', unit: 'mm', defaultType: '计算值', constValue: '', bindLevel: '', confirmed: true },
+              { key: 'b_w_avg', kind: '参数变量', meaning: '铜带平均宽度', unit: 'mm', defaultType: '计算值', constValue: '', bindLevel: '', confirmed: true }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'F-007',
+        name: '外护套标称厚度',
+        standardNo: 'GB/T 12706.2-2020',
+        clause: '§13.2',
+        note: '公式型标称值：非金属外护套标称厚度计算（配合条件修约）',
+        status: '启用',
+        currentVersion: 1,
+        createdBy: '李工',
+        createdAt: '2026-12-10 14:20',
+        updatedAt: '2026-12-10 14:20',
+        versions: [
+          {
+            version: 1,
+            sourceMode: 'text',
+            sourceText: 't_os = 0.035 × D_os + 1.0',
+            sourceImage: '',
+            normalExpr: '0.035 * {挤包外护套前假设直径|D_os} + 1.0',
+            humanExpr: 't_os = 0.035 × D_os + 1.0',
+            uncertain: false,
+            uncertainNote: '',
+            createdAt: '2026-12-10 14:20',
+            symbols: [
+              { key: '0.035', kind: '数值', meaning: '比例系数', unit: '', defaultType: '常量', constValue: '0.035', bindLevel: '', confirmed: true },
+              { key: 'D_os', kind: '参数变量', meaning: '挤包外护套前假设直径', unit: 'mm', defaultType: '计算值', constValue: '', bindLevel: '', confirmed: true },
+              { key: '1.0', kind: '数值', meaning: '基础厚度常量', unit: 'mm', defaultType: '常量', constValue: '1.0', bindLevel: '', confirmed: true }
+            ]
+          }
+        ]
       }
     ],
     refs: [
@@ -159,6 +248,70 @@
           '100': { targetKind: '常量', targetName: '100', status: '常量' }
         },
         updatedAt: '2026-12-08 10:30'
+      },
+      {
+        refKey: '电力电缆|导体直流电阻|计算参数|20℃导体直流电阻',
+        formulaId: 'F-002',
+        version: 1,
+        sampleName: '电力电缆',
+        testItemName: '导体直流电阻',
+        slot: '计算参数',
+        targetName: '20℃导体直流电阻',
+        status: '有效',
+        mapping: {
+          R_t: { targetTest: '导体直流电阻', targetKind: '实测值', targetName: '正向测量(μΩ)', status: '已映射' },
+          L: { targetTest: '导体直流电阻', targetKind: '实测值', targetName: '试样长度(m)', status: '自动匹配' },
+          'α_20': { targetTest: '导体直流电阻', targetKind: '预设值', targetName: '20℃温度系数', status: '自动匹配' },
+          T: { targetTest: '导体直流电阻', targetKind: '实测值', targetName: '试验温度(℃)', status: '自动匹配' }
+        },
+        updatedAt: '2026-12-10 14:05'
+      },
+      {
+        refKey: '电力电缆|非金属护套老化前机械性能|计算参数|抗张强度中间值',
+        formulaId: 'F-005',
+        version: 1,
+        sampleName: '电力电缆',
+        testItemName: '非金属护套老化前机械性能',
+        slot: '计算参数',
+        targetName: '抗张强度中间值',
+        status: '有效',
+        mapping: {
+          F_med: { targetTest: '非金属护套老化前机械性能', targetKind: '实测值', targetName: '最大拉力(N)', status: '已映射' },
+          A_med: { targetTest: '非金属护套老化前机械性能', targetKind: '实测值', targetName: '截面积(mm²)', status: '已映射' }
+        },
+        updatedAt: '2026-12-10 14:06'
+      },
+      {
+        refKey: '电力电缆|结构尺寸检查— 非金属护套|标称值|金属屏蔽标称截面积',
+        formulaId: 'F-006',
+        version: 1,
+        sampleName: '电力电缆',
+        testItemName: '结构尺寸检查— 非金属护套',
+        slot: '标称值',
+        targetName: '金属屏蔽标称截面积',
+        status: '有效',
+        mapping: {
+          n_s: { targetTest: '结构尺寸检查— 非金属护套', targetKind: '实测值', targetName: '铜带根数(根)', status: '已映射' },
+          t_s_total: { targetTest: '结构尺寸检查— 非金属护套', targetKind: '计算值', targetName: '铜带总厚度(mm)', status: '已映射' },
+          b_w_avg: { targetTest: '结构尺寸检查— 非金属护套', targetKind: '计算值', targetName: '铜带平均宽度(mm)', status: '已映射' }
+        },
+        updatedAt: '2026-12-10 14:12'
+      },
+      {
+        refKey: '电力电缆|结构尺寸检查— 非金属护套|标称值|外护套标称厚度',
+        formulaId: 'F-007',
+        version: 1,
+        sampleName: '电力电缆',
+        testItemName: '结构尺寸检查— 非金属护套',
+        slot: '标称值',
+        targetName: '外护套标称厚度',
+        status: '有效',
+        mapping: {
+          '0.035': { targetKind: '常量', targetName: '0.035', status: '常量' },
+          D_os: { targetTest: '结构尺寸检查— 非金属护套', targetKind: '计算值', targetName: '挤包外护套前假设直径D_os(mm)', status: '自动匹配' },
+          '1.0': { targetKind: '常量', targetName: '1.0', status: '常量' }
+        },
+        updatedAt: '2026-12-10 14:22'
       }
     ]
   };
