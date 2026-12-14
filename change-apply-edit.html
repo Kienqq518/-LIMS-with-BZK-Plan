@@ -25,6 +25,15 @@
         </div>
       </div>
     </div>
+    <div id="inflightBanner" class="hidden rounded border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900" data-annotate="inflight-banner">
+      <div class="flex items-start gap-2">
+        <i class="fa fa-exclamation-circle mt-0.5"></i>
+        <div>
+          <div class="font-medium">已有未审批变更单，不能再次申请</div>
+          <div class="mt-1">在途单号：<span id="inflightNoText">—</span>。同一张委托同一时刻只允许一张在途变更单，请待该单审批完成后再发起。</div>
+        </div>
+      </div>
+    </div>
     <section class="rounded bg-white p-4 shadow-sm"><h2 class="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-800"><span class="h-4 w-1 rounded bg-blue-500"></span>合同信息</h2>
       <div class="form-grid">
         <div class="form-item"><label>合同编号</label><select><option value="">请选择</option></select></div>
@@ -81,7 +90,7 @@
         <div class="form-item"><label>送样人电话</label><input type="text" /></div>
       </div>
       <div class="mt-3 text-sm"><a href="#" class="text-blue-600 hover:underline"><i class="fa fa-paperclip"></i> 上传附件</a><div class="mt-2 space-y-1"><a href="#" class="text-blue-600 hover:underline">数量logo(1).png <i class="fa fa-trash-o text-red-400"></i></a><br><a href="#" class="text-blue-600 hover:underline">ceshi.png <i class="fa fa-trash-o text-red-400"></i></a></div></div>
-      <div class="mt-4 text-center"><button class="rounded bg-blue-600 px-6 py-2 text-sm text-white hover:bg-blue-700">基本信息变更提交</button></div>
+      <div class="mt-4 text-center"><button id="btnSubmitChange" type="button" class="rounded bg-blue-600 px-6 py-2 text-sm text-white hover:bg-blue-700">基本信息变更提交</button></div>
     </section>
     <section class="rounded bg-white p-4 shadow-sm"><h2 class="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-800"><span class="h-4 w-1 rounded bg-blue-500"></span>样品列表</h2>
       <table class="data-table min-w-[1000px]"><thead><tr><th class="whitespace-nowrap">序号</th><th>样品别名</th><th data-annotate="sample-model-spec-cols">型号/分类</th><th>规格</th><th>试验项目</th><th>数量</th><th>单价</th><th>总价</th><th>生产厂</th><th>制造商</th><th>备注</th><th>操作</th></tr></thead>
@@ -103,6 +112,7 @@
   <script src="js/tab-bar.js"></script>
   <script src="js/sample-data-store.js"></script>
   <script src="js/entrust-mock.js"></script>
+  <script src="js/change-inflight.js"></script>
   <script src="js/prototype-annotation.js"></script>
   <script>
     var REJECTED = {
@@ -155,13 +165,48 @@
       if (cust) cust.innerHTML = '<option selected>' + mock.customer + '</option>';
     }
     var rejected = REJECTED[code];
+    if (window.ChangeInflight && ChangeInflight.isRejected(code) && !rejected) {
+      rejected = {
+        reason: '该变更单审批未通过，请按审批意见修改后重新提交。',
+        info: [],
+        samples: []
+      };
+    }
     if (rejected) {
       var banner = document.getElementById('rejectBanner');
       banner.classList.remove('hidden');
       document.getElementById('rejectReasonText').textContent = rejected.reason;
-      document.getElementById('infoChangeBody').innerHTML = rowsHtml(rejected.info);
-      document.getElementById('sampleChangeBody').innerHTML = rowsHtml(rejected.samples);
+      if (rejected.info && rejected.info.length) document.getElementById('infoChangeBody').innerHTML = rowsHtml(rejected.info);
+      if (rejected.samples && rejected.samples.length) document.getElementById('sampleChangeBody').innerHTML = rowsHtml(rejected.samples);
     }
+
+    var inflight = window.ChangeInflight ? ChangeInflight.get(code) : null;
+    var pending = !!(inflight && inflight.status === 'pending');
+    function lockInflight() {
+      var bar = document.getElementById('inflightBanner');
+      bar.classList.remove('hidden');
+      document.getElementById('inflightNoText').textContent = inflight.changeNo;
+      var submit = document.getElementById('btnSubmitChange');
+      submit.disabled = true;
+      submit.classList.add('opacity-50', 'cursor-not-allowed');
+      submit.title = ChangeInflight.hint(code);
+      document.querySelectorAll('input, select, textarea, button').forEach(function (el) {
+        if (el.id === 'btnSubmitChange') return;
+        if (el.closest('#pageTabs')) return;
+        el.disabled = true;
+      });
+    }
+    if (pending) lockInflight();
+
+    document.getElementById('btnSubmitChange').addEventListener('click', function () {
+      if (pending) {
+        alert(ChangeInflight.hint(code));
+        return;
+      }
+      var rec = ChangeInflight.submit(code);
+      alert('变更已提交，在途单号 ' + rec.changeNo + '。该委托审批完成前不可再次申请。');
+      location.href = 'change-apply.html';
+    });
 
     PrototypeAnnotation.init({
       annotations: [
@@ -188,6 +233,17 @@
           content: '<strong>需求逻辑：</strong>名单上「审批未通过」的委托，点进详情必须能看到被驳回的变更内容和驳回原因，不能仍展示已通过的记录，否则申请人不知道改什么。<br>' +
             '<strong>展示规则：</strong>顶部橙色条展示驳回原因；「委托信息变更记录 / 样品信息变更记录」状态为「不通过」，驳回原因列有文案。演示：SC2026/0069、SC2026/0066。<br>' +
             '<strong>交互逻辑：</strong>申请人按驳回意见改完后再次「基本信息变更提交」。未驳回的委托仍显示通过记录。',
+          tag: '变更申请'
+        },
+        {
+          id: 'change-inflight-banner',
+          selector: '#inflightBanner',
+          position: 'bottom',
+          title: '在途变更单拦截再次申请',
+          wide: true,
+          content: '<strong>需求逻辑：</strong>同一张委托同一时刻只允许一张在途变更单。名单入口置灰后，直接打开编辑页也必须拦住，避免绕过入口再提交一笔。<br>' +
+            '<strong>展示规则：</strong>顶部提示在途单号；表单与「基本信息变更提交」不可操作。演示：SC2026/0068、SC2026/0067。<br>' +
+            '<strong>交互逻辑：</strong>提交会被拦截。该在途单在变更审批通过或不通过后，本页恢复可编辑。',
           tag: '变更申请'
         }
       ]

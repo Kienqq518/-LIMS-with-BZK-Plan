@@ -45,12 +45,17 @@
     </section>
   </div>
   <div class="fixed bottom-0 left-0 right-0 z-30 flex items-center justify-center gap-3 border-t border-slate-200 bg-white px-6 py-3 shadow-lg">
-    <button class="rounded border border-slate-300 px-8 py-2 text-sm text-slate-600 hover:bg-slate-50">不通过</button>
-    <button class="rounded bg-blue-600 px-8 py-2 text-sm text-white hover:bg-blue-700">通过</button>
+    <button id="btnRejectChange" type="button" class="rounded border border-slate-300 px-8 py-2 text-sm text-slate-600 hover:bg-slate-50">不通过</button>
+    <button id="btnPassChange" type="button" class="rounded bg-blue-600 px-8 py-2 text-sm text-white hover:bg-blue-700">通过</button>
   </div>
   <script src="js/tab-bar.js"></script>
+  <script src="js/change-inflight.js"></script>
   <script src="js/prototype-annotation.js"></script>
   <script>
+    var approveCode = new URLSearchParams(location.search).get('code') || 'SC2026/0055';
+    document.querySelectorAll('.info-table .lbl').forEach(function (lbl) {
+      if (lbl.textContent === '委托编号' && lbl.nextElementSibling) lbl.nextElementSibling.textContent = approveCode;
+    });
     PrototypeAnnotation.init({
       annotations: [
         {
@@ -82,6 +87,13 @@
         }
       ]
     });
+    function finishApprove(status) {
+      if (window.ChangeInflight) ChangeInflight.resolve(approveCode, status);
+      alert(status === 'rejected' ? '已驳回，该委托回到变更申请名单，可重新提交。' : '已通过，该委托在途变更单已结束。');
+      location.href = 'change-approve.html';
+    }
+    document.getElementById('btnRejectChange').addEventListener('click', function () { finishApprove('rejected'); });
+    document.getElementById('btnPassChange').addEventListener('click', function () { finishApprove('passed'); });
   </script>
   <script src="js/current-user.js?v=3" defer></script>
   <script src="js/user-profile.js?v=7" defer></script>

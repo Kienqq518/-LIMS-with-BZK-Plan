@@ -59,6 +59,7 @@
   <script src="js/tab-bar.js"></script>
   <script src="js/sample-data-store.js"></script>
   <script src="js/entrust-mock.js"></script>
+  <script src="js/change-inflight.js"></script>
   <script src="js/sample-cat-filter.js"></script>
   <script src="js/column-config.js"></script>
   <script src="js/prototype-annotation.js"></script>
@@ -81,6 +82,23 @@
       var tm = String(r.applyTime || '').slice(10);
       r.applyTime = EntrustMock.plusDays(m.receiveDate, 30) + (tm ? ' ' + tm : '');
     });
+    if (window.ChangeInflight) {
+      ChangeInflight.pendingList().forEach(function (rec) {
+        if (DATA.some(function (r) { return r.code === rec.code; })) return;
+        var m = EntrustMock.get(rec.code) || {};
+        DATA.push({
+          code: rec.code,
+          customer: m.customer || '/',
+          sample: m.sampleNames || '/',
+          sendDate: m.arriveDate || m.receiveDate || '/',
+          acceptDate: m.acceptDate || '/',
+          editor: m.editor || 'admin',
+          salesman: m.salesman || '梁倩',
+          applyTime: rec.applyTime || (m.receiveDate ? EntrustMock.plusDays(m.receiveDate, 30) + ' 09:00:00' : '')
+        });
+      });
+      DATA = DATA.filter(function (r) { return ChangeInflight.isPending(r.code); });
+    }
 
     var sortState = { field: 'applyTime', dir: 'desc' };
 

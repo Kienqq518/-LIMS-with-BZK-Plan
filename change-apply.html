@@ -5,6 +5,11 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" />
   <link rel="stylesheet" href="css/ui-baseline.css" />
+  <style>
+    .chg-apply-off { color: #94a3b8; cursor: not-allowed; }
+    .chg-inflight-no { margin-left: 6px; font-size: 12px; color: #b45309; white-space: nowrap; }
+    .chg-inflight-tag { display: inline-flex; align-items: center; margin-left: 6px; padding: 1px 6px; border-radius: 3px; font-size: 11px; font-weight: 600; line-height: 1.4; background: #fffbeb; color: #b45309; border: 1px solid #fde68a; vertical-align: middle; white-space: nowrap; }
+  </style>
 </head>
 <body class="bg-slate-100 text-slate-700">
   <div id="pageTabs" class="flex items-center gap-1 overflow-x-auto border-b border-slate-200 bg-white px-4 pt-2 text-sm whitespace-nowrap" data-close-target="dashboard.html">
@@ -47,11 +52,22 @@
           '<strong>展示规则：</strong>未通过的委托排在名单前面，委托编号旁打橙色「审批未通过」标签。演示：SC2026/0069、SC2026/0066。<br>' +
           '<strong>交互逻辑：</strong>点委托编号或「变更申请」进入详情，顶部展示驳回原因，变更记录状态为「不通过」。',
         tag: '变更申请'
+      }, {
+        id: 'change-inflight-entry',
+        selector: '[data-annotate="inflight-apply"]',
+        position: 'left',
+        title: '同一委托只允许一张在途变更单',
+        wide: true,
+        content: '<strong>需求逻辑：</strong>同一张委托同一时刻只允许一张在途变更单。已有未审批的变更单时，若再发起一笔，两笔变更的入队口径会互相覆盖。<br>' +
+          '<strong>展示规则：</strong>该委托的「变更申请」入口置灰，并直接提示在途单号。演示：SC2026/0068（BG2026/0068）、SC2026/0067（BG2026/0067）。审批驳回不算在途，入口保持可用。<br>' +
+          '<strong>交互逻辑：</strong>置灰入口不可点。直接打开编辑页也会被拦截，不能再次提交。该在途单审批通过或不通过后，入口恢复。',
+        tag: '变更申请'
       }]
     });
   </script>
   <script src="js/sample-data-store.js"></script>
   <script src="js/entrust-mock.js"></script>
+  <script src="js/change-inflight.js"></script>
   <script src="js/sample-cat-filter.js"></script>
   <script src="js/return-store.js"></script>
   <script src="js/return-ui.js"></script>
@@ -64,10 +80,27 @@
     rows[2].changeRejected = true;
     rows[5].changeRejected = true;
     if (window.EntrustMock) EntrustMock.enrich(rows);
+    rows.forEach(function (d) {
+      if (window.ChangeInflight && ChangeInflight.isRejected(d.code)) d.changeRejected = true;
+      d.inflight = window.ChangeInflight ? ChangeInflight.get(d.code) : null;
+      if (d.inflight && d.inflight.status !== 'pending') d.inflight = null;
+    });
     rows.sort(function(a,b){ return (b.changeRejected?1:0) - (a.changeRejected?1:0); });
     document.getElementById('tableBody').innerHTML=rows.map(function(d,i){
       var fail = d.changeRejected ? (window.ReturnUI ? ReturnUI.tagHtml({label:'审批未通过', fail:true, title:'变更审批未通过，请重新提交申请'}) : '<span class="ret-tag ret-tag-fail">审批未通过</span>') : '';
-      return '<tr class="hover:bg-slate-50"><td class="border border-slate-200 px-3 py-2.5">'+(i+1)+'</td><td class="border border-slate-200 px-3 py-2.5"><a href="change-apply-edit.html?code='+d.code+'" class="text-blue-600 hover:underline">'+d.code+'</a>'+fail+'</td><td class="border border-slate-200 px-3 py-2.5 text-center">/</td><td class="border border-slate-200 px-3 py-2.5">'+d.customer+'</td><td class="border border-slate-200 px-3 py-2.5">'+d.sample+'</td><td class="border border-slate-200 px-3 py-2.5">'+d.acceptDate+'</td><td class="border border-slate-200 px-3 py-2.5"></td><td class="border border-slate-200 px-3 py-2.5">'+d.progress+'</td><td class="border border-slate-200 px-3 py-2.5">admin</td><td class="border border-slate-200 px-3 py-2.5">梁倩</td><td class="border border-slate-200 px-3 py-2.5 whitespace-nowrap"><a href="change-apply-edit.html?code='+d.code+'" class="text-blue-600 hover:underline"><i class="fa fa-file-text-o"></i> 变更申请</a><button class="ml-3 text-red-500 hover:underline"><i class="fa fa-trash-o"></i> 删除委托</button></td></tr>';
+      var href = 'change-apply-edit.html?code=' + encodeURIComponent(d.code);
+      var codeCell, action;
+      if (d.inflight) {
+        var hint = ChangeInflight.hint(d.code);
+        var first = i === rows.findIndex(function (r) { return r.inflight; });
+        codeCell = '<span class="chg-apply-off" title="' + hint + '">' + d.code + '</span><span class="chg-inflight-tag">在途</span>';
+        action = '<span class="chg-apply-off whitespace-nowrap" title="' + hint + '"' + (first ? ' data-annotate="inflight-apply"' : '') + '><i class="fa fa-file-text-o"></i> 变更申请</span>' +
+          '<span class="chg-inflight-no">在途单号 ' + d.inflight.changeNo + '</span>';
+      } else {
+        codeCell = '<a href="' + href + '" class="text-blue-600 hover:underline">' + d.code + '</a>' + fail;
+        action = '<a href="' + href + '" class="text-blue-600 hover:underline"><i class="fa fa-file-text-o"></i> 变更申请</a>';
+      }
+      return '<tr class="hover:bg-slate-50"><td class="border border-slate-200 px-3 py-2.5">'+(i+1)+'</td><td class="border border-slate-200 px-3 py-2.5">'+codeCell+'</td><td class="border border-slate-200 px-3 py-2.5 text-center">/</td><td class="border border-slate-200 px-3 py-2.5">'+d.customer+'</td><td class="border border-slate-200 px-3 py-2.5">'+d.sample+'</td><td class="border border-slate-200 px-3 py-2.5">'+d.acceptDate+'</td><td class="border border-slate-200 px-3 py-2.5"></td><td class="border border-slate-200 px-3 py-2.5">'+d.progress+'</td><td class="border border-slate-200 px-3 py-2.5">admin</td><td class="border border-slate-200 px-3 py-2.5">梁倩</td><td class="border border-slate-200 px-3 py-2.5 whitespace-nowrap">'+action+'<button class="ml-3 text-red-500 hover:underline"><i class="fa fa-trash-o"></i> 删除委托</button></td></tr>';
     }).join('');
     if (window.PrototypeAnnotation && PrototypeAnnotation.refresh) PrototypeAnnotation.refresh();
   </script>
