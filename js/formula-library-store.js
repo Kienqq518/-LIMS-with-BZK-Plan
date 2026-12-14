@@ -408,15 +408,24 @@
   }
 
   function normStd(s) { return String(s || '').replace(/\s+/g, '').replace(/—/g, '-').toLowerCase(); }
+  function normName(s) { return String(s || '').replace(/\s+/g, '').toLowerCase(); }
 
-  function findDuplicate(standardNo, clause, excludeId) {
-    if (!standardNo || !clause) return null;
+  function findByClause(standardNo, clause, excludeId) {
+    if (!standardNo || !clause) return [];
     var db = load();
     var ns = normStd(standardNo), nc = normStd(clause);
-    for (var i = 0; i < db.formulas.length; i++) {
-      var f = db.formulas[i];
-      if (excludeId && f.id === excludeId) continue;
-      if (normStd(f.standardNo) === ns && normStd(f.clause) === nc) return f;
+    return db.formulas.filter(function (f) {
+      if (excludeId && f.id === excludeId) return false;
+      return normStd(f.standardNo) === ns && normStd(f.clause) === nc;
+    });
+  }
+
+  function findDuplicate(standardNo, clause, name, excludeId) {
+    if (!standardNo || !clause || !name) return null;
+    var nn = normName(name);
+    var hits = findByClause(standardNo, clause, excludeId);
+    for (var i = 0; i < hits.length; i++) {
+      if (normName(hits[i].name) === nn) return hits[i];
     }
     return null;
   }
@@ -612,6 +621,7 @@
     getVer: getVer,
     symbolStats: symbolStats,
     findDuplicate: findDuplicate,
+    findByClause: findByClause,
     create: create,
     updateMeta: updateMeta,
     updateFormula: updateFormula,

@@ -133,17 +133,16 @@
   };
 
   function renderStep0() {
-    var dup = FormulaStore.findDuplicate(S.standardNo, S.clause, editId);
     return (
       '<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">' +
         '<div><label class="fi-label"><span class="text-red-500">*</span> 公式名称</label>' +
-          '<input class="fi-input" value="' + esc(S.name) + '" placeholder="如：绝缘偏心率" oninput="S.name=this.value" /></div>' +
+          '<input class="fi-input" value="' + esc(S.name) + '" placeholder="如：绝缘偏心率" oninput="S.name=this.value;checkDup()" /></div>' +
         '<div><label class="fi-label"><span class="text-red-500">*</span> 标准号</label>' +
           '<input class="fi-input" value="' + esc(S.standardNo) + '" placeholder="如：GB/T 3048.4-2007" oninput="S.standardNo=this.value;checkDup()" /></div>' +
         '<div><label class="fi-label"><span class="text-red-500">*</span> 条款</label>' +
           '<input class="fi-input" value="' + esc(S.clause) + '" placeholder="如：5.2" oninput="S.clause=this.value;checkDup()" /></div>' +
       '</div>' +
-      '<div id="dupBox">' + (dup ? dupBanner(dup) : '') + '</div>' +
+      '<div id="dupBox">' + dupHtml() + '</div>' +
       '<div class="mb-4"><label class="fi-label">备注（可选）</label>' +
         '<input class="fi-input" value="' + esc(S.note) + '" placeholder="适用范围、特殊说明等" oninput="S.note=this.value" /></div>' +
       '<div class="mb-3 flex items-center gap-4 text-sm">' +
@@ -170,16 +169,33 @@
   }
 
   function dupBanner(dup) {
-    return '<div class="mb-4 px-3 py-2 rounded border border-amber-300 bg-amber-50 text-xs text-amber-800 flex items-center justify-between">' +
-      '<span><i class="fa fa-exclamation-triangle mr-1"></i> 命中同标准同条款公式：<b>' + esc(dup.name) + '（' + esc(dup.id) + '）</b>，建议直接引用避免重复转译。</span>' +
+    return '<div class="mb-3 px-3 py-2 rounded border border-amber-300 bg-amber-50 text-xs text-amber-800 flex items-center justify-between">' +
+      '<span><i class="fa fa-exclamation-triangle mr-1"></i> 命中同标准同条款同名称公式：<b>' + esc(dup.name) + '（' + esc(dup.id) + '）</b>，建议直接引用避免重复转译。</span>' +
       '<a href="formula-library-edit.html?id=' + encodeURIComponent(dup.id) + '" class="text-blue-600 underline">查看已有公式</a></div>';
+  }
+
+  function siblingBanner(list) {
+    if (!list.length) return '';
+    return '<div class="mb-4 px-3 py-2 rounded border border-sky-200 bg-sky-50 text-xs text-sky-900">' +
+      '<div class="mb-1"><i class="fa fa-info-circle mr-1"></i> 该标准条款下已有 ' + list.length + ' 条公式（名称不同，可继续新建）：</div>' +
+      '<div class="flex flex-wrap gap-x-3 gap-y-1">' +
+      list.map(function (f) {
+        return '<a href="formula-library-edit.html?id=' + encodeURIComponent(f.id) + '" class="text-blue-600 underline">' + esc(f.name) + '（' + esc(f.id) + '）</a>';
+      }).join('') +
+      '</div></div>';
+  }
+
+  function dupHtml() {
+    var siblings = FormulaStore.findByClause(S.standardNo, S.clause, editId);
+    var dup = FormulaStore.findDuplicate(S.standardNo, S.clause, S.name, editId);
+    var others = dup ? siblings.filter(function (f) { return f.id !== dup.id; }) : siblings;
+    return (dup ? dupBanner(dup) : '') + siblingBanner(others);
   }
 
   window.checkDup = function () {
     var box = document.getElementById('dupBox');
     if (!box) return;
-    var dup = FormulaStore.findDuplicate(S.standardNo, S.clause, editId);
-    box.innerHTML = dup ? dupBanner(dup) : '';
+    box.innerHTML = dupHtml();
   };
 
   window.onPickImg = function (inp) {
@@ -453,7 +469,7 @@
           wide: true,
           tag: '核心工作区',
           title: '查重、并排核对、符号确认与 H3 变更分流',
-          content: '<strong>需求逻辑：</strong>① 录入步按「标准号 + 条款」实时查重，命中时提示直接引用；支持上传/Ctrl+V 粘贴公式截图或手输文本；② 核对步将原图/原文与规范公式（{参数名称|符号}）并排展示，支持标记「存疑」（存疑仅可存草稿）；③ 符号步逐行确认含义、种类、单位、常量值与条件变量绑定说明；④ 编辑已有公式改动表达式或符号时，按 H3 弹出 3 选 1（已引用）或 2 选 1（未引用）确认弹窗。<br>' +
+          content: '<strong>需求逻辑：</strong>① 录入步仅在「标准号 + 条款 + 名称」完全一致时提示命中并建议直接引用；同一条款下已有其他名称的公式时，列出全部候选供查看，不拦截新建；支持上传/Ctrl+V 粘贴公式截图或手输文本；② 核对步将原图/原文与规范公式（{参数名称|符号}）并排展示，支持标记「存疑」（存疑仅可存草稿）；③ 符号步逐行确认含义、种类、单位、常量值与条件变量绑定说明；④ 编辑已有公式改动表达式或符号时，按 H3 弹出 3 选 1（已引用）或 2 选 1（未引用）确认弹窗。<br>' +
             '<strong>交互逻辑：</strong>符号全部确认且无存疑时「确认上架」按钮解锁，上架后即可在试验项抽屉被引用。'
         }
       ]
