@@ -455,7 +455,7 @@
   function subItemTable() {
     var rows = TID.state.subItems.map(function (s, i) {
       return '<tr><td style="width:20%"><input type="text" value="' + esc(s.name) + '" placeholder="请输入" oninput="TID.editSub(' + i + ',\'name\',this.value)" /></td>' +
-        '<td><div class="tid-locked"><input type="text" value="' + esc(s.code) + '" disabled placeholder="保存后生成" /></div></td>' +
+        '<td><div class="tid-locked"><input type="text" value="' + esc(s.code) + '" disabled placeholder="保存后由系统自动生成" /></div></td>' +
         '<td class="cell-long" title="' + esc(s.req) + '"><input type="text" value="' + esc(s.req) + '" placeholder="请输入" oninput="TID.editSub(' + i + ',\'req\',this.value)" /></td>' +
         '<td style="width:64px"><span class="op-del" title="移除" onclick="TID.delSub(' + i + ')">−</span></td></tr>';
     }).join('');
@@ -495,7 +495,7 @@
     var st = TID.state;
     var html = '<div class="tid-grid">' +
       item('试验名称', true, clearable('tidName', st.name, '请输入', 'TID.set(\'name\',this.value)')) +
-      item('试验编码', true, codeField(st.code)) +
+      item('试验编码', false, codeField(st.code)) +
       item('检测费用(元)', false, clearable('tidFee', st.fee, '0', 'TID.set(\'fee\',this.value)')) +
       item('质量特性', false, '<select onchange="TID.set(\'quality\',this.value)"><option value="">请选择</option>' +
         DICT.quality.map(function (q) { return '<option' + (q === st.quality ? ' selected' : '') + '>' + q + '</option>'; }).join('') + '</select>') +

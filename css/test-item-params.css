@@ -170,6 +170,11 @@
 .tid-drawer .ms-table td:nth-child(2) input { width: 150px; }
 .tid-drawer .ms-table td:nth-child(3) input { width: 110px; }
 .tid-drawer .ms-table td:nth-child(4) input { width: 86px; }
+/* 参数编码：系统生成，置灰只读 */
+.tid-drawer .ms-table .ms-code-td { min-width: 148px; }
+.tid-drawer .ms-table .ms-code input[disabled] {
+  width: 140px; background: #f5f7fa; color: #64748b; cursor: default; border-color: #e2e8f0;
+}
 .ms-type select, .ms-bind select, .ms-def select { width: 96px; }
 .tid-drawer .ms-type select, .tid-drawer .ms-bind select { width: 96px; }
 .ms-opts { width: 260px; }

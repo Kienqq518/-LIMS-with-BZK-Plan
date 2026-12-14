@@ -306,8 +306,8 @@
 
   function table(kind, g, gi) {
     var cols = kind === 'm'
-      ? ['h', '*名称', '*编码', '符号', '*类型', '可选项', '默认值', '单位', '*测量次数', '修约规则', 'op']
-      : ['h', '*名称', '*编码', '符号', '单位', '*绑定层级', '*计算方式', '*修约规则', '试验检测显示', 'op'];
+      ? ['h', '*名称', '编码', '符号', '*类型', '可选项', '默认值', '单位', '*测量次数', '修约规则', 'op']
+      : ['h', '*名称', '编码', '符号', '单位', '*绑定层级', '*计算方式', '*修约规则', '试验检测显示', 'op'];
     var th = cols.map(function (c) {
       if (c === 'h') return '<th class="ms-h"></th>';
       if (c === 'op') return '<th class="ms-op">操作<span class="op-add" onclick="TIDM.addRow(\'' + kind + '\',' + gi + ')">＋</span></th>';
@@ -316,6 +316,47 @@
     var body = g.params.length ? g.params.map(function (p, pi) { return row(kind, g, gi, p, pi); }).join('')
       : '<tr><td colspan="' + cols.length + '"><div class="empty-table"><i class="fa fa-inbox"></i>暂无数据，点右上 ＋ 添加</div></td></tr>';
     return '<table class="data-table ms-table"><thead><tr>' + th + '</tr></thead><tbody>' + body + '</tbody></table>';
+  }
+
+  /* 参数编码：系统生成、只读回显。缩写优先拉丁字母；中文名用简易首字母表，否则哈希兜底。 */
+  var PINYIN_FIRST = {
+    '冲': 'c', '击': 'j', '结': 'j', '果': 'g', '试': 's', '样': 'y', '长': 'c', '度': 'd',
+    '温': 'w', '正': 'z', '向': 'x', '测': 'c', '量': 'l', '反': 'f', '导': 'd', '体': 't',
+    '类': 'l', '型': 'x', '构': 'g', '单': 'd', '丝': 's', '根': 'g', '数': 's',
+    '直': 'z', '径': 'j', '绝': 'j', '缘': 'y', '厚': 'h', '铜': 't', '带': 'd', '宽': 'k',
+    '搭': 'd', '盖': 'g', '拉': 'l', '断': 'd', '力': 'l', '截': 'j', '面': 'm', '积': 'j',
+    '伸': 's', '抗': 'k', '张': 'z', '强': 'q', '中': 'z', '间': 'j', '值': 'z', '负': 'f',
+    '荷': 'h', '下': 'x', '平': 'p', '均': 'j', '冷': 'l', '却': 'q', '后': 'h', '永': 'y',
+    '久': 'j', '收': 's', '缩': 's', '率': 'l', '金': 'j', '属': 's', '屏': 'p', '蔽': 'b',
+    '绕': 'r', '包': 'b', '方': 'f', '式': 's', '层': 'c', '外': 'w', '护': 'h', '套': 't',
+    '各': 'g', '点': 'd', '钢': 'g', '处': 'c', '理': 'l', '标': 'b', '志': 'z',
+    '无': 'w', '破': 'p', '裂': 'l', '时': 's', '距': 'j'
+  };
+  function abbrName(name) {
+    var s = String(name || '').trim();
+    if (!s) return 'p';
+    var latin = s.replace(/[^A-Za-z0-9]+/g, '').toLowerCase();
+    if (latin.length >= 1) return latin.slice(0, 12);
+    var py = '';
+    for (var i = 0; i < s.length && py.length < 8; i++) {
+      var m = PINYIN_FIRST[s.charAt(i)];
+      if (m) py += m;
+    }
+    if (py) return py;
+    var h = 0;
+    for (var j = 0; j < s.length; j++) h = ((h << 5) - h + s.charCodeAt(j)) | 0;
+    return 'p' + Math.abs(h).toString(36).slice(0, 6);
+  }
+  function genParamCode(name, taken) {
+    var prefix = (TID.state && TID.state.code) || 'px';
+    var base = prefix + '_' + abbrName(name);
+    var code = base, n = 1;
+    while (taken.indexOf(code) >= 0) { n++; code = base + '_' + n; }
+    return code;
+  }
+  function codeCell(val) {
+    return '<div class="tid-locked ms-code"><input type="text" value="' + esc(val || '') +
+      '" disabled placeholder="保存后由系统自动生成" /></div>';
   }
 
   function inp(key, gi, pi, val, ph, w) {
@@ -332,7 +373,7 @@
     if (kind === 'm') {
       var isEnum = p.type === '下拉选项';
       cells = '<td>' + inp('name', gi, pi, p.name) + '</td>' +
-        '<td>' + inp('code', gi, pi, p.code) + '</td>' +
+        '<td class="ms-code-td">' + codeCell(p.code) + '</td>' +
         '<td>' + inp('symbol', gi, pi, p.symbol) + '</td>' +
         '<td class="ms-type">' + dd('type', gi, pi, p.type, TYPES) + '</td>' +
         '<td class="ms-opts">' + (isEnum ? tags(gi, pi, p) : '') + '</td>' +
@@ -342,7 +383,7 @@
         '<td class="ms-round">' + roundCell('m', gi, pi, p) + '</td>';
     } else {
       cells = '<td>' + inp('name', gi, pi, p.name) + '</td>' +
-        '<td>' + inp('code', gi, pi, p.code) + '</td>' +
+        '<td class="ms-code-td">' + codeCell(p.code) + '</td>' +
         '<td>' + inp('symbol', gi, pi, p.symbol) + '</td>' +
         '<td>' + inp('unit', gi, pi, p.unit) + '</td>' +
         '<td class="ms-bind">' + dd('bind', gi, pi, p.bind, bindOptions()) + '</td>' +
@@ -466,10 +507,8 @@
   };
   M.addRow = function (kind, gi) {
     var g = groups(kind)[gi];
-    var base = (TID.state.code || 'px') + '_';
-    g.params.push(kind === 'm'
-      ? P1('', base + (g.params.length + 1))
-      : C1('', base + (g.params.length + 1)));
+    /* 编码留空，保存时由系统按名称缩写生成并只读回显 */
+    g.params.push(kind === 'm' ? P1('', '') : C1('', ''));
     reRender();
   };
   M.delRow = function (kind, gi, pi) { groups(kind)[gi].params.splice(pi, 1); reRender(); };
@@ -477,13 +516,23 @@
     var g = groups(kind)[gi], miss = [];
     g.params.forEach(function (p, i) {
       if (!p.name) miss.push('第 ' + (i + 1) + ' 行名称');
-      if (!p.code) miss.push('第 ' + (i + 1) + ' 行编码');
       if (kind === 'm' && p.type === '下拉选项' && !p.options.length) miss.push('第 ' + (i + 1) + ' 行可选项');
       if (kind === 'c' && p.calcType === '汇总统计型' && !p.stat.source) miss.push('第 ' + (i + 1) + ' 行数据源');
       if (kind === 'c' && p.calcType === '算术表达式型' && !p.expr.formula) miss.push('第 ' + (i + 1) + ' 行计算公式');
       if (kind === 'c' && p.calcType === '算术表达式型' && p.expr.formula && mappingState(p).needMap) miss.push('第 ' + (i + 1) + ' 行公式符号未完成参数映射');
     });
     if (miss.length) { U.toast('缺少必填项：' + miss.join('、')); return; }
+    var taken = [];
+    groups(kind).forEach(function (gg) {
+      gg.params.forEach(function (pp) { if (pp.code) taken.push(pp.code); });
+    });
+    g.params.forEach(function (p) {
+      if (!p.code) {
+        p.code = genParamCode(p.name, taken);
+        taken.push(p.code);
+      }
+    });
+    reRender();
     U.toast('已保存（原型）：' + (g.sub || '本页') + ' ' + g.params.length + ' 个' + (kind === 'm' ? '实测值' : '计算值') + '参数');
   };
   M.rowDrag = function (gi, pi, ev) { M.drag = [gi, pi]; ev.dataTransfer.effectAllowed = 'move'; };
