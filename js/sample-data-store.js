@@ -16,11 +16,7 @@
         { id: 'v6', label: '额定电压 6kV-30kV', open: true, children: [
           { id: 'gbt2', label: 'GBT 12706.2-2020', open: true, children: [
             { id: 'cu6', label: '铜芯', open: true, children: [
-              { id: 'cu6-3c', label: '10kV3芯电力电缆', leaf: true },
-              { id: 'cu6-1c', label: '10kV单芯电力电缆', leaf: true },
-              { id: 'cu6-20s', label: '20kV单芯电力电缆', leaf: true },
-              { id: 'cu6-30', label: '30kV电力电缆', leaf: true },
-              { id: 'cu6-40', label: '40kV电力电缆', leaf: true }
+              { id: 'cu6-3c', label: '10kV3芯电力电缆', leaf: true }
             ]},
             { id: 'al6', label: '铝芯', children: [] }
           ]}
@@ -174,50 +170,6 @@
             ]
           }
         ]
-      },
-      'cu6-1c': {
-        name: '10kV单芯电力电缆', code: '', sort: 2, category: '电力电缆类 / 额定电压 6kV-30kV',
-        standard: 'GBT 12706.2-2020', fee: '', cycle: 5, diffModel: '是', unit: '米', remark: '',
-        isCable: true, cableStruct: '单芯', cores: '1芯', coreColor: '绝缘分色', phases: [],
-        sampleSpecs: [
-          { name: '导体标称截面积', symbol: 'S', unit: 'mm²' },
-          { name: '额定电压', symbol: 'Uo/U(Um)', unit: 'kV' }
-        ],
-        markRule: '[型号信息.型号][ - ][规格参数.额定电压.值][空格][样品信息.是否电缆.芯数][X][规格参数.导体标称截面积.值][空格][样品信息.标准号]',
-        models: [
-          {
-            code: 'YJY', name: '交联聚乙烯绝缘聚乙烯护套电力电缆', sort: 1, cycle: 5,
-            desc: '单芯无铠装，适用于固定敷设的 10kV 线路。',
-            specs: [
-              { title: '规格参数1:导体标称截面积S (mm²)', options: ['25', '35', '50', '70', '95', '120', '150', '185', '240', '300', '400'] },
-              { title: '规格参数2:额定电压Uo/U(Um) (kV)', options: ['8.7/10'] }
-            ],
-            tests: [
-              { name: '交流耐压试验', quality: '', category: '例行试验', basis: 'GBT 12706.2-2020', req: '2.5U0 电压耐压 30min，无击穿、无闪络', qty: 1, price: 120, on: true },
-              { name: '局部放电试验', quality: '', category: '例行试验', basis: 'GBT 12706.2-2020', req: '1.73U0 下放电量不大于 10pC', qty: 1, price: 150, on: true },
-              { name: '导体直流电阻测量', quality: '', category: '例行试验', basis: 'GBT 12706.2-2020', req: '20℃ 直流电阻不超过标准规定值', qty: 1, price: 60, on: true },
-              { name: '绝缘电阻测量', quality: '', category: '例行试验', basis: 'GBT 12706.2-2020', req: '换算至 20℃ 不小于 1000MΩ·km', qty: 1, price: 60, on: true },
-              { name: '结构尺寸检查— 导体&绝缘厚度&金属屏蔽', quality: '', category: '型式试验', basis: 'GBT 12706.2-2020', req: '绝缘厚度、护套厚度等符合标准', qty: 1, price: 80, on: true }
-            ],
-            judges: [{ category: '例行试验', scheme: '规则判定方案-简单合格/不合格判定' }]
-          },
-          {
-            code: 'YJV22', name: '交联聚乙烯绝缘钢带铠装聚氯乙烯护套电力电缆', sort: 2, cycle: 5,
-            desc: '单芯钢带铠装，可承受一定的机械外力。',
-            specs: [
-              { title: '规格参数1:导体标称截面积S (mm²)', options: ['25', '35', '50', '70', '95', '120', '150', '185', '240', '300', '400'] },
-              { title: '规格参数2:额定电压Uo/U(Um) (kV)', options: ['8.7/10'] }
-            ],
-            tests: [
-              { name: '交流耐压试验', quality: '', category: '例行试验', basis: 'GBT 12706.2-2020', req: '2.5U0 电压耐压 30min，无击穿、无闪络', qty: 1, price: 120, on: true },
-              { name: '局部放电试验', quality: '', category: '例行试验', basis: 'GBT 12706.2-2020', req: '1.73U0 下放电量不大于 10pC', qty: 1, price: 150, on: true },
-              { name: '导体直流电阻测量', quality: '', category: '例行试验', basis: 'GBT 12706.2-2020', req: '20℃ 直流电阻不超过标准规定值', qty: 1, price: 60, on: true },
-              { name: '铠装层连续性试验', quality: '', category: '例行试验', basis: 'GBT 12706.2-2020', req: '铠装层导通良好，无断点', qty: 1, price: 70, on: true }
-            ],
-            judges: [{ category: '例行试验', scheme: '规则判定方案-简单合格/不合格判定' }]
-          }
-        ],
-        tests: [], judges: []
       },
     };
 
@@ -438,22 +390,6 @@
     t('电绝缘性能试验', '例行试验', 'DLT 1476-2023', '12kV 耐压 1min，泄漏电流不大于 1.2mA', 2, 100)
   ]);
 
-  // 铜芯新增 3 个样品：沿用 GBT 12706.2-2020 同组型号与试验项，仅改额定电压与芯数（原型 Mock）
-  function deriveCableSample(id, name, cores, voltage, sort) {
-    var base = SAMPLE_MOCK['cu6-3c'];
-    var copy = JSON.parse(JSON.stringify(base));
-    copy.name = name; copy.sort = sort; copy.cores = cores;
-    copy.models.forEach(function (m) {
-      (m.specs || []).forEach(function (sp) {
-        if (sp.title.indexOf('额定电压') >= 0) sp.options = [voltage];
-      });
-    });
-    SAMPLE_MOCK[id] = copy;
-  }
-  deriveCableSample('cu6-20s', '20kV单芯电力电缆', '1芯', '12/20', 3);
-  deriveCableSample('cu6-30', '30kV电力电缆', '3芯', '18/30', 4);
-  deriveCableSample('cu6-40', '40kV电力电缆', '3芯', '24/35', 5);
-
   /* 通用硅酸盐水泥：GB 175-2023 的例行试验项，三种水泥共用一套项目、强度指标不同 */
   function cementSample(id, name, sort, strength3d, strength28d) {
     var GB = 'GB 175-2023';
@@ -635,6 +571,31 @@
     return '';
   }
 
+  /* 样品数据页右键「删除样品」：从分类树摘掉叶节点，并清掉对应 SAMPLE_MOCK */
+  function removeLeafFromNodes(nodes, id) {
+    for (var i = 0; i < (nodes || []).length; i++) {
+      if (nodes[i].id === id) { nodes.splice(i, 1); return true; }
+      if (removeLeafFromNodes(nodes[i].children, id)) return true;
+    }
+    return false;
+  }
+  function removeSample(id) {
+    if (!id) return false;
+    var removed = false;
+    Object.keys(TREES).forEach(function (cat) {
+      if (removeLeafFromNodes(TREES[cat], id)) removed = true;
+    });
+    if (SAMPLE_MOCK[id]) { delete SAMPLE_MOCK[id]; removed = true; }
+    try {
+      var f = markFlags();
+      if (Object.prototype.hasOwnProperty.call(f, id)) {
+        delete f[id];
+        global.localStorage.setItem(MARK_FLAG_KEY, JSON.stringify(f));
+      }
+    } catch (e) { /* 原型忽略 */ }
+    return removed;
+  }
+
   global.SampleDataStore = {
     catKeyOfName: catKeyOfName, catLabelOfNames: catLabelOfNames,
     isMarkEnabled: isMarkEnabled, setMarkEnabled: setMarkEnabled, markOf: markOf,
@@ -642,6 +603,6 @@
     TREES: TREES, SAMPLE_MOCK: SAMPLE_MOCK, CAT_LABELS: CAT_LABELS,
     getTree: getTree, getSample: getSample, findNode: findNode, leafLabel: leafLabel,
     modelsOf: modelsOf, modelOf: modelOf, testsOf: testsOf, sampleSpecsOf: sampleSpecsOf,
-    buildMark: buildMark
+    buildMark: buildMark, removeSample: removeSample
   };
 })(window);
