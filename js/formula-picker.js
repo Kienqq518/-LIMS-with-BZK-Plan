@@ -203,7 +203,7 @@
           '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">' +
             '<input value="' + esc(nf.name) + '" placeholder="* 公式名称" oninput="FormulaPicker._nf(\'name\',this.value)" style="border:1px solid #cbd5e1;border-radius:4px;padding:6px 8px;" />' +
             '<input value="' + esc(nf.standardNo) + '" placeholder="标准号（如 GB/T 3956）" oninput="FormulaPicker._nf(\'standardNo\',this.value)" style="border:1px solid #cbd5e1;border-radius:4px;padding:6px 8px;" />' +
-            '<input value="' + esc(nf.clause) + '" placeholder="条款（如 §5.1）" oninput="FormulaPicker._nf(\'clause\',this.value)" style="border:1px solid #cbd5e1;border-radius:4px;padding:6px 8px;" />' +
+            '<input value="' + esc(nf.clause) + '" placeholder="条款（如 5.1）" oninput="FormulaPicker._nf(\'clause\',this.value)" style="border:1px solid #cbd5e1;border-radius:4px;padding:6px 8px;" />' +
           '</div>' +
           '<div style="display:flex;gap:14px;align-items:center;font-size:12px;">' +
             '<label><input type="radio" name="nfm" ' + (nf.mode === 'text' ? 'checked' : '') + ' onchange="FormulaPicker._nfMode(\'text\')" /> 手输公式文本</label>' +
