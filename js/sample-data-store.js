@@ -221,36 +221,117 @@
       },
     };
 
-  // DS 实壁类塑料电缆导管（图二的第 2 行样品）：型号 PVC-C，规格参数四项：环刚度等级 / 公称长度 / 公称内径 / 公称壁厚
-  function conduitSample(id, name, sort, spigot) {
+  /* DS 实壁类塑料电缆导管：对齐 test.wz 样品数据（直管 / 带承口）
+   * - 样品代码 DS；区分型号；规格参数 公称内径/壁厚/长度/环刚度等级
+   * - 型号 PVC-C / PVC-U / PVC-M / PVC-H；线上仅 PVC-C（及直管 PVC-U）配齐试验项
+   * - 判定：出厂检验 + 型式试验 → ABC 质量特性分级 */
+  var CONDUIT_SPEC_OPTS = {
+    dn: ['70', '90', '100', '125', '150', '175', '200', '225', '250'],
+    en: ['3.5', '4.0', '4.5', '5.0', '6.0', '6.5', '8.0', '9.0', '9.5', '10.0', '11.0', '12.0', '13.0', '14.0', '15.0'],
+    ln: ['6000', '9000'],
+    sn: ['SN8', 'SN12', 'SN16']
+  };
+  function conduitSpecs() {
+    return [
+      { title: '规格参数1:公称内径DN/ID (mm)', type: '用户选择', options: CONDUIT_SPEC_OPTS.dn.slice() },
+      { title: '规格参数2:公称壁厚eₙ (mm)', type: '用户选择', options: CONDUIT_SPEC_OPTS.en.slice() },
+      { title: '规格参数3:公称长度L_n (mm)', type: '用户选择', options: CONDUIT_SPEC_OPTS.ln.slice() },
+      { title: '规格参数4:环刚度等级SN', type: '用户选择', options: CONDUIT_SPEC_OPTS.sn.slice() }
+    ];
+  }
+  function conduitJudges() {
+    return [
+      { category: '出厂检验', scheme: '规则判定方案-ABC质量特性分级判定' },
+      { category: '型式试验', scheme: '规则判定方案-ABC质量特性分级判定' }
+    ];
+  }
+  function conduitTestsPvcC() {
+    var basis13 = 'DLT 802.1-2023、DLT 802.3-2023';
+    return [
+      { name: '颜色外观检查', quality: 'B', category: '出厂检验、型式试验', basis: basis13,
+        req: '颜色应均匀一致；内外壁无气泡、裂口及明显痕纹/凹陷/杂质等；内壁光滑平整；端面切割平整并与轴线垂直', on: true },
+      { name: '尺寸检查', quality: 'B', category: '出厂检验、型式试验', basis: basis13,
+        req: '长度无负偏差；平均内径/壁厚/不圆度符合 DL/T 802.1 表3、表4；弯曲度≤0.5%（DL/T 802.3 第5.4.3节）', on: true },
+      { name: '密度测量', quality: 'A', category: '出厂检验、型式试验', basis: 'GBT 1033.1-2008、' + basis13,
+        req: 'PVC-C ≤ 1.60 g/cm³；PVC-U ≤ 1.55；PVC-M ≤ 1.46；PVC-H ≤ 1.42；至少测 3 次取均值，保留 3 位小数', on: true },
+      { name: '环刚度', quality: 'A', category: '出厂检验、型式试验', basis: 'GBT 9647-2015、' + basis13,
+        req: 'PVC-C：SN8≥8、SN12≥12、SN16≥16（kN/m²）；80℃ 环刚度要求与 23℃ 同等级值（DL/T 802.3 表3）', on: true },
+      { name: '30%压扁试验', quality: 'A', category: '出厂检验、型式试验', basis: basis13,
+        req: '加载至垂直方向变形量为原内径的 30% 时，试样内、外壁均无裂缝为合格', on: true },
+      { name: '落锤冲击', quality: 'A', category: '型式试验', basis: basis13,
+        req: '取 10 个试样各冲击一次，至少 9 个不破裂。PVC-C/U：d90 锤头，(23±2)℃≥4h，试样长 (200±10)mm，高 (1.2±0.01)m', on: true },
+      { name: '维卡软化温度', quality: 'A', category: '出厂检验、型式试验', basis: 'GBT 8802-2001、' + basis13,
+        req: 'PVC-C ≥ 93℃；至少 2 个试样算术平均值（GB/T 1633 第7.6节）', on: true }
+    ];
+  }
+  function conduitTestsPvcU() {
+    return conduitTestsPvcC().map(function (t) {
+      if (t.name === '30%压扁试验') {
+        return {
+          name: '压扁试验', quality: 'A', category: '出厂检验、型式试验',
+          basis: 'DLT 802.1-2023、DLT 802.3-2023',
+          req: 'PVC-U：加载至变形量=原内径 30% 时内外壁无裂缝；PVC-M/H：加载至两内壁接触时内外壁无裂缝',
+          on: true
+        };
+      }
+      if (t.name === '维卡软化温度') {
+        return Object.assign({}, t, {
+          req: 'PVC-U ≥ 80℃；PVC-M ≥ 83℃；PVC-H ≥ 93℃；至少 2 个试样算术平均值'
+        });
+      }
+      return Object.assign({}, t);
+    });
+  }
+  function conduitSample(id, libName, sort, spigot) {
+    var markRule = spigot
+      ? '[样品信息.样品代码][空格][规格参数.公称内径.值][X][规格参数.公称壁厚.值][X][规格参数.公称长度.值][空格][规格参数.环刚度等级.值][空格][型号信息.型号][空格][样品信息.标准号]'
+      : '[样品信息.样品代码][空格][规格参数.公称内径.值][X][规格参数.公称壁厚.值][X][规格参数.公称长度.值][空格][规格参数.环刚度等级.值][空格][型号信息.型号][空格][DL/T802.3]';
+    var models = [
+      {
+        code: 'PVC-C', name: '氯化聚氯乙烯实壁导管', sort: 1, cycle: 5,
+        desc: spigot ? '带承口；氯化聚氯乙烯实壁导管。' : '直管/无承口；氯化聚氯乙烯实壁导管。',
+        specs: conduitSpecs(), tests: conduitTestsPvcC(), judges: conduitJudges()
+      },
+      {
+        code: 'PVC-U', name: '硬聚氯乙烯实壁导管', sort: 2, cycle: 5,
+        desc: spigot ? '带承口；硬聚氯乙烯实壁导管。' : '直管/无承口；硬聚氯乙烯实壁导管。',
+        /* 线上：直管 PVC-U 已配试验；带承口 PVC-U 规格/试验为空——原型直管跟线上，带承口沿用 PVC-C 试验便于演示 */
+        specs: conduitSpecs(),
+        tests: spigot ? conduitTestsPvcC() : conduitTestsPvcU(),
+        judges: conduitJudges()
+      },
+      {
+        code: 'PVC-M', name: '改性聚氯乙烯实壁导管', sort: 3, cycle: 5,
+        desc: '改性聚氯乙烯实壁导管（线上规格/试验未配齐，原型复用 PVC-C）。',
+        specs: conduitSpecs(), tests: conduitTestsPvcC(), judges: conduitJudges()
+      },
+      {
+        code: 'PVC-H', name: '高强度聚氯乙烯实壁导管', sort: 4, cycle: 5,
+        desc: '高强度聚氯乙烯实壁导管（线上规格/试验未配齐，原型复用 PVC-C）。',
+        specs: conduitSpecs(), tests: conduitTestsPvcC(), judges: conduitJudges()
+      }
+    ];
     SAMPLE_MOCK[id] = {
-      name: name, code: '', sort: sort, category: 'BHG电缆保护管 / DS实壁类塑料电缆导管',
-      standard: 'DLT 802.3-2023', fee: '', cycle: 3, diffModel: '是', unit: '根',
-      remark: 'PVC-C 氯化聚氯乙烯实壁电力电缆导管', isCable: false,
-      cableStruct: '', cores: '', coreColor: '', phases: [], sampleSpecs: [],
-      markRule: '[型号信息.型号][ - ][规格参数.公称内径.值][空格][样品信息.标准号]',
-      models: [{
-        code: 'PVC-C', name: '氯化聚氯乙烯实壁电力电缆导管', sort: 1, cycle: 3,
-        desc: spigot ? '承插口连接。' : '直管，平口连接。',
-        specs: [
-          { name: '环刚度等级', unit: '', options: ['SN4', 'SN8', 'SN12.5', 'SN16'] },
-          { name: '公称长度', unit: 'mm', options: ['2000', '3000', '4000', '6000'] },
-          { name: '公称内径', unit: 'mm', options: ['50', '75', '110', '160', '200'] },
-          { name: '公称壁厚', unit: 'mm', options: ['2.0', '2.5', '3.0', '3.5', '4.0'] }
-        ],
-        tests: [
-          { name: '环刚度试验', quality: '', category: '型式试验', basis: 'DLT 802.3-2023', req: '环刚度不低于标称等级', qty: 3, price: 0, on: true },
-          { name: '扁平试验', quality: '', category: '型式试验', basis: 'DLT 802.3-2023', req: '压至外径 1/2 无破裂', qty: 3, price: 0, on: true },
-          { name: '冲击试验', quality: '', category: '抽样试验', basis: 'DLT 802.3-2023', req: '常温冲击，通过率≥90%', qty: 5, price: 0, on: true },
-          { name: '落锤冲击', quality: 'A', category: '型式试验', basis: 'DLT 802.3-2023', req: '取10个试样，每个冲击一次，至少9个不破裂', qty: 10, price: 0, on: true },
-          { name: '热变形试验', quality: '', category: '型式试验', basis: 'DLT 802.3-2023', req: '加热后无气泡、裂纹', qty: 2, price: 0, on: true }
-        ],
-        judges: [{ category: '例行试验', scheme: '规则判定方案-简单合格/不合格判定' }]
-      }]
+      name: libName, code: 'DS', sort: sort,
+      category: 'BHG电缆保护管 / DS实壁类塑料电缆导管',
+      standard: 'DLT 802.3-2023', fee: '', cycle: 5, diffModel: '是', unit: '',
+      remark: spigot
+        ? '适用于PVC-C、PVC-U、PVC-M、PVC-H四种材质的实壁类塑料电缆导管（带承口）'
+        : '适用于PVC-C、PVC-U、PVC-M、PVC-H四种材质的实壁类塑料电缆导管（直管/无承口）',
+      isCable: false, cableStruct: '', cores: '', coreColor: '', phases: [],
+      sampleSpecs: [
+        { name: '公称内径', symbol: 'DN/ID', unit: 'mm' },
+        { name: '公称壁厚', symbol: 'eₙ', unit: 'mm' },
+        { name: '公称长度', symbol: 'L_n', unit: 'mm' },
+        { name: '环刚度等级', symbol: 'SN', unit: '' }
+      ],
+      markRule: markRule,
+      judges: conduitJudges(),
+      models: models
     };
   }
-  conduitSample('ds-s', 'DS实壁类塑料电缆导管_直管', 1, false);
-  conduitSample('ds-k', 'DS实壁类塑料电缆导管_带承口', 2, true);
+  conduitSample('ds-s', '实壁类塑料电缆导管_直管', 1, false);
+  conduitSample('ds-k', '实壁类塑料电缆导管_带承口', 2, true);
 
   // 安全工器具类：试验项原先散落在委托登记弹窗的 mock 里，现并入样品数据共享源（数据不变）
   function tests976(standard) {
