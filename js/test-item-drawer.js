@@ -629,6 +629,10 @@
       st.subItems.forEach(function (s, i) { if (!s.name) miss.push('第 ' + (i + 1) + ' 行试验子项名称'); });
     }
     if (miss.length) { (global.toast || alert)(('缺少必填项：' + miss.join('、'))); return; }
+    if (global.TIDJ && typeof TIDJ.validate === 'function') {
+      var countErr = TIDJ.validate();
+      if (countErr) { (global.toast || alert)(countErr); return; }
+    }
     var tests = currentTests();
     var taken = tests.map(function (x) { return x.code; }).filter(Boolean);
     if (!st.code) st.code = genTestCode(st.name, taken);
