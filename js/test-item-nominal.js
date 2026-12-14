@@ -74,38 +74,64 @@
   TIDN_UTIL = { cmpSpec: cmpSpec, cmpForcedOp: cmpForcedOp, modAllowed: modAllowed, thenCmpErr: thenCmpErr,
     nomItemOf: nomItemOf, nomTypeOf: function (n) { return nomTypeOf(n); } };
   global.TIDNU = TIDN_UTIL;
-  /* 结论聚合方式两大家族：条件型（任一/全部/取反）与计数型（满足条数达标 / 不满足条数超限）。
-   * 计数型是飞书 Story 第 8 项要求新增的形态：典型场景落锤冲击——
-   * 「冲击结果 = 无破裂 的条数 ≥ n 条 ⇒ 该相别 / 该试验项合格」。
-   * 计数对象与判断层级同源，只取 线芯（每相分别计数）/ 试验（整个试验项计数）。 */
-  var CONCL_LOGIC = ['当满足所有条件时', '当满足任一条件时', '不满足任一条件时', '不满足所有条件时',
-    '计数型：满足条数达标', '计数型：不满足条数超限'];
-  var COUNT_LOGIC = ['计数型：满足条数达标', '计数型：不满足条数超限'];
+  /* 判定路径两档（方案 B）：
+   * - 条件判定：上条件树、下多结论逻辑（旧形态）
+   * - 计数判定：上只配一套计数规则，下结论固定「满足→合格 / 不满足→不合格」互补，不配两遍 */
+  var CONCL_LOGIC = ['当满足所有条件时', '当满足任一条件时', '不满足任一条件时', '不满足所有条件时'];
+  var COUNT_LOGIC_LEGACY = ['计数型：满足条数达标', '计数型：不满足条数超限'];
+  var COUNT_PASS = '满足计数规则时';
+  var COUNT_FAIL = '不满足计数规则时';
   var COUNT_OPS = ['≥', '>', '≤', '<'];
   var COUNT_FIELD_ROW = '行结论';
-  function isCount(c) { return COUNT_LOGIC.indexOf(c.logic) >= 0; }
+  var JUDGE_PATHS = ['条件判定', '计数判定'];
+  function isCountLegacy(c) {
+    return !!c && (COUNT_LOGIC_LEGACY.indexOf(c.logic) >= 0 || c.logic === COUNT_PASS || c.logic === COUNT_FAIL);
+  }
   function emptyCountRule(j) {
     return { obj: levelOf(j), field: '', target: '', op: '≥', n: '' };
   }
-  /* 一条结论可配多条计数规则（AND）。兼容旧字段 c.agg。 */
-  function rulesOf(c, j) {
-    if (!c.countRules || !c.countRules.length) {
-      if (c.agg) {
-        c.countRules = [c.agg];
-        if (!c.countRules[0].field && c.countRules[0].target) c.countRules[0].field = '';
+  function normalizeRule(r, j) {
+    if (LEVELS.indexOf(r.obj) < 0 || levelBlock(r.obj)) r.obj = levelOf(j);
+    if (r.field == null) r.field = '';
+    if (r.target == null) r.target = '';
+    if (!r.op) r.op = '≥';
+    if (r.n == null) r.n = '';
+    return r;
+  }
+  /* 计数规则挂在判定对象 j 上（条件区），不再塞进单条结论 */
+  function judgeCountRules(j) {
+    if (!j.countRules || !j.countRules.length) {
+      var legacy = (j.conclusions || []).filter(isCountLegacy)[0];
+      if (legacy && (legacy.countRules || legacy.agg)) {
+        j.countRules = legacy.countRules && legacy.countRules.length
+          ? clone(legacy.countRules)
+          : [clone(legacy.agg)];
       } else {
-        c.countRules = [emptyCountRule(j)];
+        j.countRules = [emptyCountRule(j)];
       }
     }
-    c.countRules.forEach(function (r) {
-      if (LEVELS.indexOf(r.obj) < 0 || levelBlock(r.obj)) r.obj = levelOf(j);
-      if (r.field == null) r.field = '';
-      if (r.target == null) r.target = '';
-      if (!r.op) r.op = '≥';
-      if (r.n == null) r.n = '';
-    });
-    c.agg = c.countRules[0];
-    return c.countRules;
+    j.countRules.forEach(function (r) { normalizeRule(r, j); });
+    return j.countRules;
+  }
+  function ensureCountConclusions(j) {
+    var opts = j.options && j.options.length ? j.options : ['合格', '不合格'];
+    var pass = opts[0] || '合格';
+    var fail = opts[1] || opts[0] || '不合格';
+    j.conclusions = [
+      { value: pass, logic: COUNT_PASS },
+      { value: fail, logic: COUNT_FAIL }
+    ];
+  }
+  function pathOf(j) {
+    if (j.path === '计数判定' || j.path === '条件判定') return j.path;
+    if ((j.conclusions || []).some(isCountLegacy) || (j.countRules && j.countRules.length)) {
+      j.path = '计数判定';
+      judgeCountRules(j);
+      ensureCountConclusions(j);
+      return j.path;
+    }
+    j.path = '条件判定';
+    return j.path;
   }
   function countFieldPool() {
     if (global.TIDM && typeof TIDM.groups === 'function') {
@@ -130,11 +156,6 @@
     for (var i = 0; i < pool.length; i++) if (pool[i].name === field) return pool[i].options;
     return [];
   }
-  function usesRowConcl(c, j) {
-    return rulesOf(c, j).some(function (r) { return r.field === COUNT_FIELD_ROW; });
-  }
-  /* 兼容旧调用名 */
-  function aggOf(c, j) { return rulesOf(c, j)[0]; }
   /* 判断层级只有两档：线芯 / 试验。
    * 「试样」「样段」永久下线——无论样品「是否制样」取何值都不出现，选项本身不再渲染，
    * 不再用置灰表达可用性。「是否制样」不影响判断层级，只决定样品是否走制备环节、
@@ -773,14 +794,17 @@
         level: levelDefault(), ruleMode: '试验参数对比', conditions: [], conclusions: [] };
       var bag = SEED_J[st.name];
       var seed = subs ? (bag && bag[key]) : bag;
-      if (seed && (seed.conditions || seed.conclusions)) {
+      if (seed && (seed.conditions || seed.conclusions || seed.countRules || seed.path)) {
         j0.conditions = clone(seed.conditions || []);
         j0.conclusions = clone(seed.conclusions || []);
         /* 层级/判定方式随真实配置走：热延伸按线芯判，其余按试验判 */
         if (seed.level) j0.level = seed.level;
         if (seed.method) j0.method = seed.method;
+        if (seed.path) j0.path = seed.path;
+        if (seed.countRules) j0.countRules = clone(seed.countRules);
       }
       j0.level = levelOf(j0);
+      pathOf(j0);
       st.judges[key] = j0;
     }
     return st.judges[key];
@@ -932,19 +956,15 @@
       ],
       conclusions: [{ value: '合格', logic: '当满足所有条件时' }, { value: '不合格', logic: '不满足任一条件时' }]
     },
-    /* 落锤冲击：计数型收口——冲击结果=无破裂 的试样条数 ≥ 9 ⇒ 合格 */
+    /* 落锤冲击：方案 B——一套计数规则在条件区，结论互补只读 */
     '落锤冲击': {
       level: '试验',
+      path: '计数判定',
+      countRules: [{ obj: '试验', field: '冲击结果', target: '无破裂', op: '≥', n: '9' }],
       conditions: [],
       conclusions: [
-        {
-          value: '合格', logic: '计数型：满足条数达标',
-          countRules: [{ obj: '试验', field: '冲击结果', target: '无破裂', op: '≥', n: '9' }]
-        },
-        {
-          value: '不合格', logic: '计数型：不满足条数超限',
-          countRules: [{ obj: '试验', field: '冲击结果', target: '破裂', op: '≥', n: '2' }]
-        }
+        { value: '合格', logic: '满足计数规则时' },
+        { value: '不合格', logic: '不满足计数规则时' }
       ]
     }
   };
@@ -959,6 +979,8 @@
   function renderJudge() {
     var j = judge(), body = $('tidBody');
     j.level = levelOf(j);                  // 层级清单只剩 线芯/试验，历史脏值自动纠正
+    var path = pathOf(j);
+    var isCountPath = path === '计数判定';
     var manual = j.method === '人工判定';
     var inner = '<div class="pm-grid" style="grid-template-columns:1fr">' +
       '<div class="pm-fi"><span class="pm-lab req">判定参数：</span><span class="pm-ctl"><div class="tid-clearable">' +
@@ -979,78 +1001,101 @@
     if (manual) {
       inner += '<div class="pm-need" style="margin-top:16px">判定方式=人工判定：检测员手工录入结论，系统不执行逻辑校验，下方判定规则面板整体隐藏。</div>';
     } else {
-      var anyCount = j.conclusions.some(isCount);
-      var anyRowConcl = j.conclusions.some(function (c) { return isCount(c) && usesRowConcl(c, j); });
-      inner += '<div class="jd-rules" id="jd-concl-logic"><div class="jd-rules-h"><span class="pm-lab req">判定规则：</span>' +
-        (hasSubs() ? '<span class="jd-cap"><i class="nv-bar"></i>判定条件</span>' +
-          ['判定对比', '试验参数对比'].map(function (m) {
-            return '<label><input type="radio" name="jdR" value="' + m + '"' + (j.ruleMode === m ? ' checked' : '') + ' onchange="TIDJ.set(\'ruleMode\',this.value)" />' + m + '</label>';
-          }).join('') : '<span class="jd-cap"><i class="nv-bar"></i>判定条件</span><span class="nv-hint">该试验项无试验子项，只提供「试验参数对比」</span>') +
-        '<button class="btn-save jd-add" onclick="TIDJ.addCond()"><i class="fa fa-plus"></i> 条件</button></div>' +
-        (anyCount && !anyRowConcl
-          ? '<div class="jd-count-tip">当前最终结论由计数规则给出；条件树仅在被计数字段选「行结论」时参与。</div>'
-          : '') +
-        j.conditions.map(function (c, i) { return condCard(c, i); }).join('') +
-        '<div class="jd-rules-h" style="margin-top:18px"><span class="jd-cap"><i class="nv-bar"></i>结论</span>' +
-        '<button class="btn-save jd-add" onclick="TIDJ.addConcl()"><i class="fa fa-plus"></i> 结论</button></div>' +
-        j.conclusions.map(function (c, i) {
-          return '<div class="jd-concl"><div class="jd-chd"><b>结论' + (i + 1) + '</b>' +
-            '<a class="link danger jd-del-r" onclick="TIDJ.delConcl(' + i + ')"><i class="fa fa-trash"></i> 删除</a></div>' +
-            '<div class="jd-concl-b"><select onchange="TIDJ.setConcl(' + i + ',\'value\',this.value)">' +
-            j.options.map(function (o) { return '<option' + (o === c.value ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>' +
-            '<select id="jd-logic-' + i + '" onchange="TIDJ.setConcl(' + i + ',\'logic\',this.value)">' +
-            CONCL_LOGIC.map(function (o) { return '<option' + (o === c.logic ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select></div>' +
-            (isCount(c) ? countBlock(c, j, i) : '') + '</div>';
-        }).join('') + '</div>';
+      inner += '<div class="jd-rules" id="jd-concl-logic">' +
+        '<div class="jd-rules-h"><span class="pm-lab req">判定规则：</span>' +
+        '<span class="jd-cap"><i class="nv-bar"></i>判定路径</span>' +
+        '<span class="tid-radios">' +
+        JUDGE_PATHS.map(function (m) {
+          return '<label><input type="radio" name="jdPath" value="' + m + '"' +
+            (path === m ? ' checked' : '') + ' onchange="TIDJ.setPath(this.value)" />' + m + '</label>';
+        }).join('') +
+        '</span></div>';
+      if (isCountPath) {
+        inner += '<div class="jd-rules-h" style="margin-top:10px"><span class="jd-cap"><i class="nv-bar"></i>判定条件（计数规则）</span></div>' +
+          countBlock(j) +
+          '<div class="jd-rules-h" style="margin-top:18px"><span class="jd-cap"><i class="nv-bar"></i>结论</span>' +
+          '<span class="nv-hint">满足规则 → 合格；不满足自动为不合格，无需再配一遍</span></div>' +
+          countConclCards(j);
+      } else {
+        inner += '<div class="jd-rules-h" style="margin-top:10px">' +
+          (hasSubs() ? '<span class="jd-cap"><i class="nv-bar"></i>判定条件</span>' +
+            ['判定对比', '试验参数对比'].map(function (m) {
+              return '<label><input type="radio" name="jdR" value="' + m + '"' + (j.ruleMode === m ? ' checked' : '') + ' onchange="TIDJ.set(\'ruleMode\',this.value)" />' + m + '</label>';
+            }).join('') : '<span class="jd-cap"><i class="nv-bar"></i>判定条件</span><span class="nv-hint">该试验项无试验子项，只提供「试验参数对比」</span>') +
+          '<button class="btn-save jd-add" onclick="TIDJ.addCond()"><i class="fa fa-plus"></i> 条件</button></div>' +
+          j.conditions.map(function (c, i) { return condCard(c, i); }).join('') +
+          '<div class="jd-rules-h" style="margin-top:18px"><span class="jd-cap"><i class="nv-bar"></i>结论</span>' +
+          '<button class="btn-save jd-add" onclick="TIDJ.addConcl()"><i class="fa fa-plus"></i> 结论</button></div>' +
+          j.conclusions.map(function (c, i) {
+            return '<div class="jd-concl"><div class="jd-chd"><b>结论' + (i + 1) + '</b>' +
+              '<a class="link danger jd-del-r" onclick="TIDJ.delConcl(' + i + ')"><i class="fa fa-trash"></i> 删除</a></div>' +
+              '<div class="jd-concl-b"><select onchange="TIDJ.setConcl(' + i + ',\'value\',this.value)">' +
+              j.options.map(function (o) { return '<option' + (o === c.value ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>' +
+              '<select id="jd-logic-' + i + '" onchange="TIDJ.setConcl(' + i + ',\'logic\',this.value)">' +
+              CONCL_LOGIC.map(function (o) { return '<option' + (o === c.logic ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select></div></div>';
+          }).join('');
+      }
+      inner += '</div>';
     }
     body.innerHTML = '<div class="nv-wrap">' + railHtml(J.rail, 'TIDJ.pickRail') +
       '<div class="nv-main"><div class="nv-tools"><button class="btn-outline nv-del" onclick="TIDJ.clearAll()">删 除</button></div>' + inner + '</div></div>';
   }
-  /* 计数型：计数对象 / 被计数字段 / 目标值 / 比较符 / 阈值；可多条 AND */
-  function countBlock(c, j, i) {
-    var rules = rulesOf(c, j);
+  function countConclCards(j) {
+    ensureCountConclusions(j);
+    return j.conclusions.map(function (c, i) {
+      return '<div class="jd-concl jd-concl-ro"><div class="jd-chd"><b>结论' + (i + 1) + '</b></div>' +
+        '<div class="jd-concl-b">' +
+        '<span class="jd-ro-val">' + esc(c.value) + '</span>' +
+        '<span class="jd-ro-logic">' + esc(c.logic) + '</span>' +
+        '</div></div>';
+    }).join('');
+  }
+  /* 计数规则在判定条件区：计数对象 / 被计数字段 / 目标值 / 比较符 / 阈值 */
+  function countBlock(j) {
+    var rules = judgeCountRules(j);
     var pool = countFieldPool();
     return '<div class="jd-count" id="jd-count-anchor" data-annotate="count-judge">' +
-      '<div class="jd-count-lead">按数据行统计「被计数字段 = 目标值」的条数，与阈值比较后得到本结论的合格/不合格。</div>' +
+      '<div class="jd-count-lead">按数据行统计「被计数字段 = 目标值」的条数，与阈值比较；满足则取可选项第一项（通常为合格），否则取第二项。</div>' +
       rules.map(function (a, ri) {
         var opts = a.field ? optionsOfField(a.field) : [];
-        var fieldSel = '<select onchange="TIDJ.setRule(' + i + ',' + ri + ',\'field\',this.value)">' +
+        var fieldSel = '<select onchange="TIDJ.setJRule(' + ri + ',\'field\',this.value)">' +
           '<option value="">请选择</option>' +
           pool.map(function (f) {
             return '<option value="' + esc(f.name) + '"' + (f.name === a.field ? ' selected' : '') + '>' + esc(f.name) + '</option>';
           }).join('') + '</select>';
         var targetSel = a.field
-          ? ('<select onchange="TIDJ.setRule(' + i + ',' + ri + ',\'target\',this.value)">' +
+          ? ('<select onchange="TIDJ.setJRule(' + ri + ',\'target\',this.value)">' +
             '<option value="">请选择</option>' +
             opts.map(function (o) {
               return '<option' + (o === a.target ? ' selected' : '') + '>' + esc(o) + '</option>';
             }).join('') + '</select>')
           : '<select disabled><option>请先选择被计数字段</option></select>';
         return '<div class="jd-crow">' +
-          '<span class="pm-mut">计数对象</span><select onchange="TIDJ.setRule(' + i + ',' + ri + ',\'obj\',this.value)">' +
+          '<span class="pm-mut">计数对象</span><select onchange="TIDJ.setJRule(' + ri + ',\'obj\',this.value)">' +
           levelPool().map(function (o) {
             return '<option' + (o === a.obj ? ' selected' : '') + '>' + o + '</option>';
           }).join('') + '</select>' +
           '<span class="pm-mut">被计数字段</span>' + fieldSel +
           '<span class="pm-mut">目标值</span>' + targetSel +
-          '<span class="pm-mut">的条数</span><select class="jd-op" onchange="TIDJ.setRule(' + i + ',' + ri + ',\'op\',this.value)">' +
+          '<span class="pm-mut">的条数</span><select class="jd-op" onchange="TIDJ.setJRule(' + ri + ',\'op\',this.value)">' +
           COUNT_OPS.map(function (o) {
             return '<option' + (o === a.op ? ' selected' : '') + '>' + o + '</option>';
           }).join('') + '</select>' +
-          '<input class="jd-n" type="number" min="1" step="1" value="' + esc(a.n) + '" placeholder="阈值" oninput="TIDJ.setRule(' + i + ',' + ri + ',\'n\',this.value)" />' +
+          '<input class="jd-n" type="number" min="1" step="1" value="' + esc(a.n) + '" placeholder="阈值" oninput="TIDJ.setJRule(' + ri + ',\'n\',this.value)" />' +
           (rules.length > 1
-            ? '<a class="link danger jd-rule-del" onclick="TIDJ.delRule(' + i + ',' + ri + ')" title="删除本条规则"><i class="fa fa-trash"></i></a>'
+            ? '<a class="link danger jd-rule-del" onclick="TIDJ.delJRule(' + ri + ')" title="删除本条规则"><i class="fa fa-trash"></i></a>'
             : '') +
           '</div>';
       }).join('') +
       '<div class="jd-count-foot">' +
-      '<button type="button" class="btn-outline jd-add-rule" onclick="TIDJ.addRule(' + i + ')"><i class="fa fa-plus"></i> 添加计数规则</button>' +
+      '<button type="button" class="btn-outline jd-add-rule" onclick="TIDJ.addJRule()"><i class="fa fa-plus"></i> 添加计数规则</button>' +
       '<span class="jd-chint">' +
       (rules[0] && rules[0].obj === '线芯' ? '每相分别计数，各出一个结论；' : '整个试验项计数，出一个结论；') +
-      '读法：<b>结论「' + esc(c.value) + '」← ' +
+      '读法：<b>若 ' +
       rules.map(function (a) {
         return esc(a.field || '…') + '=' + esc(a.target || '…') + ' 的条数 ' + esc(a.op || '≥') + ' ' + esc(a.n || '…');
-      }).join(' 且 ') + '</b></span></div></div>';
+      }).join(' 且 ') +
+      ' → 合格，否则不合格</b></span></div></div>';
   }
   function tagbox(j) {
     return '<div class="ms-tagbox">' + j.options.map(function (o, i) {
@@ -1114,11 +1159,24 @@
   J.setConcl = function (i, k, v) {
     var j = judge(), c = j.conclusions[i];
     c[k] = v;
-    if (k === 'logic' && isCount(c)) rulesOf(c, j);          // 切到计数型即给默认规则
     renderJudge();
   };
-  J.setRule = function (ci, ri, k, v) {
-    var j = judge(), c = j.conclusions[ci], rules = rulesOf(c, j), a = rules[ri];
+  J.setPath = function (v) {
+    var j = judge();
+    j.path = v;
+    if (v === '计数判定') {
+      judgeCountRules(j);
+      ensureCountConclusions(j);
+    } else if ((j.conclusions || []).some(isCountLegacy)) {
+      j.conclusions = [
+        { value: (j.options && j.options[0]) || '合格', logic: CONCL_LOGIC[0] },
+        { value: (j.options && j.options[1]) || '不合格', logic: CONCL_LOGIC[2] }
+      ];
+    }
+    renderJudge();
+  };
+  J.setJRule = function (ri, k, v) {
+    var j = judge(), rules = judgeCountRules(j), a = rules[ri];
     if (!a) return;
     a[k] = v;
     if (k === 'obj' && levelBlock(v)) { U.toast(levelBlock(v)); a.obj = levelOf(j); }
@@ -1126,54 +1184,54 @@
       var opts = optionsOfField(v);
       a.target = opts.indexOf(a.target) >= 0 ? a.target : (opts[0] || '');
     }
-    c.agg = rules[0];
     renderJudge();
   };
-  J.setAgg = function (i, k, v) { J.setRule(i, 0, k, v); };
-  J.addRule = function (ci) {
-    var j = judge(), c = j.conclusions[ci];
-    rulesOf(c, j).push(emptyCountRule(j));
-    c.agg = c.countRules[0];
+  J.addJRule = function () {
+    var j = judge();
+    judgeCountRules(j).push(emptyCountRule(j));
     renderJudge();
   };
-  J.delRule = function (ci, ri) {
-    var j = judge(), c = j.conclusions[ci], rules = rulesOf(c, j);
+  J.delJRule = function (ri) {
+    var j = judge(), rules = judgeCountRules(j);
     if (rules.length <= 1) { U.toast('至少保留一条计数规则'); return; }
     rules.splice(ri, 1);
-    c.agg = rules[0];
     renderJudge();
   };
+  /* 兼容旧调用名 */
+  J.setRule = function (ci, ri, k, v) { J.setJRule(ri, k, v); };
+  J.setAgg = function (i, k, v) { J.setJRule(0, k, v); };
+  J.addRule = function () { J.addJRule(); };
+  J.delRule = function (ci, ri) { J.delJRule(ri); };
   J.validate = function () {
     var st = TID.state || {};
     var bag = st.judges || {};
     var keys = Object.keys(bag);
     for (var ki = 0; ki < keys.length; ki++) {
       var j = bag[keys[ki]];
-      if (!j || !j.conclusions) continue;
-      for (var i = 0; i < j.conclusions.length; i++) {
-        var c = j.conclusions[i];
-        if (!isCount(c)) continue;
-        var rules = rulesOf(c, j);
-        if (!rules.length) return '计数型结论需至少一条计数规则';
-        for (var ri = 0; ri < rules.length; ri++) {
-          var r = rules[ri];
-          if (!r.obj || !r.field || !r.target || !r.op || r.n === '' || r.n == null) {
-            return '请补全计数规则（计数对象、被计数字段、目标值、比较符、阈值）';
-          }
-          if (!/^[1-9]\d*$/.test(String(r.n).trim())) return '计数阈值须为正整数';
-          var opts = optionsOfField(r.field);
-          if (!opts.length) return '被计数字段「' + r.field + '」不是下拉型参数或行结论';
-          if (opts.indexOf(r.target) < 0) return '目标值「' + r.target + '」不在「' + r.field + '」的可选项中';
+      if (!j) continue;
+      if (pathOf(j) !== '计数判定') continue;
+      var rules = judgeCountRules(j);
+      if (!rules.length) return '计数判定需至少一条计数规则';
+      for (var ri = 0; ri < rules.length; ri++) {
+        var r = rules[ri];
+        if (!r.obj || !r.field || !r.target || !r.op || r.n === '' || r.n == null) {
+          return '请补全计数规则（计数对象、被计数字段、目标值、比较符、阈值）';
         }
+        if (!/^[1-9]\d*$/.test(String(r.n).trim())) return '计数阈值须为正整数';
+        var opts = optionsOfField(r.field);
+        if (!opts.length) return '被计数字段「' + r.field + '」不是下拉型参数或行结论';
+        if (opts.indexOf(r.target) < 0) return '目标值「' + r.target + '」不在「' + r.field + '」的可选项中';
       }
     }
     return '';
   };
   J.clearAll = function () {
     var j = judge();
-    if (!j.conditions.length && !j.conclusions.length) { U.toast('当前没有可清除的判定规则'); return; }
+    var empty = !j.conditions.length && !j.conclusions.length && !(j.countRules && j.countRules.length);
+    if (empty) { U.toast('当前没有可清除的判定规则'); return; }
     if (!confirm('确认清除本试验项的全部判定条件与结论？')) return;
-    j.conditions = []; j.conclusions = []; renderJudge();
+    j.conditions = []; j.conclusions = []; j.countRules = []; j.path = '条件判定';
+    renderJudge();
   };
 
   /* 符号区：条件行与分支 THEN 共用，杜绝两处规则不一致 */
