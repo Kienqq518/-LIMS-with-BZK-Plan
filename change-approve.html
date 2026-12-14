@@ -59,7 +59,7 @@
   <script src="js/tab-bar.js"></script>
   <script src="js/sample-data-store.js"></script>
   <script src="js/entrust-mock.js"></script>
-  <script src="js/change-inflight.js?v=2"></script>
+  <script src="js/change-inflight.js?v=3"></script>
   <script src="js/sample-cat-filter.js"></script>
   <script src="js/column-config.js"></script>
   <script src="js/prototype-annotation.js"></script>
@@ -97,6 +97,11 @@
           applyTime: rec.applyTime || (m.receiveDate ? EntrustMock.plusDays(m.receiveDate, 30) + ' 09:00:00' : '')
         });
       });
+      DATA.forEach(function (r) {
+        var rec = ChangeInflight.get(r.code);
+        if (rec && rec.applyTime) r.applyTime = rec.applyTime;
+        r.pendingCount = ChangeInflight.pendingCount(r.code);
+      });
       DATA = DATA.filter(function (r) { return ChangeInflight.isPending(r.code); });
     }
 
@@ -124,7 +129,9 @@
         return '<tr class="hover:bg-slate-50">' +
           '<td class="border border-slate-200 px-3 py-2.5">' + (i + 1) + '</td>' +
           '<td class="border border-slate-200 px-3 py-2.5 whitespace-nowrap">' + d.applyTime + '</td>' +
-          '<td class="border border-slate-200 px-3 py-2.5"><a href="change-approve-edit.html?code=' + d.code + '" class="text-blue-600 hover:underline">' + d.code + '</a></td>' +
+          '<td class="border border-slate-200 px-3 py-2.5"><a href="change-approve-edit.html?code=' + d.code + '" class="text-blue-600 hover:underline">' + d.code + '</a>' +
+            (d.pendingCount > 1 ? '<span class="ml-1 text-xs text-amber-700"' + (i === 0 ? ' data-annotate="approve-one-row"' : '') + '>' + d.pendingCount + ' 笔待审</span>' : (i === 0 ? '<span class="hidden" data-annotate="approve-one-row"></span>' : '')) +
+          '</td>' +
           '<td class="border border-slate-200 px-3 py-2.5 text-center">/</td>' +
           '<td class="border border-slate-200 px-3 py-2.5">' + d.customer + '</td>' +
           '<td class="border border-slate-200 px-3 py-2.5">' + d.sample + '</td>' +
@@ -163,8 +170,18 @@
         title: '新增：变更申请时间',
         wide: true,
         content: '<strong>需求逻辑：</strong>审批人优先处理最新提交的变更，因此列表要按变更申请时间可排序，默认最新在上。<br>' +
-            '<strong>展示规则：</strong>新增「变更申请时间」列，记录变更申请提交的时间；表头可点击排序。<br>' +
+            '<strong>展示规则：</strong>新增「变更申请时间」列。同一委托有多笔待审时取最新一笔的提交时间；表头可点击排序。<br>' +
             '<strong>交互逻辑：</strong>默认按变更申请时间倒序；点击表头在升 / 降序间切换，与其余列排序互不干扰。',
+        tag: '变更审批'
+      }, {
+        id: 'approve-one-row',
+        selector: '[data-annotate="approve-one-row"]',
+        position: 'bottom',
+        title: '审批名单仍一行一个委托编号',
+        wide: true,
+        content: '<strong>需求逻辑：</strong>变更审批以委托编号识别，不按申请单拆行。同一委托同时有多张待审申请时，名单仍只出一行。<br>' +
+            '<strong>展示规则：</strong>委托编号旁可标「N 笔待审」。演示：SC2026/0068 有两笔待审，名单只出一行。<br>' +
+            '<strong>交互逻辑：</strong>点委托编号或「审批」进入该委托的变更审批详情，该委托下全部待审变更集中展示并逐笔处理。',
         tag: '变更审批'
       }]
     });

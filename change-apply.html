@@ -6,7 +6,6 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" />
   <link rel="stylesheet" href="css/ui-baseline.css" />
   <style>
-    .chg-apply-off { color: #94a3b8; cursor: not-allowed; }
     .chg-inflight-tag { display: inline-flex; align-items: center; margin-left: 6px; padding: 1px 6px; border-radius: 3px; font-size: 11px; font-weight: 600; line-height: 1.4; background: #fffbeb; color: #b45309; border: 1px solid #fde68a; vertical-align: middle; white-space: nowrap; }
   </style>
 </head>
@@ -55,18 +54,18 @@
         id: 'change-inflight-entry',
         selector: '[data-annotate="inflight-apply"]',
         position: 'left',
-        title: '同一委托只允许一张在途变更单',
+        title: '一张申请一种变动，在途仍可继续申请',
         wide: true,
-        content: '<strong>需求逻辑：</strong>同一张委托同一时刻只允许一张在途变更单。已有未审批的变更单时，若再发起一笔，两笔变更的入队口径会互相覆盖。<br>' +
-          '<strong>展示规则：</strong>该委托的「变更申请」入口置灰。变更审批页以委托编号展示在途变更。演示：SC2026/0068、SC2026/0067。审批驳回后回到申请名单，入口保持可用。<br>' +
-          '<strong>交互逻辑：</strong>「变更申请」置灰不可点。委托编号仍可点进只读详情查看。直接打开编辑页也会被拦截，不能再次提交。该在途变更审批通过或不通过后，入口恢复。',
+        content: '<strong>需求逻辑：</strong>一张变更申请只对应四种之一：委托基本信息变更、增加一个样品、修改一个样品、删除一个样品。同一委托允许同时有多张互不冲突的待审申请。<br>' +
+          '<strong>展示规则：</strong>有待审变更时，委托编号旁打橙色「在途」标记。「变更申请」保持可点。变更审批名单仍按委托编号一行展示。演示：SC2026/0068 有两笔待审，SC2026/0067 有一笔待审。<br>' +
+          '<strong>交互逻辑：</strong>点「变更申请」进入可编辑页，可继续提交其他种类变更。委托编号进入只读详情。同一委托基本信息、同一件样品的修改或删除，已有待审时再提交会被拦截。',
         tag: '变更申请'
       }]
     });
   </script>
   <script src="js/sample-data-store.js"></script>
   <script src="js/entrust-mock.js"></script>
-  <script src="js/change-inflight.js?v=2"></script>
+  <script src="js/change-inflight.js?v=3"></script>
   <script src="js/sample-cat-filter.js"></script>
   <script src="js/return-store.js"></script>
   <script src="js/return-ui.js"></script>
@@ -80,25 +79,18 @@
     rows[5].changeRejected = true;
     if (window.EntrustMock) EntrustMock.enrich(rows);
     rows.forEach(function (d) {
-      if (window.ChangeInflight && ChangeInflight.isRejected(d.code)) d.changeRejected = true;
-      d.inflight = window.ChangeInflight ? ChangeInflight.get(d.code) : null;
-      if (d.inflight && d.inflight.status !== 'pending') d.inflight = null;
+      d.inflight = window.ChangeInflight ? ChangeInflight.isPending(d.code) : false;
+      if (window.ChangeInflight && ChangeInflight.isRejected(d.code) && !d.inflight) d.changeRejected = true;
     });
     rows.sort(function(a,b){ return (b.changeRejected?1:0) - (a.changeRejected?1:0); });
     document.getElementById('tableBody').innerHTML=rows.map(function(d,i){
       var fail = d.changeRejected ? (window.ReturnUI ? ReturnUI.tagHtml({label:'审批未通过', fail:true, title:'变更审批未通过，请重新提交申请'}) : '<span class="ret-tag ret-tag-fail">审批未通过</span>') : '';
       var href = 'change-apply-edit.html?code=' + encodeURIComponent(d.code);
       var viewHref = href + '&view=1';
-      var codeCell, action;
-      if (d.inflight) {
-        var hint = ChangeInflight.hint(d.code);
-        var first = i === rows.findIndex(function (r) { return r.inflight; });
-        codeCell = '<a href="' + viewHref + '" class="text-blue-600 hover:underline">' + d.code + '</a><span class="chg-inflight-tag">在途</span>';
-        action = '<span class="chg-apply-off whitespace-nowrap" title="' + hint + '"' + (first ? ' data-annotate="inflight-apply"' : '') + '><i class="fa fa-file-text-o"></i> 变更申请</span>';
-      } else {
-        codeCell = '<a href="' + viewHref + '" class="text-blue-600 hover:underline">' + d.code + '</a>' + fail;
-        action = '<a href="' + href + '" class="text-blue-600 hover:underline"><i class="fa fa-file-text-o"></i> 变更申请</a>';
-      }
+      var firstInflight = d.inflight && i === rows.findIndex(function (r) { return r.inflight; });
+      var codeCell = '<a href="' + viewHref + '" class="text-blue-600 hover:underline">' + d.code + '</a>' +
+        (d.inflight ? '<span class="chg-inflight-tag"' + (firstInflight ? ' data-annotate="inflight-apply"' : '') + '>在途</span>' : fail);
+      var action = '<a href="' + href + '" class="text-blue-600 hover:underline whitespace-nowrap"><i class="fa fa-file-text-o"></i> 变更申请</a>';
       return '<tr class="hover:bg-slate-50"><td class="border border-slate-200 px-3 py-2.5">'+(i+1)+'</td><td class="border border-slate-200 px-3 py-2.5">'+codeCell+'</td><td class="border border-slate-200 px-3 py-2.5 text-center">/</td><td class="border border-slate-200 px-3 py-2.5">'+d.customer+'</td><td class="border border-slate-200 px-3 py-2.5">'+d.sample+'</td><td class="border border-slate-200 px-3 py-2.5">'+d.acceptDate+'</td><td class="border border-slate-200 px-3 py-2.5"></td><td class="border border-slate-200 px-3 py-2.5">'+d.progress+'</td><td class="border border-slate-200 px-3 py-2.5">admin</td><td class="border border-slate-200 px-3 py-2.5">梁倩</td><td class="border border-slate-200 px-3 py-2.5 whitespace-nowrap">'+action+'<button class="ml-3 text-red-500 hover:underline"><i class="fa fa-trash-o"></i> 删除委托</button></td></tr>';
     }).join('');
     if (window.PrototypeAnnotation && PrototypeAnnotation.refresh) PrototypeAnnotation.refresh();
