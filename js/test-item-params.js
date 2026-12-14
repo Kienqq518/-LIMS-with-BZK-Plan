@@ -44,6 +44,16 @@
         '铜带厚度最小值(mm)', '搭盖率 1(%)', '搭盖率 2(%)', '搭盖率 3(%)', '搭盖率平均值(%)'],
       preset: ['导体假设直径(mm)', '线缆成缆系数', '屏蔽总厚度(mm)', '金属屏蔽层直径增量(mm)']
     },
+    '结构尺寸检查— 导体&绝缘厚度': {
+      measured: ['导体单丝根数(根)', '导体直径(mm)', '绝缘各测量点厚度(mm)', '导体结构'],
+      computed: ['绝缘厚度最小值(mm)', '绝缘厚度最大值(mm)', '偏心率(%)'],
+      preset: ['导体假设直径(mm)', '线缆成缆系数']
+    },
+    '结构尺寸检查— 金属屏蔽': {
+      measured: ['铜带厚度(mm)', '铜带宽度 1(mm)', '搭盖宽度 1(mm)', '铜带宽度 2(mm)', '搭盖宽度 2(mm)', '铜带宽度 3(mm)', '搭盖宽度 3(mm)'],
+      computed: ['铜带厚度最小值(mm)', '铜带宽度均值(mm)', '搭盖率 1(%)', '搭盖率 2(%)', '搭盖率 3(%)', '搭盖率平均值(%)'],
+      preset: []
+    },
     '导体直流电阻': {
       measured: ['导体直流电阻实测值(Ω/km)', '试验温度(℃)', '试样长度(m)', '导体类型'],
       computed: ['20℃导体直流电阻R₂₀(Ω/km)', '电阻温度修正系数'],
@@ -60,11 +70,27 @@
       computed: ['负荷下伸长率平均值e_load_avg(%)', '冷却后永久伸长率平均值e_perm_avg(%)'],
       preset: ['试验温度(℃)', '载荷应力(20N/mm²)']
     },
+    'XLPE绝缘的收缩试验': {
+      measured: ['处理后标志间长L₁(mm)'],
+      computed: ['绝缘收缩率(%)'],
+      preset: ['标志间长L₀(mm)', '处理温度(℃)', '处理时间(h)']
+    },
     '结构尺寸检查— 非金属护套': {
       measured: ['金属屏蔽绕包方式', '金属屏蔽层根数n_s(根)', '外护套各点厚度t_n(mm)'],
       computed: ['绝缘线芯假设直径D_c(mm)', '缆芯假设直径D_f(mm)', '挤包外护套前假设直径D_os(mm)', '外护套厚度最小值t_s,min(mm)'],
       preset: ['导体假设直径(mm)', '线缆成缆系数', '屏蔽总厚度(mm)', '金属屏蔽层直径增量(mm)']
+    },
+    '结构尺寸检查— 非金属护套&钢带铠装': {
+      measured: ['钢带厚度(mm)', '外护套各点厚度t_n(mm)'],
+      computed: ['钢带平均厚度t_a_avg(mm)', '外护套厚度最小值t_s,min(mm)'],
+      preset: ['铠装前假设直径D_A(mm)', '挤包外护套前假设直径D_os(mm)']
     }
+  };
+  PARAM_POOL['非金属护套老化前的机械性能试验'] = PARAM_POOL['非金属护套老化前机械性能'];
+  PARAM_POOL['老化前绝缘的机械性能试验'] = {
+    measured: ['拉断力(N)', '试样宽度L1(mm)', '试样厚度H(mm)', '断裂时标距长度L(mm)'],
+    computed: ['抗张强度中间值(N/mm²)', '断裂伸长率中间值(%)'],
+    preset: ['拉伸速度v(mm/min)', '标距长度L₀(mm)']
   };
   function poolFor(testName) {
     return PARAM_POOL[testName] || { measured: ['实测参数 1(mm)', '实测参数 2(mm)'], computed: ['计算参数 1(%)'], preset: ['预设参数 1'] };
@@ -106,6 +132,32 @@
         mappingOn: true, mappingType: '离散映射',
         vars: { spec: ['导体标称截面积S(mm²)'], preset: { test: '', params: [] }, measured: { test: '', params: [] }, computed: { test: '', params: [] } },
         rows: [['25', '0.2'], ['35', '0.2'], ['50', '0.3']] }
+    ],
+    '结构尺寸检查— 导体&绝缘厚度': [
+      { name: '导体假设直径', subItem: '导体', symbol: 'd_L', unit: 'mm', show: true, sort: 3, remark: '',
+        mappingOn: true, mappingType: '离散映射',
+        vars: { spec: ['导体标称截面积S(mm²)'], preset: { test: '', params: [] }, measured: { test: '', params: [] }, computed: { test: '', params: [] } },
+        rows: [['25', '5.6'], ['35', '6.7'], ['50', '8.0'], ['70', '9.4'], ['95', '11.0'], ['120', '12.4'],
+               ['150', '13.8'], ['185', '15.3'], ['240', '17.5'], ['300', '19.5']] },
+      { name: '线缆成缆系数', subItem: '导体', symbol: 'K', unit: '', show: true, sort: 4, remark: '',
+        mappingOn: false, fixedValue: '2.16', rows: [] }
+    ],
+    '结构尺寸检查— 金属屏蔽': [],
+    'XLPE绝缘的收缩试验': [
+      { name: '标志间长', symbol: 'L₀', unit: 'mm', show: true, sort: 2,
+        remark: '固定值：200（mm）。按表13：收缩试验标志间长（GB/T 2951.13—2008 第10章）',
+        mappingOn: false, fixedValue: '200', rows: [] },
+      { name: '处理温度', symbol: '', unit: '℃', show: false, sort: 3,
+        remark: '固定值：130（℃，偏差±3K）。表13：XLPE绝缘收缩试验处理温度',
+        mappingOn: false, fixedValue: '130', rows: [] },
+      { name: '处理时间', symbol: '', unit: 'h', show: false, sort: 4, remark: '',
+        mappingOn: false, fixedValue: '1', rows: [] }
+    ],
+    '结构尺寸检查— 非金属护套&钢带铠装': [
+      { name: '铠装前假设直径', subItem: '金属铠装', symbol: 'D_A', unit: 'mm', show: true, sort: 1, remark: '用于查取钢带标称厚度',
+        mappingOn: false, fixedValue: '', rows: [] },
+      { name: '挤包外护套前假设直径', subItem: '非金属护套', symbol: 'D_os', unit: 'mm', show: true, sort: 2, remark: '',
+        mappingOn: false, fixedValue: '', rows: [] }
     ]
   };
 

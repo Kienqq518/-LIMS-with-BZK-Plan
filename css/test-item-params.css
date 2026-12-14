@@ -179,6 +179,10 @@
 .ms-round, .ms-calc { white-space: nowrap; }
 .tid-drawer .ms-round input, .tid-drawer .ms-calc input { width: 132px; display: inline-block; background: #f5f7fa; color: #64748b; }
 .ms-calc input { width: 150px; }
+.ms-calc-wrap { display: flex; flex-direction: column; gap: 4px; min-width: 168px; }
+.ms-calc-top { display: inline-flex; align-items: center; }
+.ms-map-warn { display: inline-flex; align-items: center; gap: 4px; color: #b45309; background: #fffbeb; border: 1px solid #fcd34d; border-radius: 4px; padding: 1px 6px; font-size: 11px; line-height: 18px; cursor: pointer; white-space: nowrap; }
+.ms-map-warn:hover { background: #fef3c7; color: #92400e; }
 .ms-ed { margin-left: 6px; }
 .ms-save { display: flex; justify-content: flex-end; margin-top: 12px; }
 .ms-fbox, .ms-frow { display: flex; gap: 8px; align-items: center; }

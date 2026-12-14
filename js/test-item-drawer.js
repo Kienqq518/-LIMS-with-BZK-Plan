@@ -74,6 +74,102 @@
       makeSample: true, sampleSegments: 1, segFlag: true, specimenQty: 1, specimenCode: '',
       coreMode: '每芯（只检测主线）'
     },
+    '结构尺寸检查— 导体&绝缘厚度': {
+      code: 'jgcc1', fee: '0', quality: '',
+      categories: ['型式试验', '抽样试验'],
+      basis: [
+        { std: 'GBT 3956-2008 电缆的导体', clause: '' },
+        { std: 'GBT 2951.11-2008 电缆和光缆绝缘和护套材料通用试验方法', clause: '' },
+        { std: 'GBT 12706.2-2020 额定电压1kV(Um1.2kV)到35kV(Um40.5kV)挤包绝缘电力电缆及附件 第2部分', clause: '17.5.2' }
+      ],
+      deviceMode: '设备', devices: ['DF291968 台式测厚仪【(0~12.7)mm/0.001mm】', 'YBKC-02 投影仪'],
+      process: '',
+      req: '导体：符合GB/T 3956规定；绝缘厚度测量：最小厚度≥标称值×90%-0.1mm；偏心率(t_max-t_min)/t_max≤0.15',
+      remark: '',
+      hasSubItems: true,
+      subItems: [
+        { name: '导体', code: 'jgcc1_cond', req: '符合GB/T 3956规定；' },
+        { name: '绝缘厚度测量', code: 'jgcc1_t', req: '最小厚度≥标称值×90%-0.1mm【第17.5.2节式(4)】；偏心率(t_max-t_min)/t_max≤0.15【式(5)】' }
+      ],
+      makeSample: true, sampleSegments: 1, segFlag: true, specimenQty: 1, specimenCode: '',
+      coreMode: '每芯（只检测主线）'
+    },
+    '结构尺寸检查— 金属屏蔽': {
+      code: 'jgcc2', fee: '0', quality: '',
+      categories: ['型式试验', '抽样试验'],
+      basis: [{ std: 'GBT 12706.2-2020 额定电压1kV(Um1.2kV)到35kV(Um40.5kV)挤包绝缘电力电缆及附件 第2部分', clause: '' }],
+      deviceMode: '设备', devices: ['33225991 数显千分尺【(0~25)mm/0.001mm】'],
+      process: '截取约 100mm 试样，暴露金属屏蔽层；沿圆周测铜带厚度 3 处；在 3 处测铜带宽度与搭盖宽度。',
+      req: '铜带屏蔽：搭盖率平均值≥15%且每处≥5%；铜带厚度最小值≥标称值×90%',
+      remark: '',
+      hasSubItems: false, subItems: [],
+      makeSample: true, sampleSegments: 1, segFlag: false, specimenQty: 1, specimenCode: '',
+      coreMode: '整缆'
+    },
+    '结构尺寸检查— 非金属护套&钢带铠装': {
+      code: 'jgcc3b', fee: '0', quality: '',
+      categories: ['型式试验', '抽样试验'],
+      basis: [
+        { std: 'GBT 12706.2-2020 额定电压1kV(Um1.2kV)到35kV(Um40.5kV)挤包绝缘电力电缆及附件 第2部分', clause: '17.8、17.5.3' },
+        { std: 'GBT 2951.11-2008 电缆和光缆绝缘和护套材料通用试验方法', clause: '' }
+      ],
+      deviceMode: '设备', devices: ['YBKC-02 投影仪'],
+      process: '整缆截取约 100mm：剥开外护套测钢带厚度 3 处；横截面测外护套厚度 6 点。',
+      req: '钢带平均厚度 ≥ 标称×90%；外护套最小厚度 ≥ 标称×80%-0.2mm',
+      remark: '铜芯：YJV22、YJV23；铝芯：YJLV22（钢带铠装代号22/23）',
+      hasSubItems: true,
+      subItems: [
+        { name: '金属铠装', code: 'jgcc3b_a', req: '钢带平均厚度 t_a_avg ≥ 标称厚度 t_b × 90%' },
+        { name: '非金属护套', code: 'jgcc3b_s', req: '外护套最小厚度 t_s,min ≥ t_os × 80% - 0.2mm' }
+      ],
+      makeSample: true, sampleSegments: 1, segFlag: false, specimenQty: 1, specimenCode: '',
+      coreMode: '整缆'
+    },
+    'XLPE绝缘的收缩试验': {
+      code: 'sssy', fee: '0', quality: '',
+      categories: ['型式试验'],
+      basis: [
+        { std: 'GBT 12706.2-2020 额定电压1kV(Um1.2kV)到35kV(Um40.5kV)挤包绝缘电力电缆及附件 第2部分', clause: '19.18.2' },
+        { std: 'GBT 2951.13-2008 电缆和光缆绝缘和护套材料通用试验方法', clause: '10' }
+      ],
+      deviceMode: '设备', devices: [],
+      process: '标志间长 L₀=200mm；130℃ 处理 1h 后测 L₁；收缩率=(L₀−L₁)/L₀×100%。',
+      req: '绝缘收缩率 ≤ 4%',
+      remark: '',
+      hasSubItems: false, subItems: [],
+      makeSample: true, sampleSegments: 1, segFlag: true, specimenQty: 1, specimenCode: '',
+      coreMode: '每芯（只检测主线）'
+    },
+    '老化前绝缘的机械性能试验': {
+      code: 'lhjx_insul', fee: '0', quality: '',
+      categories: ['型式试验'],
+      basis: [
+        { std: 'GBT 2951.11-2008 电缆和光缆绝缘和护套材料通用试验方法', clause: '9.1' },
+        { std: 'GBT 12706.2-2020', clause: '表20' }
+      ],
+      deviceMode: '设备', devices: ['LX-05 拉力试验机'],
+      process: '每样段裁 5 个哑铃试片，测宽度/厚度后拉伸，取中间值判定。',
+      req: '老化前：抗张强度中间值≥12.5 N/mm²；断裂伸长率中间值≥200%',
+      remark: '',
+      hasSubItems: false, subItems: [],
+      makeSample: true, sampleSegments: 1, segFlag: true, specimenQty: 1, specimenCode: '',
+      coreMode: '每芯（只检测主线）'
+    },
+    '非金属护套老化前的机械性能试验': {
+      code: 'fjslh', fee: '0', quality: '',
+      categories: ['型式试验'],
+      basis: [
+        { std: 'GBT 12706.2-2020', clause: '19.6.4、表21' },
+        { std: 'GBT 2951.11-2008', clause: '9.2.1' }
+      ],
+      deviceMode: '设备', devices: ['LX-05 拉力试验机'],
+      process: '取护套料制成标准哑铃试片，老化前测抗张强度与断裂伸长率，取中间值。',
+      req: '老化前：护套抗张强度和断裂伸长率中间值不低于表21规定',
+      remark: '',
+      hasSubItems: false, subItems: [],
+      makeSample: false, sampleSegments: 1, segFlag: false, specimenQty: 3, specimenCode: '',
+      coreMode: ''
+    },
     /* 落锤冲击（DL/T 802.3 §6.5.4）：标准统计的 10 个对象是 10 根试样，不是样段。
      * 制样=是、试样数量=10、样段不启用；结论按层级=试验 对这 10 条试样数据行计数。 */
     '落锤冲击': {
@@ -142,8 +238,11 @@
    * 原型内用「已知名称映射 + 冲突加后缀」模拟，真实生成规则待与后端对齐（已列入下个迭代）。 */
   var CODE_BY_NAME = {
     '导体直流电阻': 'dcdz', '导体直流电阻测量': 'dcdzcl', '结构尺寸检查— 导体&绝缘厚度&金属屏蔽': 'jgcc',
-    '结构尺寸检查— 非金属护套': 'jgcc3a', '老化前绝缘的机械性能': 'lhqjy',
-    '非金属护套老化前机械性能': 'fjslh', 'XLPE绝缘的热延伸试验': 'rexys',
+    '结构尺寸检查— 导体&绝缘厚度': 'jgcc1', '结构尺寸检查— 金属屏蔽': 'jgcc2',
+    '结构尺寸检查— 非金属护套': 'jgcc3a', '结构尺寸检查— 非金属护套&钢带铠装': 'jgcc3b',
+    '老化前绝缘的机械性能': 'lhqjy', '老化前绝缘的机械性能试验': 'lhjx_insul',
+    '非金属护套老化前机械性能': 'fjslh', '非金属护套老化前的机械性能试验': 'fjslh',
+    'XLPE绝缘的热延伸试验': 'rexys', 'XLPE绝缘的收缩试验': 'sssy',
     '局部放电试验': 'jufd', '交流耐压试验': 'jlny',
     '绝缘电阻测量': 'jydc', '铠装层连续性试验': 'kzcxlx', '外观及尺寸': 'wgcc',
     '环刚度试验': 'hgd', '环刚度': 'hgd', '扁平试验': 'bp', '冲击试验': 'sj',

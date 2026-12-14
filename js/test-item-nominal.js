@@ -211,11 +211,73 @@
         { name: '偏心率标称最大值', symbol: '', unit: '%', remark: '', multi: false, type: '最大值', v: { maxOp: '≤', max: '0.15' } }
       ] },
       { sub: '金属屏蔽', items: [
-        { name: '铜带标称厚度', symbol: '', unit: 'mm', remark: '', multi: false, type: '单值', v: { single: '0.10' } },
-        { name: '铜带最小搭盖率', symbol: '', unit: '%', remark: '', multi: false, type: '最小值', v: { minOp: '≥', min: '5' } }
+        { name: '铜带标称厚度', symbol: 't_s_nom', unit: 'mm', remark: '', multi: false, type: '单值', v: { single: '0.10' } },
+        { name: '铜带标称搭盖率', symbol: 'η_nom', unit: '%', remark: '', multi: false, type: '最小值', v: { minOp: '≥', min: '15' } },
+        { name: '铜带最小搭盖率', symbol: 'η_min', unit: '%', remark: '', multi: false, type: '最小值', v: { minOp: '≥', min: '5' } }
+      ] }
+    ],
+    '结构尺寸检查— 导体&绝缘厚度': [
+      { sub: '导体', items: [
+        { name: '导体最少单线数量', symbol: '', unit: '根', remark: '', multi: true, type: '最小值',
+          vars: [{ kind: 'measured', label: '导体结构', mode: 'fixed', test: '结构尺寸检查— 导体&绝缘厚度' },
+                 { kind: '规格参数', label: '导体标称截面积S(mm²)', mode: 'interval' }],
+          rows: [['非紧压绞合圆形', { a: '25', b: '35' }, '7'], ['非紧压绞合圆形', { a: '50', b: '95' }, '19'],
+                 ['非紧压绞合圆形', { a: '120', b: '240' }, '37'], ['非紧压绞合圆形', { a: '630', b: '1000' }, '91'],
+                 ['紧压绞合圆形', { a: '25', b: '50' }, '6'], ['紧压绞合圆形', { a: '70', b: '95' }, '15'],
+                 ['紧压绞合圆形', { a: '120', b: '150' }, '18'], ['紧压绞合圆形', { a: '150', b: '185' }, '30'],
+                 ['紧压绞合圆形', { a: '240', b: '300' }, '34']] },
+        { name: '导体最大最小直径（紧压绞合圆型）', symbol: '', unit: 'mm', remark: '', multi: false, type: '范围',
+          v: { minOp: '≥', min: '5.6', maxOp: '≤', max: '6.5' } },
+        { name: '导体最大直径（铜芯，实心/非紧压绞合）', symbol: '', unit: 'mm', remark: '', multi: true, type: '最大值',
+          vars: [{ kind: '规格参数', label: '导体结构', mode: 'fixed' }, { kind: '规格参数', label: '导体标称截面积S(mm²)', mode: 'fixed' }],
+          rows: (function (flat, w) { var o = []; for (var i = 0; i < flat.length; i += w) o.push(flat.slice(i, i + w)); return o; })(
+            '实心导体|25|5.7|实心导体|35|6.7|实心导体|50|7.8|实心导体|70|9.4|实心导体|95|11.0|实心导体|120|12.4|实心导体|150|13.8|实心导体|185|15.4|实心导体|240|17.6|实心导体|300|19.8'.split('|'), 3) },
+        { name: '导体最小直径（铜芯，实心）', symbol: '', unit: 'mm', remark: '', multi: true, type: '最小值',
+          vars: [{ kind: '规格参数', label: '导体结构', mode: 'fixed' }, { kind: '规格参数', label: '导体标称截面积S(mm²)', mode: 'fixed' }],
+          rows: (function (flat, w) { var o = []; for (var i = 0; i < flat.length; i += w) o.push(flat.slice(i, i + w)); return o; })(
+            '实心导体|25|5.5|实心导体|35|6.5|实心导体|50|7.5|实心导体|70|9.1|实心导体|95|10.7|实心导体|120|12.1|实心导体|150|13.5|实心导体|185|15.0|实心导体|240|17.2|实心导体|300|19.3'.split('|'), 3) }
+      ] },
+      { sub: '绝缘厚度测量', items: [
+        { name: '绝缘标称厚度', symbol: 't_n', unit: 'mm', remark: 'GBT 12706.2 表8', multi: false, type: '单值', v: { single: '3.4' } },
+        { name: '偏心率标称最大值', symbol: '', unit: '%', remark: '', multi: false, type: '最大值', v: { maxOp: '≤', max: '0.15' } }
+      ] }
+    ],
+    /* 线上标称：搭盖率均值≥15、每处≥5、厚度 0.10 */
+    '结构尺寸检查— 金属屏蔽': [
+      { sub: '', items: [
+        { name: '铜带标称搭盖率', symbol: 'η_nom', unit: '%', remark: '', multi: false, type: '最小值', v: { minOp: '≥', min: '15' } },
+        { name: '铜带最小搭盖率', symbol: 'η_min', unit: '%', remark: '', multi: false, type: '最小值', v: { minOp: '≥', min: '5' } },
+        { name: '铜带标称厚度', symbol: 't_s_nom', unit: 'mm', remark: '', multi: false, type: '单值', v: { single: '0.10' } }
+      ] }
+    ],
+    'XLPE绝缘的收缩试验': [
+      { sub: '', items: [
+        { name: '最大允许收缩率上限', symbol: '', unit: '%', remark: 'GB/T 12706.2—2020 表15 XLPE列（线上标称按收缩率配置）',
+          multi: false, type: '最大值', v: { maxOp: '≤', max: '4' } }
+      ] }
+    ],
+    '结构尺寸检查— 非金属护套&钢带铠装': [
+      { sub: '金属铠装', items: [
+        { name: '钢带标称厚度', symbol: 't_b', unit: 'mm', remark: '按铠装前假设直径 D_A 查 GB/T 12706.2 表11',
+          multi: false, type: '单值', v: { single: '0.5' } }
+      ] },
+      { sub: '非金属护套', items: [
+        { name: '外护套标称厚度', symbol: 't_os', unit: 'mm',
+          remark: 't_os = 0.035×D_os + 1.0；3芯计算值<1.8mm时取1.8mm',
+          multi: false, type: '公式',
+          v: { formula: '[F-007 v1] 外护套标称厚度：t_os = 0.035 × D_os + 1.0',
+               formulaRef: { formulaId: 'F-007', version: 1, formulaName: '外护套标称厚度' },
+               round: { condOn: true, base: { mode: '四舍六入五成双', digits: 1, interval: '0.01', direct: '' }, rules: [
+                 { logic: '当满足所有条件时', ifs: [{ kind: '计算参数', varName: '外护套标称厚度t_os(mm)', op: '<', target: '1.8' }],
+                   then: { mode: '直接取值', digits: 1, interval: '0.01', direct: '1.8' } },
+                 { logic: '当满足所有条件时', ifs: [{ kind: '计算参数', varName: '外护套标称厚度t_os(mm)', op: '≥', target: '1.8' }],
+                   then: { mode: '四舍六入五成双', digits: 1, interval: '0.01', direct: '' } }
+               ] } } }
       ] }
     ]
   };
+  SEED_N['老化前绝缘的机械性能试验'] = SEED_N['老化前绝缘的机械性能'];
+  SEED_N['非金属护套老化前的机械性能试验'] = SEED_N['非金属护套老化前机械性能'];
 
   function nomGroups() {
     var st = TID.state;
@@ -756,18 +818,63 @@
         ],
         conclusions: [{ value: '合格', logic: '当满足所有条件时' }, { value: '不合格', logic: '不满足任一条件时' }]
       },
-      /* 图6 / 图7：金属屏蔽——铜带厚度 ≥ 标称×90%（单值，符号人工选）；三处搭盖率 ≥ 最小搭盖率（最小值自带 ≥） */
+      /* 图6 / 图7：金属屏蔽——铜带厚度 ≥ 标称×90%；均值≥15%；三处搭盖率 ≥ 最小搭盖率 */
       '金属屏蔽': {
         conditions: [
           { side: '标称值对比', leftType: '计算值', left: '铜带厚度最小值(mm)', cmp: '≥',
             right: '铜带标称厚度（mm）', rightKind: '单值',
             rightPct: { pct: '90', sign: '', val: '' } },
+          { side: '标称值对比', leftType: '计算值', left: '搭盖率平均值(%)', cmp: '≥',
+            right: '铜带标称搭盖率（%）', rightKind: '最小值' },
           { side: '标称值对比', leftType: '计算值', left: '搭盖率 1(%)', cmp: '≥',
             right: '铜带最小搭盖率（%）', rightKind: '最小值' },
           { side: '标称值对比', leftType: '计算值', left: '搭盖率 2(%)', cmp: '≥',
             right: '铜带最小搭盖率（%）', rightKind: '最小值' },
           { side: '标称值对比', leftType: '计算值', left: '搭盖率 3(%)', cmp: '≥',
             right: '铜带最小搭盖率（%）', rightKind: '最小值' }
+        ],
+        conclusions: [{ value: '合格', logic: '当满足所有条件时' }, { value: '不合格', logic: '不满足任一条件时' }]
+      }
+    },
+    '结构尺寸检查— 金属屏蔽': {
+      level: '试验',
+      conditions: [
+        { side: '标称值对比', leftType: '计算值', left: '铜带厚度最小值(mm)', cmp: '≥',
+          right: '铜带标称厚度（mm）', rightKind: '单值',
+          rightPct: { pct: '90', sign: '', val: '' } },
+        { side: '标称值对比', leftType: '计算值', left: '搭盖率平均值(%)', cmp: '≥',
+          right: '铜带标称搭盖率（%）', rightKind: '最小值' },
+        { side: '标称值对比', leftType: '计算值', left: '搭盖率 1(%)', cmp: '≥',
+          right: '铜带最小搭盖率（%）', rightKind: '最小值' },
+        { side: '标称值对比', leftType: '计算值', left: '搭盖率 2(%)', cmp: '≥',
+          right: '铜带最小搭盖率（%）', rightKind: '最小值' },
+        { side: '标称值对比', leftType: '计算值', left: '搭盖率 3(%)', cmp: '≥',
+          right: '铜带最小搭盖率（%）', rightKind: '最小值' }
+      ],
+      conclusions: [{ value: '合格', logic: '当满足所有条件时' }, { value: '不合格', logic: '不满足任一条件时' }]
+    },
+    'XLPE绝缘的收缩试验': {
+      level: '试样',
+      conditions: [
+        { side: '标称值对比', leftType: '计算值', left: '绝缘收缩率(%)', cmp: '≤',
+          right: '最大允许收缩率上限（%）', rightKind: '最大值' }
+      ],
+      conclusions: [{ value: '合格', logic: '当满足所有条件时' }, { value: '不合格', logic: '不满足任一条件时' }]
+    },
+    '结构尺寸检查— 非金属护套&钢带铠装': {
+      '金属铠装': {
+        conditions: [
+          { side: '标称值对比', leftType: '计算值', left: '钢带平均厚度t_a_avg(mm)', cmp: '≥',
+            right: '钢带标称厚度（mm）', rightKind: '单值',
+            rightPct: { pct: '90', sign: '', val: '' } }
+        ],
+        conclusions: [{ value: '合格', logic: '当满足所有条件时' }, { value: '不合格', logic: '不满足任一条件时' }]
+      },
+      '非金属护套': {
+        conditions: [
+          { side: '标称值对比', leftType: '计算值', left: '外护套厚度最小值t_s,min(mm)', cmp: '≥',
+            right: '外护套标称厚度（mm）', rightKind: '公式',
+            rightPct: { pct: '80', sign: '-', val: '0.2' } }
         ],
         conclusions: [{ value: '合格', logic: '当满足所有条件时' }, { value: '不合格', logic: '不满足任一条件时' }]
       }
@@ -780,6 +887,12 @@
       conclusions: [{ value: '合格', logic: '当满足所有条件时' }, { value: '不合格', logic: '不满足任一条件时' }]
     }
   };
+  SEED_J['结构尺寸检查— 导体&绝缘厚度'] = {
+    '导体': SEED_J['结构尺寸检查— 导体&绝缘厚度&金属屏蔽']['导体'],
+    '绝缘厚度测量': SEED_J['结构尺寸检查— 导体&绝缘厚度&金属屏蔽']['绝缘厚度测量']
+  };
+  SEED_J['老化前绝缘的机械性能试验'] = SEED_J['老化前绝缘的机械性能'];
+  SEED_J['非金属护套老化前的机械性能试验'] = SEED_J['非金属护套老化前机械性能'];
   var J = { rail: 0 };
 
   function renderJudge() {

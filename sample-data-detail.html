@@ -817,11 +817,37 @@
       return '<tr><td colspan="' + colspan + '"><div class="empty-table"><i class="fa fa-inbox"></i>' + (text || '暂无数据') + '</div></td></tr>';
     }
 
+    function testsListRef() {
+      var sample = currentSample();
+      var diffYes = (document.getElementById('b_diffModel').value || sample.diffModel) === '是';
+      if (diffYes) {
+        var model = currentModel(sample);
+        if (!model) return null;
+        if (!model.tests) model.tests = [];
+        return model.tests;
+      }
+      if (!sample.tests) sample.tests = [];
+      return sample.tests;
+    }
+
+    function moveTest(i, dir) {
+      var list = testsListRef();
+      if (!list) return;
+      var j = i + dir;
+      if (j < 0 || j >= list.length) return;
+      var tmp = list[i];
+      list[i] = list[j];
+      list[j] = tmp;
+      renderTests(list);
+    }
+
     function renderTests(tests) {
       tests = tests || [];
       document.getElementById('testTotal').textContent = String(tests.length);
       document.getElementById('testPager').style.display = tests.length ? '' : 'none';
       document.getElementById('testTableBody').innerHTML = tests.map(function (t, i) {
+        var upDis = i === 0 ? ' style="opacity:.35;pointer-events:none"' : '';
+        var downDis = i === tests.length - 1 ? ' style="opacity:.35;pointer-events:none"' : '';
         return '<tr>' +
           '<td class="sticky sticky-l1">' + (i + 1) + '</td>' +
           '<td class="sticky sticky-l2">' + t.name + '</td>' +
@@ -831,8 +857,8 @@
           '<td>' + t.req + '</td>' +
           '<td><label class="toggle"><input type="checkbox" ' + (t.on ? 'checked' : '') + ' /><span class="toggle-slider"></span></label></td>' +
           '<td class="sticky sticky-r1 whitespace-nowrap">' +
-          '<a class="link mr-2" title="上移"><i class="fa fa-arrow-up"></i></a>' +
-          '<a class="link mr-2" title="下移"><i class="fa fa-arrow-down"></i></a>' +
+          '<a class="link mr-2" title="上移" onclick="moveTest(' + i + ',-1)"' + upDis + '><i class="fa fa-arrow-up"></i></a>' +
+          '<a class="link mr-2" title="下移" onclick="moveTest(' + i + ',1)"' + downDis + '><i class="fa fa-arrow-down"></i></a>' +
           '<a class="link mr-2" onclick="TID.open(' + i + ')"><i class="fa fa-pencil"></i> 编辑</a>' +
           '<a class="link danger" onclick="toast(\'删除试验（原型）\')"><i class="fa fa-trash"></i> 删除</a>' +
           '</td></tr>';

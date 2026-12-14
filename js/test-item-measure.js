@@ -40,11 +40,30 @@
         P1('导体直径', 'jgcc1_d', { unit: 'mm' })
       ] },
       { sub: '绝缘厚度测量', params: [ P1('绝缘各测量点厚度', 'jgcc1_t', { unit: 'mm', times: 6 }) ] },
-      { sub: '金属屏蔽', params: [ P1('铜带厚度', 'jgcc1_tb', { unit: 'mm', times: 3 }) ].concat(
-        [1, 2, 3, 4, 5].reduce(function (a, n) { return a.concat([
-          P1('铜带宽度 ' + n, 'jgcc1_bw' + n, { unit: 'mm' }),
-          P1('搭盖宽度 ' + n, 'jgcc1_ov' + n, { unit: 'mm' })]); }, [])) }
+      { sub: '金属屏蔽', params: [ P1('铜带厚度', 'jgcc1_tb', { unit: 'mm', times: 3, round: mkRound('四舍六入五成双', 2) }) ].concat(
+        [1, 2, 3].reduce(function (a, n) { return a.concat([
+          P1('铜带宽度 ' + n, 'jgcc1_bw' + n, { symbol: 'b_w' + n, unit: 'mm', round: mkRound('四舍六入五成双', 1) }),
+          P1('搭盖宽度 ' + n, 'jgcc1_ov' + n, { symbol: 'b_ov' + n, unit: 'mm', round: mkRound('四舍六入五成双', 1) })]); }, [])) }
     ],
+    /* 方案 A：YJV / YJV22 共用「导体&绝缘厚度」（无金属屏蔽子项） */
+    '结构尺寸检查— 导体&绝缘厚度': [
+      { sub: '导体', params: [
+        P1('导体结构', 'jgcc1_cdtj', { type: '下拉选项', options: ['实心导体', '非紧压绞合圆形', '紧压绞合圆形', '绞合成型'], defVal: '紧压绞合圆形' }),
+        P1('导体单丝根数', 'jgcc1_nwire', { unit: '根' }),
+        P1('导体直径', 'jgcc1_d', { unit: 'mm' })
+      ] },
+      { sub: '绝缘厚度测量', params: [ P1('绝缘各测量点厚度', 'jgcc1_t', { unit: 'mm', times: 6 }) ] }
+    ],
+    /* 线上 jgcc2：铜带厚度×3 + 三组宽度/搭盖 */
+    '结构尺寸检查— 金属屏蔽': [{ sub: '', params: [
+      P1('铜带厚度', 'jgcc2_tape_t', { symbol: 't_s', unit: 'mm', times: 3, round: mkRound('四舍六入五成双', 2) }),
+      P1('铜带宽度 1', 'jgcc2_tape_w1', { symbol: 'b_w1', unit: 'mm', round: mkRound('四舍六入五成双', 1) }),
+      P1('搭盖宽度 1', 'jgcc2_overlap_w1', { symbol: 'b_ov1', unit: 'mm', round: mkRound('四舍六入五成双', 1) }),
+      P1('铜带宽度 2', 'jgcc2_tape_w2', { symbol: 'b_w2', unit: 'mm', round: mkRound('四舍六入五成双', 1) }),
+      P1('搭盖宽度 2', 'jgcc2_overlap_w2', { symbol: 'b_ov2', unit: 'mm', round: mkRound('四舍六入五成双', 1) }),
+      P1('铜带宽度 3', 'jgcc2_tape_w3', { symbol: 'b_w3', unit: 'mm', round: mkRound('四舍六入五成双', 1) }),
+      P1('搭盖宽度 3', 'jgcc2_overlap_w3', { symbol: 'b_ov3', unit: 'mm', round: mkRound('四舍六入五成双', 1) })
+    ] }],
     '非金属护套老化前机械性能': [{ sub: '', params: [
       P1('拉断力', 'fjslh_F', { symbol: 'F', unit: 'N', times: 3 }),
       P1('试样截面积', 'fjslh_A', { symbol: 'A', unit: 'mm²', times: 3 }),
@@ -54,14 +73,33 @@
       P1('负荷下伸长率', 'rexys_load', { symbol: 'e_load', unit: '%', times: 3 }),
       P1('冷却后永久伸长率', 'rexys_perm', { symbol: 'e_perm', unit: '%', times: 3 })
     ] }],
+    /* 线上 sssy：处理后标志间长 L₁（L₀ 在控制参数预设） */
+    'XLPE绝缘的收缩试验': [{ sub: '', params: [
+      P1('处理后标志间长', 'xls_L1', { symbol: 'L₁', unit: 'mm', times: 1, round: mkRound('四舍六入五成双', 1) })
+    ] }],
     /* 图9：金属屏蔽绕包方式（下拉）+ 根数 + 外护套各点厚度 6 次测量 */
     '结构尺寸检查— 非金属护套': [{ sub: '', params: [
       P1('金属屏蔽绕包方式', 'jgcc3a', { type: '下拉选项',
         options: ['单根金属带重叠绕包', '两层金属带间隙绕包', '金属带纵包'], defVal: '单根金属带重叠绕包', unit: '' }),
       P1('金属屏蔽层根数', 'jgcc3a', { symbol: 'n_s', unit: '根', times: 1 }),
       P1('外护套各点厚度', 'jgcc3a', { symbol: 't_n', unit: 'mm', times: 6, round: mkRound('四舍六入五成双') })
-    ] }]
+    ] }],
+    '结构尺寸检查— 非金属护套&钢带铠装': [
+      { sub: '金属铠装', params: [
+        P1('钢带厚度', 'jgcc3b_ta', { symbol: 't_a', unit: 'mm', times: 3, round: mkRound('四舍六入五成双', 2) })
+      ] },
+      { sub: '非金属护套', params: [
+        P1('外护套各点厚度', 'jgcc3b_tn', { symbol: 't_n', unit: 'mm', times: 6, round: mkRound('四舍六入五成双', 2) })
+      ] }
+    ]
   };
+  SEED_M['老化前绝缘的机械性能试验'] = [{ sub: '', params: [
+    P1('拉断力', 'lhjx_F', { symbol: 'F', unit: 'N', times: 5 }),
+    P1('试样宽度', 'lhjx_L1', { symbol: 'L1', unit: 'mm', times: 1, round: mkRound('四舍六入五成双', 1) }),
+    P1('试样厚度', 'lhjx_H', { symbol: 'H', unit: 'mm', times: 3, round: mkRound('四舍六入五成双', 1) }),
+    P1('断裂时标距长度', 'lhjx_L', { symbol: 'L', unit: 'mm', times: 5, round: mkRound('四舍六入五成双', 1) })
+  ] }];
+  SEED_M['非金属护套老化前的机械性能试验'] = SEED_M['非金属护套老化前机械性能'];
   var SEED_C = {
     /* 计算值名称一律「名称+符号(单位)」，与 PARAM_POOL 和判定侧引用同一串字，三处不再各写一套 */
     '导体直流电阻': [{ sub: '', params: [
@@ -114,8 +152,73 @@
           }
         }
       })
-    ] }, { sub: '金属屏蔽', params: [] }]
+    ] }, { sub: '金属屏蔽', params: [
+      C1('铜带厚度最小值', 'jgcc1_tbmin', { symbol: 't_s,min', unit: 'mm', bind: '试样', calcType: '汇总统计型',
+        stat: { source: '铜带厚度(mm)', kind: '最小值' }, round: mkRound('四舍六入五成双', 2) }),
+      C1('铜带宽度均值', 'jgcc1_bwavg', { symbol: 'b_w_avg', unit: 'mm', bind: '试样', calcType: '算术表达式型',
+        expr: { binding: '计算参数层级', formula: '(铜带宽度 1 + 铜带宽度 2 + 铜带宽度 3) / 3' }, round: mkRound('四舍六入五成双', 1) }),
+      C1('搭盖率 1', 'jgcc1_r1', { symbol: 'η1', unit: '%', bind: '试样', calcType: '算术表达式型',
+        expr: { binding: '计算参数层级', formula: '搭盖宽度 1 / 铜带宽度 1 × 100' }, round: mkRound('四舍六入五成双', 1) }),
+      C1('搭盖率 2', 'jgcc1_r2', { symbol: 'η2', unit: '%', bind: '试样', calcType: '算术表达式型',
+        expr: { binding: '计算参数层级', formula: '搭盖宽度 2 / 铜带宽度 2 × 100' }, round: mkRound('四舍六入五成双', 1) }),
+      C1('搭盖率 3', 'jgcc1_r3', { symbol: 'η3', unit: '%', bind: '试样', calcType: '算术表达式型',
+        expr: { binding: '计算参数层级', formula: '搭盖宽度 3 / 铜带宽度 3 × 100' }, round: mkRound('四舍六入五成双', 1) }),
+      C1('搭盖率平均值', 'jgcc1_ravg', { symbol: 'η_avg', unit: '%', bind: '试验', calcType: '算术表达式型',
+        expr: { binding: '计算参数层级', formula: '(搭盖率 1 + 搭盖率 2 + 搭盖率 3) / 3' }, round: mkRound('四舍六入五成双', 1) })
+    ] }],
+    '结构尺寸检查— 导体&绝缘厚度': [{ sub: '导体', params: [] }, { sub: '绝缘厚度测量', params: [
+      C1('绝缘厚度最小值', 'jgcc1_tmin', { unit: 'mm', bind: '线芯', calcType: '汇总统计型', stat: { source: '绝缘各测量点厚度(mm)', kind: '最小值' } }),
+      C1('绝缘厚度最大值', 'jgcc1_tmax', { unit: 'mm', bind: '线芯', calcType: '汇总统计型', stat: { source: '绝缘各测量点厚度(mm)', kind: '最大值' } }),
+      C1('偏心率', 'jgcc1_ecc', {
+        bind: '线芯',
+        calcType: '算术表达式型',
+        expr: {
+          binding: '计算参数层级',
+          formula: '[F-001 v1] 绝缘偏心率：e = (t_max − t_min) / t_max × 100%',
+          formulaRef: {
+            formulaId: 'F-001',
+            version: 1,
+            formulaName: '绝缘偏心率',
+            mapping: {
+              t_max: { targetTest: '结构尺寸检查— 导体&绝缘厚度', targetKind: '计算值', targetName: '绝缘厚度最大值(mm)', status: '自动匹配' },
+              t_min: { targetTest: '结构尺寸检查— 导体&绝缘厚度', targetKind: '计算值', targetName: '绝缘厚度最小值(mm)', status: '自动匹配' },
+              '100': { targetKind: '常量', targetName: '100', status: '常量' }
+            }
+          }
+        }
+      })
+    ] }],
+    '结构尺寸检查— 金属屏蔽': [{ sub: '', params: [
+      C1('铜带厚度最小值', 'jgcc2_tape_t_min', { symbol: 't_s,min', unit: 'mm', bind: '试样', calcType: '汇总统计型',
+        stat: { source: '铜带厚度(mm)', kind: '最小值' }, round: mkRound('四舍六入五成双', 2) }),
+      C1('铜带宽度均值', 'jgcc2_tape_w_avg', { symbol: 'b_w_avg', unit: 'mm', bind: '试样', calcType: '算术表达式型',
+        expr: { binding: '计算参数层级', formula: '(铜带宽度 1 + 铜带宽度 2 + 铜带宽度 3) / 3' }, round: mkRound('四舍六入五成双', 1) }),
+      C1('搭盖率 1', 'jgcc2_rate1', { symbol: 'η1', unit: '%', bind: '试样', calcType: '算术表达式型',
+        expr: { binding: '计算参数层级', formula: '搭盖宽度 1 / 铜带宽度 1 × 100' }, round: mkRound('四舍六入五成双', 1) }),
+      C1('搭盖率 2', 'jgcc2_rate2', { symbol: 'η2', unit: '%', bind: '试样', calcType: '算术表达式型',
+        expr: { binding: '计算参数层级', formula: '搭盖宽度 2 / 铜带宽度 2 × 100' }, round: mkRound('四舍六入五成双', 1) }),
+      C1('搭盖率 3', 'jgcc2_rate3', { symbol: 'η3', unit: '%', bind: '试样', calcType: '算术表达式型',
+        expr: { binding: '计算参数层级', formula: '搭盖宽度 3 / 铜带宽度 3 × 100' }, round: mkRound('四舍六入五成双', 1) }),
+      C1('搭盖率平均值', 'jgcc2_rate_avg', { symbol: 'η_avg', unit: '%', bind: '试验', calcType: '算术表达式型',
+        expr: { binding: '计算参数层级', formula: '(搭盖率 1 + 搭盖率 2 + 搭盖率 3) / 3' }, round: mkRound('四舍六入五成双', 1) })
+    ] }],
+    'XLPE绝缘的收缩试验': [{ sub: '', params: [
+      C1('绝缘收缩率', 'xls_rate', { symbol: '', unit: '%', bind: '试样', calcType: '算术表达式型',
+        expr: { binding: '计算参数层级', formula: '(标志间长 L₀ − 处理后标志间长 L₁) / 标志间长 L₀ × 100' },
+        round: mkRound('四舍六入五成双', 1) })
+    ] }],
+    '结构尺寸检查— 非金属护套&钢带铠装': [
+      { sub: '金属铠装', params: [
+        C1('钢带平均厚度', 'jgcc3b_ta_avg', { symbol: 't_a_avg', unit: 'mm', bind: '试样', calcType: '汇总统计型',
+          stat: { source: '钢带厚度(mm)', kind: '算术平均值' }, round: mkRound('四舍六入五成双', 2) })
+      ] },
+      { sub: '非金属护套', params: [
+        C1('外护套厚度最小值', 'jgcc3b_tsmin', { symbol: 't_s,min', unit: 'mm', bind: '试样', calcType: '汇总统计型',
+          stat: { source: '外护套各点厚度t_n(mm)', kind: '最小值' }, round: mkRound('四舍六入五成双', 2) })
+      ] }
+    ]
   };
+  SEED_C['非金属护套老化前的机械性能试验'] = SEED_C['非金属护套老化前机械性能'];
   function C1(name, code, o) {
     var r = { name: name, code: code, symbol: '', unit: '', bind: '试验', calcType: '汇总统计型',
       stat: { source: '', kind: '算术平均值' }, expr: { binding: '计算参数层级', formula: '' },
@@ -249,13 +352,75 @@
     return '<input type="text" value="' + esc(roundSummary(p.round)) + '" disabled />' +
       '<a class="link ms-ed" onclick="TIDM.openRound(\'' + kind + '\',' + gi + ',' + pi + ')"><i class="fa fa-pencil"></i></a>';
   }
+  function mappingState(p) {
+    if (!p || p.calcType !== '算术表达式型' || !p.expr || !p.expr.formula) return { needMap: false, unmapped: 0 };
+    var ref = p.expr.formulaRef || null;
+    if (!global.FormulaStore) return { needMap: false, unmapped: 0 };
+    var fId = ref && ref.formulaId;
+    var curSample = (TID.ctx && TID.ctx.sampleName) || '电力电缆';
+    var curTest = (TID.state && TID.state.name) || '';
+    var liveRef = null;
+    if (fId) {
+      var refs = global.FormulaStore.listRefs(fId);
+      for (var i = 0; i < refs.length; i++) {
+        if (refs[i].targetName === p.name && (!curTest || refs[i].testItemName === curTest)) { liveRef = refs[i]; break; }
+      }
+      if (!liveRef && refs.length) {
+        for (var j = 0; j < refs.length; j++) {
+          if (refs[j].targetName === p.name && refs[j].sampleName === curSample) { liveRef = refs[j]; break; }
+        }
+      }
+    }
+    var mapObj = (liveRef && liveRef.mapping) || (ref && ref.mapping) || null;
+    if (liveRef && liveRef.status === '待补映射') {
+      var cnt = 0;
+      if (mapObj) Object.keys(mapObj).forEach(function (k) { if (!mapObj[k] || !mapObj[k].targetName) cnt++; });
+      return { needMap: true, unmapped: cnt || 1, liveRef: liveRef };
+    }
+    if (fId) {
+      var item = global.FormulaStore.get(fId);
+      var syms = (item && item.currentVer && item.currentVer.symbols) || [];
+      if (syms.length) {
+        var missing = 0;
+        syms.forEach(function (s) {
+          if (s.kind === '常量' || s.kind === '数值' || s.defaultType === '常量') return;
+          if (!mapObj || !mapObj[s.key] || !mapObj[s.key].targetName) missing++;
+        });
+        if (missing > 0) return { needMap: true, unmapped: missing, liveRef: liveRef };
+      }
+    }
+    return { needMap: false, unmapped: 0, liveRef: liveRef };
+  }
+
   function calcCell(gi, pi, p) {
     var sum = p.calcType === '汇总统计型'
       ? '取' + (p.stat.source || '（未选数据源）') + '的' + p.stat.kind
       : (p.expr.formula || '（未配置公式）');
-    return '<input type="text" value="' + esc(sum) + '" disabled />' +
-      '<a class="link ms-ed" onclick="TIDM.openCalc(' + gi + ',' + pi + ')"><i class="fa fa-pencil"></i></a>';
+    var ms = mappingState(p);
+    var warn = ms.needMap
+      ? '<a class="ms-map-warn" onclick="TIDM.openCalcMap(' + gi + ',' + pi + ')" title="该公式尚有 ' + ms.unmapped + ' 个符号未完成参数映射，点击去补全"><i class="fa fa-exclamation-triangle"></i> 待补映射(' + ms.unmapped + ')</a>'
+      : '';
+    return '<div class="ms-calc-wrap"><div class="ms-calc-top"><input type="text" value="' + esc(sum) + '" disabled />' +
+      '<a class="link ms-ed" onclick="TIDM.openCalc(' + gi + ',' + pi + ')"><i class="fa fa-pencil"></i></a></div>' + warn + '</div>';
   }
+
+  M.openCalcMap = function (gi, pi) {
+    var p = groups('c')[gi].params[pi];
+    if (!global.FormulaPicker) { M.openCalc(gi, pi); return; }
+    var ms = mappingState(p);
+    var curRef = (ms.liveRef) || (p.expr && p.expr.formulaRef) || null;
+    global.FormulaPicker.open({
+      slot: '计算参数',
+      targetName: p.name || '未命名计算参数',
+      directMap: !!(curRef && curRef.formulaId),
+      current: curRef
+    }, function (res) {
+      p.expr.formula = res.formula;
+      p.expr.binding = res.binding;
+      p.expr.formulaRef = res;
+      reRender();
+    });
+  };
 
   function reRender() {
     var st = TID.state;
@@ -307,6 +472,7 @@
       if (kind === 'm' && p.type === '下拉选项' && !p.options.length) miss.push('第 ' + (i + 1) + ' 行可选项');
       if (kind === 'c' && p.calcType === '汇总统计型' && !p.stat.source) miss.push('第 ' + (i + 1) + ' 行数据源');
       if (kind === 'c' && p.calcType === '算术表达式型' && !p.expr.formula) miss.push('第 ' + (i + 1) + ' 行计算公式');
+      if (kind === 'c' && p.calcType === '算术表达式型' && p.expr.formula && mappingState(p).needMap) miss.push('第 ' + (i + 1) + ' 行公式符号未完成参数映射');
     });
     if (miss.length) { U.toast('缺少必填项：' + miss.join('、')); return; }
     U.toast('已保存（原型）：' + (g.sub || '本页') + ' ' + g.params.length + ' 个' + (kind === 'm' ? '实测值' : '计算值') + '参数');
