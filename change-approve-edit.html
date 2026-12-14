@@ -49,7 +49,7 @@
     <button id="btnPassChange" type="button" class="rounded bg-blue-600 px-8 py-2 text-sm text-white hover:bg-blue-700">通过</button>
   </div>
   <script src="js/tab-bar.js"></script>
-  <script src="js/change-inflight.js"></script>
+  <script src="js/change-inflight.js?v=2"></script>
   <script src="js/prototype-annotation.js"></script>
   <script>
     var approveCode = new URLSearchParams(location.search).get('code') || 'SC2026/0055';
@@ -89,7 +89,7 @@
     });
     function finishApprove(status) {
       if (window.ChangeInflight) ChangeInflight.resolve(approveCode, status);
-      alert(status === 'rejected' ? '已驳回，该委托回到变更申请名单，可重新提交。' : '已通过，该委托在途变更单已结束。');
+      alert(status === 'rejected' ? '已驳回，委托编号 ' + approveCode + ' 回到变更申请名单，可重新提交。' : '已通过，委托编号 ' + approveCode + ' 的在途变更已结束。');
       location.href = 'change-approve.html';
     }
     document.getElementById('btnRejectChange').addEventListener('click', function () { finishApprove('rejected'); });

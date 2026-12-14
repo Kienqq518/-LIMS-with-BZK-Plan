@@ -1,9 +1,9 @@
 /**
- * 委托变更在途单：同一张委托同一时刻只允许一张未审批变更单。
- * 变更申请名单 / 编辑页 / 变更审批名单共用这一份口径。
+ * 委托变更在途：同一张委托同一时刻只允许一张未审批变更。
+ * 申请名单 / 编辑页 / 变更审批名单共用这一份口径，识别键是委托编号。
  */
 (function (global) {
-  var STORAGE_KEY = 'lims_change_inflight_v1';
+  var STORAGE_KEY = 'lims_change_inflight_v2';
 
   var SEED_PENDING = [
     'SC2026/0068',
@@ -17,15 +17,10 @@
     'SC2026/0043'
   ];
 
-  function changeNoOf(code) {
-    var m = String(code || '').match(/^SC(\d{4})\/(\d+)$/);
-    return m ? ('BG' + m[1] + '/' + m[2]) : ('BG-' + String(code || ''));
-  }
-
   function seedRecords() {
     var out = {};
     SEED_PENDING.forEach(function (code) {
-      out[code] = { changeNo: changeNoOf(code), status: 'pending', applyTime: '' };
+      out[code] = { status: 'pending', applyTime: '' };
     });
     return out;
   }
@@ -63,7 +58,7 @@
 
   function get(code) {
     var rec = load().records[String(code || '')];
-    return rec ? { code: String(code), changeNo: rec.changeNo, status: rec.status, applyTime: rec.applyTime || '' } : null;
+    return rec ? { code: String(code), status: rec.status, applyTime: rec.applyTime || '' } : null;
   }
 
   function isPending(code) {
@@ -95,11 +90,7 @@
       now = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
         ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
     }
-    state.records[code] = {
-      changeNo: changeNoOf(code),
-      status: 'pending',
-      applyTime: now
-    };
+    state.records[code] = { status: 'pending', applyTime: now };
     save(state);
     return get(code);
   }
@@ -116,12 +107,11 @@
   function hint(code) {
     var rec = get(code);
     if (!rec || rec.status !== 'pending') return '';
-    return '该委托已有未审批变更单 ' + rec.changeNo + '，审批完成前不可再次申请';
+    return '委托编号 ' + rec.code + ' 已有未审批的变更，审批完成前不可再次申请';
   }
 
   global.ChangeInflight = {
     STORAGE_KEY: STORAGE_KEY,
-    changeNoOf: changeNoOf,
     get: get,
     isPending: isPending,
     isRejected: isRejected,
