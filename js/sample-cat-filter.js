@@ -145,7 +145,18 @@
       fillCatSelect(existing);
       return 'exists';
     }
-    if (hasOverlayText('label', '样品大类')) return 'exists';
+    /* 页面自带「样品大类」筛选（如委托登记 filterCat、报告名单）也算已有 */
+    if (hasOverlayText('label', '样品大类')) {
+      var nativeSel = [].slice.call(doc.querySelectorAll('select')).find(function (s) {
+        if (inOverlay(s)) return false;
+        var box = s.closest('div');
+        var lab = box && box.querySelector('label');
+        return lab && lab.textContent.trim() === '样品大类';
+      });
+      if (nativeSel && !nativeSel.id) nativeSel.id = 'qSampleCat';
+      if (nativeSel) fillCatSelect(nativeSel);
+      return 'exists';
+    }
     var labels = [].slice.call(doc.querySelectorAll('label')).filter(function (l) {
       return l.textContent.trim() === '样品名称' && !inOverlay(l);
     });

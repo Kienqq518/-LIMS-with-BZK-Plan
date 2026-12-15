@@ -15,7 +15,7 @@
     ::-webkit-scrollbar-track { background: #f1f5f9; }
   </style>
 </head>
-<body class="bg-slate-100 text-slate-700" data-cat-col="off">
+<body class="bg-slate-100 text-slate-700">
 
   <!-- ============ 顶部页签 Tab ============ -->
   <div id="pageTabs" class="flex items-center gap-1 border-b border-slate-200 bg-white px-4 pt-2 text-sm" data-close-target="dashboard.html">
@@ -101,7 +101,7 @@
 
       <!-- 表格（列很多，横向滚动） -->
       <div class="overflow-x-auto" data-annotate="preview-cols">
-        <table class="w-full min-w-[2760px] border-collapse text-left text-sm">
+        <table class="w-full min-w-[2880px] border-collapse text-left text-sm">
           <thead>
             <tr class="bg-slate-100 text-xs text-slate-600">
               <th class="whitespace-nowrap border border-slate-200 px-3 py-2 font-medium">序号</th>
@@ -109,6 +109,7 @@
               <th class="border border-slate-200 px-3 py-2 font-medium">合同编号</th>
               <th class="border border-slate-200 px-3 py-2 font-medium">客户单位</th>
               <th class="border border-slate-200 px-3 py-2 font-medium">样品名称</th>
+              <th class="border border-slate-200 px-3 py-2 font-medium">样品大类</th>
               <th class="border border-slate-200 px-3 py-2 font-medium">检测状态</th>
               <th class="border border-slate-200 px-3 py-2 font-medium">委托进度</th>
               <th class="border border-slate-200 px-3 py-2 font-medium">委托受理日期</th>
@@ -308,6 +309,7 @@
           '<td class="border border-slate-200 px-3 py-2.5 text-center">' + item.contract + '</td>' +
           '<td class="border border-slate-200 px-3 py-2.5">' + item.customer + '</td>' +
           '<td class="border border-slate-200 px-3 py-2.5">' + item.sample + '</td>' +
+          '<td class="border border-slate-200 px-3 py-2.5" data-cat-col>' + (window.SampleDataStore && SampleDataStore.catLabelOfNames ? (SampleDataStore.catLabelOfNames(item.sample) || '—') : '—') + '</td>' +
           '<td class="border border-slate-200 px-3 py-2.5">' + item.status + '</td>' +
           '<td class="border border-slate-200 px-3 py-2.5"><button onclick="openFlow(' + idx + ')" class="text-blue-600 hover:underline">' + item.progress + '</button></td>' +
           '<td class="border border-slate-200 px-3 py-2.5 whitespace-nowrap">' + item.acceptDate + '</td>' +
@@ -421,6 +423,7 @@
   </script>
   <script src="js/tab-bar.js"></script>
   <script src="js/sample-cat-filter.js"></script>
+  <script src="js/filter-memory.js"></script>
   <script src="js/column-config.js"></script>
   <script src="js/prototype-annotation.js"></script>
   <script>
@@ -436,7 +439,7 @@
             '<strong>展示规则：</strong>三列位于「业务员」与「编制人」之间，顺序为 <strong>任务类型 → 检测类型 → 优先等级</strong>。取值与委托登记同源字典：任务类型 = <code>lims_task_type</code>（电气（输配电类）/ 电气（低压电器类）/ 电气（电工电子产品类）/ 电气（抗震检测类）/ 材料（安全工器具类）/ 材料（电线电缆、金具、金属材料类））；检测类型 = <code>lims_detect_type</code>（常规 / 非常规，本次在字典里补齐「非常规」）；优先等级 = <code>lims_priority</code>（常规 / 加急）。<strong>没有值统一显示「/」</strong>，不留空单元格。<br>' +
             '<strong>查询条件同步：</strong>查询区原「检测性质」文本框去掉，改为「检测类型」「优先等级」两个下拉（「任务类型」下拉原本就有），选项与字典一致。<br>' +
             '<strong>交互逻辑：</strong>三列都纳入本页「列配置」面板，可拖拽排序、可开关是否展示；横向滚动时前两列（序号、委托编号）与最后一列（操作）保持冻结；列数增加后表格最小宽度相应加宽，避免列被压扁。<br>' +
-            '<strong>报告 / 操作：</strong>「报告」列为独立列（有报告显示按钮，无报告为「-」）；「操作」列仅「手机签署链接」。本页关闭全局样品大类列注入（<code>data-cat-col=off</code>），避免表头表体列数不一致串列。',
+            '<strong>报告 / 操作：</strong>「报告」列为独立列（有报告显示按钮，无报告为「-」）；「操作」列仅「手机签署链接」。「样品名称」后固定「样品大类」列（纳入列配置），查询区同步提供「样品大类」筛选；查询条件按页记忆（切走再回来仍回填）。',
           tag: '列表列'
         },
         {

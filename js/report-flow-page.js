@@ -10,6 +10,7 @@
         '<span class="tab-active flex items-center gap-2 rounded-t border border-b-0 border-slate-200 bg-white px-3 py-1.5 text-blue-600">' +
         opts.title + ' <i class="tab-close fa fa-times-circle cursor-pointer text-xs text-slate-400 hover:text-slate-600"></i></span>';
       ReportFlowUI.mount({ stage: opts.stage, title: opts.title });
+      if (global.FilterMemory && FilterMemory.init) setTimeout(function () { FilterMemory.init(); }, 0);
     }
   };
 })(window);
