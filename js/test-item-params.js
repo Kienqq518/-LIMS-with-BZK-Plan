@@ -85,7 +85,8 @@
     '结构尺寸检查— 非金属护套&钢带铠装': {
       measured: ['钢带厚度(mm)', '外护套各点厚度t_n(mm)'],
       computed: ['钢带平均厚度t_a_avg(mm)', '外护套厚度最小值t_s,min(mm)'],
-      preset: ['铠装前假设直径D_A(mm)', '挤包外护套前假设直径D_os(mm)']
+      preset: ['导体假设直径(mm)', '线缆成缆系数', '屏蔽总厚度(mm)', '金属屏蔽层直径增量(mm)',
+        '绝缘标称厚度(mm)', '内衬层厚度系数', '附加垫层直径增量(mm)']
     }
   };
   PARAM_POOL['非金属护套老化前的机械性能试验'] = PARAM_POOL['非金属护套老化前机械性能'];
@@ -122,22 +123,35 @@
     return PARAM_POOL[testName] || { measured: ['实测参数 1(mm)', '实测参数 2(mm)'], computed: ['计算参数 1(%)'], preset: ['预设参数 1'] };
   }
 
+  /* 线上离散映射：导体假设直径（15 条 / 2 页）、金属屏蔽层直径增量（10 条） */
+  var ROWS_DL = [
+    ['25', '5.6'], ['35', '6.7'], ['50', '8.0'], ['70', '9.4'], ['95', '11.0'],
+    ['120', '12.4'], ['150', '13.8'], ['185', '15.3'], ['240', '17.5'], ['300', '19.5'],
+    ['400', '22.6'], ['500', '25.2'], ['630', '28.3'], ['800', '31.9'], ['1000', '35.7']
+  ];
+  var ROWS_DS = [
+    ['25', '1.2'], ['35', '1.4'], ['50', '1.7'], ['70', '2.0'], ['95', '2.4'],
+    ['120', '2.7'], ['150', '3.0'], ['185', '4.0'], ['240', '5.0'], ['300', '6.0']
+  ];
+  function mapSpecS(rows) {
+    return {
+      mappingOn: true, mappingType: '离散映射',
+      vars: { spec: ['导体标称截面积S(mm²)'], preset: { test: '', params: [] }, measured: { test: '', params: [] }, computed: { test: '', params: [] } },
+      rows: rows.map(function (r) { return r.slice(); })
+    };
+  }
+
   /* ── 演示种子：与真实系统截图 / 参数配置文档一致 ─────────────────── */
   var SEED = {
     '结构尺寸检查— 导体&绝缘厚度&金属屏蔽': [
-      { name: '导体假设直径', subItem: '导体', symbol: 'd_L', unit: 'mm', show: true, sort: 3, remark: '',
-        mappingOn: true, mappingType: '离散映射',
-        vars: { spec: ['导体标称截面积S(mm²)'], preset: { test: '', params: [] }, measured: { test: '', params: [] }, computed: { test: '', params: [] } },
-        rows: [['25', '5.6'], ['35', '6.7'], ['50', '8.0'], ['70', '9.4'], ['95', '11.0'], ['120', '12.4'],
-               ['150', '13.8'], ['185', '15.3'], ['240', '17.5'], ['300', '19.5']] },
+      Object.assign({ name: '导体假设直径', subItem: '导体', symbol: 'd_L', unit: 'mm', show: true, sort: 3, remark: '' },
+        mapSpecS(ROWS_DL)),
       { name: '线缆成缆系数', subItem: '导体', symbol: 'K', unit: '', show: true, sort: 4, remark: '',
         mappingOn: false, fixedValue: '2.16', rows: [] },
       { name: '屏蔽总厚度', subItem: '金属屏蔽', symbol: 't_s_total', unit: 'mm', show: true, sort: 5, remark: '',
         mappingOn: false, fixedValue: '1', rows: [] },
-      { name: '金属屏蔽层直径增量', subItem: '金属屏蔽', symbol: 'Δd_S', unit: 'mm', show: true, sort: 7, remark: '',
-        mappingOn: true, mappingType: '离散映射',
-        vars: { spec: ['导体标称截面积S(mm²)'], preset: { test: '', params: [] }, measured: { test: '', params: [] }, computed: { test: '', params: [] } },
-        rows: [['25', '0.2'], ['35', '0.2'], ['50', '0.3']] }
+      Object.assign({ name: '金属屏蔽层直径增量', subItem: '金属屏蔽', symbol: 'Δd_S', unit: 'mm', show: true, sort: 7, remark: '' },
+        mapSpecS(ROWS_DS))
     ],
     '导体直流电阻': [
       /* 线上采集配置：名称「温度系数」、符号 α、单位 /℃；计算顺序=2 */
@@ -153,21 +167,16 @@
       { name: '锤头型号d', symbol: '', unit: '', show: true, sort: 3, remark: '',
         mappingOn: false, fixedValue: '', rows: [] }
     ],
-    /* 图8：改名后的试验项沿用同一套控制参数（真实系统里就挂在这个试验项下） */
+    /* 线上 YJV「结构尺寸检查— 非金属护套」控制参数 */
     '结构尺寸检查— 非金属护套': [
-      { name: '导体假设直径', symbol: 'd_L', unit: 'mm', show: true, sort: 3, remark: '',
-        mappingOn: true, mappingType: '离散映射',
-        vars: { spec: ['导体标称截面积S(mm²)'], preset: { test: '', params: [] }, measured: { test: '', params: [] }, computed: { test: '', params: [] } },
-        rows: [['25', '5.6'], ['35', '6.7'], ['50', '8.0'], ['70', '9.4'], ['95', '11.0'], ['120', '12.4'],
-               ['150', '13.8'], ['185', '15.3'], ['240', '17.5'], ['300', '19.5']] },
+      Object.assign({ name: '导体假设直径', symbol: 'd_L', unit: 'mm', show: true, sort: 3, remark: '' },
+        mapSpecS(ROWS_DL)),
       { name: '线缆成缆系数', symbol: 'K', unit: '', show: true, sort: 4, remark: '',
         mappingOn: false, fixedValue: '2.16', rows: [] },
       { name: '屏蔽总厚度', symbol: 't_s_total', unit: 'mm', show: true, sort: 5, remark: '',
         mappingOn: false, fixedValue: '1', rows: [] },
-      { name: '金属屏蔽层直径增量', symbol: 'Δd_S', unit: 'mm', show: true, sort: 7, remark: '',
-        mappingOn: true, mappingType: '离散映射',
-        vars: { spec: ['导体标称截面积S(mm²)'], preset: { test: '', params: [] }, measured: { test: '', params: [] }, computed: { test: '', params: [] } },
-        rows: [['25', '0.2'], ['35', '0.2'], ['50', '0.3']] }
+      Object.assign({ name: '金属屏蔽层直径增量', symbol: 'Δd_S', unit: 'mm', show: true, sort: 7, remark: '' },
+        mapSpecS(ROWS_DS))
     ],
     /* 线上 YJV「结构尺寸检查— 导体&绝缘厚度」：导体子项无控制参数 */
     '结构尺寸检查— 导体&绝缘厚度': [],
@@ -182,10 +191,23 @@
       { name: '处理时间', symbol: '', unit: 'h', show: false, sort: 4, remark: '',
         mappingOn: false, fixedValue: '1', rows: [] }
     ],
+    /* 线上 YJV22「结构尺寸检查—非金属护套&钢带铠装」控制参数（挂非金属护套厚度测量子项） */
     '结构尺寸检查— 非金属护套&钢带铠装': [
-      { name: '铠装前假设直径', subItem: '金属铠装', symbol: 'D_A', unit: 'mm', show: true, sort: 1, remark: '用于查取钢带标称厚度',
-        mappingOn: false, fixedValue: '', rows: [] },
-      { name: '挤包外护套前假设直径', subItem: '非金属护套', symbol: 'D_os', unit: 'mm', show: true, sort: 2, remark: '',
+      Object.assign({ name: '导体假设直径', subItem: '非金属护套厚度测量', symbol: 'd_L', unit: 'mm', show: true, sort: 8, remark: '' },
+        mapSpecS(ROWS_DL)),
+      { name: '线缆成缆系数', subItem: '非金属护套厚度测量', symbol: 'K', unit: '', show: true, sort: 9, remark: '',
+        mappingOn: false, fixedValue: '2.16', rows: [] },
+      { name: '屏蔽总厚度', subItem: '非金属护套厚度测量', symbol: 't_s_total', unit: 'mm', show: true, sort: 10, remark: '',
+        mappingOn: true, mappingType: '条件映射', fixedValue: '', rules: [], rows: [],
+        vars: { spec: [], preset: { test: '', params: [] }, measured: { test: '', params: [] }, computed: { test: '', params: [] } } },
+      Object.assign({ name: '金属屏蔽层直径增量', subItem: '非金属护套厚度测量', symbol: 'Δd_S', unit: 'mm', show: true, sort: 12, remark: '' },
+        mapSpecS(ROWS_DS)),
+      { name: '绝缘标称厚度', subItem: '非金属护套厚度测量', symbol: 't_in', unit: 'mm', show: true, sort: 13, remark: '',
+        mappingOn: false, fixedValue: '4.5', rows: [] },
+      { name: '内衬层厚度系数', subItem: '非金属护套厚度测量', symbol: 't_B', unit: '', show: true, sort: 16, remark: '',
+        mappingOn: true, mappingType: '条件映射', fixedValue: '', rules: [], rows: [],
+        vars: { spec: [], preset: { test: '', params: [] }, measured: { test: '', params: [] }, computed: { test: '', params: [] } } },
+      { name: '附加垫层直径增量', subItem: '非金属护套厚度测量', symbol: 'ΔD_pad', unit: 'mm', show: true, sort: 21, remark: '',
         mappingOn: false, fixedValue: '', rows: [] }
     ]
   };
@@ -525,12 +547,13 @@
       return '<tr>' + cells + '<td class="pm-op"><span class="op-del" onclick="TIDP.delRow(' + ri + ')">\u2212</span></td></tr>';
     }).join('');
     var span = (d.mappingType === '区间映射' ? 3 : varCols.length + 1) + 1;
-    var pg = '<div class="pager" style="margin-top:8px">' +
-      '<span class="pg" onclick="TIDP.page(-1)">\u2039</span>' +
+    var pg = total <= 1 ? '' : ('<div class="pager tid-pager" style="margin-top:8px">' +
+      '<span>共' + d.rows.length + '条</span>' +
+      '<span class="pg' + (P.mpage <= 1 ? ' disabled' : '') + '" onclick="TIDP.page(-1)">\u2039</span>' +
       Array.apply(null, Array(total)).map(function (_, i) {
         return '<span class="pg' + (P.mpage === i + 1 ? ' active' : '') + '" onclick="TIDP.goto(' + (i + 1) + ')">' + (i + 1) + '</span>';
       }).join('') +
-      '<span class="pg" onclick="TIDP.page(1)">\u203a</span></div>';
+      '<span class="pg' + (P.mpage >= total ? ' disabled' : '') + '" onclick="TIDP.page(1)">\u203a</span></div>');
     return '<div class="pm-mapwrap"><table class="data-table pm-maptable"><thead><tr>' + head + dep +
       '<th class="pm-op">操作<span class="op-add" onclick="TIDP.addRow()">\uff0b</span></th></tr></thead><tbody>' +
       (rows || '<tr><td colspan="' + span + '"><div class="tid-locked" style="padding:14px;text-align:center">请至少配置一行映射数据</div></td></tr>') +
