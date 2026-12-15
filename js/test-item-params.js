@@ -56,8 +56,8 @@
     },
     '导体直流电阻': {
       measured: ['导体直流电阻实测值(Ω/km)', '试验温度(℃)', '试样长度(m)', '导体类型'],
-      computed: ['20℃导体直流电阻R₂₀(Ω/km)', '电阻温度修正系数'],
-      preset: ['电阻温度系数 α(1/℃)', '20℃标准电阻值(Ω/km)']
+      computed: ['平均值Rt(μΩ)', '20℃导体直流电阻R₂₀(Ω/km)'],
+      preset: ['温度系数α(/℃)']
     },
     /* 名称一律「名称+符号(单位)」，与判定侧引用的字符串同源，否则弹窗回显不上 */
     '非金属护套老化前机械性能': {
@@ -114,8 +114,18 @@
         rows: [['25', '0.2'], ['35', '0.2'], ['50', '0.3']] }
     ],
     '导体直流电阻': [
-      { name: '电阻温度系数 α', symbol: 'α', unit: '1/℃', show: true, sort: 1, remark: '铜 0.00393 / 铝 0.00403',
+      /* 线上采集配置：名称「温度系数」、符号 α、单位 /℃；计算顺序=2 */
+      { name: '温度系数', symbol: 'α', unit: '/℃', show: true, sort: 2, remark: '铜 0.00393 / 铝 0.00403',
         mappingOn: false, fixedValue: '0.00393', rows: [] }
+    ],
+    /* 线上落锤冲击采集配置：冲击高度 / 冲锤质量 / 锤头型号d */
+    '落锤冲击': [
+      { name: '冲击高度', symbol: '', unit: 'm', show: true, sort: 1, remark: '',
+        mappingOn: false, fixedValue: '', rows: [] },
+      { name: '冲锤质量', symbol: '', unit: 'kg', show: true, sort: 2, remark: '',
+        mappingOn: false, fixedValue: '', rows: [] },
+      { name: '锤头型号d', symbol: '', unit: '', show: true, sort: 3, remark: '',
+        mappingOn: false, fixedValue: '', rows: [] }
     ],
     /* 图8：改名后的试验项沿用同一套控制参数（真实系统里就挂在这个试验项下） */
     '结构尺寸检查— 非金属护套': [

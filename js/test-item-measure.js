@@ -27,11 +27,12 @@
   }
   var SEED_M = {
     '导体直流电阻': [{ sub: '', params: [
+      /* 编码/顺序对齐线上采集配置（计算顺序 3–7，覆盖开启） */
       P1('试样长度', 'dcdz_L', { symbol: 'L', unit: 'm' }),
       P1('试验温度', 'dcdz_T', { unit: '℃' }),
-      P1('正向测量', 'dcdz_F', { unit: 'μΩ' }),
-      P1('反向测量', 'dcdz_F', { unit: 'μΩ' }),
-      P1('导体类型', 'dcdz_c', { type: '下拉选项', options: ['不镀金属退火铜线', '镀金属退火铜线'], defVal: '不镀金属退火铜线', unit: '' })
+      P1('正向测量', 'dcdz_R_fwd', { symbol: 'R_fwd', unit: 'μΩ' }),
+      P1('反向测量', 'dcdz_R_rev', { symbol: 'R_rev', unit: 'μΩ' }),
+      P1('导体类型', 'dcdz_cond_type', { type: '下拉选项', options: ['不镀金属退火铜线', '镀金属退火铜线'], defVal: '不镀金属退火铜线', unit: '' })
     ] }],
     '结构尺寸检查— 导体&绝缘厚度&金属屏蔽': [
       { sub: '导体', params: [
@@ -100,9 +101,9 @@
     P1('断裂时标距长度', 'lhjx_L', { symbol: 'L', unit: 'mm', times: 5, round: mkRound('四舍六入五成双', 1) })
   ] }];
   SEED_M['非金属护套老化前的机械性能试验'] = SEED_M['非金属护套老化前机械性能'];
-  /* 落锤冲击：每根试样录一次冲击结果，供结果判定计数型统计 */
+  /* 落锤冲击：对齐线上「各试样冲击结果」，供结果判定计数型统计 */
   SEED_M['落锤冲击'] = [{ sub: '', params: [
-    P1('冲击结果', 'lc_result', {
+    P1('各试样冲击结果', 'lccj_ri', {
       type: '下拉选项',
       options: ['无破裂', '破裂'],
       defVal: '无破裂',
@@ -112,7 +113,10 @@
   var SEED_C = {
     /* 计算值名称一律「名称+符号(单位)」，与 PARAM_POOL 和判定侧引用同一串字，三处不再各写一套 */
     '导体直流电阻': [{ sub: '', params: [
-      C1('20℃导体直流电阻', 'dcdz_r20', { symbol: 'R₂₀', unit: 'Ω/km', calcType: '算术表达式型',
+      /* 线上：平均值(Rt) 计算顺序=8、20℃电阻=9；绑定层级=线芯 */
+      C1('平均值', 'dcdz_R_avg', { symbol: 'Rt', unit: 'μΩ', bind: '线芯', calcType: '算术表达式型',
+        expr: { binding: '计算参数层级', formula: '(正向测量 + 反向测量) / 2' } }),
+      C1('20℃导体直流电阻', 'dcdz_R20', { symbol: 'R₂₀', unit: 'Ω/km', bind: '线芯', calcType: '算术表达式型',
         expr: { binding: '计算参数层级', formula: '[F-002 v1] 导体 20℃ 直流电阻换算：R₂₀ = Rₜ × (1000 / L) / [1 + α₂₀ × (T − 20)]',
           formulaRef: { formulaId: 'F-002', version: 1, formulaName: '导体 20℃ 直流电阻换算' } } })
     ] }],

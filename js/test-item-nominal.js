@@ -1015,7 +1015,7 @@
     '落锤冲击': {
       level: '试验',
       path: '计数判定',
-      countRules: [{ obj: '试验', field: '冲击结果', target: '无破裂', op: '≥', n: '9' }],
+      countRules: [{ obj: '试验', field: '各试样冲击结果', target: '无破裂', op: '≥', n: '9' }],
       conditions: [],
       conclusions: [
         { value: '合格', logic: '满足计数规则时' },
@@ -1118,13 +1118,16 @@
         }).join('') +
         '</span></div>';
       if (isCountPath) {
-        inner += '<div class="jd-rules-h" style="margin-top:10px"><span class="jd-cap"><i class="nv-bar"></i>判定条件（计数规则）</span></div>' +
-          countBlock(j) +
-          '<div class="jd-rules-h" style="margin-top:18px"><span class="jd-cap"><i class="nv-bar"></i>结论</span>' +
+        inner += '<div class="jd-panel">' +
+          '<div class="jd-panel-h"><span class="jd-cap"><i class="nv-bar"></i>判定条件（计数规则）</span></div>' +
+          '<div class="jd-panel-b">' + countBlock(j) + '</div></div>' +
+          '<div class="jd-panel">' +
+          '<div class="jd-panel-h"><span class="jd-cap"><i class="nv-bar"></i>结论</span>' +
           '<span class="nv-hint">满足规则 → 合格；不满足自动为不合格，无需再配一遍</span></div>' +
-          countConclCards(j);
+          '<div class="jd-panel-b">' + countConclCards(j) + '</div></div>';
       } else {
-        inner += '<div class="jd-rules-h" style="margin-top:10px">' +
+        inner += '<div class="jd-panel">' +
+          '<div class="jd-panel-h">' +
           '<span class="jd-cap"><i class="nv-bar"></i>判定条件</span>' +
           (onItem
             ? ['判定对比', '试验参数对比'].map(function (m) {
@@ -1132,10 +1135,12 @@
               }).join('')
             : '<span class="nv-hint">' + (hasSubs() ? '子项仅「试验参数对比」' : '无试验子项，仅「试验参数对比」') + '</span>') +
           '<button class="btn-save jd-add" onclick="TIDJ.addCond()"><i class="fa fa-plus"></i> 条件</button></div>' +
-          ruleModeHint(j) +
-          j.conditions.map(function (c, i) { return condCard(c, i); }).join('') +
-          '<div class="jd-rules-h" style="margin-top:18px"><span class="jd-cap"><i class="nv-bar"></i>结论</span>' +
+          '<div class="jd-panel-b">' + ruleModeHint(j) +
+          j.conditions.map(function (c, i) { return condCard(c, i); }).join('') + '</div></div>' +
+          '<div class="jd-panel">' +
+          '<div class="jd-panel-h"><span class="jd-cap"><i class="nv-bar"></i>结论</span>' +
           '<button class="btn-save jd-add" onclick="TIDJ.addConcl()"><i class="fa fa-plus"></i> 结论</button></div>' +
+          '<div class="jd-panel-b">' +
           j.conclusions.map(function (c, i) {
             return '<div class="jd-concl"><div class="jd-chd"><b>结论' + (i + 1) + '</b>' +
               '<a class="link danger jd-del-r" onclick="TIDJ.delConcl(' + i + ')"><i class="fa fa-trash"></i> 删除</a></div>' +
@@ -1143,7 +1148,7 @@
               j.options.map(function (o) { return '<option' + (o === c.value ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>' +
               '<select id="jd-logic-' + i + '" onchange="TIDJ.setConcl(' + i + ',\'logic\',this.value)">' +
               CONCL_LOGIC.map(function (o) { return '<option' + (o === c.logic ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select></div></div>';
-          }).join('');
+          }).join('') + '</div></div>';
       }
       inner += '</div>';
     }
@@ -1740,19 +1745,77 @@
   };
 
   /* ══════════════ 三、采集配置 ══════════════ */
+  /* 计算顺序 / 是否覆盖：按线上采集配置 Tab 扒取（展示即按此升序） */
+  var SEED_COLLECT = {
+    /* 线上 YJV / YJV22 导体直流电阻采集配置（计算顺序 1–9） */
+    '导体直流电阻': {
+      '标称值|导体直流电阻限值（铜芯）': { order: 1, cover: false },
+      '预设值|温度系数': { order: 2, cover: false },
+      '测量参数|试样长度': { order: 3, cover: true },
+      '测量参数|试验温度': { order: 4, cover: true },
+      '测量参数|正向测量': { order: 5, cover: true },
+      '测量参数|反向测量': { order: 6, cover: true },
+      '测量参数|导体类型': { order: 7, cover: true },
+      '计算参数|平均值': { order: 8, cover: false },
+      '计算参数|20℃导体直流电阻': { order: 9, cover: false }
+    },
+    /* 线上 DS实壁_直管 尺寸检查（1–17）；带承口另有 18–20 */
+    '尺寸检查': {
+      '标称值|平均内径公差': { order: 1, cover: false },
+      '标称值|壁厚公差': { order: 2, cover: false },
+      '标称值|长度最小值': { order: 3, cover: false },
+      '标称值|不圆度上限': { order: 4, cover: false },
+      '标称值|弯曲度上限': { order: 5, cover: false },
+      '测量参数|实测内径': { order: 6, cover: true },
+      '计算参数|平均内径': { order: 7, cover: false },
+      '测量参数|实测壁厚': { order: 8, cover: true },
+      '计算参数|最大实测壁厚': { order: 9, cover: false },
+      '计算参数|最小实测壁厚': { order: 10, cover: false },
+      '测量参数|实测总长': { order: 11, cover: true },
+      '测量参数|实测最小内径': { order: 12, cover: true },
+      '测量参数|实测最大内径': { order: 13, cover: true },
+      '计算参数|不圆度': { order: 14, cover: false },
+      '测量参数|实测最大间隙': { order: 15, cover: true },
+      '计算参数|间隙的最大值': { order: 16, cover: false },
+      '计算参数|间隙最大值': { order: 16, cover: false },
+      '计算参数|弯曲度': { order: 17, cover: false },
+      '标称值|最小承口深度': { order: 18, cover: false },
+      '测量参数|实测承口深度': { order: 19, cover: true },
+      '计算参数|承口深度均值': { order: 20, cover: false }
+    },
+    /* 线上 DS实壁 落锤冲击：预设值参数→预设值；测量「各试样冲击结果」 */
+    '落锤冲击': {
+      '预设值|冲击高度': { order: 1, cover: false },
+      '预设值|冲锤质量': { order: 2, cover: false },
+      '预设值|锤头型号d': { order: 3, cover: false },
+      '测量参数|各试样冲击结果': { order: 4, cover: true },
+      '测量参数|冲击结果': { order: 4, cover: true }
+    }
+  };
+  function applyCollectSeed(cfg) {
+    var seed = SEED_COLLECT[TID.state && TID.state.name];
+    if (!seed) return;
+    Object.keys(seed).forEach(function (k) {
+      var s = seed[k], hit = cfg[k] || (cfg[k] = {});
+      if (hit.order == null) hit.order = s.order;
+      if (hit.cover == null && s.cover != null) hit.cover = s.cover;
+    });
+  }
   function collectRows() {
     var st = TID.state, cfg = st.collectCfg || (st.collectCfg = {}), rows = [];
+    applyCollectSeed(cfg);
     (st.controls || []).forEach(function (c) { rows.push(mk('预设值', c.name, c.code, c.unit, '', cfg, null, c.symbol)); });
     if (global.TIDM && TIDM.groups) { TIDM.groups('m'); TIDM.groups('c'); }   // 统一视图：先把两个子 Tab 的参数装载出来
     (st.measures || []).forEach(function (g) { g.params.forEach(function (p) {
       rows.push(mk('测量参数', p.name, p.code, p.unit, '', cfg, p.type !== '文字', p.symbol)); }); });
-    (st.calcs || []).forEach(function (g) { g.params.forEach(function (p) { rows.push(mk('计算参数', p.name, p.code, p.unit, p.bind, cfg, true, p.symbol)); }); });
+    (st.calcs || []).forEach(function (g) { g.params.forEach(function (p) { rows.push(mk('计算参数', p.name, p.code, p.unit, p.bind, cfg, false, p.symbol)); }); });
     nomGroups().forEach(function (g) { g.items.forEach(function (it) { rows.push(mk('标称值', it.name, it.symbol || codeOf(it), it.unit, '', cfg, false, it.symbol)); }); });
     function mk(type, name, code, unit, bind, o, coverDefault, symbol) {
       var key = type + '|' + name;
       var hit = o[key] || (o[key] = {});
+      var coverDef = coverDefault === false ? false : (coverDefault === true ? true : type === '测量参数');
       return { type: type, name: name, code: code || '—', bind: bind || '—', unit: unit || '', symbol: symbol || '',
-        order: hit.order != null ? hit.order : rows.length + 1, cover: hit.cover != null ? hit.cover : (coverDefault === false ? false : type === '测量参数'), key: key };
+        order: hit.order != null ? hit.order : rows.length + 1, cover: hit.cover != null ? hit.cover : coverDef, key: key };
     }
     function codeOf(it) { return (TID.state.code || 'bcz') + '_' + (it.name || '').slice(0, 4); }
     rows.sort(function (a, b) { return a.order - b.order; });

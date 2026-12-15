@@ -282,6 +282,34 @@
 .jd-form .pm-ctl > select,
 .jd-form .pm-ctl > .ms-tagbox { width: 100%; max-width: 420px; }
 .jd-add { margin-left: auto; padding: 7px 18px; }
+/* 判定条件 / 结论：各自装进面板，和上方基础字段分区 */
+.jd-panel {
+  margin-top: 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  overflow: hidden;
+}
+.jd-panel-h {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  background: #f1f5f9;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 13px;
+  color: #475569;
+}
+.jd-panel-h .jd-cap { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: #1e293b; }
+.jd-panel-h label { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.jd-panel-h .nv-hint { margin: 0; display: inline; font-size: 12px; color: #94a3b8; }
+.jd-panel-h .jd-add { margin-left: auto; }
+.jd-panel-b { padding: 12px 14px 4px; }
+.jd-panel-b > .jd-count-tip { margin-top: 0; }
+.jd-panel-b > .jd-cond:last-child,
+.jd-panel-b > .jd-concl:last-child { margin-bottom: 10px; }
 .jd-cond, .jd-concl { border: 1px solid #eef2f7; border-radius: 6px; padding: 12px 16px; margin-bottom: 12px; background: #fff; }
 .jd-concl { background: #f8fafc; }
 .jd-chd { display: flex; align-items: center; gap: 10px; }
