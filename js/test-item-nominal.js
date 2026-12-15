@@ -192,17 +192,23 @@
 
   /* ══════════════ 一、标称值 ══════════════ */
   var SEED_N = {
-    /* 图1：GB/T 3956-2008 表2 铜芯 20℃ 最大直流电阻（不镀金属退火铜线，10 档截面） */
+    /* GB/T 3956-2008 表2 第2种绞合导体 20℃ 最大直流电阻（不镀/镀金属退火铜线，25–1000 mm²；线上 10 条/页共 3 页） */
     '导体直流电阻': [
       { sub: '', items: [
         { name: '导体直流电阻限值（铜芯）', symbol: 'R₂₀_max', unit: 'Ω/km', remark: 'GB/T 3956-2008 表2', multi: true, type: '最大值',
           vars: [{ kind: 'measured', label: '导体类型', mode: 'fixed', test: '导体直流电阻' },
                  { kind: '规格参数', label: '导体标称截面积S(mm²)', mode: 'fixed' }],
-          rows: [['不镀金属退火铜线', '25', '0.727'], ['不镀金属退火铜线', '35', '0.524'],
-                 ['不镀金属退火铜线', '50', '0.387'], ['不镀金属退火铜线', '70', '0.268'],
-                 ['不镀金属退火铜线', '95', '0.193'], ['不镀金属退火铜线', '120', '0.153'],
-                 ['不镀金属退火铜线', '150', '0.124'], ['不镀金属退火铜线', '185', '0.0991'],
-                 ['不镀金属退火铜线', '240', '0.0754'], ['不镀金属退火铜线', '300', '0.0601']] }
+          rows: (function () {
+            var un = '不镀金属退火铜线', pl = '镀金属退火铜线';
+            return [
+              [un, '25', '0.727'], [un, '35', '0.524'], [un, '50', '0.387'], [un, '70', '0.268'], [un, '95', '0.193'],
+              [un, '120', '0.153'], [un, '150', '0.124'], [un, '185', '0.0991'], [un, '240', '0.0754'], [un, '300', '0.0601'],
+              [un, '400', '0.0470'], [un, '500', '0.0366'], [un, '630', '0.0283'], [un, '800', '0.0221'], [un, '1000', '0.0176'],
+              [pl, '25', '0.734'], [pl, '35', '0.529'], [pl, '50', '0.391'], [pl, '70', '0.270'], [pl, '95', '0.195'],
+              [pl, '120', '0.154'], [pl, '150', '0.126'], [pl, '185', '0.100'], [pl, '240', '0.0762'], [pl, '300', '0.0607'],
+              [pl, '400', '0.0475'], [pl, '500', '0.0369'], [pl, '630', '0.0286'], [pl, '800', '0.0224'], [pl, '1000', '0.0177']
+            ];
+          })() }
       ] }
     ],
     /* 图3：GB/T 2951.11-2008 表5 护套老化前机械性能下限 */
@@ -354,7 +360,29 @@
     }
     return st.nominals;
   }
-  var N = { rail: 0 };
+  var N = { rail: 0, pages: {}, NOM_PER: 10 };
+  function nomPageKey(gi, ii) { return gi + '-' + ii; }
+  function nomCurPage(gi, ii, rowCount) {
+    var per = N.NOM_PER, totalP = Math.max(1, Math.ceil(rowCount / per));
+    var p = N.pages[nomPageKey(gi, ii)] || 1;
+    if (p > totalP) p = totalP;
+    if (p < 1) p = 1;
+    N.pages[nomPageKey(gi, ii)] = p;
+    return p;
+  }
+  function nomPagerHtml(gi, ii, rowCount) {
+    var per = N.NOM_PER, totalP = Math.max(1, Math.ceil(rowCount / per));
+    if (totalP <= 1) return '';
+    var cur = nomCurPage(gi, ii, rowCount);
+    return '<div class="pager tid-pager"><span class="pg' + (cur <= 1 ? ' disabled' : '') + '"' +
+      (cur <= 1 ? '' : ' onclick="TIDN.nomPage(' + gi + ',' + ii + ',-1)"') + '>‹</span>' +
+      Array.apply(null, Array(totalP)).map(function (_, i) {
+        var n = i + 1;
+        return '<span class="pg' + (cur === n ? ' active' : '') + '" onclick="TIDN.nomGoto(' + gi + ',' + ii + ',' + n + ')">' + n + '</span>';
+      }).join('') +
+      '<span class="pg' + (cur >= totalP ? ' disabled' : '') + '"' +
+      (cur >= totalP ? '' : ' onclick="TIDN.nomPage(' + gi + ',' + ii + ',1)"') + '>›</span></div>';
+  }
 
   function railHtml(active, onChange) {
     if (!hasSubs()) return '';
@@ -470,7 +498,9 @@
       var cols = (it.vars || []).map(function (v) { return '<th>' + esc(v.label) + '</th>'; }).join('') +
         depCols(it.type).map(function (c) { return '<th>' + (c || '&nbsp;') + '</th>'; }).join('');
       var off = (it.vars || []).length, cols2 = DEP_COLS[it.type] || [{ k: 'v', h: it.type }];
-      var rows = (it.rows || []).map(function (r) {
+      var allRows = it.rows || [], per = N.NOM_PER, cur = nomCurPage(gi, ii, allRows.length);
+      var pageRows = allRows.slice((cur - 1) * per, cur * per);
+      var rows = pageRows.map(function (r) {
         return '<tr>' + (it.vars || []).map(function (v, vi) { return '<td>' + esc(cellText(r[vi], v)) + '</td>'; }).join('') +
           cols2.map(function (c, ci) {
             var o = depVal(c, r[off + ci]);
@@ -478,7 +508,7 @@
           }).join('') + '</tr>';
       }).join('');
       body = '<div class="nv-map"><table class="data-table"><thead><tr>' + cols + '</tr></thead><tbody>' + rows + '</tbody></table>' +
-        '<div class="pager"><span class="pg">‹</span><span class="pg active">1</span><span class="pg">›</span></div></div>';
+        nomPagerHtml(gi, ii, allRows.length) + '</div>';
     }
     return '<div class="nv-card">' + head + body + '</div>';
   }
@@ -507,6 +537,16 @@
       '</div></div>';
   }
   N.pickRail = function (i) { N.rail = i; renderNom(); };
+  N.nomPage = function (gi, ii, d) {
+    var it = nomGroups()[gi].items[ii], n = (it.rows || []).length;
+    var cur = nomCurPage(gi, ii, n);
+    N.pages[nomPageKey(gi, ii)] = Math.max(1, Math.min(Math.ceil(n / N.NOM_PER) || 1, cur + d));
+    renderNom();
+  };
+  N.nomGoto = function (gi, ii, p) {
+    N.pages[nomPageKey(gi, ii)] = p;
+    renderNom();
+  };
   N.clearAll = function () {
     var gs = nomGroups(), g = gs[N.rail];
     if (!g.items.length) { U.toast('当前试验子项下没有标称值'); return; }

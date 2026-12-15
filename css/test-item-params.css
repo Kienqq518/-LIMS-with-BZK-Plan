@@ -58,6 +58,12 @@
   border-color: #bfdbfe;
   font-weight: 600;
 }
+.tid-pager .pg.disabled,
+#tidBody .pager .pg.disabled {
+  opacity: 0.45;
+  cursor: default;
+  pointer-events: none;
+}
 .tid-page-size {
   height: 28px;
   min-width: 88px;
