@@ -335,7 +335,8 @@
           '<a class="link danger" onclick="TIDP.del(' + real + ')"><i class="fa fa-trash"></i> 删除</a></td></tr>';
       }).join('') : '<tr><td colspan="' + cols.length + '"><div class="empty-table"><i class="fa fa-inbox"></i>暂无数据</div></td></tr>') +
       '</tbody></table>' +
-      (rows.length ? '<div class="pager tid-pager"><span>共' + rows.length + '条</span><span class="pg active">1</span>' +
+      (rows.length ? '<div class="pager tid-pager"><span>共' + rows.length + '条</span>' +
+        '<span class="pg disabled">‹</span><span class="pg active">1</span><span class="pg disabled">›</span>' +
         '<select class="tid-page-size" aria-label="每页条数"><option>10条/页</option><option>20条/页</option><option>30条/页</option><option>50条/页</option></select></div>' : '');
   }
   TID.renderParams = renderTab;

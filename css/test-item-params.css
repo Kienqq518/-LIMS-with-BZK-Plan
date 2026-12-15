@@ -23,7 +23,7 @@
 
 .pm-table { font-size: 13px; }
 .pm-table + .pager > span:first-child { white-space: nowrap; }
-/* 抽屉内翻页：整行右对齐，控件紧凑簇在一起（对齐控制参数/线上） */
+/* 抽屉内翻页：单行右对齐（对齐图3）；盖住 .tid-drawer select{width:100%} */
 .tid-pager,
 .tid-drawer .pager,
 #tidBody .pager {
@@ -32,13 +32,19 @@
   margin-top: 12px;
   justify-content: flex-end;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
+  flex-wrap: nowrap;
+  gap: 8px;
   font-size: 12px;
   color: #64748b;
 }
+.tid-pager > span:first-child,
+#tidBody .pager > span:first-child {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
 .tid-pager .pg,
 #tidBody .pager .pg {
+  flex: 0 0 auto;
   min-width: 28px;
   height: 28px;
   padding: 0 6px;
@@ -64,15 +70,21 @@
   cursor: default;
   pointer-events: none;
 }
+.tid-drawer .tid-page-size,
+.tid-drawer .pager select,
 .tid-page-size {
-  height: 28px;
+  flex: 0 0 auto;
+  width: auto !important;
   min-width: 88px;
+  max-width: 120px;
+  height: 28px;
   padding: 0 8px;
   border: 1px solid #e2e8f0;
   border-radius: 4px;
   background: #fff;
   font-size: 12px;
   color: #475569;
+  box-sizing: border-box;
 }
 .pm-bar .btn-save, .pm-bar .btn-outline { white-space: nowrap; flex: 0 0 auto; }
 .pm-table th { background: #f8fafc; color: #64748b; font-weight: 500; white-space: nowrap; }
