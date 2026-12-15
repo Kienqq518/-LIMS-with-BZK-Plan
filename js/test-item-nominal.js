@@ -358,11 +358,71 @@
 
   function railHtml(active, onChange) {
     if (!hasSubs()) return '';
-    // 试验主项名称已在抽屉「基本信息」给出，左侧只列试验子项，不再重复展示
+    // 标称值等：左侧只列试验子项（主项名已在基本信息）
     return '<div class="nv-rail"><div class="nv-rail-t"><i class="nv-bar"></i>试验子项</div>' +
       norm().map(function (s, i) {
         return '<div class="nv-item' + (i === active ? ' on' : '') + '" onclick="' + onChange + '(' + i + ')">' + esc(s) + '</div>';
       }).join('') + '</div>';
+  }
+  /* 结果判定：左侧含「整项」+ 各子项。rail 0=整项，1..n=子项 */
+  function judgeRailHtml(active) {
+    if (!hasSubs()) return '';
+    var name = (TID.state && TID.state.name) || '本试验项';
+    var short = name.length > 14 ? name.slice(0, 13) + '…' : name;
+    return '<div class="nv-rail"><div class="nv-rail-t"><i class="nv-bar"></i>判定范围</div>' +
+      '<div class="nv-item nv-item-parent' + (active === 0 ? ' on' : '') + '" onclick="TIDJ.pickRail(0)" title="' + esc(name) + '">' + esc(short) + '</div>' +
+      norm().map(function (s, i) {
+        return '<div class="nv-item nv-item-child' + (active === i + 1 ? ' on' : '') + '" onclick="TIDJ.pickRail(' + (i + 1) + ')">' + esc(s) + '</div>';
+      }).join('') + '</div>';
+  }
+  function isItemRail() { return hasSubs() && J.rail === 0; }
+  function isSubRail() { return hasSubs() && J.rail > 0; }
+  function judgeKey() {
+    if (!hasSubs()) return '__self__';
+    if (J.rail === 0) return '__item__';
+    return norm()[J.rail - 1] || ('#' + (J.rail - 1));
+  }
+  function applyJudgeSeed(j0, seed, asItem) {
+    if (!seed) return j0;
+    j0.conditions = clone(seed.conditions || []);
+    j0.conclusions = clone(seed.conclusions || []);
+    if (seed.level) j0.level = seed.level;
+    if (seed.method) j0.method = seed.method;
+    if (seed.path) j0.path = seed.path;
+    if (seed.ruleMode) j0.ruleMode = seed.ruleMode;
+    if (seed.countRules) j0.countRules = clone(seed.countRules);
+    if (!asItem && j0.ruleMode === '判定对比') j0.ruleMode = '试验参数对比';
+    j0.level = levelOf(j0);
+    pathOf(j0);
+    return j0;
+  }
+  function blankJudge(asItem) {
+    return { param: '结论', paramType: '下拉选项', options: ['合格', '不合格'], method: '系统判定',
+      level: levelDefault(),
+      ruleMode: asItem ? '判定对比' : '试验参数对比',
+      conditions: [], conclusions: [] };
+  }
+  /* 有子项时一次性灌入整项+各子项种子，避免整项提示「子项未配置」时其实种子已有 */
+  function hydrateAllJudgeSeeds() {
+    if (!hasSubs() || !TID.state) return;
+    var seedBag = SEED_J[TID.state.name];
+    if (!seedBag) return;
+    if (!TID.state.judges) TID.state.judges = {};
+    var bag = TID.state.judges;
+    if (!bag.__item__) bag.__item__ = applyJudgeSeed(blankJudge(true), seedBag.__item__, true);
+    norm().forEach(function (s) {
+      if (!bag[s]) bag[s] = applyJudgeSeed(blankJudge(false), seedBag[s], false);
+    });
+  }
+  function subJudgeConfigured(subName) {
+    hydrateAllJudgeSeeds();
+    var sj = ((TID.state && TID.state.judges) || {})[subName];
+    if (!sj) return false;
+    if (sj.method === '人工判定') return true;
+    return !!(sj.conclusions && sj.conclusions.length);
+  }
+  function missingSubJudges() {
+    return norm().filter(function (s) { return !subJudgeConfigured(s); });
   }
 
   /* 区间形态的自变量按国标写法渲染：25≤S≤35，中间取该规格的符号（取名称里最后一段拉丁字母） */
@@ -785,26 +845,21 @@
     var st = TID.state;
     if (!st.judges) st.judges = {};
     if (st.judges.conditions) {                     // 旧结构迁移
-      var legacy = st.judges; st.judges = {}; st.judges[hasSubs() ? (norm()[0] || '#0') : '__self__'] = legacy;
+      var legacy = st.judges; st.judges = {};
+      st.judges[hasSubs() ? (norm()[0] || '#0') : '__self__'] = legacy;
     }
-    var subs = hasSubs();
-    var key = subs ? (norm()[J.rail] || ('#' + J.rail)) : '__self__';
+    if (hasSubs()) hydrateAllJudgeSeeds();
+    var key = judgeKey();
     if (!st.judges[key]) {
-      var j0 = { param: '结论', paramType: '下拉选项', options: ['合格', '不合格'], method: '系统判定',
-        level: levelDefault(), ruleMode: '试验参数对比', conditions: [], conclusions: [] };
       var bag = SEED_J[st.name];
-      var seed = subs ? (bag && bag[key]) : bag;
-      if (seed && (seed.conditions || seed.conclusions || seed.countRules || seed.path)) {
-        j0.conditions = clone(seed.conditions || []);
-        j0.conclusions = clone(seed.conclusions || []);
-        /* 层级/判定方式随真实配置走：热延伸按线芯判，其余按试验判 */
-        if (seed.level) j0.level = seed.level;
-        if (seed.method) j0.method = seed.method;
-        if (seed.path) j0.path = seed.path;
-        if (seed.countRules) j0.countRules = clone(seed.countRules);
+      var seed = hasSubs() ? (bag && bag[key]) : bag;
+      var j0 = blankJudge(key === '__item__');
+      if (seed && (seed.conditions || seed.conclusions || seed.countRules || seed.path || seed.ruleMode)) {
+        applyJudgeSeed(j0, seed, key === '__item__');
+      } else {
+        j0.level = levelOf(j0);
+        pathOf(j0);
       }
-      j0.level = levelOf(j0);
-      pathOf(j0);
       st.judges[key] = j0;
     }
     return st.judges[key];
@@ -969,8 +1024,50 @@
     }
   };
   SEED_J['结构尺寸检查— 导体&绝缘厚度'] = {
+    /* 整项：判定对比 —— 各子项结论都合格才整项合格 */
+    '__item__': {
+      level: '线芯',
+      path: '条件判定',
+      ruleMode: '判定对比',
+      conditions: [
+        { source: '导体-结论', op: '包含', values: ['合格'] },
+        { source: '绝缘厚度测量-结论', op: '包含', values: ['合格'] }
+      ],
+      conclusions: [
+        { value: '合格', logic: '当满足所有条件时' },
+        { value: '不合格', logic: '不满足任一条件时' }
+      ]
+    },
     '导体': SEED_J['结构尺寸检查— 导体&绝缘厚度&金属屏蔽']['导体'],
     '绝缘厚度测量': SEED_J['结构尺寸检查— 导体&绝缘厚度&金属屏蔽']['绝缘厚度测量']
+  };
+  /* 三子项版：整项同样用判定对比收口 */
+  SEED_J['结构尺寸检查— 导体&绝缘厚度&金属屏蔽'].__item__ = {
+    level: '线芯',
+    path: '条件判定',
+    ruleMode: '判定对比',
+    conditions: [
+      { source: '导体-结论', op: '包含', values: ['合格'] },
+      { source: '绝缘厚度测量-结论', op: '包含', values: ['合格'] },
+      { source: '金属屏蔽-结论', op: '包含', values: ['合格'] }
+    ],
+    conclusions: [
+      { value: '合格', logic: '当满足所有条件时' },
+      { value: '不合格', logic: '不满足任一条件时' }
+    ]
+  };
+  SEED_J['结构尺寸检查— 非金属护套&钢带铠装'].__item__ = {
+    level: '试验',
+    path: '条件判定',
+    ruleMode: '判定对比',
+    conditions: [
+      { source: '金属铠装-结论', op: '包含', values: ['合格'] },
+      { source: '非金属护套-结论', op: '包含', values: ['合格'] }
+    ],
+    conclusions: [
+      { value: '合格', logic: '当满足所有条件时' },
+      { value: '不合格', logic: '不满足任一条件时' }
+    ]
   };
   SEED_J['老化前绝缘的机械性能试验'] = SEED_J['老化前绝缘的机械性能'];
   SEED_J['非金属护套老化前的机械性能试验'] = SEED_J['非金属护套老化前机械性能'];
@@ -978,11 +1075,18 @@
 
   function renderJudge() {
     var j = judge(), body = $('tidBody');
-    j.level = levelOf(j);                  // 层级清单只剩 线芯/试验，历史脏值自动纠正
+    j.level = levelOf(j);
+    if (isSubRail() && j.ruleMode === '判定对比') j.ruleMode = '试验参数对比';
     var path = pathOf(j);
     var isCountPath = path === '计数判定';
     var manual = j.method === '人工判定';
-    var inner = '<div class="pm-grid" style="grid-template-columns:1fr">' +
+    var onItem = isItemRail();
+    var scopeHint = onItem
+      ? '<div class="jd-scope-tip">当前编辑<strong>整项</strong>结论收口。可切换判定路径；条件判定下再选「判定对比 / 试验参数对比」。</div>'
+      : (isSubRail()
+        ? '<div class="jd-scope-tip">当前编辑子项「' + esc(judgeKey()) + '」；子项只配本项参数条件或计数，不出现「判定对比」。</div>'
+        : '');
+    var inner = scopeHint + '<div class="pm-grid" style="grid-template-columns:1fr">' +
       '<div class="pm-fi"><span class="pm-lab req">判定参数：</span><span class="pm-ctl"><div class="tid-clearable">' +
       '<input type="text" value="' + esc(j.param) + '" oninput="TIDJ.set(\'param\',this.value)" />' +
       '<button class="clr" onclick="TIDJ.set(\'param\',\'\')">✕</button></div></span></div>' +
@@ -1001,7 +1105,7 @@
     if (manual) {
       inner += '<div class="pm-need" style="margin-top:16px">判定方式=人工判定：检测员手工录入结论，系统不执行逻辑校验，下方判定规则面板整体隐藏。</div>';
     } else {
-      inner += '<div class="jd-rules" id="jd-concl-logic">' +
+      inner += '<div class="jd-rules" id="jd-concl-logic" data-annotate="judge-item-mode">' +
         '<div class="jd-rules-h"><span class="pm-lab req">判定规则：</span>' +
         '<span class="jd-cap"><i class="nv-bar"></i>判定路径</span>' +
         '<span class="tid-radios">' +
@@ -1018,11 +1122,14 @@
           countConclCards(j);
       } else {
         inner += '<div class="jd-rules-h" style="margin-top:10px">' +
-          (hasSubs() ? '<span class="jd-cap"><i class="nv-bar"></i>判定条件</span>' +
-            ['判定对比', '试验参数对比'].map(function (m) {
-              return '<label><input type="radio" name="jdR" value="' + m + '"' + (j.ruleMode === m ? ' checked' : '') + ' onchange="TIDJ.set(\'ruleMode\',this.value)" />' + m + '</label>';
-            }).join('') : '<span class="jd-cap"><i class="nv-bar"></i>判定条件</span><span class="nv-hint">该试验项无试验子项，只提供「试验参数对比」</span>') +
+          '<span class="jd-cap"><i class="nv-bar"></i>判定条件</span>' +
+          (onItem
+            ? ['判定对比', '试验参数对比'].map(function (m) {
+                return '<label><input type="radio" name="jdR" value="' + m + '"' + (j.ruleMode === m ? ' checked' : '') + ' onchange="TIDJ.setRuleMode(this.value)" />' + m + '</label>';
+              }).join('')
+            : '<span class="nv-hint">' + (hasSubs() ? '子项仅「试验参数对比」' : '无试验子项，仅「试验参数对比」') + '</span>') +
           '<button class="btn-save jd-add" onclick="TIDJ.addCond()"><i class="fa fa-plus"></i> 条件</button></div>' +
+          ruleModeHint(j) +
           j.conditions.map(function (c, i) { return condCard(c, i); }).join('') +
           '<div class="jd-rules-h" style="margin-top:18px"><span class="jd-cap"><i class="nv-bar"></i>结论</span>' +
           '<button class="btn-save jd-add" onclick="TIDJ.addConcl()"><i class="fa fa-plus"></i> 结论</button></div>' +
@@ -1037,8 +1144,21 @@
       }
       inner += '</div>';
     }
-    body.innerHTML = '<div class="nv-wrap">' + railHtml(J.rail, 'TIDJ.pickRail') +
+    body.innerHTML = '<div class="nv-wrap">' + judgeRailHtml(J.rail) +
       '<div class="nv-main"><div class="nv-tools"><button class="btn-outline nv-del" onclick="TIDJ.clearAll()">删 除</button></div>' + inner + '</div></div>';
+  }
+  function ruleModeHint(j) {
+    if (!isItemRail() || pathOf(j) === '计数判定') return '';
+    if (j.ruleMode === '判定对比') {
+      var miss = missingSubJudges();
+      if (miss.length) {
+        return '<div class="jd-count-tip jd-warn-tip">判定对比依赖各子项结论。尚未配置结果判定的子项：' +
+          miss.map(function (s) { return '「' + esc(s) + '」'; }).join('、') +
+          '——请先到左侧点子项配好条件与结论。</div>';
+      }
+      return '<div class="jd-count-tip">判定对比：用各子项的判定结论（如「导体-结论 包含 合格」）编排整项结论；各子项结果判定已就绪。</div>';
+    }
+    return '<div class="jd-count-tip">试验参数对比：整项直接引用各子项实测/计算参数与标称值编排结论；子项内<strong>不必</strong>配置结论。</div>';
   }
   function countConclCards(j) {
     ensureCountConclusions(j);
@@ -1148,7 +1268,31 @@
       '<a class="link danger" onclick="TIDJ.delCond(' + i + ')"><i class="fa fa-trash"></i> 删除</a></span></div>' + left + '</div>';
   }
   J.pickRail = function (i) { J.rail = i; renderJudge(); };
-  J.set = function (k, v) { judge()[k] = v; renderJudge(); };
+  J.set = function (k, v) {
+    if (k === 'ruleMode') { J.setRuleMode(v); return; }
+    judge()[k] = v;
+    renderJudge();
+  };
+  J.setRuleMode = function (v) {
+    var j = judge();
+    if (!isItemRail()) { j.ruleMode = '试验参数对比'; renderJudge(); return; }
+    var prev = j.ruleMode;
+    j.ruleMode = v;
+    if (prev !== v && (j.conditions || []).length) {
+      j.conditions = v === '判定对比'
+        ? j.conditions.filter(function (c) { return !!c.source; })
+        : j.conditions.filter(function (c) { return !c.source; });
+    }
+    /* 切回判定对比且条件被滤空时，尝试恢复整项种子 */
+    if (v === '判定对比' && !(j.conditions || []).length) {
+      var seed = SEED_J[TID.state.name] && SEED_J[TID.state.name].__item__;
+      if (seed && seed.conditions && seed.conditions.length) {
+        j.conditions = clone(seed.conditions);
+        if (seed.conclusions && seed.conclusions.length) j.conclusions = clone(seed.conclusions);
+      }
+    }
+    renderJudge();
+  };
   J.addOpt = function (ev) { if (ev.key !== 'Enter') return; var v = ev.target.value.trim(); if (v && judge().options.indexOf(v) < 0) judge().options.push(v); renderJudge(); };
   J.delOpt = function (i, ev) { ev.stopPropagation(); judge().options.splice(i, 1); renderJudge(); };
   J.addCond = function () { J._ci = -1; condModal(); };
@@ -1205,6 +1349,13 @@
   J.validate = function () {
     var st = TID.state || {};
     var bag = st.judges || {};
+    var itemJ = bag.__item__;
+    if (itemJ && pathOf(itemJ) !== '计数判定' && itemJ.ruleMode === '判定对比') {
+      var miss = missingSubJudges();
+      if (miss.length) {
+        return '整项「判定对比」要求各子项先配置结果判定，缺少：' + miss.join('、');
+      }
+    }
     var keys = Object.keys(bag);
     for (var ki = 0; ki < keys.length; ki++) {
       var j = bag[keys[ki]];

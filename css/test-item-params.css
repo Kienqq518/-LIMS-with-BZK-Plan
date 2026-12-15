@@ -212,6 +212,10 @@
 .nv-item { font-size: 13px; color: #475569; padding: 8px 10px; border-radius: 4px; cursor: pointer; }
 .nv-item:hover { background: #f8fafc; }
 .nv-item.on { background: #eef2f7; color: #0f172a; font-weight: 600; }
+.nv-item-parent { font-weight: 600; color: #1e293b; }
+.nv-item-child { padding-left: 18px; font-size: 12.5px; }
+.jd-scope-tip { margin: 0 0 12px; font-size: 12px; color: #475569; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 4px; padding: 8px 10px; line-height: 1.55; }
+.jd-warn-tip { border-color: #fcd34d; background: #fffbeb; color: #92400e; }
 .nv-main { flex: 1 1 auto; min-width: 0; }
 /* 工具条独立成类：过去它和蓝色竖条图标共用 .nv-bar，
  * 被 .nv-main > .nv-bar:first-child{display:none} 整条吞掉，导致标称值/结果判定的按钮一直看不见 */
