@@ -190,6 +190,24 @@
   function norm() { return (TID.state.subItems || []).map(function (s) { return s.name; }).filter(Boolean); }
   function hasSubs() { return norm().length > 0; }
 
+  /* GB/T 3956-2008 表C.2 紧压绞合圆形导体最大/最小直径（线上 10 条/页共 2 页：25–300 + 400–630） */
+  var SEED_COMPACT_DIA_ROWS = [
+    ['紧压绞合圆形', '25', '5.6', '6.5'], ['紧压绞合圆形', '35', '6.6', '7.5'],
+    ['紧压绞合圆形', '50', '7.7', '8.6'], ['紧压绞合圆形', '70', '9.3', '10.2'],
+    ['紧压绞合圆形', '95', '11.0', '12.0'], ['紧压绞合圆形', '120', '12.3', '13.5'],
+    ['紧压绞合圆形', '150', '13.7', '15.0'], ['紧压绞合圆形', '185', '15.3', '16.8'],
+    ['紧压绞合圆形', '240', '17.6', '19.2'], ['紧压绞合圆形', '300', '19.7', '21.6'],
+    ['紧压绞合圆形', '400', '22.3', '24.6'], ['紧压绞合圆形', '500', '25.3', '27.6'],
+    ['紧压绞合圆形', '630', '28.7', '32.5']
+  ];
+  function seedCompactDia(testName) {
+    return { name: '导体最大最小直径（紧压绞合圆型）', symbol: '', unit: 'mm',
+      remark: 'GB/T 3956-2008 表C.2', multi: true, type: '范围',
+      vars: [{ kind: 'measured', label: '导体结构', mode: 'fixed', test: testName },
+             { kind: '规格参数', label: '导体标称截面积S(mm²)', mode: 'fixed' }],
+      rows: SEED_COMPACT_DIA_ROWS.map(function (r) { return r.slice(); }) };
+  }
+
   /* ══════════════ 一、标称值 ══════════════ */
   var SEED_N = {
     /* GB/T 3956-2008 表2 第2种绞合导体 20℃ 最大直流电阻（不镀/镀金属退火铜线，25–1000 mm²；线上 10 条/页共 3 页） */
@@ -266,8 +284,7 @@
                  ['紧压绞合圆形', { a: '25', b: '50' }, '6'], ['紧压绞合圆形', { a: '70', b: '95' }, '15'],
                  ['紧压绞合圆形', { a: '120', b: '150' }, '18'], ['紧压绞合圆形', { a: '150', b: '185' }, '30'],
                  ['紧压绞合圆形', { a: '240', b: '300' }, '34']] },
-        { name: '导体最大最小直径（紧压绞合圆型）', symbol: '', unit: 'mm', remark: '', multi: false, type: '范围',
-          v: { minOp: '≥', min: '5.6', maxOp: '≤', max: '6.5' } },
+        seedCompactDia('结构尺寸检查— 导体&绝缘厚度&金属屏蔽'),
         { name: '导体最大直径（铜芯，实心/非紧压绞合）', symbol: '', unit: 'mm', remark: '', multi: true, type: '最大值',
           vars: [{ kind: '规格参数', label: '导体结构', mode: 'fixed' }, { kind: '规格参数', label: '导体标称截面积S(mm²)', mode: 'fixed' }],
           rows: (function (flat, w) { var o = []; for (var i = 0; i < flat.length; i += w) o.push(flat.slice(i, i + w)); return o; })(
@@ -299,8 +316,7 @@
                  ['紧压绞合圆形', { a: '25', b: '50' }, '6'], ['紧压绞合圆形', { a: '70', b: '95' }, '15'],
                  ['紧压绞合圆形', { a: '120', b: '150' }, '18'], ['紧压绞合圆形', { a: '150', b: '185' }, '30'],
                  ['紧压绞合圆形', { a: '240', b: '300' }, '34']] },
-        { name: '导体最大最小直径（紧压绞合圆型）', symbol: '', unit: 'mm', remark: '', multi: false, type: '范围',
-          v: { minOp: '≥', min: '5.6', maxOp: '≤', max: '6.5' } },
+        seedCompactDia('结构尺寸检查— 导体&绝缘厚度'),
         { name: '导体最大直径（铜芯，实心/非紧压绞合）', symbol: '', unit: 'mm', remark: '', multi: true, type: '最大值',
           vars: [{ kind: '规格参数', label: '导体结构', mode: 'fixed' }, { kind: '规格参数', label: '导体标称截面积S(mm²)', mode: 'fixed' }],
           rows: (function (flat, w) { var o = []; for (var i = 0; i < flat.length; i += w) o.push(flat.slice(i, i + w)); return o; })(
