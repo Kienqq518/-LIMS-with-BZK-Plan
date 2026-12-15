@@ -263,7 +263,8 @@
     OPS_ENUM: OPS_ENUM, VAR_KINDS: VAR_KINDS, LOGIC: LOGIC, poolFor: poolFor, specList: specList,
     specOptions: specOptions, testList: testList, subItemList: subItemList, allVarsOf: allVarsOf,
     modalShell: function (t, i, ok, l, layer, boxClass) { modalShell(t, i, ok, l, layer, boxClass); },
-    host: host, toast: function (m) { (global.toast || alert)(m); } };
+    host: host, closeTo: closeTo, dismissTop: dismissTop,
+    toast: function (m) { (global.toast || alert)(m); } };
 
   var P = { list: [], idx: -1, draft: null, sub: 'ctrl', page: 1, mpage: 1, _rin: '7.325', _rout: '', q: { name: '', symbol: '' } };
   global.TIDP = P;
@@ -427,6 +428,23 @@
       '<button class="btn-save" onclick="' + (onOk || 'TIDP.saveEdit()') + '">' + (okLabel || '确 定') + '</button></div></div>';
     h.appendChild(wrap);
   }
+  /* 关掉顶层弹窗。keepMaxLayer：保留 data-layer ≤ 该值的层；-1=全关。
+   * 注意：不能用「while (length > 1)」——抽屉内直接打开的 layer=1 弹窗只有一层，会关不掉。 */
+  function closeTo(keepMaxLayer) {
+    var h = host();
+    if (keepMaxLayer == null) keepMaxLayer = -1;
+    while (h.lastElementChild) {
+      var li = Number(h.lastElementChild.getAttribute('data-layer'));
+      if (!(li > keepMaxLayer)) break;
+      h.removeChild(h.lastElementChild);
+    }
+  }
+  function dismissTop() {
+    var h = host();
+    if (h.lastElementChild) h.removeChild(h.lastElementChild);
+  }
+  P.closeTo = closeTo;
+  P.dismissTop = dismissTop;
   P.closeTop = function () {
     var h = host(), top = h.lastElementChild;
     if (!top) return;
@@ -762,7 +780,7 @@
     if (bad) { (global.toast || alert)('请补全「如果」里的类型、变量与对比符号'); return; }
     var d = cur();
     if (P.ruleIdx >= 0) d.rules[P.ruleIdx] = r; else d.rules.push(r);
-    while (host().children.length > 1) host().removeChild(host().lastChild);
+    closeTo(0);
     renderModal();
   };
 
@@ -812,7 +830,7 @@
     o.value = P._rout;
   };
   P.roundOk = function () {
-    while (host().children.length > 2) host().removeChild(host().lastChild);
+    closeTo(1);
     openRuleModal(TIDP._rule);
   };
   P.toast = function (m) { (global.toast || alert)(m); };

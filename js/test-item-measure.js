@@ -645,7 +645,7 @@
   }
   M._cb = function () {};
   M._roundBaseOk = function () {
-    var h = U.host(); if (h.children.length > 1) h.removeChild(h.lastChild);
+    if (U.dismissTop) U.dismissTop(); else { var h = U.host(); if (h.lastElementChild) h.removeChild(h.lastElementChild); }
     M._baseDone(M._baseCfg);
   };
 
@@ -677,7 +677,7 @@
       if (r.ifs.some(function (c) { return !c.kind || !c.varName || !c.op; })) { U.toast('请补全「如果」里的类型、变量与对比符号'); return; }
       if (M._ri >= 0) R.rules[M._ri] = r; else R.rules.push(r);
       M._rule = null;
-      var h = U.host(); while (h.children.length > 1) h.removeChild(h.lastChild);
+      if (U.closeTo) U.closeTo(0); else { var h = U.host(); while (h.children.length > 1) h.removeChild(h.lastChild); }
       roundOuter();
     };
   }
@@ -793,7 +793,8 @@
     if (p.calcType === '算术表达式型' && !p.expr.formula) { U.toast('请从公式库选择公式并完成符号映射'); return; }
     var tgt = groups('c')[CC.gi].params[CC.pi];
     ['calcType', 'stat', 'expr'].forEach(function (k) { tgt[k] = clone(p[k]); });
-    var h = U.host(); while (h.children.length > 1) h.removeChild(h.lastChild);
+    /* 计算公式常是抽屉内唯一一层（layer=1），必须 dismissTop，不能 while length>1 */
+    if (U.dismissTop) U.dismissTop(); else { var h = U.host(); if (h.lastElementChild) h.removeChild(h.lastElementChild); }
     reRender();
   };
 

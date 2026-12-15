@@ -1740,7 +1740,7 @@
     }
     var out = clone(CD); delete out._side;
     if (J._ci >= 0) j.conditions[J._ci] = out; else j.conditions.push(out);
-    var h = U.host(); while (h.children.length > 1) h.removeChild(h.lastChild);
+    if (U.dismissTop) U.dismissTop(); else { var h = U.host(); if (h.lastElementChild) h.removeChild(h.lastElementChild); }
     renderJudge();
   };
 
@@ -1920,7 +1920,7 @@
     N._efClear = function () { e.formula = ''; paint(); };
     N._efOk = function () {
       if (!e.formula) { U.toast('计算公式不能为空'); return; }
-      var h = U.host(); while (h.children.length > 1) h.removeChild(h.lastChild);
+      if (U.dismissTop) U.dismissTop(); else { var h = U.host(); if (h.lastElementChild) h.removeChild(h.lastElementChild); }
       done(e);
     };
     function paint() { var f2 = $('efF'); if (f2) f2.value = e.formula; }
