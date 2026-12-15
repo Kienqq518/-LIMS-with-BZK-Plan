@@ -55,9 +55,10 @@
       preset: []
     },
     '导体直流电阻': {
-      measured: ['导体直流电阻实测值(Ω/km)', '试验温度(℃)', '试样长度(m)', '导体类型'],
-      computed: ['平均值Rt(μΩ)', '20℃导体直流电阻R₂₀(Ω/km)'],
-      preset: ['温度系数α(/℃)']
+      /* 与测量/计算/预设种子一致：正向/反向测量，不再用旧的「导体直流电阻实测值」 */
+      measured: ['试样长度(m)', '试验温度(℃)', '正向测量(μΩ)', '反向测量(μΩ)', '导体类型'],
+      computed: ['平均值(μΩ)', '20℃导体直流电阻(Ω/km)'],
+      preset: ['温度系数(/℃)']
     },
     /* 名称一律「名称+符号(单位)」，与判定侧引用的字符串同源，否则弹窗回显不上 */
     '非金属护套老化前机械性能': {
@@ -92,7 +93,31 @@
     computed: ['抗张强度中间值(N/mm²)', '断裂伸长率中间值(%)'],
     preset: ['拉伸速度v(mm/min)', '标距长度L₀(mm)']
   };
+  function fmtPoolName(p) {
+    if (!p) return '';
+    return String(p.name || '') + (p.unit ? '(' + p.unit + ')' : '');
+  }
+  /** 优先用当前抽屉里已装载的测量/计算/预设，避免 PARAM_POOL 与试验参数 Tab 脱节 */
+  function livePool(testName) {
+    var st = TID && TID.state;
+    if (!st || !testName || st.name !== testName) return null;
+    var measured = [], computed = [], preset = [];
+    if (global.TIDM && TIDM.groups) { try { TIDM.groups('m'); TIDM.groups('c'); } catch (e) {} }
+    (st.measures || []).forEach(function (g) {
+      (g.params || []).forEach(function (p) { var n = fmtPoolName(p); if (n) measured.push(n); });
+    });
+    (st.calcs || []).forEach(function (g) {
+      (g.params || []).forEach(function (p) { var n = fmtPoolName(p); if (n) computed.push(n); });
+    });
+    (st.controls || []).forEach(function (c) {
+      var n = fmtPoolName(c); if (n) preset.push(n);
+    });
+    if (!measured.length && !computed.length && !preset.length) return null;
+    return { measured: measured, computed: computed, preset: preset };
+  }
   function poolFor(testName) {
+    var live = livePool(testName);
+    if (live) return live;
     return PARAM_POOL[testName] || { measured: ['实测参数 1(mm)', '实测参数 2(mm)'], computed: ['计算参数 1(%)'], preset: ['预设参数 1'] };
   }
 
@@ -315,7 +340,8 @@
           '<a class="link danger" onclick="TIDP.del(' + real + ')"><i class="fa fa-trash"></i> 删除</a></td></tr>';
       }).join('') : '<tr><td colspan="' + cols.length + '"><div class="empty-table"><i class="fa fa-inbox"></i>暂无数据</div></td></tr>') +
       '</tbody></table>' +
-      (rows.length ? '<div class="pager"><span>共' + rows.length + '条</span><span class="pg active">1</span><select class="rounded border border-slate-200 px-2 py-1 text-xs"><option>10条/页</option></select></div>' : '');
+      (rows.length ? '<div class="pager tid-pager"><span>共' + rows.length + '条</span><span class="pg active">1</span>' +
+        '<select class="tid-page-size" aria-label="每页条数"><option>10条/页</option><option>20条/页</option><option>30条/页</option><option>50条/页</option></select></div>' : '');
   }
   TID.renderParams = renderTab;
 

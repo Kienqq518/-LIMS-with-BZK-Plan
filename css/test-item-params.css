@@ -23,6 +23,51 @@
 
 .pm-table { font-size: 13px; }
 .pm-table + .pager > span:first-child { white-space: nowrap; }
+/* 抽屉内翻页：整行右对齐，控件紧凑簇在一起（对齐控制参数/线上） */
+.tid-pager,
+.tid-drawer .pager,
+#tidBody .pager {
+  display: flex;
+  width: 100%;
+  margin-top: 12px;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
+  color: #64748b;
+}
+.tid-pager .pg,
+#tidBody .pager .pg {
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid #e2e8f0;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+  cursor: pointer;
+  color: #475569;
+}
+.tid-pager .pg.active,
+#tidBody .pager .pg.active {
+  background: #eff6ff;
+  color: #2563eb;
+  border-color: #bfdbfe;
+  font-weight: 600;
+}
+.tid-page-size {
+  height: 28px;
+  min-width: 88px;
+  padding: 0 8px;
+  border: 1px solid #e2e8f0;
+  border-radius: 4px;
+  background: #fff;
+  font-size: 12px;
+  color: #475569;
+}
 .pm-bar .btn-save, .pm-bar .btn-outline { white-space: nowrap; flex: 0 0 auto; }
 .pm-table th { background: #f8fafc; color: #64748b; font-weight: 500; white-space: nowrap; }
 /* 值列：启用映射时显示映射类型名，可悬停预览底层数据 */

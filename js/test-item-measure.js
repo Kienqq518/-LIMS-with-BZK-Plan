@@ -115,10 +115,22 @@
     '导体直流电阻': [{ sub: '', params: [
       /* 线上：平均值(Rt) 计算顺序=8、20℃电阻=9；绑定层级=线芯 */
       C1('平均值', 'dcdz_R_avg', { symbol: 'Rt', unit: 'μΩ', bind: '线芯', calcType: '算术表达式型',
-        expr: { binding: '计算参数层级', formula: '(正向测量 + 反向测量) / 2' } }),
+        expr: { binding: '计算参数层级', formula: '[F-011 v1] 电阻测量算术平均值：(a + b) / 2',
+          formulaRef: { formulaId: 'F-011', version: 1, formulaName: '电阻测量算术平均值' },
+          mapping: {
+            a: { targetTest: '导体直流电阻', targetKind: '实测值', targetName: '正向测量(μΩ)', status: '已映射' },
+            b: { targetTest: '导体直流电阻', targetKind: '实测值', targetName: '反向测量(μΩ)', status: '已映射' },
+            '2': { targetKind: '常量', targetName: '2', status: '常量' }
+          } } }),
       C1('20℃导体直流电阻', 'dcdz_R20', { symbol: 'R₂₀', unit: 'Ω/km', bind: '线芯', calcType: '算术表达式型',
         expr: { binding: '计算参数层级', formula: '[F-002 v1] 导体 20℃ 直流电阻换算：R₂₀ = Rₜ × (1000 / L) / [1 + α₂₀ × (T − 20)]',
-          formulaRef: { formulaId: 'F-002', version: 1, formulaName: '导体 20℃ 直流电阻换算' } } })
+          formulaRef: { formulaId: 'F-002', version: 1, formulaName: '导体 20℃ 直流电阻换算' },
+          mapping: {
+            R_t: { targetTest: '导体直流电阻', targetKind: '实测值', targetName: '正向测量(μΩ)', status: '已映射' },
+            L: { targetTest: '导体直流电阻', targetKind: '实测值', targetName: '试样长度(m)', status: '自动匹配' },
+            'α_20': { targetTest: '导体直流电阻', targetKind: '预设值', targetName: '温度系数(/℃)', status: '自动匹配' },
+            T: { targetTest: '导体直流电阻', targetKind: '实测值', targetName: '试验温度(℃)', status: '自动匹配' }
+          } } })
     ] }],
     '非金属护套老化前机械性能': [{ sub: '', params: [
       C1('抗张强度中间值', 'fjslh_sig', { symbol: 'σ_med', unit: 'N/mm²', calcType: '算术表达式型',

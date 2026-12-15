@@ -54,6 +54,7 @@
 
   function paramOptionsForTest(testName) {
     if (!global.TIDPU || !global.TIDPU.poolFor) return [];
+    /* poolFor 已优先读当前抽屉 live 参数（含正向/反向测量），再回落 PARAM_POOL */
     var pool = global.TIDPU.poolFor(testName || '');
     var out = [];
     (pool.measured || []).forEach(function (n) { out.push({ kind: '实测值', name: n, times: inferTimes(n) }); });

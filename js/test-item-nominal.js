@@ -870,7 +870,7 @@
     '导体直流电阻': {
       level: '试验',
       conditions: [
-        { side: '标称值对比', leftType: '计算值', left: '20℃导体直流电阻R₂₀(Ω/km)', cmp: '≤',
+        { side: '标称值对比', leftType: '计算值', left: '20℃导体直流电阻(Ω/km)', cmp: '≤',
           right: '导体直流电阻限值（铜芯）（Ω/km）', rightKind: '最大值' }
       ],
       conclusions: [{ value: '合格', logic: '当满足所有条件时' }, { value: '不合格', logic: '不满足任一条件时' }]
@@ -1852,9 +1852,10 @@
           '<td><a class="link" onclick="TIDC.sortDlg(\'' + esc(r.key) + '\')"><i class="fa fa-pencil"></i> 排序</a></td></tr>';
       }).join('') : '<tr><td colspan="10"><div class="empty-table"><i class="fa fa-inbox"></i>暂无数据</div></td></tr>') +
       '</tbody></table>' +
-      '<div class="pager"><span>共' + rows.length + '条</span><span class="pg" onclick="TIDC.page(-1)">‹</span>' +
+      '<div class="pager tid-pager"><span>共' + rows.length + '条</span><span class="pg" onclick="TIDC.page(-1)">‹</span>' +
       Array.apply(null, Array(total)).map(function (_, i) { return '<span class="pg' + (C.page === i + 1 ? ' active' : '') + '" onclick="TIDC.goto(' + (i + 1) + ')">' + (i + 1) + '</span>'; }).join('') +
-      '<span class="pg" onclick="TIDC.page(1)">›</span><select><option>10条/页</option></select><span>跳至</span><input class="nv-jump" /><span>页</span></div>';
+      '<span class="pg" onclick="TIDC.page(1)">›</span>' +
+      '<select class="tid-page-size" aria-label="每页条数"><option>10条/页</option><option>20条/页</option><option>30条/页</option><option>50条/页</option></select></div>';
   }
   C.query = function () { C.q = { type: $('cqT').value, name: $('cqN').value.trim(), code: $('cqC').value.trim(), symbol: $('cqS').value.trim(), cover: $('cqV').value }; C.page = 1; renderCollect(); };
   C.reset = function () { C.q = { type: '', name: '', code: '', symbol: '', cover: '' }; C.page = 1; renderCollect(); };
