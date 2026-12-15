@@ -502,8 +502,18 @@
     return { op: col.defOp || '', val: String(x) };
   }
 
+  /* 线上展示：参数名后拼符号/单位，单位用半角括号，如 导体直流电阻限值（铜芯）R₂₀_max (Ω/km) */
+  function unitParen(u) { return u ? '(' + u + ')' : ''; }
+  function withUnit(name, unit) { return String(name || '') + unitParen(unit); }
+  function nomLabel(it) {
+    var s = (it && it.name) || '';
+    if (it && it.symbol) s += it.symbol + (it.unit ? ' ' + unitParen(it.unit) : '');
+    else if (it && it.unit) s += unitParen(it.unit);
+    return s;
+  }
+
   function nomCard(it, gi, ii) {
-    var head = '<div class="nv-card-h"><b>' + (ii + 1) + '.' + esc(it.name) + '（' + esc(it.unit || '') + '）</b>' +
+    var head = '<div class="nv-card-h"><b>' + (ii + 1) + '.' + esc(nomLabel(it)) + '</b>' +
       '<span class="nv-tag">' + esc(it.type) + '</span><span class="nv-ops">' +
       '<a class="link" onclick="TIDN.editNom(' + gi + ',' + ii + ')"><i class="fa fa-pencil"></i></a>' +
       '<a class="link danger" onclick="TIDN.delNom(' + gi + ',' + ii + ')"><i class="fa fa-trash"></i></a></span></div>';
@@ -573,7 +583,10 @@
     var it = nomGroups()[gi].items[ii];
     if (!confirm('删除标称值「' + it.name + '」？')) return;
     // PRD 高危联动阻断：被结果判定引用的标称值不允许删除
-    var used = (TID.state.judges && TID.state.judges.conditions || []).some(function (c) { return c.right === it.name; });
+    var used = (TID.state.judges && TID.state.judges.conditions || []).some(function (c) {
+      var r = nameKey(c.right);
+      return r && (r === nameKey(it.name) || r === nameKey(withUnit(it.name, it.unit)) || r === nameKey(nomLabel(it)));
+    });
     if (used) { U.toast('删除失败！该标称值已被结果判定规则引用，请先解除绑定。'); return; }
     nomGroups()[gi].items.splice(ii, 1); renderNom();
   };
@@ -860,7 +873,7 @@
               if (!g.items.length) return;
               push(3, t.name + (g.sub ? ' — ' + g.sub : ''));
               g.items.forEach(function (it) {
-                push(4, it.name + '（' + (it.unit || '无单位') + '）',
+                push(4, it.unit ? nomLabel(it) : (it.name + '(无单位)'),
                   { test: t.name, sub: g.sub, item: it.name });
               });
             });
@@ -927,7 +940,7 @@
       level: '试验',
       conditions: [
         { side: '标称值对比', leftType: '计算值', left: '20℃导体直流电阻(Ω/km)', cmp: '≤',
-          right: '导体直流电阻限值（铜芯）（Ω/km）', rightKind: '最大值' }
+          right: '导体直流电阻限值（铜芯）(Ω/km)', rightKind: '最大值' }
       ],
       conclusions: [{ value: '合格', logic: '当满足所有条件时' }, { value: '不合格', logic: '不满足任一条件时' }]
     },
@@ -936,9 +949,9 @@
       level: '试验',
       conditions: [
         { side: '标称值对比', leftType: '计算值', left: '抗张强度中间值σ_med(N/mm²)', cmp: '≥',
-          right: '护套抗张强度最小值（老化前）（N/mm²）', rightKind: '最小值' },
+          right: '护套抗张强度最小值（老化前）(N/mm²)', rightKind: '最小值' },
         { side: '标称值对比', leftType: '计算值', left: '断裂伸长率中间值ε_med(%)', cmp: '≥',
-          right: '护套断裂伸长率下限（老化前）（%）', rightKind: '最小值' }
+          right: '护套断裂伸长率下限（老化前）(%)', rightKind: '最小值' }
       ],
       conclusions: [{ value: '合格', logic: '当满足所有条件时' }, { value: '不合格', logic: '不满足任一条件时' }]
     },
@@ -947,9 +960,9 @@
       level: '线芯',
       conditions: [
         { side: '标称值对比', leftType: '计算值', left: '负荷下伸长率平均值e_load_avg(%)', cmp: '≤',
-          right: '负荷下最大伸长率（%）', rightKind: '最大值' },
+          right: '负荷下最大伸长率(%)', rightKind: '最大值' },
         { side: '标称值对比', leftType: '计算值', left: '冷却后永久伸长率平均值e_perm_avg(%)', cmp: '≤',
-          right: '冷却后最大永久伸长率（%）', rightKind: '最大值' }
+          right: '冷却后最大永久伸长率(%)', rightKind: '最大值' }
       ],
       conclusions: [{ value: '合格', logic: '当满足所有条件时' }, { value: '不合格', logic: '不满足任一条件时' }]
     },
@@ -958,7 +971,7 @@
       level: '试验',
       conditions: [
         { side: '标称值对比', leftType: '计算值', left: '外护套厚度最小值t_s,min(mm)', cmp: '≥',
-          right: '外护套标称厚度（mm）', rightKind: '公式',
+          right: '外护套标称厚度(mm)', rightKind: '公式',
           rightPct: { pct: '80', sign: '-', val: '0.2' } }
       ],
       conclusions: [{ value: '合格', logic: '当满足所有条件时' }, { value: '不合格', logic: '不满足任一条件时' }]
@@ -970,20 +983,20 @@
           { branch: true, _side: '标称值对比', branches: [
             { kind: 'IF', ifs: [{ type: '实测值', v: '导体结构', op: '不包含', values: ['实心导体'], join: 'and' }],
               thens: [{ side: '标称值对比', leftType: '实测值', left: '导体单丝根数(根)', cmp: '≥',
-                        rightType: '最小值', right: '导体最少单线数量（根）', join: 'and' }] }
+                        rightType: '最小值', right: '导体最少单线数量(根)', join: 'and' }] }
           ] },
           { branch: true, _side: '标称值对比', branches: [
             { kind: 'IF', ifs: [{ type: '实测值', v: '导体结构', op: '包含', values: ['实心导体'], join: 'and' }],
               thens: [{ side: '标称值对比', leftType: '实测值', left: '导体直径(mm)', cmp: '≤',
-                        rightType: '最大值', right: '导体最大直径（铜芯，实心/非紧压绞合）（mm）', join: 'and' },
+                        rightType: '最大值', right: '导体最大直径（铜芯，实心/非紧压绞合）(mm)', join: 'and' },
                       { side: '标称值对比', leftType: '实测值', left: '导体直径(mm)', cmp: '≥',
-                        rightType: '最小值', right: '导体最小直径（铜芯，实心）（mm）', join: 'and' }] },
+                        rightType: '最小值', right: '导体最小直径（铜芯，实心）(mm)', join: 'and' }] },
             { kind: 'ELSE IF', ifs: [{ type: '实测值', v: '导体结构', op: '包含', values: ['非紧压绞合圆形'], join: 'and' }],
               thens: [{ side: '标称值对比', leftType: '实测值', left: '导体直径(mm)', cmp: '≤',
-                        rightType: '最大值', right: '导体最大直径（铜芯，实心/非紧压绞合）（mm）', join: 'and' }] },
+                        rightType: '最大值', right: '导体最大直径（铜芯，实心/非紧压绞合）(mm)', join: 'and' }] },
             { kind: 'ELSE IF', ifs: [{ type: '实测值', v: '导体结构', op: '包含', values: ['紧压绞合圆形'], join: 'and' }],
               thens: [{ side: '标称值对比', leftType: '实测值', left: '导体直径(mm)', cmp: '满足',
-                        rightType: '范围', right: '导体最大最小直径（紧压绞合圆型）（mm）', join: 'and' }] }
+                        rightType: '范围', right: '导体最大最小直径（紧压绞合圆型）(mm)', join: 'and' }] }
           ] }
         ],
         conclusions: [{ value: '合格', logic: '当满足所有条件时' }, { value: '不合格', logic: '不满足任一条件时' }]
@@ -992,10 +1005,10 @@
       '绝缘厚度测量': {
         conditions: [
           { side: '标称值对比', leftType: '计算值', left: '绝缘厚度最小值(mm)', cmp: '≥',
-            right: '绝缘标称厚度（mm）', rightKind: '单值',
+            right: '绝缘标称厚度(mm)', rightKind: '单值',
             rightPct: { pct: '90', sign: '-', val: '0.1' } },
           { side: '标称值对比', leftType: '计算值', left: '偏心率(%)', cmp: '≤',
-            right: '偏心率标称最大值（%）', rightKind: '最大值' }
+            right: '偏心率标称最大值(%)', rightKind: '最大值' }
         ],
         conclusions: [{ value: '合格', logic: '当满足所有条件时' }, { value: '不合格', logic: '不满足任一条件时' }]
       },
@@ -1003,16 +1016,16 @@
       '金属屏蔽': {
         conditions: [
           { side: '标称值对比', leftType: '计算值', left: '铜带厚度最小值(mm)', cmp: '≥',
-            right: '铜带标称厚度（mm）', rightKind: '单值',
+            right: '铜带标称厚度(mm)', rightKind: '单值',
             rightPct: { pct: '90', sign: '', val: '' } },
           { side: '标称值对比', leftType: '计算值', left: '搭盖率平均值(%)', cmp: '≥',
-            right: '铜带标称搭盖率（%）', rightKind: '最小值' },
+            right: '铜带标称搭盖率(%)', rightKind: '最小值' },
           { side: '标称值对比', leftType: '计算值', left: '搭盖率 1(%)', cmp: '≥',
-            right: '铜带最小搭盖率（%）', rightKind: '最小值' },
+            right: '铜带最小搭盖率(%)', rightKind: '最小值' },
           { side: '标称值对比', leftType: '计算值', left: '搭盖率 2(%)', cmp: '≥',
-            right: '铜带最小搭盖率（%）', rightKind: '最小值' },
+            right: '铜带最小搭盖率(%)', rightKind: '最小值' },
           { side: '标称值对比', leftType: '计算值', left: '搭盖率 3(%)', cmp: '≥',
-            right: '铜带最小搭盖率（%）', rightKind: '最小值' }
+            right: '铜带最小搭盖率(%)', rightKind: '最小值' }
         ],
         conclusions: [{ value: '合格', logic: '当满足所有条件时' }, { value: '不合格', logic: '不满足任一条件时' }]
       }
@@ -1021,16 +1034,16 @@
       level: '试验',
       conditions: [
         { side: '标称值对比', leftType: '计算值', left: '铜带厚度最小值(mm)', cmp: '≥',
-          right: '铜带标称厚度（mm）', rightKind: '单值',
+          right: '铜带标称厚度(mm)', rightKind: '单值',
           rightPct: { pct: '90', sign: '', val: '' } },
         { side: '标称值对比', leftType: '计算值', left: '搭盖率平均值(%)', cmp: '≥',
-          right: '铜带标称搭盖率（%）', rightKind: '最小值' },
+          right: '铜带标称搭盖率(%)', rightKind: '最小值' },
         { side: '标称值对比', leftType: '计算值', left: '搭盖率 1(%)', cmp: '≥',
-          right: '铜带最小搭盖率（%）', rightKind: '最小值' },
+          right: '铜带最小搭盖率(%)', rightKind: '最小值' },
         { side: '标称值对比', leftType: '计算值', left: '搭盖率 2(%)', cmp: '≥',
-          right: '铜带最小搭盖率（%）', rightKind: '最小值' },
+          right: '铜带最小搭盖率(%)', rightKind: '最小值' },
         { side: '标称值对比', leftType: '计算值', left: '搭盖率 3(%)', cmp: '≥',
-          right: '铜带最小搭盖率（%）', rightKind: '最小值' }
+          right: '铜带最小搭盖率(%)', rightKind: '最小值' }
       ],
       conclusions: [{ value: '合格', logic: '当满足所有条件时' }, { value: '不合格', logic: '不满足任一条件时' }]
     },
@@ -1038,7 +1051,7 @@
       level: '试样',
       conditions: [
         { side: '标称值对比', leftType: '计算值', left: '绝缘收缩率(%)', cmp: '≤',
-          right: '最大允许收缩率上限（%）', rightKind: '最大值' }
+          right: '最大允许收缩率上限(%)', rightKind: '最大值' }
       ],
       conclusions: [{ value: '合格', logic: '当满足所有条件时' }, { value: '不合格', logic: '不满足任一条件时' }]
     },
@@ -1046,7 +1059,7 @@
       '金属铠装': {
         conditions: [
           { side: '标称值对比', leftType: '计算值', left: '钢带平均厚度t_a_avg(mm)', cmp: '≥',
-            right: '钢带标称厚度（mm）', rightKind: '单值',
+            right: '钢带标称厚度(mm)', rightKind: '单值',
             rightPct: { pct: '90', sign: '', val: '' } }
         ],
         conclusions: [{ value: '合格', logic: '当满足所有条件时' }, { value: '不合格', logic: '不满足任一条件时' }]
@@ -1054,7 +1067,7 @@
       '非金属护套': {
         conditions: [
           { side: '标称值对比', leftType: '计算值', left: '外护套厚度最小值t_s,min(mm)', cmp: '≥',
-            right: '外护套标称厚度（mm）', rightKind: '公式',
+            right: '外护套标称厚度(mm)', rightKind: '公式',
             rightPct: { pct: '80', sign: '-', val: '0.2' } }
         ],
         conclusions: [{ value: '合格', logic: '当满足所有条件时' }, { value: '不合格', logic: '不满足任一条件时' }]
@@ -1062,8 +1075,8 @@
     },
     '老化前绝缘的机械性能': {
       conditions: [
-        { side: '标称值对比', leftType: '计算值', left: '抗张强度中间值(N/mm²)', cmp: '≥', right: '抗张强度最小值（老化前）（N/mm²）', rightKind: '最小值' },
-        { side: '标称值对比', leftType: '计算值', left: '断裂伸长率中间值(%)', cmp: '≥', right: '断裂伸长率最小值（老化前）（%）', rightKind: '最小值' }
+        { side: '标称值对比', leftType: '计算值', left: '抗张强度中间值(N/mm²)', cmp: '≥', right: '抗张强度最小值（老化前）(N/mm²)', rightKind: '最小值' },
+        { side: '标称值对比', leftType: '计算值', left: '断裂伸长率中间值(%)', cmp: '≥', right: '断裂伸长率最小值（老化前）(%)', rightKind: '最小值' }
       ],
       conclusions: [{ value: '合格', logic: '当满足所有条件时' }, { value: '不合格', logic: '不满足任一条件时' }]
     },
@@ -1590,13 +1603,13 @@
     var k = nameKey(name), hit = null;
     if (!k) return null;
     nomGroups().forEach(function (g) { g.items.forEach(function (it) {
-      if (nameKey(it.name + (it.unit ? '（' + it.unit + '）' : '')) === k || nameKey(it.name) === k) hit = it; }); });
+      if (nameKey(withUnit(it.name, it.unit)) === k || nameKey(nomLabel(it)) === k || nameKey(it.name) === k) hit = it; }); });
     return hit;
   }
   function nomTypeOf(name) { var hit = nomItemOf(name); return hit ? hit.type : '单值'; }
   function nomNames() {
     var out = [];
-    nomGroups().forEach(function (g) { g.items.forEach(function (it) { out.push(it.name + (it.unit ? '（' + it.unit + '）' : '')); }); });
+    nomGroups().forEach(function (g) { g.items.forEach(function (it) { out.push(withUnit(it.name, it.unit)); }); });
     return out;
   }
   /* ══ 判断条件：IF / ELSE IF / ELSE 树编辑器（图4-图6）══ */
