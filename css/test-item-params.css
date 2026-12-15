@@ -247,9 +247,40 @@
 
 /* 结果判定 */
 .jd-rules { margin-top: 4px; }
-.jd-rules-h { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; font-size: 13px; color: #475569; }
+.jd-rules-h { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 13px; color: #475569; }
 .jd-rules-h .jd-cap { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: #1e293b; }
 .jd-rules-h label { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+/* 表单标签定宽：各行输入框/单选起始位置竖对齐；最长标签「判定参数类型：」 */
+.jd-form .pm-fi { align-items: flex-start; gap: 8px; }
+.jd-form .pm-lab,
+.jd-rules-h > .pm-lab {
+  flex: 0 0 118px;
+  width: 118px;
+  max-width: 118px;
+  box-sizing: border-box;
+  text-align: right;
+}
+.jd-form .pm-lab { padding-top: 7px; }
+.jd-form .pm-ctl {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+.jd-form .pm-ctl > .tid-radios,
+.jd-form .jd-level-radios {
+  display: inline-flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 18px;
+  min-height: 32px;
+}
+.jd-form .pm-ctl > .nv-hint { display: block; margin: 0; }
+.jd-form .pm-ctl > .tid-clearable,
+.jd-form .pm-ctl > select,
+.jd-form .pm-ctl > .ms-tagbox { width: 100%; max-width: 420px; }
 .jd-add { margin-left: auto; padding: 7px 18px; }
 .jd-cond, .jd-concl { border: 1px solid #eef2f7; border-radius: 6px; padding: 12px 16px; margin-bottom: 12px; background: #fff; }
 .jd-concl { background: #f8fafc; }

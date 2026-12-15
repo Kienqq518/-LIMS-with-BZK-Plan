@@ -1086,7 +1086,7 @@
       : (isSubRail()
         ? '<div class="jd-scope-tip">当前编辑子项「' + esc(judgeKey()) + '」；子项只配本项参数条件或计数，不出现「判定对比」。</div>'
         : '');
-    var inner = scopeHint + '<div class="pm-grid" style="grid-template-columns:1fr">' +
+    var inner = scopeHint + '<div class="pm-grid jd-form" style="grid-template-columns:1fr">' +
       '<div class="pm-fi"><span class="pm-lab req">判定参数：</span><span class="pm-ctl"><div class="tid-clearable">' +
       '<input type="text" value="' + esc(j.param) + '" oninput="TIDJ.set(\'param\',this.value)" />' +
       '<button class="clr" onclick="TIDJ.set(\'param\',\'\')">✕</button></div></span></div>' +
@@ -1095,12 +1095,15 @@
       (j.paramType === '下拉选项' ? '<div class="pm-fi"><span class="pm-lab">可选项：</span><span class="pm-ctl">' + tagbox(j) + '</span></div>' : '') +
       '<div class="pm-fi"><span class="pm-lab req">判定方式：</span><span class="pm-ctl"><span class="tid-radios">' +
       ['人工判定', '系统判定'].map(function (m) { return '<label><input type="radio" name="jdM" value="' + m + '"' + (j.method === m ? ' checked' : '') + ' onchange="TIDJ.set(\'method\',this.value)" />' + m + '</label>'; }).join('') + '</span></span></div>' +
-      '<div class="pm-fi"><span class="pm-lab req">判断层级：</span><span class="pm-ctl"><span class="tid-radios">' +
+      '<div class="pm-fi"><span class="pm-lab req">判断层级：</span><span class="pm-ctl">' +
+      '<span class="tid-radios jd-level-radios">' +
       levelPool().map(function (m) {
         return '<label><input type="radio" name="jdL" value="' + m + '"' +
           (j.level === m ? ' checked' : '') + ' onchange="TIDJ.set(\'level\',this.value)" />' + m + '</label>';
       }).join('') +
-      '</span><span class="nv-hint">' + esc(LEVEL_HINT[j.level] || '') + '</span></div>' +
+      '</span>' +
+      (LEVEL_HINT[j.level] ? '<span class="nv-hint">' + esc(LEVEL_HINT[j.level]) + '</span>' : '') +
+      '</span></div>' +
       '</div>';
     if (manual) {
       inner += '<div class="pm-need" style="margin-top:16px">判定方式=人工判定：检测员手工录入结论，系统不执行逻辑校验，下方判定规则面板整体隐藏。</div>';
