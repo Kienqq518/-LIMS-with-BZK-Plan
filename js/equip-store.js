@@ -2,7 +2,7 @@
  * 设备台账 Mock Store（设备管理 + 样品试验「检测设备」共用）
  */
 (function (global) {
-  var STORAGE_KEY = 'lims-equip-store-v14';
+  var STORAGE_KEY = 'lims-equip-store-v15';
 
   var DEPTS = ['材料检测组', '应敏科技1', '电气检测组', '力学检测组', '数蚕智能', '应敏科技', '未来实验室'];
   var AREAS = ['控制室', '智能力学室', '材料试验区', '智能高压室', '智能样品室', '数智化电气试验区', '无人化电缆试验区', '环境试验区', '综合试验区'];
@@ -346,6 +346,91 @@
         linkedTests: [],
         history: [],
         maintain: []
+      },
+      /* ── 样品数据·试验信息对齐线上检测设备（2026-04-15 从 wz 回填） ── */
+      {
+        id: 'eq_ym_wrh_01',
+        code: 'YM-WRH-01',
+        name: '电缆直流电阻快速测量系统-无人化版',
+        model: 'YWZL-G 100',
+        dept: '应敏科技',
+        area: '无人化电缆试验区',
+        certNo: '', accuracy: '', info: '', remark: '',
+        needCalib: true, lastCalib: '', cycleY: 1, cycleM: 0, cycleD: 0, nextCalib: '',
+        agency: '', warnDays: 30, maxError: '', calibStatus: '正常', enabled: true,
+        files: [], linkedTests: [], history: [], maintain: []
+      },
+      {
+        id: 'eq_ym_wrh_07',
+        code: 'YM-WRH-07',
+        name: '热延伸试验箱',
+        model: '01',
+        dept: '应敏科技',
+        area: '无人化电缆试验区',
+        certNo: '', accuracy: '', info: '', remark: '',
+        needCalib: true, lastCalib: '', cycleY: 1, cycleM: 0, cycleD: 0, nextCalib: '',
+        agency: '', warnDays: 30, maxError: '', calibStatus: '正常', enabled: true,
+        files: [], linkedTests: [], history: [], maintain: []
+      },
+      {
+        id: 'eq_ybkc02',
+        code: 'YBKC-02',
+        name: '数显卡尺',
+        model: '(0～300)mm/0.01mm',
+        dept: '未来实验室',
+        area: '材料试验区',
+        certNo: '', accuracy: '0.01 mm', info: '', remark: '',
+        needCalib: true, lastCalib: '', cycleY: 1, cycleM: 0, cycleD: 0, nextCalib: '',
+        agency: '', warnDays: 30, maxError: '', calibStatus: '正常', enabled: true,
+        files: [], linkedTests: [], history: [], maintain: []
+      },
+      {
+        id: 'eq_ybkc03',
+        code: 'YBKC-03',
+        name: '数显卡尺',
+        model: '(0～300)mm/0.01mm',
+        dept: '未来实验室',
+        area: '材料试验区',
+        certNo: '', accuracy: '0.01 mm', info: '', remark: '',
+        needCalib: true, lastCalib: '', cycleY: 1, cycleM: 0, cycleD: 0, nextCalib: '',
+        agency: '', warnDays: 30, maxError: '', calibStatus: '正常', enabled: true,
+        files: [], linkedTests: [], history: [], maintain: []
+      },
+      {
+        id: 'eq_df291968',
+        code: 'DF291968',
+        name: '台式测厚仪',
+        model: '(0～12.7)mm/0.001mm',
+        dept: '未来实验室',
+        area: '材料试验区',
+        certNo: '', accuracy: '0.001 mm', info: '', remark: '',
+        needCalib: true, lastCalib: '', cycleY: 1, cycleM: 0, cycleD: 0, nextCalib: '',
+        agency: '', warnDays: 30, maxError: '', calibStatus: '正常', enabled: true,
+        files: [], linkedTests: [], history: [], maintain: []
+      },
+      {
+        id: 'eq_33225991',
+        code: '33225991',
+        name: '数显千分尺',
+        model: '(0~25)mm/0.001mm',
+        dept: '未来实验室',
+        area: '材料试验区',
+        certNo: '', accuracy: '', info: '', remark: '',
+        needCalib: true, lastCalib: '', cycleY: 1, cycleM: 0, cycleD: 0, nextCalib: '',
+        agency: '', warnDays: 30, maxError: '', calibStatus: '正常', enabled: true,
+        files: [], linkedTests: [], history: [], maintain: []
+      },
+      {
+        id: 'eq_2412060102',
+        code: '2412060102',
+        name: '中高端高低温试验箱',
+        model: 'YRD-150A',
+        dept: '应敏科技',
+        area: '环境试验区',
+        certNo: '', accuracy: '', info: '', remark: '',
+        needCalib: true, lastCalib: '', cycleY: 1, cycleM: 0, cycleD: 0, nextCalib: '',
+        agency: '', warnDays: 30, maxError: '', calibStatus: '正常', enabled: true,
+        files: [], linkedTests: [], history: [], maintain: []
       },
       {
         id: 'eq_yfg150',
@@ -1026,6 +1111,14 @@
     if (!d) return '';
     return '[' + d.code + '] ' + d.name;
   }
+  /* 试验信息「检测设备」多选标签口径：编码 名称【型号】，对齐线上 wz */
+  function tagLabel(d) {
+    if (!d) return '';
+    return d.code + ' ' + d.name + (d.model ? '【' + d.model + '】' : '');
+  }
+  function tagLabelsEnabled() {
+    return listEnabled().map(tagLabel).filter(Boolean);
+  }
 
   function pathFromTrail(trail) {
     return trail.join(' - ');
@@ -1060,6 +1153,8 @@
     upsert: upsert,
     remove: remove,
     displayLabel: displayLabel,
+    tagLabel: tagLabel,
+    tagLabelsEnabled: tagLabelsEnabled,
     allTestLeaves: allTestLeaves,
     clone: clone,
     reset: function () { var s = defaultSeed(); save(s); return s; }

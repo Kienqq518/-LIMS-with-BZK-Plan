@@ -36,24 +36,56 @@
       '2411020108 智能型数字电桥【QJ-36】',
       '2412030104 电缆保护管力学性能试验机【YWDW-100】',
       '2412060102 中高端高低温试验箱【YRD-150A】',
-      '2426801 电缆机械性能检测终端【YMWJ-XL4】',
-      '3236 水银温度计【(0~100)°C】',
       '33225991 数显千分尺【(0~25)mm/0.001mm】',
-      'CS0001 测试同步设备【ococo】',
-      'DF291968 台式测厚仪【(0~12.7)mm/0.001mm】',
-      'YM-WRH-01 电缆直流电阻快速测量系统-无人化版【YWZL-G 100】'
+      'DF291968 台式测厚仪【(0～12.7)mm/0.001mm】',
+      'YBKC-02 数显卡尺【(0～300)mm/0.01mm】',
+      'YBKC-03 数显卡尺【(0～300)mm/0.01mm】',
+      'LX-05 微机控制电子万能试验机【LD26504】',
+      'YM-WRH-01 电缆直流电阻快速测量系统-无人化版【YWZL-G 100】',
+      'YM-WRH-02 全自动绝缘厚度测试仪（无人化版）【YWD-11F】',
+      'YM-WRH-03 绝缘层机械性能智能测试系统-无人化版【YWL-5D】',
+      'YM-WRH-04 电缆热延伸全自动检测系统-无人化版【YWH-6D】',
+      'YM-WRH-05 电缆热收缩试验智能检测系统-无人化版【YRSC-200I】',
+      'YM-WRH-07 热延伸试验箱【01】'
     ]
   };
 
-  /* ── 原型演示数据：按试验名命中，未命中走通用默认 ─────────────────────── */
+  function deviceOptions() {
+    if (global.EquipStore && typeof EquipStore.tagLabelsEnabled === 'function') {
+      var live = EquipStore.tagLabelsEnabled();
+      if (live && live.length) return live;
+    }
+    return DICT.devices;
+  }
+
+  /* ── 试验信息种子：2026-04-15 按 wz 电力电缆 YJV / YJV22 编辑试验抽屉回填 ─ */
+  var STD_12706_2 = 'GBT 12706.2-2020额定电压1kV(Um1.2kV)到35kV(Um40.5kV)挤包绝缘电力电缆及附件 第2部分：额定电压6kV(Um=7.2kV)到30kV(Um=36kV)电缆';
+  var STD_2951_11 = 'GBT 2951.11-2008 电缆和光缆绝缘和护套材料通用试验方法 第11部分：通用试验方法——厚度和外形尺寸测量——机械性能试验';
+  var STD_3956 = 'GBT 3956-2008 电缆的导体';
+  var STD_2951_21 = 'GBT 2951.21-2008 电缆和光缆绝缘和护套材料通用试验方法 第21部分：弹性体混合料专用试验方法—耐臭氧试验－热延伸试验－浸矿物油试验';
+  var STD_2951_13 = 'GBT 2951.13-2008电缆和光缆绝缘和护套材料通用试验方法 第13部分：通用试验方法-密度测定方法-吸水试验-收缩试验';
+  var EQ = {
+    bridge: '2411020108 智能型数字电桥【QJ-36】',
+    wrh01: 'YM-WRH-01 电缆直流电阻快速测量系统-无人化版【YWZL-G 100】',
+    wrh02: 'YM-WRH-02 全自动绝缘厚度测试仪（无人化版）【YWD-11F】',
+    wrh03: 'YM-WRH-03 绝缘层机械性能智能测试系统-无人化版【YWL-5D】',
+    wrh04: 'YM-WRH-04 电缆热延伸全自动检测系统-无人化版【YWH-6D】',
+    wrh05: 'YM-WRH-05 电缆热收缩试验智能检测系统-无人化版【YRSC-200I】',
+    wrh07: 'YM-WRH-07 热延伸试验箱【01】',
+    ybkc02: 'YBKC-02 数显卡尺【(0～300)mm/0.01mm】',
+    ybkc03: 'YBKC-03 数显卡尺【(0～300)mm/0.01mm】',
+    df: 'DF291968 台式测厚仪【(0～12.7)mm/0.001mm】',
+    lx05: 'LX-05 微机控制电子万能试验机【LD26504】',
+    oven: '2412060102 中高端高低温试验箱【YRD-150A】',
+    pipe: '2412030104 电缆保护管力学性能试验机【YWDW-100】'
+  };
   var PRESET = {
     '导体直流电阻': {
-      code: 'dcdz', fee: '0', quality: '',
-      categories: ['例行试验', '型式试验', '抽样试验'],
-      basis: [{ std: 'GBT 3956-2008 电缆的导体', clause: '' },
-              { std: 'GBT 12706.2-2020 额定电压1kV(Um1.2kV)到35kV(Um40.5kV)挤包绝缘电力电缆及附件 第2部分', clause: '16.2' }],
-      deviceMode: '设备', devices: ['YM-WRH-01 电缆直流电阻快速测量系统-无人化版【YWZL-G 100】', '2411020108 智能型数字电桥【QJ-36】'],
-      process: '取三相试样各 1m，用直流电桥法测量每根导体在 20℃ 下的电阻值并换算至 1km 长度。',
+      code: 'dcdz', fee: '5', quality: '',
+      categories: ['抽样试验', '例行试验', '型式试验'],
+      basis: [{ std: STD_12706_2, clause: '' }, { std: STD_3956, clause: '' }],
+      deviceMode: '设备', devices: [EQ.wrh01, EQ.bridge],
+      process: '',
       req: '每根导体在20℃下1km长度的直流电阻（R₂₀）不超过GB/T 3956表1/表2规定的相应最大值',
       remark: '', hasSubItems: false, subItems: [],
       makeSample: true, sampleSegments: 1, segFlag: true, specimenQty: 1, specimenCode: '',
@@ -62,9 +94,11 @@
     '结构尺寸检查— 导体&绝缘厚度&金属屏蔽': {
       code: 'jgcc1', fee: '0', quality: '',
       categories: ['型式试验', '抽样试验'],
-      basis: [{ std: 'GBT 12706.2-2020 额定电压1kV(Um1.2kV)到35kV(Um40.5kV)挤包绝缘电力电缆及附件 第2部分', clause: '16.4、16.5' }],
-      deviceMode: '设备', devices: ['DF291968 台式测厚仪【(0~12.7)mm/0.001mm】', '33225991 数显千分尺【(0~25)mm/0.001mm】'],
-      process: '', req: '绝缘厚度、外护套厚度等符合标准', remark: '',
+      basis: [{ std: STD_2951_11, clause: '8.1' }, { std: STD_12706_2, clause: '17.4、17.5.1-2、17.11' }, { std: STD_3956, clause: '' }],
+      deviceMode: '设备', devices: [EQ.ybkc02, EQ.wrh03, EQ.df],
+      process: '1.试验项-导体：导体结构-目视判断；导体单丝根数-非实心导体时逐根计数；导体直径-用游标卡尺或千分尺测量。\n2.绝缘厚度测量：沿轴向截取约100mm试样，按GB/T 2951.11第8.1节制备横截面，沿圆周均匀取6点测厚。\n3.金属屏蔽：截取约100mm试样暴露金属屏蔽层；测铜带厚度3处、铜带宽度与搭盖宽度各3处。',
+      req: '导体：符合GB/T 3956规定；绝缘：最小厚度≥标称值×90%-0.1mm【第17.5.2节式(4)】；偏心率(t_max-t_min)/t_max≤0.15【式(5)】；铜带屏蔽：搭盖率平均值≥15%且每处≥5%；铜带厚度最小值≥标称值×90%；',
+      remark: '',
       hasSubItems: true,
       subItems: [
         { name: '导体', code: 'jgcc1_cond', req: '符合GB/T 3956规定；' },
@@ -75,16 +109,16 @@
       coreMode: '每芯（只检测主线）'
     },
     '结构尺寸检查— 导体&绝缘厚度': {
-      code: 'jgcc1', fee: '0', quality: '',
-      categories: ['型式试验', '抽样试验'],
+      code: 'jgcc1', fee: '12', quality: '',
+      categories: ['型式试验', '抽样试验', '例行试验'],
       basis: [
-        { std: 'GBT 3956-2008 电缆的导体', clause: '' },
-        { std: 'GBT 2951.11-2008 电缆和光缆绝缘和护套材料通用试验方法', clause: '' },
-        { std: 'GBT 12706.2-2020 额定电压1kV(Um1.2kV)到35kV(Um40.5kV)挤包绝缘电力电缆及附件 第2部分', clause: '17.5.2' }
+        { std: STD_2951_11, clause: '8.1' },
+        { std: STD_12706_2, clause: '17.4、17.5.1-2、17.11' },
+        { std: STD_3956, clause: '' }
       ],
-      deviceMode: '设备', devices: ['DF291968 台式测厚仪【(0~12.7)mm/0.001mm】', 'YBKC-02 投影仪'],
-      process: '',
-      req: '导体：符合GB/T 3956规定；绝缘厚度测量：最小厚度≥标称值×90%-0.1mm；偏心率(t_max-t_min)/t_max≤0.15',
+      deviceMode: '设备', devices: [EQ.wrh02, EQ.wrh03, EQ.ybkc02, EQ.ybkc03, EQ.df],
+      process: '1.试验项-导体：\n导体结构-目视判断，从下拉选项中选择：实心导体 / 非紧压绞合圆形 / 紧压绞合圆形。导体单丝根数-非实心导体时，逐根计数单丝总数。导体直径-用游标卡尺或千分尺测量导体外径。\n2.试验项：绝缘厚度测量：\n沿轴向截取约 100mm 试样，按 GB/T 2951.11—2008 第8.1节制备横截面（截面需平整，切口垂直于轴向）。取 max(3根, 总芯数×10%) 中较大值（最少3根）。每根选取的绝缘线芯为 1个样段，每样段截取 1个试样。在制备好的横截面上，沿圆周均匀取6个测量点，使用投影仪或显微测厚仪逐点测量绝缘厚度 tᵢ（i=1~6），每点保留2位小数。',
+      req: '导体：符合GB/T 3956规定；绝缘：最小厚度≥标称值×90%-0.1mm【第17.5.2节式(4)】；偏心率(t_max-t_min)/t_max≤0.15【式(5)】；',
       remark: '',
       hasSubItems: true,
       subItems: [
@@ -97,9 +131,9 @@
     '结构尺寸检查— 金属屏蔽': {
       code: 'jgcc2', fee: '0', quality: '',
       categories: ['型式试验', '抽样试验'],
-      basis: [{ std: 'GBT 12706.2-2020 额定电压1kV(Um1.2kV)到35kV(Um40.5kV)挤包绝缘电力电缆及附件 第2部分', clause: '' }],
-      deviceMode: '设备', devices: ['33225991 数显千分尺【(0~25)mm/0.001mm】'],
-      process: '截取约 100mm 试样，暴露金属屏蔽层；沿圆周测铜带厚度 3 处；在 3 处测铜带宽度与搭盖宽度。',
+      basis: [{ std: STD_12706_2, clause: '' }],
+      deviceMode: '目测', devices: [],
+      process: '',
       req: '铜带屏蔽：搭盖率平均值≥15%且每处≥5%；铜带厚度最小值≥标称值×90%',
       remark: '',
       hasSubItems: false, subItems: [],
@@ -109,12 +143,9 @@
     '结构尺寸检查— 非金属护套&钢带铠装': {
       code: 'jgcc3b', fee: '0', quality: '',
       categories: ['型式试验', '抽样试验'],
-      basis: [
-        { std: 'GBT 12706.2-2020 额定电压1kV(Um1.2kV)到35kV(Um40.5kV)挤包绝缘电力电缆及附件 第2部分', clause: '17.8、17.5.3' },
-        { std: 'GBT 2951.11-2008 电缆和光缆绝缘和护套材料通用试验方法', clause: '' }
-      ],
-      deviceMode: '设备', devices: ['YBKC-02 投影仪'],
-      process: '整缆截取约 100mm：剥开外护套测钢带厚度 3 处；横截面测外护套厚度 6 点。',
+      basis: [{ std: STD_12706_2, clause: '17.8、17.5.3' }, { std: STD_2951_11, clause: '' }],
+      deviceMode: '设备', devices: [EQ.ybkc02],
+      process: '',
       req: '钢带平均厚度 ≥ 标称×90%；外护套最小厚度 ≥ 标称×80%-0.2mm',
       remark: '铜芯：YJV22、YJV23；铝芯：YJLV22（钢带铠装代号22/23）',
       hasSubItems: true,
@@ -128,13 +159,10 @@
     'XLPE绝缘的收缩试验': {
       code: 'sssy', fee: '0', quality: '',
       categories: ['型式试验'],
-      basis: [
-        { std: 'GBT 12706.2-2020 额定电压1kV(Um1.2kV)到35kV(Um40.5kV)挤包绝缘电力电缆及附件 第2部分', clause: '19.18.2' },
-        { std: 'GBT 2951.13-2008 电缆和光缆绝缘和护套材料通用试验方法', clause: '10' }
-      ],
-      deviceMode: '设备', devices: [],
-      process: '标志间长 L₀=200mm；130℃ 处理 1h 后测 L₁；收缩率=(L₀−L₁)/L₀×100%。',
-      req: '绝缘收缩率 ≤ 4%',
+      basis: [{ std: STD_12706_2, clause: '' }, { std: STD_2951_13, clause: '' }],
+      deviceMode: '设备', devices: [EQ.wrh05, EQ.oven],
+      process: '',
+      req: '每端收缩量最大值 ≤ 4mm；出处：GB/T 12706.2—2020 第19.18.2节、表15 XLPE列',
       remark: '',
       hasSubItems: false, subItems: [],
       makeSample: true, sampleSegments: 1, segFlag: true, specimenQty: 1, specimenCode: '',
@@ -143,77 +171,65 @@
     '老化前绝缘的机械性能试验': {
       code: 'lhjx_insul', fee: '0', quality: '',
       categories: ['型式试验'],
-      basis: [
-        { std: 'GBT 2951.11-2008 电缆和光缆绝缘和护套材料通用试验方法', clause: '9.1' },
-        { std: 'GBT 12706.2-2020', clause: '表20' }
-      ],
-      deviceMode: '设备', devices: ['LX-05 拉力试验机'],
-      process: '每样段裁 5 个哑铃试片，测宽度/厚度后拉伸，取中间值判定。',
-      req: '老化前：抗张强度中间值≥12.5 N/mm²；断裂伸长率中间值≥200%',
+      basis: [{ std: STD_2951_11, clause: '' }, { std: STD_12706_2, clause: '' }],
+      deviceMode: '设备', devices: [EQ.lx05],
+      process: '',
+      req: '老化前：抗张强度中间值≥12.5 N/mm²；断裂伸长率中间值≥200%（依据表20）',
       remark: '',
       hasSubItems: false, subItems: [],
       makeSample: true, sampleSegments: 1, segFlag: true, specimenQty: 1, specimenCode: '',
       coreMode: '每芯（只检测主线）'
     },
     '非金属护套老化前的机械性能试验': {
-      code: 'fjslh', fee: '0', quality: '',
+      code: 'lhjx_sheath', fee: '0', quality: '',
       categories: ['型式试验'],
-      basis: [
-        { std: 'GBT 12706.2-2020', clause: '19.6.4、表21' },
-        { std: 'GBT 2951.11-2008', clause: '9.2.1' }
-      ],
-      deviceMode: '设备', devices: ['LX-05 拉力试验机'],
-      process: '取护套料制成标准哑铃试片，老化前测抗张强度与断裂伸长率，取中间值。',
-      req: '老化前：护套抗张强度和断裂伸长率中间值不低于表21规定',
+      basis: [{ std: STD_2951_11, clause: '' }, { std: STD_12706_2, clause: '' }],
+      deviceMode: '设备', devices: [EQ.lx05],
+      process: '',
+      req: '老化前：护套抗张强度和断裂伸长率中间值不低于表21规定（依据护套混合料类型：ST₁/ST₂/ST₃/ST₇/ST₈/SE₁分别对应不同限值）；出处：第19.6.4节、表21',
       remark: '',
       hasSubItems: false, subItems: [],
       makeSample: false, sampleSegments: 1, segFlag: false, specimenQty: 3, specimenCode: '',
       coreMode: ''
     },
-    /* 落锤冲击（DL/T 802.3 §6.5.4）：标准统计的 10 个对象是 10 根试样，不是样段。
-     * 制样=是、试样数量=10、样段不启用；结论按层级=试验 对这 10 条试样数据行计数。 */
     '落锤冲击': {
       code: 'lc', fee: '0', quality: 'A',
       categories: ['型式试验', '抽样试验'],
       basis: [{ std: 'DLT 802.3-2023 电力电缆导管技术条件 第3部分：实壁类塑料电缆导管', clause: '6.5.4' }],
-      deviceMode: '设备', devices: ['2412030104 电缆保护管力学性能试验机【YWDW-100】'],
+      deviceMode: '设备', devices: [EQ.pipe],
       process: '截取 (200±10) mm 试样 10 根，按规定锤型与落高各冲击一次，逐根记录是否破裂。',
       req: '取10个试样，每个冲击一次，至少9个不破裂',
       remark: '', hasSubItems: false, subItems: [],
       makeSample: true, sampleSegments: 1, segFlag: false, specimenQty: 10, specimenCode: '',
       coreMode: ''
     },
-    /* 图3/图4：GB/T 2951.11-2008 表5 护套料老化前机械性能 */
     '非金属护套老化前机械性能': {
       code: 'fjslh', fee: '0', quality: '',
       categories: ['型式试验'],
-      basis: [{ std: 'GBT 2951.11-2008 电缆和光缆绝缘和护套材料通用试验方法', clause: '9.2.1' }],
-      deviceMode: '设备', devices: ['2411020108 智能型数字电桥【QJ-36】'],
-      process: '取护套料制成标准哑铃试片，老化前在规定拉伸速度下测抗张强度与断裂伸长率，取中间值。',
+      basis: [{ std: STD_2951_11, clause: '9.2.1' }],
+      deviceMode: '设备', devices: [EQ.lx05],
+      process: '',
       req: '抗张强度中间值≥12.5 N/mm²；断裂伸长率中间值≥150%', remark: '',
       hasSubItems: false, subItems: [],
       makeSample: false, sampleSegments: 1, segFlag: false, specimenQty: 3, specimenCode: '',
       coreMode: ''
     },
-    /* 图5/图6：GB/T 12706.2-2020 热延伸，逐相判定 ⇒ 层级=线芯 */
     'XLPE绝缘的热延伸试验': {
-      code: 'rexys', fee: '0', quality: '',
-      categories: ['型式试验'],
-      basis: [{ std: 'GBT 2951.21-2008 电缆和光缆绝缘和护套材料通用试验方法', clause: '14.3' },
-              { std: 'GBT 12706.2-2020 额定电压1kV(Um1.2kV)到35kV(Um40.5kV)挤包绝缘电力电缆及附件 第2部分', clause: '17.5.4' }],
-      deviceMode: '设备', devices: ['DF291968 台式测厚仪【(0~12.7)mm/0.001mm】'],
-      process: '每相取绝缘试样各 3 根，在 200℃ 烘箱内施加 20N/mm² 载荷 15min 测伸长率，冷却后再测永久伸长率。',
-      req: '负荷下伸长率 ≤ 175%；冷却后永久伸长率 ≤ 15%', remark: '',
+      code: 'rysj', fee: '0', quality: '',
+      categories: ['抽样试验', '型式试验', '例行试验'],
+      basis: [{ std: STD_12706_2, clause: '' }, { std: STD_2951_21, clause: '' }],
+      deviceMode: '设备', devices: [EQ.wrh07, EQ.wrh04],
+      process: '',
+      req: '①负荷下最大伸长率 ≤ 175%；②冷却后最大永久伸长率 ≤ 15%；出处：GB/T 12706.2—2020 表15 XLPE列',
+      remark: '仅适用YJ系列',
       hasSubItems: false, subItems: [],
       makeSample: true, sampleSegments: 1, segFlag: true, specimenQty: 1, specimenCode: '',
       coreMode: '每芯（只检测主线）'
     },
-    /* 图7：结构尺寸检查— 非金属护套（原「结构尺寸检查（铜带屏蔽）」改名重配） */
     '结构尺寸检查— 非金属护套': {
       code: 'jgcc3a', fee: '0', quality: '',
-      categories: ['抽样试验', '型式试验'],
-      basis: [{ std: 'GBT 12706.2-2020额定电压1kV(Um1.2kV)到35kV(Um40.5kV挤包绝缘电力电缆及附件 第2部分', clause: '14.3，附录A' },
-              { std: 'GBT 2951.11-2008 电缆和光缆绝缘和护套材料通用试验方法', clause: '8.2' }],
+      categories: ['抽样试验', '型式试验', '例行试验'],
+      basis: [{ std: STD_12706_2, clause: '' }, { std: STD_2951_11, clause: '' }],
       deviceMode: '目测', devices: [],
       process: '',
       req: '外护套最小厚度 ≥ 外护套标称厚度 × 80% - 0.2mm；出处：GB/T 12706.2—2020 第17.5.3节',
@@ -223,6 +239,13 @@
       coreMode: '整缆'
     }
   };
+  /* 线上偶发无空格写法，别名到同一份种子 */
+  PRESET['结构尺寸检查—导体&绝缘厚度&金属屏蔽'] = PRESET['结构尺寸检查— 导体&绝缘厚度&金属屏蔽'];
+  PRESET['结构尺寸检查—导体&绝缘厚度'] = PRESET['结构尺寸检查— 导体&绝缘厚度'];
+  PRESET['结构尺寸检查 — 金属屏蔽'] = PRESET['结构尺寸检查— 金属屏蔽'];
+  PRESET['结构尺寸检查—金属屏蔽'] = PRESET['结构尺寸检查— 金属屏蔽'];
+  PRESET['结构尺寸检查—非金属护套&钢带铠装'] = PRESET['结构尺寸检查— 非金属护套&钢带铠装'];
+  PRESET['结构尺寸检查—非金属护套'] = PRESET['结构尺寸检查— 非金属护套'];
 
   var DEFAULTS = {
     code: '', fee: '0', quality: '', categories: [],
@@ -428,7 +451,7 @@
     var box = $(id);
     if (!box) return;
     var key = id === 'tidCategories' ? 'categories' : 'devices';
-    var opts = id === 'tidCategories' ? DICT.category : DICT.devices;
+    var opts = id === 'tidCategories' ? DICT.category : deviceOptions();
     var ph = id === 'tidCategories' ? '请选择' : '请选择检测设备';
     var popOpen = box.classList.contains('open');
     box.outerHTML = msel(id, TID.state[key], opts, ph);
@@ -507,7 +530,7 @@
         ['目测', '设备'].map(function (m) {
           return '<label><input type="radio" name="tidDev" value="' + m + '"' + (st.deviceMode === m ? ' checked' : '') + ' onchange="TID.set(\'deviceMode\',this.value)" />' + m + '</label>';
         }).join('') + '</div>' +
-        (st.deviceMode === '设备' ? '<div style="flex:1 1 320px;min-width:0">' + msel('tidDevices', st.devices, DICT.devices, '请选择检测设备') + '</div>' : '') +
+        (st.deviceMode === '设备' ? '<div style="flex:1 1 320px;min-width:0">' + msel('tidDevices', st.devices, deviceOptions(), '请选择检测设备') + '</div>' : '') +
         '</div>', true) +
       item('试验过程', false, '<textarea placeholder="请输入" oninput="TID.set(\'process\',this.value)">' + esc(st.process) + '</textarea>', true) +
       item('标准要求', false, '<textarea placeholder="请输入" oninput="TID.set(\'req\',this.value)">' + esc(st.req) + '</textarea>', true) +
