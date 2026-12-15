@@ -306,6 +306,7 @@
         { name: '铜带最小搭盖率', symbol: 'η_min', unit: '%', remark: '', multi: false, type: '最小值', v: { minOp: '≥', min: '5' } }
       ] }
     ],
+    /* 标称值顺序对齐线上采集配置：最少单线 → 最大直径 → 最小直径 → 紧压直径范围 → 绝缘/偏心 */
     '结构尺寸检查— 导体&绝缘厚度': [
       { sub: '导体', items: [
         { name: '导体最少单线数量', symbol: '', unit: '根', remark: '', multi: true, type: '最小值',
@@ -316,7 +317,6 @@
                  ['紧压绞合圆形', { a: '25', b: '50' }, '6'], ['紧压绞合圆形', { a: '70', b: '95' }, '15'],
                  ['紧压绞合圆形', { a: '120', b: '150' }, '18'], ['紧压绞合圆形', { a: '150', b: '185' }, '30'],
                  ['紧压绞合圆形', { a: '240', b: '300' }, '34']] },
-        seedCompactDia('结构尺寸检查— 导体&绝缘厚度'),
         { name: '导体最大直径（铜芯，实心/非紧压绞合）', symbol: '', unit: 'mm', remark: '', multi: true, type: '最大值',
           vars: [{ kind: '规格参数', label: '导体结构', mode: 'fixed' }, { kind: '规格参数', label: '导体标称截面积S(mm²)', mode: 'fixed' }],
           rows: (function (flat, w) { var o = []; for (var i = 0; i < flat.length; i += w) o.push(flat.slice(i, i + w)); return o; })(
@@ -324,7 +324,8 @@
         { name: '导体最小直径（铜芯，实心）', symbol: '', unit: 'mm', remark: '', multi: true, type: '最小值',
           vars: [{ kind: '规格参数', label: '导体结构', mode: 'fixed' }, { kind: '规格参数', label: '导体标称截面积S(mm²)', mode: 'fixed' }],
           rows: (function (flat, w) { var o = []; for (var i = 0; i < flat.length; i += w) o.push(flat.slice(i, i + w)); return o; })(
-            '实心导体|25|5.5|实心导体|35|6.5|实心导体|50|7.5|实心导体|70|9.1|实心导体|95|10.7|实心导体|120|12.1|实心导体|150|13.5|实心导体|185|15.0|实心导体|240|17.2|实心导体|300|19.3'.split('|'), 3) }
+            '实心导体|25|5.5|实心导体|35|6.5|实心导体|50|7.5|实心导体|70|9.1|实心导体|95|10.7|实心导体|120|12.1|实心导体|150|13.5|实心导体|185|15.0|实心导体|240|17.2|实心导体|300|19.3'.split('|'), 3) },
+        seedCompactDia('结构尺寸检查— 导体&绝缘厚度')
       ] },
       { sub: '绝缘厚度测量', items: [
         { name: '绝缘标称厚度', symbol: 't_n', unit: 'mm', remark: 'GBT 12706.2 表8', multi: false, type: '单值', v: { single: '3.4' } },
@@ -1827,6 +1828,22 @@
       '测量参数|导体类型': { order: 7, cover: true },
       '计算参数|平均值': { order: 8, cover: false },
       '计算参数|20℃导体直流电阻': { order: 9, cover: false }
+    },
+    /* 线上 YJV「结构尺寸检查— 导体&绝缘厚度」采集配置共 13 条（无预设值/控制参数） */
+    '结构尺寸检查— 导体&绝缘厚度': {
+      '标称值|导体最少单线数量': { order: 1, cover: false },
+      '标称值|导体最大直径（铜芯，实心/非紧压绞合）': { order: 2, cover: false },
+      '标称值|导体最小直径（铜芯，实心）': { order: 3, cover: false },
+      '标称值|导体最大最小直径（紧压绞合圆型）': { order: 4, cover: false },
+      '标称值|绝缘标称厚度': { order: 5, cover: false },
+      '标称值|偏心率标称最大值': { order: 6, cover: false },
+      '测量参数|导体结构': { order: 7, cover: true },
+      '测量参数|导体单丝根数': { order: 8, cover: true },
+      '测量参数|导体直径': { order: 9, cover: true },
+      '测量参数|绝缘各测量点厚度': { order: 10, cover: true },
+      '计算参数|绝缘厚度最小值': { order: 11, cover: false },
+      '计算参数|绝缘厚度最大值': { order: 12, cover: false },
+      '计算参数|偏心率': { order: 13, cover: false }
     },
     /* 线上 DS实壁_直管 尺寸检查（1–17）；带承口另有 18–20 */
     '尺寸检查': {

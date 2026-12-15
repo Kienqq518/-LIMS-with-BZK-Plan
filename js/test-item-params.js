@@ -45,9 +45,10 @@
       preset: ['导体假设直径(mm)', '线缆成缆系数', '屏蔽总厚度(mm)', '金属屏蔽层直径增量(mm)']
     },
     '结构尺寸检查— 导体&绝缘厚度': {
-      measured: ['导体单丝根数(根)', '导体直径(mm)', '绝缘各测量点厚度(mm)', '导体结构'],
+      measured: ['导体结构', '导体单丝根数(根)', '导体直径(mm)', '绝缘各测量点厚度(mm)'],
       computed: ['绝缘厚度最小值(mm)', '绝缘厚度最大值(mm)', '偏心率(%)'],
-      preset: ['导体假设直径(mm)', '线缆成缆系数']
+      /* 线上该试验「导体」子项无控制参数 */
+      preset: []
     },
     '结构尺寸检查— 金属屏蔽': {
       measured: ['铜带厚度(mm)', '铜带宽度 1(mm)', '搭盖宽度 1(mm)', '铜带宽度 2(mm)', '搭盖宽度 2(mm)', '铜带宽度 3(mm)', '搭盖宽度 3(mm)'],
@@ -168,15 +169,8 @@
         vars: { spec: ['导体标称截面积S(mm²)'], preset: { test: '', params: [] }, measured: { test: '', params: [] }, computed: { test: '', params: [] } },
         rows: [['25', '0.2'], ['35', '0.2'], ['50', '0.3']] }
     ],
-    '结构尺寸检查— 导体&绝缘厚度': [
-      { name: '导体假设直径', subItem: '导体', symbol: 'd_L', unit: 'mm', show: true, sort: 3, remark: '',
-        mappingOn: true, mappingType: '离散映射',
-        vars: { spec: ['导体标称截面积S(mm²)'], preset: { test: '', params: [] }, measured: { test: '', params: [] }, computed: { test: '', params: [] } },
-        rows: [['25', '5.6'], ['35', '6.7'], ['50', '8.0'], ['70', '9.4'], ['95', '11.0'], ['120', '12.4'],
-               ['150', '13.8'], ['185', '15.3'], ['240', '17.5'], ['300', '19.5']] },
-      { name: '线缆成缆系数', subItem: '导体', symbol: 'K', unit: '', show: true, sort: 4, remark: '',
-        mappingOn: false, fixedValue: '2.16', rows: [] }
-    ],
+    /* 线上 YJV「结构尺寸检查— 导体&绝缘厚度」：导体子项无控制参数 */
+    '结构尺寸检查— 导体&绝缘厚度': [],
     '结构尺寸检查— 金属屏蔽': [],
     'XLPE绝缘的收缩试验': [
       { name: '标志间长', symbol: 'L₀', unit: 'mm', show: true, sort: 2,
