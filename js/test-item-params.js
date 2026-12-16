@@ -207,6 +207,58 @@
       rows: rows.map(function (r) { return r.slice(); })
     };
   }
+  /** 屏蔽总厚度 · 条件映射演示规则（绕包方式 + 搭盖率均值分支 → 公式计算） */
+  function shieldThicknessCondRules(wrapTest, rateTest) {
+    var wrap = wrapTest || '结构尺寸检查— 非金属护套';
+    var rate = rateTest || '结构尺寸检查— 金属屏蔽';
+    var round = { mode: '四舍五入', digits: 2, interval: '0.01', direct: '' };
+    return [
+      {
+        logic: '当满足所有条件时',
+        ifs: [{
+          test: wrap, kind: '实测值', varName: '金属屏蔽绕包方式', op: '包含',
+          targets: ['单根金属带重叠绕包', '两层金属带间隙绕包'],
+          target: '单根金属带重叠绕包、两层金属带间隙绕包'
+        }],
+        thenVar: '屏蔽总厚度', thenMode: '公式计算', thenValue: '', formula: '', round: Object.assign({}, round)
+      },
+      {
+        logic: '按条件连接',
+        ifs: [
+          {
+            test: wrap, kind: '实测值', varName: '金属屏蔽绕包方式', op: '包含',
+            targets: ['金属带纵包'], target: '金属带纵包'
+          },
+          {
+            join: '且', test: rate, kind: '计算值', varName: '搭盖率平均值η_avg(%)', op: '≥', target: '30'
+          }
+        ],
+        thenVar: '屏蔽总厚度', thenMode: '公式计算', thenValue: '', formula: '', round: Object.assign({}, round)
+      },
+      {
+        logic: '按条件连接',
+        ifs: [
+          {
+            test: wrap, kind: '实测值', varName: '金属屏蔽绕包方式', op: '包含',
+            targets: ['金属带纵包'], target: '金属带纵包'
+          },
+          {
+            join: '且', test: rate, kind: '计算值', varName: '搭盖率平均值η_avg(%)', op: '<', target: '30'
+          }
+        ],
+        thenVar: '屏蔽总厚度', thenMode: '公式计算', thenValue: '', formula: '', round: Object.assign({}, round)
+      }
+    ];
+  }
+  function shieldThicknessCond(extra) {
+    return Object.assign({
+      name: '屏蔽总厚度', symbol: 't_s_total', unit: 'mm', show: true, remark: '',
+      mappingOn: true, mappingType: '条件映射', fixedValue: '',
+      rules: shieldThicknessCondRules(),
+      rows: [],
+      vars: { spec: [], preset: { test: '', params: [] }, measured: { test: '', params: [] }, computed: { test: '', params: [] } }
+    }, extra || {});
+  }
 
   /* ── 演示种子：与真实系统截图 / 参数配置文档一致 ─────────────────── */
   var SEED = {
@@ -240,8 +292,7 @@
         mapSpecS(ROWS_DL)),
       { name: '线缆成缆系数', symbol: 'K', unit: '', show: true, sort: 4, remark: '',
         mappingOn: false, fixedValue: '2.16', rows: [] },
-      { name: '屏蔽总厚度', symbol: 't_s_total', unit: 'mm', show: true, sort: 5, remark: '',
-        mappingOn: false, fixedValue: '1', rows: [] },
+      shieldThicknessCond({ sort: 5 }),
       Object.assign({ name: '金属屏蔽层直径增量', symbol: 'Δd_S', unit: 'mm', show: true, sort: 7, remark: '' },
         mapSpecS(ROWS_DS))
     ],
@@ -264,9 +315,11 @@
         mapSpecS(ROWS_DL)),
       { name: '线缆成缆系数', subItem: '非金属护套厚度测量', symbol: 'K', unit: '', show: true, sort: 9, remark: '',
         mappingOn: false, fixedValue: '2.16', rows: [] },
-      { name: '屏蔽总厚度', subItem: '非金属护套厚度测量', symbol: 't_s_total', unit: 'mm', show: true, sort: 10, remark: '',
-        mappingOn: true, mappingType: '条件映射', fixedValue: '', rules: [], rows: [],
-        vars: { spec: [], preset: { test: '', params: [] }, measured: { test: '', params: [] }, computed: { test: '', params: [] } } },
+      shieldThicknessCond({
+        subItem: '非金属护套厚度测量', sort: 10,
+        /* 绕包方式挂在「非金属护套」实测；搭盖率均值挂在「金属屏蔽」计算值 */
+        rules: shieldThicknessCondRules('结构尺寸检查— 非金属护套', '结构尺寸检查— 金属屏蔽')
+      }),
       Object.assign({ name: '金属屏蔽层直径增量', subItem: '非金属护套厚度测量', symbol: 'Δd_S', unit: 'mm', show: true, sort: 12, remark: '' },
         mapSpecS(ROWS_DS)),
       { name: '绝缘标称厚度', subItem: '非金属护套厚度测量', symbol: 't_in', unit: 'mm', show: true, sort: 13, remark: '',
@@ -796,9 +849,13 @@
     if (!d.name) miss.push('名称');
     if (subItemList().length && !d.subItem) miss.push('试验子项');
     if (d.mappingOn) {
-      if (!allVarsOf(d).length) miss.push('自变量');
-      if (d.mappingType === '组合映射' && allVarsOf(d).length < 2) miss.push('组合映射需 ≥2 个自变量');
-      if (d.mappingType === '条件映射' && !d.rules.length) miss.push('规则');
+      /* 条件映射：参数在规则「如果」里选，不要求勾选自变量 */
+      if (d.mappingType === '条件映射') {
+        if (!d.rules.length) miss.push('规则');
+      } else {
+        if (!allVarsOf(d).length) miss.push('自变量');
+        if (d.mappingType === '组合映射' && allVarsOf(d).length < 2) miss.push('组合映射需 ≥2 个自变量');
+      }
     } else if (!d.fixedValue) miss.push('固定值');
     if (miss.length) { (global.toast || alert)('缺少必填项：' + miss.join('、')); return; }
     var list = store();
@@ -1101,6 +1158,28 @@
   };
   P.toast = function (m) { (global.toast || alert)(m); };
 
+  /** 本地已持久化但规则为空时，回填屏蔽总厚度条件映射种子（不覆盖用户已配规则） */
+  function enrichControlsSeed(list, testName) {
+    var seeded = (SEED[testName] || []).filter(function (x) { return x.name === '屏蔽总厚度'; })[0];
+    if (!seeded || !seeded.rules || !seeded.rules.length) return;
+    (list || []).forEach(function (c) {
+      if (!c || c.name !== '屏蔽总厚度') return;
+      if (c.rules && c.rules.length) return;
+      c.mappingOn = true;
+      c.mappingType = '条件映射';
+      c.fixedValue = '';
+      c.rules = clone(seeded.rules);
+      if (!c.vars) {
+        c.vars = { spec: [], preset: { test: '', params: [] }, measured: { test: '', params: [] }, computed: { test: '', params: [] } };
+      }
+    });
+  }
+  P.enrichControlsSeed = function () {
+    if (!TID.state) return;
+    enrichControlsSeed(TID.state.controls, TID.state.name);
+    (TID.state.controls || []).forEach(normalize);
+  };
+
   /* ── 挂到抽屉：Tab 切换时渲染；打开抽屉时按试验项装载 controls ── */
   var _switch = TID.switchTab, _open = TID.open;
   TID.switchTab = function (t) { _switch.call(TID, t); if (t === 'param') renderTab(); };
@@ -1108,7 +1187,7 @@
     _open.call(TID, idx);
     var name = TID.state && TID.state.name;
     if (!TID.state.controls) TID.state.controls = name && SEED[name] ? clone(SEED[name]) : [];
-    TID.state.controls.forEach(normalize);
+    P.enrichControlsSeed();
     P.sub = 'ctrl'; P.q = { name: '', symbol: '' }; P._rin = '7.325'; P._rout = '';
     if (TID.tab === 'param') renderTab();
   };

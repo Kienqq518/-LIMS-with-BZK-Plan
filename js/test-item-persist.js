@@ -6,9 +6,10 @@
 (function (global) {
   'use strict';
 
-  var STORAGE_KEY = 'lims-test-item-persist-v7';
+  var STORAGE_KEY = 'lims-test-item-persist-v8';
   /* 升版遗留 key：读库时合并进来，避免「重新部署 / 升 STORAGE_KEY」后判定条件被清空 */
   var LEGACY_KEYS = [
+    'lims-test-item-persist-v7',
     'lims-test-item-persist-v6',
     'lims-test-item-persist-v5',
     'lims-test-item-persist-v4',
@@ -205,6 +206,8 @@
         if (TID.state) TID.state.wholeCable = TID.state.coreMode === '整缆';
         TID.switchTab(TID.tab || 'info');
       }
+      /* 回放后若屏蔽总厚度条件映射仍无规则，用种子补齐（不覆盖已有规则） */
+      if (global.TIDP && typeof TIDP.enrichControlsSeed === 'function') TIDP.enrichControlsSeed();
     };
 
     if (global.TIDP) {
