@@ -10,7 +10,19 @@
 (function (global) {
   'use strict';
 
-  var STORAGE_KEY = 'lims_formula_library_v6';
+  var STORAGE_KEY = 'lims_formula_library_v7';
+  var LEGACY_KEYS = [
+    'lims_formula_library_v6',
+    'lims_formula_library_v5',
+    'lims_formula_library_v4',
+    'lims_formula_library_v3',
+    'lims_formula_library_v2',
+    'lims_formula_library_v1'
+  ];
+  /* 脏引用特征：试验名破折号两侧空格、计算参数改名残留「线芯假设直径」等 */
+  var DIRTY_TARGET_NAMES = {
+    '线芯假设直径': '绝缘线芯假设直径'
+  };
 
   var SAMPLE_CATS = [
     { id: 'dlwz', name: '电力物资类' },
@@ -333,14 +345,67 @@
     if (!f.sampleCat) f.sampleCat = 'dlwz';
   });
 
+  function normalizeTestItemName(name) {
+    return String(name || '')
+      .replace(/结构尺寸检查\s+[—–-]\s*/g, '结构尺寸检查— ')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+  }
+
+  function isDirtyRef(r) {
+    if (!r) return true;
+    var test = String(r.testItemName || '');
+    var target = String(r.targetName || '');
+    if (/结构尺寸检查\s+[—–-]/.test(test)) return true;
+    if (DIRTY_TARGET_NAMES[target]) return true;
+    /* 钢带铠装项种子无「线芯/绝缘线芯假设直径」计算参数，历史误挂引用一律清掉 */
+    if (test.indexOf('非金属护套&钢带铠装') >= 0 &&
+        (target === '线芯假设直径' || target === '绝缘线芯假设直径')) return true;
+    return false;
+  }
+
+  function scrubDirtyRefs(db) {
+    if (!db || !Array.isArray(db.refs)) return false;
+    var before = db.refs.length;
+    var kept = [];
+    db.refs.forEach(function (r) {
+      if (isDirtyRef(r)) return;
+      var copy = clone(r);
+      var normTest = normalizeTestItemName(copy.testItemName);
+      if (normTest !== copy.testItemName) {
+        copy.testItemName = normTest;
+        copy.refKey = (copy.sampleName || '') + '|' + normTest + '|' + (copy.slot || '') + '|' + (copy.targetName || '')
+          + (copy.ruleId ? '|' + copy.ruleId : '');
+      }
+      kept.push(copy);
+    });
+    /* 去重：同 refKey 只留一条 */
+    var seen = {};
+    db.refs = kept.filter(function (r) {
+      if (seen[r.refKey]) return false;
+      seen[r.refKey] = true;
+      return true;
+    });
+    return db.refs.length !== before;
+  }
+
   function load() {
     try {
       var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        for (var i = 0; i < LEGACY_KEYS.length; i++) {
+          raw = localStorage.getItem(LEGACY_KEYS[i]);
+          if (raw) break;
+        }
+      }
       if (raw) {
         var db = JSON.parse(raw);
         (db.formulas || []).forEach(function (f) {
           if (!f.sampleCat) f.sampleCat = 'dlwz';
         });
+        if (!Array.isArray(db.refs)) db.refs = [];
+        scrubDirtyRefs(db);
+        save(db);
         return db;
       }
     } catch (e) {}
@@ -824,8 +889,8 @@
    */
   function reconcileUsageRefs(usages) {
     var db = load();
-    var keepCondKeys = {};
-    var changed = false;
+    var keepLiveKeys = {};
+    var changed = scrubDirtyRefs(db);
     (usages || []).forEach(function (u) {
       if (!u) return;
       var fid = u.formulaId;
@@ -836,13 +901,14 @@
       }
       if (!fid) return;
       var sample = u.sampleName || '电力电缆';
-      var test = u.testItemName || '';
+      var test = normalizeTestItemName(u.testItemName || '');
       var slot = u.slot || '计算参数';
-      var target = u.targetName || '未命名';
+      var target = DIRTY_TARGET_NAMES[u.targetName] || u.targetName || '未命名';
+      if (isDirtyRef({ testItemName: test, targetName: target })) return;
       var refKey = sample + '|' + test + '|' + slot + '|' + target;
       if (u.ruleId) refKey += '|' + u.ruleId;
       else if (slot === '控制参数条件映射') refKey += '|f:' + fid;
-      if (slot === '控制参数条件映射') keepCondKeys[refKey] = true;
+      keepLiveKeys[refKey] = true;
       var exists = false;
       for (var i = 0; i < db.refs.length; i++) {
         if (db.refs[i].refKey === refKey) {
@@ -874,17 +940,23 @@
         changed = true;
       }
     });
-    /* 清掉条件映射下已不存在的引用（避免幽灵计数）；保留种子/计算参数/标称值等其它 slot */
-    var next = [];
-    db.refs.forEach(function (r) {
-      if (r.slot === '控制参数条件映射' && Object.keys(keepCondKeys).length && !keepCondKeys[r.refKey]) {
-        /* 仅当本次扫描到了至少一条条件映射引用时才裁剪，避免空扫描误删 */
-        changed = true;
-        return;
-      }
-      next.push(r);
-    });
-    db.refs = next;
+    /* 清掉扫描到的活引用之外的幽灵引用（改名残留 / 已删除参数） */
+    if (Object.keys(keepLiveKeys).length) {
+      var next = [];
+      db.refs.forEach(function (r) {
+        var slot = r.slot || '';
+        var isLiveSlot = slot === '控制参数条件映射' || slot === '计算参数' || slot === '标称值';
+        var looksPersisted = r.sampleName && r.sampleName !== '电力电缆';
+        if (isLiveSlot && looksPersisted && !keepLiveKeys[r.refKey]) {
+          changed = true;
+          return;
+        }
+        /* 即便种子样「电力电缆」，改名残留目标也要删 */
+        if (isDirtyRef(r)) { changed = true; return; }
+        next.push(r);
+      });
+      db.refs = next;
+    }
     if (changed) save(db);
     return { ok: true, changed: changed, refCount: db.refs.length };
   }
@@ -902,6 +974,9 @@
         if (tag) fid = tag.formulaId;
       }
       if (!fid) return;
+      test = normalizeTestItemName(test);
+      target = DIRTY_TARGET_NAMES[target] || target || '未命名';
+      if (isDirtyRef({ testItemName: test, targetName: target })) return;
       var key = (sample || '') + '|' + (test || '') + '|' + slot + '|' + (target || '') + '|' + (ruleId || fid);
       if (seenRef[key]) return;
       seenRef[key] = true;
@@ -909,7 +984,7 @@
         sampleName: sample || '电力电缆',
         testItemName: test || '',
         slot: slot,
-        targetName: target || '未命名',
+        targetName: target,
         ruleId: ruleId || '',
         formulaId: fid,
         version: (ref && ref.version) || (parseFormulaTag(formulaStr || '') || {}).version || 1,
@@ -919,7 +994,7 @@
     }
     function walkState(st, sampleName) {
       if (!st) return;
-      var test = st.name || '';
+      var test = normalizeTestItemName(st.name || '');
       var sample = sampleName || '电力电缆';
       (st.controls || []).forEach(function (c) {
         (c.rules || []).forEach(function (r, ri) {
@@ -931,7 +1006,8 @@
       (st.calcs || []).forEach(function (g) {
         (g.params || []).forEach(function (p) {
           if (!p || !p.expr) return;
-          pushRef(sample, test, '计算参数', p.name || '未命名', '', p.expr.formulaRef, p.expr.formula);
+          var pname = DIRTY_TARGET_NAMES[p.name] || p.name || '未命名';
+          pushRef(sample, test, '计算参数', pname, '', p.expr.formulaRef, p.expr.formula);
         });
       });
       (st.nominals || []).forEach(function (g) {
@@ -947,13 +1023,23 @@
       walkState(global.TID.state, liveSample);
     }
     try {
-      var keys = [
+      var keys = [];
+      if (global.TIDPersist && global.TIDPersist.STORAGE_KEY) keys.push(global.TIDPersist.STORAGE_KEY);
+      if (global.TIDPersist && global.TIDPersist.LEGACY_KEYS) {
+        keys = keys.concat(global.TIDPersist.LEGACY_KEYS);
+      }
+      keys = keys.concat([
+        'lims-test-item-persist-v11',
+        'lims-test-item-persist-v10',
         'lims-test-item-persist-v9',
         'lims-test-item-persist-v8',
         'lims-test-item-persist-v7'
-      ];
+      ]);
       var seen = {};
+      var seenKey = {};
       keys.forEach(function (k) {
+        if (seenKey[k]) return;
+        seenKey[k] = true;
         var raw = global.localStorage.getItem(k);
         if (!raw) return;
         var db = JSON.parse(raw);
@@ -974,6 +1060,13 @@
 
   function syncRefsFromTid() {
     return reconcileUsageRefs(collectUsagesFromTid());
+  }
+
+  function scrubDirtyRefsPublic() {
+    var db = load();
+    var changed = scrubDirtyRefs(db);
+    if (changed) save(db);
+    return { ok: true, changed: changed, refCount: (db.refs || []).length };
   }
 
   global.FormulaStore = {
@@ -999,6 +1092,7 @@
     parseFormulaTag: parseFormulaTag,
     reconcileUsageRefs: reconcileUsageRefs,
     collectUsagesFromTid: collectUsagesFromTid,
-    syncRefsFromTid: syncRefsFromTid
+    syncRefsFromTid: syncRefsFromTid,
+    scrubDirtyRefs: scrubDirtyRefsPublic
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -211,6 +211,17 @@
         it.remark = SEED_REMARK[it.name];
       });
     });
+    /* 计算参数改名残留：线芯假设直径 → 绝缘线芯假设直径 */
+    var RENAME_CALC = { '线芯假设直径': '绝缘线芯假设直径' };
+    (st.calcs || []).forEach(function (g) {
+      (g.params || []).forEach(function (p) {
+        if (!p || !RENAME_CALC[p.name]) return;
+        p.name = RENAME_CALC[p.name];
+      });
+    });
+    if (st.name && /结构尺寸检查\s+[—–-]/.test(st.name)) {
+      st.name = String(st.name).replace(/结构尺寸检查\s+[—–-]\s*/g, '结构尺寸检查— ');
+    }
     return true;
   }
 

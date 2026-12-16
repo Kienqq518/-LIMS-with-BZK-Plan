@@ -214,7 +214,8 @@
   };
 
   window.render = function () {
-    /* 打开列表前按试验项持久化回补引用数（条件映射多规则不再互相覆盖） */
+    /* 先清脏引用（改名残留 / 破折号空格试验名），再按试验项持久化回补引用数 */
+    if (FormulaStore.scrubDirtyRefs) FormulaStore.scrubDirtyRefs();
     if (FormulaStore.syncRefsFromTid) FormulaStore.syncRefsFromTid();
     var list = FormulaStore.list({
       sampleCat: currentCat,
