@@ -568,6 +568,11 @@
     TID.testIdx = typeof idx === 'number' ? idx : -1;
     TID.tab = 'info';
     TID.state = loadState(TID.testIdx);
+    /* 先回放持久化，再首次渲染，避免线芯数等字段仍显示种子默认值 */
+    if (global.TIDPersist && typeof TIDPersist.apply === 'function') {
+      TIDPersist.apply(TID.state, TID.ctx);
+    }
+    TID.state.wholeCable = TID.state.coreMode === '整缆';
     $('tidTitle').textContent = TID.testIdx >= 0 ? '编辑试验' : '新增试验';
     render();
     $('tidMask').classList.add('open');
@@ -590,7 +595,10 @@
     el.focus();
   };
   TID.setEnabled = function (v) { TID.state.enabled = v === '启用'; };
-  TID.setCore = function (v) { TID.state.coreMode = v; };
+  TID.setCore = function (v) {
+    TID.state.coreMode = v;
+    TID.state.wholeCable = v === '整缆';
+  };
   TID.setHasSub = function (v) {
     TID.state.hasSubItems = v === '是';
     if (TID.state.hasSubItems && !TID.state.subItems.length) TID.state.subItems = [{ name: '', code: '', req: '' }];
@@ -668,6 +676,7 @@
       req: st.req, price: st.fee, on: st.enabled
     };
     if (TID.testIdx >= 0) tests[TID.testIdx] = row; else tests.push(row);
+    st.wholeCable = st.coreMode === '整缆';
     if (global.TIDPersist && typeof TIDPersist.save === 'function') TIDPersist.save(st, TID.ctx);
     TID.close();
     if (global.renderSharedPanels) global.renderSharedPanels(global.currentSample());

@@ -114,7 +114,11 @@
     var _open = TID.open;
     TID.open = function (idx) {
       _open.call(TID, idx);
-      apply(TID.state, TID.ctx);
+      /* 抽屉内若未先 apply（旧入口），这里补一次并刷新当前 Tab，确保线芯数等回显 */
+      if (apply(TID.state, TID.ctx) && typeof TID.switchTab === 'function') {
+        if (TID.state) TID.state.wholeCable = TID.state.coreMode === '整缆';
+        TID.switchTab(TID.tab || 'info');
+      }
     };
 
     if (global.TIDP) {
