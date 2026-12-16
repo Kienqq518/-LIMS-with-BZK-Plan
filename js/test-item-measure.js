@@ -213,8 +213,9 @@
         }
       })
     ] }],
+    /* 对齐线上 YJV「结构尺寸检查— 金属屏蔽」计算参数（图：厚度最小值 / 宽度均值 / 三处搭盖率 / 均值） */
     '结构尺寸检查— 金属屏蔽': [{ sub: '', params: [
-      C1('铜带厚度最小值', 'jgcc2_tape_t_min', { symbol: 't_s,min', unit: 'mm', bind: '试样', calcType: '汇总统计型',
+      C1('铜带厚度最小值', 'jgcc2_tape_t_min', { symbol: 't_s_min', unit: 'mm', bind: '试样', calcType: '汇总统计型',
         stat: { source: '铜带厚度(mm)', kind: '最小值' }, round: mkRound('四舍六入五成双', 2) }),
       C1('铜带宽度均值', 'jgcc2_tape_w_avg', { symbol: 'b_w_avg', unit: 'mm', bind: '试样', calcType: '算术表达式型',
         expr: { binding: '计算参数层级', formula: '(铜带宽度 1 + 铜带宽度 2 + 铜带宽度 3) / 3' }, round: mkRound('四舍六入五成双', 1) }),

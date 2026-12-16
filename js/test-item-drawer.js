@@ -133,9 +133,9 @@
       categories: ['型式试验', '抽样试验'],
       basis: [{ std: STD_12706_2, clause: '' }],
       deviceMode: '目测', devices: [],
-      process: '',
+      process: '截取约100mm试样暴露金属屏蔽层；测铜带厚度3处、铜带宽度与搭盖宽度各3处；计算厚度最小值、宽度均值与三处搭盖率及平均值。',
       req: '铜带屏蔽：搭盖率平均值≥15%且每处≥5%；铜带厚度最小值≥标称值×90%',
-      remark: '',
+      remark: '铜芯：YJV、YJY；铝芯：YJLV、YJLY（无铠装，金属屏蔽单独成项）',
       hasSubItems: false, subItems: [],
       makeSample: true, sampleSegments: 1, segFlag: false, specimenQty: 1, specimenCode: '',
       coreMode: '整缆'

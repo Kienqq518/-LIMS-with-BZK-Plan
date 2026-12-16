@@ -1845,6 +1845,25 @@
       '计算参数|绝缘厚度最大值': { order: 12, cover: false },
       '计算参数|偏心率': { order: 13, cover: false }
     },
+    /* 线上 YJV「结构尺寸检查— 金属屏蔽」采集配置 */
+    '结构尺寸检查— 金属屏蔽': {
+      '标称值|铜带标称搭盖率': { order: 1, cover: false },
+      '标称值|铜带最小搭盖率': { order: 2, cover: false },
+      '标称值|铜带标称厚度': { order: 3, cover: false },
+      '测量参数|铜带厚度': { order: 4, cover: true },
+      '测量参数|铜带宽度 1': { order: 5, cover: true },
+      '测量参数|搭盖宽度 1': { order: 6, cover: true },
+      '测量参数|铜带宽度 2': { order: 7, cover: true },
+      '测量参数|搭盖宽度 2': { order: 8, cover: true },
+      '测量参数|铜带宽度 3': { order: 9, cover: true },
+      '测量参数|搭盖宽度 3': { order: 10, cover: true },
+      '计算参数|铜带厚度最小值': { order: 11, cover: false },
+      '计算参数|铜带宽度均值': { order: 12, cover: false },
+      '计算参数|搭盖率 1': { order: 13, cover: false },
+      '计算参数|搭盖率 2': { order: 14, cover: false },
+      '计算参数|搭盖率 3': { order: 15, cover: false },
+      '计算参数|搭盖率平均值': { order: 16, cover: false }
+    },
     /* 线上 DS实壁_直管 尺寸检查（1–17）；带承口另有 18–20 */
     '尺寸检查': {
       '标称值|平均内径公差': { order: 1, cover: false },
