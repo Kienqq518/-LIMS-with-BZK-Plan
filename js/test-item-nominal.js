@@ -594,14 +594,37 @@
       (v.negOn ? '-' + esc(v.neg) : '') + ' / ' + (v.posOn ? '+' + esc(v.pos) : '');
     else if (it.type === '公式') {
       p1 = '1.公式：' + esc(v.formula || '');
-      if (v.round && (v.round.condOn || v.round.base)) p1 += '　2.修约：' + esc(roundSum(v.round));
+      if (v.round && (v.round.condOn || v.round.base)) {
+        p1 += '　2.修约规则：' + esc(roundSum(v.round, { detail: true, paramName: it.name || '该参数' }));
+      }
+      return p1 + '　3.备注：' + esc(it.remark || '/');
     }
-    var remNo = (it.type === '范围' || it.type === '公差' || it.type === '公式') ? '' : '2.';
+    var remNo = (it.type === '范围' || it.type === '公差') ? '' : '2.';
     return p1 + '　' + remNo + '备注：' + esc(it.remark || '/');
   }
-  function roundSum(rc) {
+  function roundThenText(b) {
+    if (!b) return '';
+    if (b.mode === '直接取值') return '直接取值为：' + (b.direct != null ? b.direct : '');
+    if (b.mode === '指定间隔修约') return '指定间隔修约，间隔 ' + (b.interval || '');
+    return (b.mode || '') + '，保留' + (b.digits != null ? b.digits : '') + '位小数';
+  }
+  /** 卡片展示用：条件映射展开为「如果…；则…修约规则是：…」；编辑框仍可用短摘要 */
+  function roundSum(rc, opts) {
     if (!rc) return '';
-    if (rc.condOn) return '条件映射 ' + ((rc.rules && rc.rules.length) || 0) + ' 条';
+    opts = opts || {};
+    if (rc.condOn) {
+      var rules = rc.rules || [];
+      if (!opts.detail) return '条件映射 ' + rules.length + ' 条';
+      if (!rules.length) return '条件映射（未配置规则）';
+      var thenLead = (opts.paramName || '该参数') + '修约规则是：';
+      return rules.map(function (r) {
+        var ifs = (r.ifs || []).map(function (c, i) {
+          var body = String(c.varName || c.kind || '') + String(c.op || '') + String(c.target || '');
+          return (i === 0 ? '' : (c.join || '且')) + body;
+        }).join('');
+        return '如果' + ifs + '；则' + thenLead + roundThenText(r.then);
+      }).join('；');
+    }
     var b = rc.base || {};
     if (b.mode === '直接取值') return '直接取值 ' + (b.direct || '');
     if (b.mode === '指定间隔修约') return '指定间隔 ' + (b.interval || '');
