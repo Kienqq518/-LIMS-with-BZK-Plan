@@ -193,9 +193,10 @@
 
     function paint() {
       var body = st.screen === 'pick' ? renderPick() : st.screen === 'new' ? renderNew() : renderMap();
+      var shellW = st.screen === 'map' ? '700px' : '760px';
       rootEl().innerHTML =
         '<div style="position:fixed;inset:0;z-index:9995;background:rgba(15,23,42,.5);display:flex;align-items:center;justify-content:center;padding:16px;font-size:13px;">' +
-          '<div style="background:#fff;border-radius:8px;width:760px;max-width:100%;max-height:86vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 60px rgba(15,23,42,.3);">' +
+          '<div style="background:#fff;border-radius:8px;width:' + shellW + ';max-width:100%;max-height:86vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 60px rgba(15,23,42,.3);">' +
             body +
           '</div>' +
         '</div>';
@@ -307,22 +308,80 @@
       // V14 测量次数一致校验
       var arrTimes = [];
       var unmappedCount = 0;
+      var th = 'padding:7px 0;text-align:left;font-weight:500;color:#94a3b8;border-bottom:1px solid #e2e8f0;font-size:11px;';
+      var td = 'padding:10px 0;border-bottom:1px solid #f1f5f9;vertical-align:middle;';
+      var sel = 'width:100%;border:1px solid #e2e8f0;border-radius:4px;padding:5px 8px;font-size:12px;color:#334155;background:#fff;outline:none;';
+      var codeSym = 'font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;font-weight:600;color:#0f172a;background:#f1f5f9;padding:2px 6px;border-radius:3px;';
 
-      var rows = syms.map(function (sym) {
-        if (results[sym.key]) {
-          st.mapping[sym.key] = resultBind();
-          return '<tr style="background:#f0fdf4;">' +
-            '<td><code>' + esc(sym.key) + '</code></td>' +
-            '<td>' + esc(sym.kind || '结果') + '</td>' +
-            '<td>' + esc(sym.meaning) + (sym.unit ? ' <span style="color:#94a3b8;">(' + esc(sym.unit) + ')</span>' : '') + '</td>' +
-            '<td colspan="2" style="color:#166534;font-size:12px;">公式「=」左侧结果 → 当前配置参数 <b>' + esc(opts.targetName || '当前参数') + '</b><div style="color:#64748b;margin-top:2px;">无需手动映射（该字段即本公式计算结果）</div></td>' +
-            '<td><span style="color:#059669;font-size:12px;">✓ 公式结果</span></td></tr>';
+      function meaningCell(sym) {
+        return esc(sym.meaning || '—') + (sym.unit ? ' <span style="color:#94a3b8;">(' + esc(sym.unit) + ')</span>' : '');
+      }
+
+      function paramSelectHtml(symKey, m, pOpts, valKey) {
+        var trial = pOpts.filter(function (o) { return o.kind !== '标称值'; });
+        var noms = pOpts.filter(function (o) { return o.kind === '标称值'; });
+        var html = '<select onchange="FormulaPicker._mapParam(\'' + esc(symKey) + '\',this.value)" style="' + sel + '">' +
+          '<option value="">选择参数…</option>' +
+          '<optgroup label="试验项参数">' +
+            trial.map(function (o) {
+              var vk = o.kind + '|' + o.name;
+              return '<option value="' + esc(vk) + '"' + (vk === valKey ? ' selected' : '') + '>[' + o.kind + '] ' + esc(o.name) + (o.kind === '实测值' ? ' ×' + o.times : '') + '</option>';
+            }).join('') + '</optgroup>';
+        if (noms.length) {
+          html += '<optgroup label="标称值">' +
+            noms.map(function (o) {
+              var vk = o.kind + '|' + o.name;
+              return '<option value="' + esc(vk) + '"' + (vk === valKey ? ' selected' : '') + '>[标称值] ' + esc(o.name) + '</option>';
+            }).join('') + '</optgroup>';
         }
+        html += '<optgroup label="样品规格">' +
+          specs.map(function (sp) {
+            var vk = 'SPEC|' + sp;
+            return '<option value="' + esc(vk) + '"' + (vk === valKey ? ' selected' : '') + '>[规格] ' + esc(sp) + '</option>';
+          }).join('') + '</optgroup></select>';
+        return html;
+      }
+
+      function resultRowHtml(key, meaningHtml) {
+        return '<tr>' +
+          '<td style="' + td + 'width:64px;"><code style="' + codeSym + '">' + esc(key) + '</code></td>' +
+          '<td style="' + td + 'padding-right:16px;max-width:160px;color:#64748b;font-size:12px;">' + meaningHtml + '</td>' +
+          '<td style="' + td + '"><span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#059669;">' +
+            '<span style="width:6px;height:6px;border-radius:50%;background:#10b981;flex-shrink:0;"></span>' +
+            '自动绑定 · ' + esc(opts.targetName || '当前参数') +
+          '</span></td></tr>';
+      }
+
+      var rows = '';
+      // 等号左侧结果：即使符号表未收录，也补一行只读绑定，避免用户再去找映射
+      var exprLeft = String(v.humanExpr || v.normalExpr || v.sourceText || '');
+      var eqAt = exprLeft.search(/[=＝]/);
+      if (eqAt > 0) {
+        var leftTok = exprLeft.slice(0, eqAt).replace(/\s+/g, '');
+        var leftKey = Object.keys(results)[0] || leftTok;
+        if (leftKey) {
+          var leftSym = null;
+          for (var si = 0; si < syms.length; si++) {
+            if (syms[si].key === leftKey) { leftSym = syms[si]; break; }
+          }
+          if (leftSym) {
+            st.mapping[leftSym.key] = resultBind();
+            rows += resultRowHtml(leftSym.key, meaningCell(leftSym));
+          } else if (leftTok && !/^[0-9.]+$/.test(leftTok)) {
+            st.mapping[leftKey] = resultBind();
+            rows += resultRowHtml(leftKey, '公式结果');
+          }
+        }
+      }
+
+      rows += syms.map(function (sym) {
+        if (results[sym.key]) return ''; // 已在上方结果行渲染
         var m = st.mapping[sym.key] || { targetTest: curTest, targetKind: '', targetName: '', status: '未映射' };
         if (isConstSym(sym)) {
-          return '<tr><td><code>' + esc(sym.key) + '</code></td><td>' + esc(sym.kind) + '</td><td>' + esc(sym.meaning) + '</td>' +
-            '<td colspan="2" style="color:#64748b;">常量值：<b>' + esc(sym.constValue || sym.key) + '</b></td>' +
-            '<td><span style="color:#059669;font-size:12px;">✓ 常量</span></td></tr>';
+          return '<tr>' +
+            '<td style="' + td + 'width:64px;"><code style="' + codeSym + '">' + esc(sym.key) + '</code></td>' +
+            '<td style="' + td + 'padding-right:16px;max-width:160px;color:#64748b;font-size:12px;">' + meaningCell(sym) + '</td>' +
+            '<td style="' + td + '"><span style="font-size:12px;color:#64748b;">常量 <b style="color:#334155;font-weight:600;">' + esc(sym.constValue || sym.key) + '</b></span></td></tr>';
         }
         var mapped = !!m.targetName;
         if (!mapped) unmappedCount++;
@@ -332,42 +391,17 @@
         if (mapped && isArraySym(sym) && m.targetKind === '实测值') arrTimes.push({ key: sym.key, times: curTimes });
 
         var valKey = m.targetKind === '规格参数' ? ('SPEC|' + m.targetName) : (m.targetKind ? (m.targetKind + '|' + m.targetName) : '');
-        return '<tr style="background:' + (mapped ? '#fff' : '#fefce8') + ';">' +
-          '<td><code>' + esc(sym.key) + '</code></td>' +
-          '<td>' + esc(sym.kind) + '</td>' +
-          '<td>' + esc(sym.meaning) + (sym.unit ? ' <span style="color:#94a3b8;">(' + esc(sym.unit) + ')</span>' : '') + '</td>' +
-          '<td><select onchange="FormulaPicker._mapTest(\'' + esc(sym.key) + '\',this.value)" style="width:100%;border:1px solid #cbd5e1;border-radius:4px;padding:4px 6px;font-size:12px;">' +
-            tests.map(function (t) { return '<option value="' + esc(t) + '"' + (t === (m.targetTest || curTest) ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') +
-          '</select></td>' +
-          '<td><select onchange="FormulaPicker._mapParam(\'' + esc(sym.key) + '\',this.value)" style="width:100%;border:1px solid #cbd5e1;border-radius:4px;padding:4px 6px;font-size:12px;">' +
-            '<option value="">请选择参数</option>' +
-            (function () {
-              var trial = pOpts.filter(function (o) { return o.kind !== '标称值'; });
-              var noms = pOpts.filter(function (o) { return o.kind === '标称值'; });
-              var html = '<optgroup label="试验项参数（实测/计算/预设）">' +
-                trial.map(function (o) {
-                  var vk = o.kind + '|' + o.name;
-                  return '<option value="' + esc(vk) + '"' + (vk === valKey ? ' selected' : '') + '>[' + o.kind + '] ' + esc(o.name) + (o.kind === '实测值' ? ' (次数=' + o.times + ')' : '') + '</option>';
-                }).join('') + '</optgroup>';
-              if (noms.length) {
-                html += '<optgroup label="试验项标称值">' +
-                  noms.map(function (o) {
-                    var vk = o.kind + '|' + o.name;
-                    return '<option value="' + esc(vk) + '"' + (vk === valKey ? ' selected' : '') + '>[标称值] ' + esc(o.name) + '</option>';
-                  }).join('') + '</optgroup>';
-              }
-              html += '<optgroup label="样品规格参数">' +
-                specs.map(function (sp) {
-                  var vk = 'SPEC|' + sp;
-                  return '<option value="' + esc(vk) + '"' + (vk === valKey ? ' selected' : '') + '>[规格] ' + esc(sp) + '</option>';
-                }).join('') + '</optgroup>';
-              return html;
-            })() +
-          '</select></td>' +
-          '<td>' + (mapped
-            ? '<span style="color:#059669;font-size:12px;">✓ ' + esc(m.status || '已映射') + '</span>'
-            : '<span style="color:#d97706;font-size:12px;">⚠ 未映射</span>') + '</td>' +
-        '</tr>';
+        return '<tr>' +
+          '<td style="' + td + 'width:64px;"><code style="' + codeSym + '">' + esc(sym.key) + '</code></td>' +
+          '<td style="' + td + 'padding-right:16px;max-width:160px;color:#64748b;font-size:12px;">' + meaningCell(sym) + '</td>' +
+          '<td style="' + td + '">' +
+            '<div style="display:flex;gap:8px;align-items:center;">' +
+              '<select onchange="FormulaPicker._mapTest(\'' + esc(sym.key) + '\',this.value)" style="' + sel + 'flex:0 0 132px;max-width:132px;" title="所属试验项">' +
+                tests.map(function (t) { return '<option value="' + esc(t) + '"' + (t === (m.targetTest || curTest) ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') +
+              '</select>' +
+              '<div style="flex:1;min-width:0;">' + paramSelectHtml(sym.key, m, pOpts, valKey) + '</div>' +
+            '</div>' +
+          '</td></tr>';
       }).join('');
 
       var v14Conflict = false;
@@ -378,29 +412,42 @@
       var canSave = unmappedCount === 0 && !v14Conflict;
 
       return (
-        '<div style="padding:14px 18px;border-bottom:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;">' +
-          '<div style="font-weight:600;color:#1e293b;font-size:14px;">符号字段映射：' + esc(f.name) + ' <span style="font-family:monospace;font-size:12px;color:#2563eb;">' + esc(f.id) + ' · v' + f.currentVersion + '</span></div>' +
-          '<button type="button" style="border:none;background:none;font-size:18px;color:#94a3b8;cursor:pointer;" onclick="FormulaPicker.close()">&times;</button>' +
+        '<div style="padding:14px 20px 12px;border-bottom:1px solid #f1f5f9;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">' +
+          '<div style="min-width:0;">' +
+            '<div style="font-weight:600;color:#0f172a;font-size:15px;line-height:1.3;">符号映射</div>' +
+            '<div style="margin-top:4px;font-size:12px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' +
+              esc(f.name) +
+              ' <span style="color:#cbd5e1;">·</span> ' +
+              '<span style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#94a3b8;">' + esc(f.id) + ' v' + f.currentVersion + '</span>' +
+            '</div>' +
+          '</div>' +
+          '<button type="button" style="border:none;background:none;font-size:20px;line-height:1;color:#94a3b8;cursor:pointer;padding:0 2px;flex-shrink:0;" onclick="FormulaPicker.close()" aria-label="关闭">&times;</button>' +
         '</div>' +
-        '<div style="padding:12px 18px;background:#f8fafc;border-bottom:1px solid #e2e8f0;font-size:12px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;">' +
-          '<span><b>表达式：</b><code>' + esc(v.humanExpr || v.normalExpr) + '</code></span>' +
-          '<span><b>推导绑定层级：</b><span style="color:#2563eb;font-weight:600;">' + bindingMode + '</span></span>' +
+        '<div style="padding:10px 20px;border-bottom:1px solid #f1f5f9;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:12px;">' +
+          '<code style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#334155;background:#f8fafc;border:1px solid #e2e8f0;border-radius:4px;padding:3px 8px;">' + esc(v.humanExpr || v.normalExpr) + '</code>' +
+          '<span style="color:#94a3b8;">绑定层级 <b style="color:#475569;font-weight:600;">' + bindingMode + '</b></span>' +
           (hasArray ? (v14Conflict
-            ? '<span style="color:#dc2626;font-weight:600;">✗ V14 冲突：数组符号关联的实测值测量次数不一致</span>'
-            : '<span style="color:#059669;">✓ V14 测量次数一致</span>') : '') +
+            ? '<span style="color:#dc2626;">测量次数不一致</span>'
+            : '<span style="color:#059669;">测量次数一致</span>') : '') +
         '</div>' +
-        '<div style="padding:14px 18px;overflow-y:auto;flex:1;">' +
-          '<table style="width:100%;border-collapse:collapse;font-size:12px;">' +
-            '<thead><tr style="background:#f8fafc;color:#64748b;"><th style="border:1px solid #e2e8f0;padding:6px;">符号</th><th style="border:1px solid #e2e8f0;padding:6px;">种类</th><th style="border:1px solid #e2e8f0;padding:6px;">含义</th><th style="border:1px solid #e2e8f0;padding:6px;width:155px;">所属试验项</th><th style="border:1px solid #e2e8f0;padding:6px;width:210px;">映射到系统参数</th><th style="border:1px solid #e2e8f0;padding:6px;width:82px;">状态</th></tr></thead>' +
+        '<div style="padding:4px 20px 8px;overflow-y:auto;flex:1;">' +
+          '<table style="width:100%;border-collapse:collapse;">' +
+            '<thead><tr>' +
+              '<th style="' + th + 'width:64px;">符号</th>' +
+              '<th style="' + th + 'width:38%;">含义</th>' +
+              '<th style="' + th + '">映射</th>' +
+            '</tr></thead>' +
             '<tbody>' + rows + '</tbody>' +
           '</table>' +
-          (unmappedCount > 0 ? '<div style="margin-top:10px;font-size:12px;color:#b45309;">提示：还有 ' + unmappedCount + ' 个符号未完成映射，未映完不可保存引用。</div>' : '') +
         '</div>' +
-        '<div style="padding:12px 18px;border-top:1px solid #e2e8f0;background:#f8fafc;display:flex;justify-content:space-between;">' +
-          '<button type="button" style="border:1px solid #cbd5e1;background:#fff;color:#334155;border-radius:4px;padding:6px 14px;cursor:pointer;" onclick="FormulaPicker._goPick()">更换公式</button>' +
-          '<div style="display:flex;gap:8px;">' +
-            '<button type="button" style="border:1px solid #cbd5e1;background:#fff;color:#334155;border-radius:4px;padding:6px 14px;cursor:pointer;" onclick="FormulaPicker.close()">取消</button>' +
-            '<button type="button" style="border:none;background:#2563eb;color:#fff;border-radius:4px;padding:6px 16px;cursor:pointer;opacity:' + (canSave ? '1' : '.45') + ';" ' + (canSave ? '' : 'disabled') + ' onclick="FormulaPicker._commitMap(\'' + bindingMode + '\')">保存映射</button>' +
+        '<div style="padding:12px 20px;border-top:1px solid #f1f5f9;display:flex;align-items:center;justify-content:space-between;gap:12px;">' +
+          '<button type="button" style="border:1px solid #e2e8f0;background:#fff;color:#475569;border-radius:4px;padding:6px 12px;cursor:pointer;font-size:12px;" onclick="FormulaPicker._goPick()">更换公式</button>' +
+          '<div style="display:flex;align-items:center;gap:10px;">' +
+            (unmappedCount > 0
+              ? '<span style="font-size:12px;color:#b45309;">还剩 ' + unmappedCount + ' 项未映射</span>'
+              : (v14Conflict ? '<span style="font-size:12px;color:#dc2626;">测量次数冲突，无法保存</span>' : '')) +
+            '<button type="button" style="border:1px solid #e2e8f0;background:#fff;color:#475569;border-radius:4px;padding:6px 12px;cursor:pointer;font-size:12px;" onclick="FormulaPicker.close()">取消</button>' +
+            '<button type="button" style="border:none;background:#2563eb;color:#fff;border-radius:4px;padding:6px 16px;cursor:pointer;font-size:12px;opacity:' + (canSave ? '1' : '.4') + ';" ' + (canSave ? '' : 'disabled') + ' onclick="FormulaPicker._commitMap(\'' + bindingMode + '\')">保存映射</button>' +
           '</div>' +
         '</div>'
       );
