@@ -34,7 +34,8 @@
   var OPS_TEXT = ['包含', '不包含', '是', '不是'];
   var OPS_ENUM = ['包含', '不包含'];
   var VAR_KINDS = ['规格参数', '预设值', '实测值', '计算值', '标称值'];
-  var LOGIC = ['当满足所有条件时', '当满足任一条件时'];
+  var JOIN_OPS = ['且', '或'];
+  var LOGIC = ['当满足所有条件时', '当满足任一条件时', '按条件连接'];
 
   /* ── 参数池：自变量候选（真实系统来自各试验项已保存的参数） ───────── */
   var PARAM_POOL = {
@@ -633,16 +634,39 @@
     return hit && hit.options.length ? hit.options : null;
   }
 
+  /** 行间且/或：首条无 join；旧数据按全局 logic 回填 */
+  function normalizeRuleJoins(r) {
+    if (!r || !Array.isArray(r.ifs)) return r;
+    var fallback = r.logic === '当满足任一条件时' ? '或' : '且';
+    r.ifs.forEach(function (c, i) {
+      if (i === 0) { delete c.join; return; }
+      if (c.join !== '且' && c.join !== '或') c.join = fallback;
+    });
+    return r;
+  }
+  function syncRuleLogic(r) {
+    if (!r || !Array.isArray(r.ifs)) return;
+    var joins = r.ifs.slice(1).map(function (c) { return c.join || '且'; });
+    if (!joins.length || joins.every(function (j) { return j === '且'; })) r.logic = '当满足所有条件时';
+    else if (joins.every(function (j) { return j === '或'; })) r.logic = '当满足任一条件时';
+    else r.logic = '按条件连接';
+  }
+  function formatIfsSummary(r) {
+    return (r.ifs || []).map(function (c, i) {
+      var body = '[' + [c.test, c.kind, c.varName, c.op, c.target].filter(Boolean).join(' ') + ']';
+      return (i === 0 ? '' : ' ' + (c.join || '且') + ' ') + body;
+    }).join('');
+  }
   function ruleBlock() {
     var d = cur();
     if (!d.rules.length) return '<div class="pm-rules"><span class="pm-lab req">规则：</span><a class="link" onclick="TIDP.addRule()"><i class="fa fa-plus"></i> 规则</a></div>';
     return '<div class="pm-rules"><span class="pm-lab req">规则：</span><a class="link" onclick="TIDP.addRule()"><i class="fa fa-plus"></i> 规则</a></div>' +
       '<div class="pm-rulelist">' + d.rules.map(function (r, i) {
+        normalizeRuleJoins(r); syncRuleLogic(r);
         return '<div class="pm-rule"><div class="pm-rule-h"><b>规则 ' + (i + 1) + '</b>' +
           '<a class="link mr-2" onclick="TIDP.editRule(' + i + ')"><i class="fa fa-pencil"></i> 编辑</a>' +
           '<a class="link danger" onclick="TIDP.delRule(' + i + ')"><i class="fa fa-trash"></i> 删除</a></div>' +
-          '<div class="pm-rule-b"><span class="pm-k">如果</span>' + esc(r.logic) + '：' +
-          r.ifs.map(function (c) { return '[' + [c.test, c.kind, c.varName, c.op, c.target].filter(Boolean).join(' ') + ']'; }).join(' 且 ') +
+          '<div class="pm-rule-b"><span class="pm-k">如果</span>' + formatIfsSummary(r) +
           '<br><span class="pm-k">则</span>' + esc(r.thenVar) + ' = ' + esc(r.thenMode) + (r.thenMode === '固定值' ? ' ' + esc(r.thenValue) : '') +
           (r.round && r.round.mode ? '（修约：' + esc(r.round.mode) + '）' : '') + '</div></div>';
       }).join('') + '</div>';
@@ -784,12 +808,13 @@
 
   /* ══════════════ 添加规则（条件映射） ══════════════ */
   function openRuleModal(r) {
-    var rr = clone(r);
+    var rr = normalizeRuleJoins(clone(r));
+    syncRuleLogic(rr);
     TIDP._rule = rr;
     var inner =
       '<div class="pm-sec"><span class="pm-lab req">如果：</span></div>' +
-      '<div class="pm-ifbar"><select onchange="TIDP.ruleLogic(this.value)">' + LOGIC.map(function (l) {
-        return '<option' + (l === rr.logic ? ' selected' : '') + '>' + l + '</option>'; }).join('') + '</select>' +
+      '<div class="pm-ifbar">' +
+      '<span class="pm-ifhint">条件按行间「且 / 或」连接（左结合）</span>' +
       '<button class="btn-save" onclick="TIDP.ruleAddIf()"><i class="fa fa-plus"></i> 条件</button></div>' +
       '<div class="pm-iflist">' + rr.ifs.map(function (c, i) { return ifRow(c, i); }).join('') + '</div>' +
       '<div class="pm-sec" style="margin-top:18px"><span class="pm-lab req">则：</span></div>' +
@@ -845,9 +870,10 @@
     return false;
   }
   function opsForIf(c) {
+    /* 仅下拉枚举用包含/不包含；数值类（计算值/预设值/标称值/普通实测/规格）用对比符号 */
     if (ifVarIsEnum(c)) return OPS_ENUM;
-    if (c.kind === '规格参数' || c.kind === '实测值') return OPS_NUM;
-    if (c.kind === '预设值' || c.kind === '计算值' || c.kind === '标称值') return OPS_ENUM;
+    if (c.kind === '规格参数' || c.kind === '实测值' || c.kind === '预设值' ||
+        c.kind === '计算值' || c.kind === '标称值') return OPS_NUM;
     return OPS_TEXT;
   }
   function enumOptionsForIf(c) {
@@ -902,7 +928,13 @@
       : (enumOpts
         ? enumTargetMsel(c, i, enumOpts)
         : ('<input type="text" value="' + esc(c.target || '') + '" placeholder="请输入" oninput="TIDP.ruleIf(' + i + ',\'target\',this.value)" />'));
-    return '<div class="pm-ifrow">' +
+    var joinCtl = i === 0
+      ? '<span class="pm-ifjoin-ph" aria-hidden="true"></span>'
+      : ('<select class="pm-ifjoin" onchange="TIDP.ruleIfJoin(' + i + ',this.value)" title="与上一条件的关系">' +
+        JOIN_OPS.map(function (j) {
+          return '<option' + ((c.join || '且') === j ? ' selected' : '') + '>' + j + '</option>';
+        }).join('') + '</select>');
+    return '<div class="pm-ifrow">' + joinCtl +
       '<select onchange="TIDP.ruleIf(' + i + ',\'test\',this.value)">' +
       testList().map(function (t) { return '<option' + (t === c.test ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select>' +
       '<select onchange="TIDP.ruleIf(' + i + ',\'kind\',this.value)"><option value="">请选择类型</option>' +
@@ -915,7 +947,11 @@
       '<a class="link danger pm-ed" onclick="TIDP.ruleDelIf(' + i + ')"><i class="fa fa-trash"></i> 删除</a></div>';
   }
   TIDP.ruleSet = function (k, v) { TIDP._rule[k] = v; openRuleModal(TIDP._rule); };
-  P.ruleLogic = function (v) { TIDP._rule.logic = v; openRuleModal(TIDP._rule); };
+  P.ruleIfJoin = function (i, v) {
+    if (!TIDP._rule || !TIDP._rule.ifs[i] || i === 0) return;
+    TIDP._rule.ifs[i].join = (v === '或') ? '或' : '且';
+    syncRuleLogic(TIDP._rule);
+  };
   P.ruleThenMode = function (v) { TIDP._rule.thenMode = v; openRuleModal(TIDP._rule); };
   P.openFormula = function () {
     if (!global.FormulaPicker) { (global.toast || alert)('公式库组件未加载'); return; }
@@ -929,11 +965,17 @@
       openRuleModal(TIDP._rule);
     });
   };
-  P.ruleAddIf = function () { TIDP._rule.ifs.push({ test: (TID.state && TID.state.name) || '' }); openRuleModal(TIDP._rule); };
+  P.ruleAddIf = function () {
+    TIDP._rule.ifs.push({ test: (TID.state && TID.state.name) || '', join: '且' });
+    normalizeRuleJoins(TIDP._rule);
+    openRuleModal(TIDP._rule);
+  };
   P.ruleDelIf = function (i) {
     if (i < 0) { (global.toast || alert)('规则本身删除请在列表里操作'); return; }
     if (TIDP._rule.ifs.length === 1) { (global.toast || alert)('至少保留一个条件'); return; }
-    TIDP._rule.ifs.splice(i, 1); openRuleModal(TIDP._rule);
+    TIDP._rule.ifs.splice(i, 1);
+    normalizeRuleJoins(TIDP._rule);
+    openRuleModal(TIDP._rule);
   };
   P.ruleIf = function (i, k, v) {
     var c = TIDP._rule.ifs[i]; c[k] = v;
@@ -990,6 +1032,8 @@
   };
   P.ruleOk = function () {
     var r = TIDP._rule;
+    normalizeRuleJoins(r);
+    syncRuleLogic(r);
     r.ifs.forEach(function (c) {
       if (enumOptionsForIf(c)) normalizeIfTargets(c);
     });

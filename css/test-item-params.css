@@ -243,7 +243,7 @@
 .pm-sec { font-size: 13px; color: #475569; margin-bottom: 12px; }
 .pm-sec .req, .pm-lab.req::before { color: #ef4444; }
 .pm-ifbar { display: flex; gap: 14px; align-items: center; margin-bottom: 12px; }
-.pm-ifbar select { width: 260px !important; flex: 0 0 auto; }
+.pm-ifbar .pm-ifhint { flex: 1 1 auto; font-size: 12px; color: #94a3b8; }
 .pm-ifbar .btn-save { flex: 0 0 auto; padding: 7px 18px; }
 .pm-iflist { display: flex; flex-direction: column; gap: 10px; }
 .pm-ifrow, .pm-then {
@@ -251,6 +251,11 @@
   border: 1px solid #eef2f7; background: #f8fafc; border-radius: 6px; padding: 10px 12px;
 }
 .pm-ifrow select, .pm-then select { flex: 0 0 auto; width: 168px; }
+.pm-ifrow select.pm-ifjoin {
+  width: 64px !important; flex: 0 0 64px; font-weight: 600; color: #1d4ed8;
+  background: #eff6ff; border-color: #bfdbfe;
+}
+.pm-ifrow .pm-ifjoin-ph { flex: 0 0 64px; width: 64px; }
 .pm-ifrow input, .pm-then input { flex: 1 1 180px; min-width: 120px; }
 .pm-ifrow .pm-if-msel {
   flex: 1 1 220px; min-width: 180px; max-width: 420px;
