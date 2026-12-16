@@ -26,7 +26,13 @@
     return el;
   }
 
+  var pasteHandler = null;
+
   function close() {
+    if (pasteHandler) {
+      document.removeEventListener('paste', pasteHandler);
+      pasteHandler = null;
+    }
     var el = document.getElementById('formulaPickerRoot');
     if (el) el.innerHTML = '';
   }
@@ -212,9 +218,14 @@
           '</div>' +
           (nf.mode === 'text'
             ? '<textarea rows="2" placeholder="输入公式原文，如：(t_max - t_min) / t_max * 100" oninput="FormulaPicker._nf(\'text\',this.value)" style="width:100%;border:1px solid #cbd5e1;border-radius:4px;padding:7px 9px;">' + esc(nf.text) + '</textarea>'
-            : '<div style="border:1px dashed #cbd5e1;border-radius:6px;padding:12px;text-align:center;background:#f8fafc;">' +
-                '<input type="file" accept="image/*" onchange="FormulaPicker._nfImg(this)" />' +
-                (nf.image ? '<img src="' + nf.image + '" style="max-height:110px;margin:8px auto 0;border-radius:4px;" />' : '') +
+            : '<div id="fpDropZone" onclick="document.getElementById(\'fpImgFile\').click()" ' +
+                'onmouseenter="this.style.borderColor=\'#2563eb\';this.style.background=\'#eff6ff\'" ' +
+                'onmouseleave="this.style.borderColor=\'#cbd5e1\';this.style.background=\'#f8fafc\'" ' +
+                'style="border:2px dashed #cbd5e1;border-radius:6px;padding:20px 12px;text-align:center;background:#f8fafc;cursor:pointer;transition:.15s;">' +
+                '<input id="fpImgFile" type="file" accept="image/*" style="display:none;" onchange="FormulaPicker._nfImg(this)" />' +
+                (nf.image
+                  ? '<img src="' + nf.image + '" alt="公式截图" style="max-height:140px;margin:0 auto;border-radius:4px;border:1px solid #e2e8f0;" /><div style="font-size:12px;color:#2563eb;margin-top:8px;">点击更换图片，或直接 Ctrl/Cmd+V 粘贴截图</div>'
+                  : '<i class="fa fa-image" style="font-size:28px;color:#cbd5e1;"></i><div style="font-size:13px;color:#475569;margin-top:8px;">点击上传标准公式截图，或直接 <b>Ctrl/Cmd + V</b> 粘贴</div><div style="font-size:11px;color:#94a3b8;margin-top:4px;">支持 PNG / JPG / WebP，AI 将自动识别并转译</div>') +
               '</div>') +
           '<div><button type="button" style="border:none;background:#2563eb;color:#fff;border-radius:4px;padding:6px 14px;cursor:pointer;" ' + (nf.translating ? 'disabled' : '') + ' onclick="FormulaPicker._nfAi()">' +
             '<i class="fa ' + (nf.translating ? 'fa-spinner fa-spin' : 'fa-magic') + '"></i> ' + (nf.translating ? 'AI 转译中...' : 'AI 转译并拆解符号') +
@@ -340,12 +351,39 @@
     global.FormulaPicker._nfImg = function (inp) {
       var file = inp.files && inp.files[0];
       if (!file) return;
-      global.FormulaAI.compressImage(file).then(function (u) { st.nf.image = u; paint(); });
+      global.FormulaAI.compressImage(file).then(function (u) { st.nf.image = u; paint(); })
+        .catch(function (e) { toast(e.message || '图片处理失败'); });
     };
+    global.FormulaPicker._nfPasteImg = function (file) {
+      if (!file) return;
+      global.FormulaAI.compressImage(file).then(function (u) {
+        st.nf.image = u;
+        paint();
+        toast('已粘贴公式截图');
+      }).catch(function (e) { toast(e.message || '图片处理失败'); });
+    };
+    if (pasteHandler) document.removeEventListener('paste', pasteHandler);
+    pasteHandler = function (e) {
+      if (st.screen !== 'new' || st.nf.mode !== 'image') return;
+      var items = e.clipboardData && e.clipboardData.items;
+      if (!items) return;
+      for (var i = 0; i < items.length; i++) {
+        if (items[i].type.indexOf('image/') === 0) {
+          var file = items[i].getAsFile();
+          if (file) {
+            e.preventDefault();
+            global.FormulaPicker._nfPasteImg(file);
+          }
+          break;
+        }
+      }
+    };
+    document.addEventListener('paste', pasteHandler);
+
     global.FormulaPicker._nfAi = function () {
       var nf = st.nf;
       if (nf.mode === 'text' && !nf.text.trim()) { toast('请输入公式原文'); return; }
-      if (nf.mode === 'image' && !nf.image) { toast('请先上传公式图片'); return; }
+      if (nf.mode === 'image' && !nf.image) { toast('请先上传或粘贴公式图片'); return; }
       nf.translating = true; paint();
       global.FormulaAI.translate({ mode: nf.mode, text: nf.text, imageDataUrl: nf.image, name: nf.name, standardNo: nf.standardNo, clause: nf.clause })
         .then(function (res) {
