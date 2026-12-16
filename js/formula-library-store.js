@@ -10,13 +10,24 @@
 (function (global) {
   'use strict';
 
-  var STORAGE_KEY = 'lims_formula_library_v3';
+  var STORAGE_KEY = 'lims_formula_library_v4';
+
+  var SAMPLE_CATS = [
+    { id: 'dlwz', name: '电力物资类' },
+    { id: 'aqgqj', name: '安全工器具类' },
+    { id: 'hjjc', name: '环境检测' },
+    { id: 'gcjc', name: '工程检测' }
+  ];
+  var SAMPLE_CAT_IDS = SAMPLE_CATS.map(function (c) { return c.id; });
 
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function nowStr() {
     var d = new Date();
     function p(n) { return n < 10 ? '0' + n : '' + n; }
     return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+  function normSampleCat(cat) {
+    return SAMPLE_CAT_IDS.indexOf(cat) >= 0 ? cat : 'dlwz';
   }
 
   var SEED = {
@@ -362,10 +373,21 @@
     ]
   };
 
+  // 种子默认归属电力物资类（与报告判定大类 Tab 对齐）
+  SEED.formulas.forEach(function (f) {
+    if (!f.sampleCat) f.sampleCat = 'dlwz';
+  });
+
   function load() {
     try {
       var raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) return JSON.parse(raw);
+      if (raw) {
+        var db = JSON.parse(raw);
+        (db.formulas || []).forEach(function (f) {
+          if (!f.sampleCat) f.sampleCat = 'dlwz';
+        });
+        return db;
+      }
     } catch (e) {}
     save(SEED);
     return clone(SEED);
@@ -411,7 +433,9 @@
     var qClause = String(filter.clause || '').trim().toLowerCase();
     var qSym = String(filter.symbol || '').trim().toLowerCase();
     var status = filter.status || '';
+    var sampleCat = filter.sampleCat ? normSampleCat(filter.sampleCat) : '';
     return db.formulas.filter(function (f) {
+      if (sampleCat && normSampleCat(f.sampleCat) !== sampleCat) return false;
       if (status && f.status !== status) return false;
       var v = getVer(f);
       var symStr = ((v && v.symbols) || []).map(function (s) { return s.key + ' ' + s.meaning; }).join(' ').toLowerCase();
@@ -500,6 +524,7 @@
       standardNo: payload.standardNo || '',
       clause: payload.clause || '',
       note: payload.note || '',
+      sampleCat: normSampleCat(payload.sampleCat),
       status: status,
       currentVersion: 1,
       createdBy: '当前用户',
@@ -520,6 +545,7 @@
     f.standardNo = meta.standardNo != null ? meta.standardNo : f.standardNo;
     f.clause = meta.clause != null ? meta.clause : f.clause;
     f.note = meta.note != null ? meta.note : f.note;
+    if (meta.sampleCat != null) f.sampleCat = normSampleCat(meta.sampleCat);
     f.updatedAt = nowStr();
     save(db);
     return { ok: true, formula: f };
@@ -545,6 +571,7 @@
     f.standardNo = payload.standardNo != null ? payload.standardNo : f.standardNo;
     f.clause = payload.clause != null ? payload.clause : f.clause;
     f.note = payload.note != null ? payload.note : f.note;
+    if (payload.sampleCat != null) f.sampleCat = normSampleCat(payload.sampleCat);
     f.updatedAt = ts;
 
     var cur = getVer(f);
@@ -662,6 +689,7 @@
 
   global.FormulaStore = {
     STORAGE_KEY: STORAGE_KEY,
+    SAMPLE_CATS: SAMPLE_CATS,
     list: list,
     get: get,
     getVer: getVer,

@@ -45,7 +45,7 @@
 
 <div id="pageTabs" class="flex items-center gap-1 overflow-x-auto border-b border-slate-200 bg-white px-4 pt-2 text-sm whitespace-nowrap">
   <a href="dashboard.html" class="tab-workbench cursor-pointer rounded-t px-3 py-1.5 text-slate-500 hover:text-slate-700">工作台</a>
-  <a href="formula-library.html" class="cursor-pointer rounded-t px-3 py-1.5 text-slate-500 hover:text-slate-700">公式库</a>
+  <a id="navListTab" href="formula-library.html?cat=dlwz" class="cursor-pointer rounded-t px-3 py-1.5 text-slate-500 hover:text-slate-700">公式库</a>
   <span id="tabTitle" class="tab-active flex items-center gap-2 rounded-t border border-b-0 border-slate-200 bg-white px-3 py-1.5 text-blue-600">新建公式</span>
 </div>
 
@@ -53,7 +53,7 @@
   <div class="fe-card">
     <div class="flex items-center justify-between mb-4">
       <div class="flex items-center gap-3">
-        <a href="formula-library.html" class="text-slate-500 hover:text-blue-600 text-sm"><i class="fa fa-angle-left"></i> 返回公式库</a>
+        <a id="navListBack" href="formula-library.html?cat=dlwz" class="text-slate-500 hover:text-blue-600 text-sm"><i class="fa fa-angle-left"></i> 返回公式库</a>
         <h1 id="pageTitle" class="text-base font-semibold text-slate-800">新建公式</h1>
       </div>
     </div>
@@ -75,6 +75,20 @@
   var params = new URLSearchParams(location.search);
   var editId = params.get('id') || '';
   var existing = editId ? FormulaStore.get(editId) : null;
+  var SAMPLE_CATS = FormulaStore.SAMPLE_CATS || [
+    { id: 'dlwz', name: '电力物资类' },
+    { id: 'aqgqj', name: '安全工器具类' },
+    { id: 'hjjc', name: '环境检测' },
+    { id: 'gcjc', name: '工程检测' }
+  ];
+  function resolveCat(cat) {
+    return SAMPLE_CATS.some(function (c) { return c.id === cat; }) ? cat : 'dlwz';
+  }
+  var bootCat = resolveCat(
+    existing && existing.formula.sampleCat
+      ? existing.formula.sampleCat
+      : (params.get('cat') || 'dlwz')
+  );
 
   var STEP_NAMES = ['① 录入原图 / 原文', '② AI 转译核对', '③ 符号清单确认', '④ 上架 / 保存'];
   var KINDS = ['参数变量', '下标变量', '条件变量', '常量', '单位', '数值'];
@@ -84,6 +98,7 @@
     step: 0,
     translating: false,
     aiNotice: '',
+    sampleCat: bootCat,
     name: existing ? existing.formula.name : '',
     standardNo: existing ? existing.formula.standardNo : '',
     clause: existing ? existing.formula.clause : '',
@@ -99,6 +114,17 @@
     origExpr: existing ? (existing.currentVer.normalExpr || '') : '',
     origSymsJson: existing ? JSON.stringify((existing.currentVer.symbols || []).map(function (x) { return x.key + '|' + x.kind; })) : ''
   };
+
+  function listUrl() {
+    return 'formula-library.html?cat=' + encodeURIComponent(S.sampleCat || 'dlwz');
+  }
+  (function syncListLinks() {
+    var url = listUrl();
+    ['navListTab', 'navListBack'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.setAttribute('href', url);
+    });
+  })();
 
   if (existing) {
     document.getElementById('pageTitle').textContent = '编辑公式：' + existing.formula.name + '（' + existing.formula.id + ' · v' + existing.formula.currentVersion + '）';
@@ -133,8 +159,13 @@
   };
 
   function renderStep0() {
+    var catOpts = SAMPLE_CATS.map(function (c) {
+      return '<option value="' + c.id + '"' + (S.sampleCat === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>';
+    }).join('');
     return (
-      '<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">' +
+      '<div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">' +
+        '<div><label class="fi-label"><span class="text-red-500">*</span> 样品大类</label>' +
+          '<select class="fi-input" onchange="S.sampleCat=this.value;var u=listUrl();[\'navListTab\',\'navListBack\'].forEach(function(id){var el=document.getElementById(id);if(el)el.href=u;})">' + catOpts + '</select></div>' +
         '<div><label class="fi-label"><span class="text-red-500">*</span> 公式名称</label>' +
           '<input class="fi-input" value="' + esc(S.name) + '" placeholder="如：绝缘偏心率" oninput="S.name=this.value;checkDup()" /></div>' +
         '<div><label class="fi-label"><span class="text-red-500">*</span> 标准号</label>' +
@@ -160,7 +191,7 @@
         : '<div class="mb-4"><label class="fi-label">公式原文文本</label>' +
             '<textarea class="fi-textarea" rows="3" placeholder="例如：ρ = (m_S,A × ρ_w) / (m_S,A - m_S,IL)" oninput="S.sourceText=this.value">' + esc(S.sourceText) + '</textarea></div>') +
       '<div class="flex justify-end gap-2 pt-3 border-t border-slate-200">' +
-        '<a href="formula-library.html" class="btn-outline">取消</a>' +
+        '<a href="' + listUrl() + '" class="btn-outline">取消</a>' +
         '<button type="button" class="btn-primary" ' + (S.translating ? 'disabled' : '') + ' onclick="runAiTranslate()">' +
           '<i class="fa ' + (S.translating ? 'fa-spinner fa-spin' : 'fa-magic') + '"></i> ' + (S.translating ? 'AI 转译中...' : 'AI 转译并进入核对') +
         '</button>' +
@@ -352,6 +383,7 @@
       standardNo: S.standardNo.trim(),
       clause: S.clause.trim(),
       note: S.note.trim(),
+      sampleCat: S.sampleCat,
       sourceMode: S.sourceMode,
       sourceText: S.sourceText,
       sourceImage: S.sourceImage,
@@ -365,7 +397,7 @@
     if (!existing) {
       var res = FormulaStore.create(payload);
       toast(asDraft ? '已保存为草稿（' + res.formula.id + '）' : '已上架公式（' + res.formula.id + '）');
-      setTimeout(function () { location.href = 'formula-library.html'; }, 600);
+      setTimeout(function () { location.href = listUrl(); }, 600);
       return;
     }
 
@@ -374,7 +406,7 @@
     if (!exprChanged) {
       FormulaStore.updateMeta(editId, payload);
       toast('已更新公式基础信息');
-      setTimeout(function () { location.href = 'formula-library.html'; }, 500);
+      setTimeout(function () { location.href = listUrl(); }, 500);
       return;
     }
 
@@ -436,7 +468,7 @@
       FormulaStore.updateFormula(editId, window._h3Payload, window._h3Choice);
       document.getElementById('modalRoot').innerHTML = '';
       toast('公式已按所选策略更新');
-      setTimeout(function () { location.href = 'formula-library.html'; }, 600);
+      setTimeout(function () { location.href = listUrl(); }, 600);
     };
     paintModal();
   }

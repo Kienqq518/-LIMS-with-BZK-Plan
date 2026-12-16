@@ -37,6 +37,8 @@
     .fl-toast { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 8px 16px; border-radius: 6px; font-size: 13px; z-index: 99999; display: none; box-shadow: 0 10px 25px rgba(15,23,42,.25); }
     .fl-modal-bg { position: fixed; inset: 0; background: rgba(15,23,42,.45); z-index: 9990; display: flex; align-items: center; justify-content: center; padding: 16px; }
     .fl-modal { background: #fff; border-radius: 8px; width: 640px; max-width: 100%; max-height: 82vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 50px rgba(15,23,42,.25); }
+    .cat-tab { border-bottom: 2px solid transparent; color: #64748b; padding: 10px 18px; cursor: pointer; white-space: nowrap; font-size: 14px; }
+    .cat-tab.active { color: #2563eb; border-bottom-color: #2563eb; font-weight: 500; }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-700">
@@ -44,6 +46,14 @@
 <div id="pageTabs" class="flex items-center gap-1 overflow-x-auto border-b border-slate-200 bg-white px-4 pt-2 text-sm whitespace-nowrap">
   <a href="dashboard.html" class="tab-workbench cursor-pointer rounded-t px-3 py-1.5 text-slate-500 hover:text-slate-700">工作台</a>
   <span class="tab-active flex items-center gap-2 rounded-t border border-b-0 border-slate-200 bg-white px-3 py-1.5 text-blue-600">公式库</span>
+</div>
+
+<!-- 样品大类 Tab（与报告判定对齐） -->
+<div class="flex overflow-x-auto border-b border-slate-200 bg-white px-4" id="catTabBar" data-annotate="fl-cat-tabs">
+  <div class="cat-tab active" data-cat="dlwz">电力物资类</div>
+  <div class="cat-tab" data-cat="aqgqj">安全工器具类</div>
+  <div class="cat-tab" data-cat="hjjc">环境检测</div>
+  <div class="cat-tab" data-cat="gcjc">工程检测</div>
 </div>
 
 <div class="fl-wrap">
@@ -54,7 +64,7 @@
         <p class="text-xs text-slate-500 mt-0.5">标准计算公式统一转译、拆解抽象符号并上架管理；样品试验项按公式库键引用并在引用侧映射具体参数。</p>
       </div>
       <div class="flex items-center gap-2">
-        <a href="formula-library-edit.html" class="btn-primary"><i class="fa fa-plus"></i> 新建公式</a>
+        <a id="btnNewFormula" href="formula-library-edit.html?cat=dlwz" class="btn-primary"><i class="fa fa-plus"></i> 新建公式</a>
       </div>
     </div>
 
@@ -170,6 +180,31 @@
     render();
   };
 
+  var bootParams = new URLSearchParams(location.search);
+  var currentCat = bootParams.get('cat') || 'dlwz';
+  if (!FormulaStore.SAMPLE_CATS.some(function (c) { return c.id === currentCat; })) currentCat = 'dlwz';
+
+  function syncCatUi() {
+    document.querySelectorAll('#catTabBar .cat-tab').forEach(function (t) {
+      t.classList.toggle('active', t.getAttribute('data-cat') === currentCat);
+    });
+    var btn = document.getElementById('btnNewFormula');
+    if (btn) btn.href = 'formula-library-edit.html?cat=' + encodeURIComponent(currentCat);
+    try {
+      history.replaceState(null, '', 'formula-library.html?cat=' + encodeURIComponent(currentCat));
+    } catch (e) {}
+  }
+
+  document.getElementById('catTabBar').addEventListener('click', function (e) {
+    var tab = e.target.closest('.cat-tab');
+    if (!tab) return;
+    var cat = tab.getAttribute('data-cat');
+    if (!cat || cat === currentCat) return;
+    currentCat = cat;
+    syncCatUi();
+    render();
+  });
+
   window.resetFilter = function () {
     ['qName', 'qId', 'qStd', 'qClause', 'qSym', 'statusSel'].forEach(function (id) {
       var el = document.getElementById(id);
@@ -180,6 +215,7 @@
 
   window.render = function () {
     var list = FormulaStore.list({
+      sampleCat: currentCat,
       name: document.getElementById('qName').value,
       id: document.getElementById('qId').value,
       standardNo: document.getElementById('qStd').value,
@@ -190,7 +226,7 @@
     document.getElementById('statText').textContent = '共 ' + list.length + ' 条公式';
     var tb = document.getElementById('tbody');
     if (!list.length) {
-      tb.innerHTML = '<tr><td colspan="9" class="text-center text-slate-400 py-10">暂无符合条件的公式，点击右上角「新建公式」录入</td></tr>';
+      tb.innerHTML = '<tr><td colspan="9" class="text-center text-slate-400 py-10">当前样品大类暂无公式，点击右上角「新建公式」录入</td></tr>';
       return;
     }
     tb.innerHTML = list.map(function (row) {
@@ -216,18 +252,29 @@
         '<td><a class="act" style="margin:0" onclick="showRefs(\'' + f.id + '\')">' + row.refCount + ' 处</a></td>' +
         '<td><span class="badge ' + statusBadge + '">' + esc(f.status) + '</span></td>' +
         '<td>' +
-          '<a class="act" href="formula-library-edit.html?id=' + encodeURIComponent(f.id) + '">编辑</a>' +
+          '<a class="act" href="formula-library-edit.html?id=' + encodeURIComponent(f.id) + '&cat=' + encodeURIComponent(currentCat) + '">编辑</a>' +
           toggleHtml + delHtml +
         '</td>' +
       '</tr>';
     }).join('');
   };
 
+  syncCatUi();
   render();
 
   if (window.PrototypeAnnotation) {
     PrototypeAnnotation.init({
       annotations: [
+        {
+          id: 'fl-cat-tabs',
+          selector: '[data-annotate="fl-cat-tabs"]',
+          position: 'bottom-left',
+          tag: '样品大类',
+          title: '按样品大类分库浏览',
+          content: '<strong>需求逻辑：</strong>公式按样品大类隔离管理，与报告判定页大类 Tab 对齐（电力物资类 / 安全工器具类 / 环境检测 / 工程检测）。<br>' +
+            '<strong>展示规则：</strong>切换 Tab 仅展示该大类下的公式；新建公式默认归属当前大类。<br>' +
+            '<strong>交互逻辑：</strong>点击大类切换列表；URL 带 ?cat= 便于回流定位。'
+        },
         {
           id: 'fl-header',
           selector: '[data-annotate="fl-header"]',
