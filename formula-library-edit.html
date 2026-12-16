@@ -95,8 +95,14 @@
   var KINDS = ['参数变量', '下标变量', '条件变量', '常量', '单位', '数值'];
   var DEF_TYPES = ['实测值', '计算值', '预设值', '规格参数', '标称值', '常量'];
 
+  /* 编辑已有公式：若已有 AI 转译结果，直接进入「② 转译核对」，勿再逼用户重跑 AI */
+  var bootHasAi = !!(existing && existing.currentVer && (
+    existing.currentVer.normalExpr ||
+    existing.currentVer.humanExpr ||
+    ((existing.currentVer.symbols || []).length > 0)
+  ));
   var S = window.S = {
-    step: 0,
+    step: bootHasAi ? 1 : 0,
     translating: false,
     aiNotice: '',
     sampleCat: bootCat,
@@ -115,6 +121,9 @@
     origExpr: existing ? (existing.currentVer.normalExpr || '') : '',
     origSymsJson: existing ? JSON.stringify((existing.currentVer.symbols || []).map(function (x) { return x.key + '|' + x.kind; })) : ''
   };
+  if (bootHasAi && FormulaStore.syncSymbolsWithExpr) {
+    S.symbols = FormulaStore.syncSymbolsWithExpr(S.symbols, S.normalExpr, S.humanExpr);
+  }
 
   function listUrl() {
     return 'formula-library.html?cat=' + encodeURIComponent(S.sampleCat || 'dlwz');
@@ -198,8 +207,12 @@
             '<textarea class="fi-textarea" rows="3" placeholder="例如：ρ = (m_S,A × ρ_w) / (m_S,A - m_S,IL)" oninput="S.sourceText=this.value">' + esc(S.sourceText) + '</textarea></div>') +
       '<div class="flex justify-end gap-2 pt-3 border-t border-slate-200">' +
         '<a href="' + listUrl() + '" class="btn-outline">取消</a>' +
+        (editId && (S.normalExpr || S.humanExpr || (S.symbols && S.symbols.length))
+          ? '<button type="button" class="btn-outline" onclick="goStep(1)"><i class="fa fa-arrow-right"></i> 使用已有转译进入核对</button>'
+          : '') +
         '<button type="button" class="btn-primary" ' + (S.translating ? 'disabled' : '') + ' onclick="runAiTranslate()">' +
-          '<i class="fa ' + (S.translating ? 'fa-spinner fa-spin' : 'fa-magic') + '"></i> ' + (S.translating ? 'AI 转译中...' : 'AI 转译并进入核对') +
+          '<i class="fa ' + (S.translating ? 'fa-spinner fa-spin' : 'fa-magic') + '"></i> ' +
+          (S.translating ? 'AI 转译中...' : (editId && (S.normalExpr || S.humanExpr) ? '重新 AI 转译' : 'AI 转译并进入核对')) +
         '</button>' +
       '</div>'
     );

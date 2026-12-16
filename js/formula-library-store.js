@@ -812,6 +812,170 @@
     return { ok: true };
   }
 
+  function parseFormulaTag(formulaStr) {
+    var m = String(formulaStr || '').match(/\[(F-\d+)\s*v(\d+)\]/i);
+    if (!m) return null;
+    return { formulaId: m[1], version: parseInt(m[2], 10) || 1 };
+  }
+
+  /**
+   * 从试验项持久化 / 当前抽屉扫描公式引用，补齐公式库 refs（尤其条件映射多规则）。
+   * usages: [{ sampleName, testItemName, slot, targetName, ruleId, formulaId, version, mapping, formula }]
+   */
+  function reconcileUsageRefs(usages) {
+    var db = load();
+    var keepCondKeys = {};
+    var changed = false;
+    (usages || []).forEach(function (u) {
+      if (!u) return;
+      var fid = u.formulaId;
+      var ver = u.version;
+      if (!fid && u.formula) {
+        var parsed = parseFormulaTag(u.formula);
+        if (parsed) { fid = parsed.formulaId; ver = parsed.version; }
+      }
+      if (!fid) return;
+      var sample = u.sampleName || '电力电缆';
+      var test = u.testItemName || '';
+      var slot = u.slot || '计算参数';
+      var target = u.targetName || '未命名';
+      var refKey = sample + '|' + test + '|' + slot + '|' + target;
+      if (u.ruleId) refKey += '|' + u.ruleId;
+      else if (slot === '控制参数条件映射') refKey += '|f:' + fid;
+      if (slot === '控制参数条件映射') keepCondKeys[refKey] = true;
+      var exists = false;
+      for (var i = 0; i < db.refs.length; i++) {
+        if (db.refs[i].refKey === refKey) {
+          exists = true;
+          if (db.refs[i].formulaId !== fid || db.refs[i].version !== ver) {
+            db.refs[i].formulaId = fid;
+            db.refs[i].version = ver || db.refs[i].version || 1;
+            db.refs[i].mapping = u.mapping || db.refs[i].mapping || {};
+            db.refs[i].updatedAt = nowStr();
+            changed = true;
+          }
+          break;
+        }
+      }
+      if (!exists) {
+        db.refs.push({
+          refKey: refKey,
+          formulaId: fid,
+          version: ver || 1,
+          sampleName: sample,
+          testItemName: test,
+          slot: slot,
+          targetName: target,
+          status: '有效',
+          mapping: u.mapping || {},
+          ruleId: u.ruleId || '',
+          updatedAt: nowStr()
+        });
+        changed = true;
+      }
+    });
+    /* 清掉条件映射下已不存在的引用（避免幽灵计数）；保留种子/计算参数/标称值等其它 slot */
+    var next = [];
+    db.refs.forEach(function (r) {
+      if (r.slot === '控制参数条件映射' && Object.keys(keepCondKeys).length && !keepCondKeys[r.refKey]) {
+        /* 仅当本次扫描到了至少一条条件映射引用时才裁剪，避免空扫描误删 */
+        changed = true;
+        return;
+      }
+      next.push(r);
+    });
+    db.refs = next;
+    if (changed) save(db);
+    return { ok: true, changed: changed, refCount: db.refs.length };
+  }
+
+  /** 扫描 TID 持久化库 + 当前抽屉，收集全部公式引用用法 */
+  function collectUsagesFromTid() {
+    var usages = [];
+    var seenRef = {};
+    var liveTests = {};
+    function pushRef(sample, test, slot, target, ruleId, ref, formulaStr) {
+      if (!ref && !formulaStr) return;
+      var fid = (ref && ref.formulaId) || '';
+      if (!fid && formulaStr) {
+        var tag = parseFormulaTag(formulaStr);
+        if (tag) fid = tag.formulaId;
+      }
+      if (!fid) return;
+      var key = (sample || '') + '|' + (test || '') + '|' + slot + '|' + (target || '') + '|' + (ruleId || fid);
+      if (seenRef[key]) return;
+      seenRef[key] = true;
+      usages.push({
+        sampleName: sample || '电力电缆',
+        testItemName: test || '',
+        slot: slot,
+        targetName: target || '未命名',
+        ruleId: ruleId || '',
+        formulaId: fid,
+        version: (ref && ref.version) || (parseFormulaTag(formulaStr || '') || {}).version || 1,
+        mapping: (ref && ref.mapping) || {},
+        formula: formulaStr || (ref && ref.formula) || ''
+      });
+    }
+    function walkState(st, sampleName) {
+      if (!st) return;
+      var test = st.name || '';
+      var sample = sampleName || '电力电缆';
+      (st.controls || []).forEach(function (c) {
+        (c.rules || []).forEach(function (r, ri) {
+          if (!r || r.thenMode !== '公式计算') return;
+          if (!r.ruleId) r.ruleId = 'r_auto_' + String(c.name || 'ctrl').replace(/\s+/g, '') + '_' + ri;
+          pushRef(sample, test, '控制参数条件映射', c.name || '控制参数', r.ruleId, r.formulaRef, r.formula);
+        });
+      });
+      (st.calcs || []).forEach(function (g) {
+        (g.params || []).forEach(function (p) {
+          if (!p || !p.expr) return;
+          pushRef(sample, test, '计算参数', p.name || '未命名', '', p.expr.formulaRef, p.expr.formula);
+        });
+      });
+      (st.nominals || []).forEach(function (g) {
+        (g.items || []).forEach(function (it) {
+          if (!it || it.type !== '公式' || !it.v) return;
+          pushRef(sample, test, '标称值', it.name || '未命名', '', it.v.formulaRef, it.v.formula);
+        });
+      });
+    }
+    if (global.TID && global.TID.state) {
+      var liveSample = (global.TID.ctx && global.TID.ctx.sampleName) || '电力电缆';
+      liveTests[global.TID.state.name || ''] = true;
+      walkState(global.TID.state, liveSample);
+    }
+    try {
+      var keys = [
+        'lims-test-item-persist-v9',
+        'lims-test-item-persist-v8',
+        'lims-test-item-persist-v7'
+      ];
+      var seen = {};
+      keys.forEach(function (k) {
+        var raw = global.localStorage.getItem(k);
+        if (!raw) return;
+        var db = JSON.parse(raw);
+        Object.keys((db && db.items) || {}).forEach(function (scope) {
+          if (seen[scope]) return;
+          seen[scope] = true;
+          var rec = db.items[scope];
+          var st = rec && rec.state;
+          if (!st) return;
+          if (liveTests[st.name || '']) return;
+          var sample = String(scope).split('::')[0] || '电力电缆';
+          walkState(st, sample);
+        });
+      });
+    } catch (e) {}
+    return usages;
+  }
+
+  function syncRefsFromTid() {
+    return reconcileUsageRefs(collectUsagesFromTid());
+  }
+
   global.FormulaStore = {
     STORAGE_KEY: STORAGE_KEY,
     SAMPLE_CATS: SAMPLE_CATS,
@@ -831,6 +995,10 @@
     remove: remove,
     listRefs: listRefs,
     upsertRef: upsertRef,
-    removeRef: removeRef
+    removeRef: removeRef,
+    parseFormulaTag: parseFormulaTag,
+    reconcileUsageRefs: reconcileUsageRefs,
+    collectUsagesFromTid: collectUsagesFromTid,
+    syncRefsFromTid: syncRefsFromTid
   };
 })(typeof window !== 'undefined' ? window : globalThis);

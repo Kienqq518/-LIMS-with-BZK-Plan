@@ -214,6 +214,8 @@
   };
 
   window.render = function () {
+    /* 打开列表前按试验项持久化回补引用数（条件映射多规则不再互相覆盖） */
+    if (FormulaStore.syncRefsFromTid) FormulaStore.syncRefsFromTid();
     var list = FormulaStore.list({
       sampleCat: currentCat,
       name: document.getElementById('qName').value,

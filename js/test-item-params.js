@@ -840,7 +840,18 @@
     P.mpage = Math.min(total, Math.max(1, P.mpage + dv)); renderModal();
   };
   P.goto = function (n) { P.mpage = n; renderModal(); };
-  P.delRule = function (i) { cur().rules.splice(i, 1); renderModal(); };
+  P.delRule = function (i) {
+    var d = cur();
+    var r = d.rules[i];
+    if (r && r.refKey && global.FormulaStore && FormulaStore.removeRef) FormulaStore.removeRef(r.refKey);
+    else if (r && r.ruleId && r.formulaRef && r.formulaRef.formulaId && global.FormulaStore && FormulaStore.removeRef) {
+      var sample = (TID.ctx && TID.ctx.sampleName) || '电力电缆';
+      var test = (TID.state && TID.state.name) || '';
+      FormulaStore.removeRef(sample + '|' + test + '|控制参数条件映射|' + (d.name || '控制参数') + '|' + r.ruleId);
+    }
+    d.rules.splice(i, 1);
+    renderModal();
+  };
   P.editRule = function (i) { P.ruleIdx = i; openRuleModal(cur().rules[i]); };
   P.addRule = function () { P.ruleIdx = -1; openRuleModal({ logic: '当满足所有条件时', ifs: [{ test: (TID.state && TID.state.name) || '' }], thenVar: cur().name, thenMode: '固定值', thenValue: '', round: { mode: '四舍五入', digits: 2, interval: '0.01', direct: '' } }); };
 
@@ -1012,14 +1023,18 @@
   P.ruleThenMode = function (v) { TIDP._rule.thenMode = v; openRuleModal(TIDP._rule); };
   P.openFormula = function () {
     if (!global.FormulaPicker) { (global.toast || alert)('公式库组件未加载'); return; }
+    var rule = TIDP._rule;
+    if (!rule.ruleId) rule.ruleId = 'r_' + Date.now().toString(36);
     global.FormulaPicker.open({
       slot: '控制参数条件映射',
       targetName: (cur() && cur().name) || '控制参数',
-      current: TIDP._rule.formulaRef || null
+      ruleId: rule.ruleId,
+      current: rule.formulaRef || null
     }, function (res) {
-      TIDP._rule.formula = res.formula;
-      TIDP._rule.formulaRef = res;
-      openRuleModal(TIDP._rule);
+      rule.formula = res.formula;
+      rule.formulaRef = res;
+      rule.refKey = res.refKey || '';
+      openRuleModal(rule);
     });
   };
   P.ruleAddIf = function () {
@@ -1101,6 +1116,36 @@
       return !c.target;
     });
     if (bad) { (global.toast || alert)('请补全「如果」里的类型、变量、对比符号与目标值'); return; }
+    if (r.thenMode === '公式计算' && r.formula && !r.ruleId) r.ruleId = 'r_' + Date.now().toString(36);
+    /* 保存规则时再兜底登记引用，避免只改文案未走选择器导致引用数仍为 0 */
+    if (r.thenMode === '公式计算' && global.FormulaStore && (r.formulaRef || r.formula)) {
+      var sample = (TID.ctx && TID.ctx.sampleName) || '电力电缆';
+      var test = (TID.state && TID.state.name) || '';
+      var fid = (r.formulaRef && r.formulaRef.formulaId) || '';
+      var ver = (r.formulaRef && r.formulaRef.version) || 1;
+      if (!fid && FormulaStore.parseFormulaTag) {
+        var tag = FormulaStore.parseFormulaTag(r.formula);
+        if (tag) { fid = tag.formulaId; ver = tag.version; }
+      }
+      if (fid) {
+        var refKey = sample + '|' + test + '|控制参数条件映射|' + ((cur() && cur().name) || '控制参数') + '|' + r.ruleId;
+        FormulaStore.upsertRef({
+          refKey: refKey,
+          formulaId: fid,
+          version: ver,
+          sampleName: sample,
+          testItemName: test,
+          slot: '控制参数条件映射',
+          targetName: (cur() && cur().name) || '控制参数',
+          status: '有效',
+          mapping: (r.formulaRef && r.formulaRef.mapping) || {},
+          ruleId: r.ruleId
+        });
+        r.refKey = refKey;
+        if (!r.formulaRef) r.formulaRef = { formulaId: fid, version: ver, formula: r.formula, mapping: {}, refKey: refKey, ruleId: r.ruleId };
+        else { r.formulaRef.refKey = refKey; r.formulaRef.ruleId = r.ruleId; }
+      }
+    }
     var d = cur();
     if (P.ruleIdx >= 0) d.rules[P.ruleIdx] = r; else d.rules.push(r);
     closeTo(0);

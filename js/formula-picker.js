@@ -664,7 +664,19 @@
       var item = global.FormulaStore.get(st.selectedId);
       if (!item) return;
       var f = item.formula, v = item.currentVer;
+      /* 条件映射多条规则共用同一 targetName 时，必须带 ruleId，否则后写覆盖前写 → 引用数变 0 */
       var refKey = curSample + '|' + curTest + '|' + (opts.slot || '公式') + '|' + (opts.targetName || '未命名');
+      if (opts.ruleId) refKey += '|' + opts.ruleId;
+      else if (opts.slot === '控制参数条件映射') refKey += '|f:' + f.id;
+      var prev = opts.current || null;
+      if (prev && prev.refKey && prev.refKey !== refKey && global.FormulaStore.removeRef) {
+        global.FormulaStore.removeRef(prev.refKey);
+      } else if (prev && prev.formulaId && prev.formulaId !== f.id && opts.ruleId && global.FormulaStore.removeRef) {
+        var oldKey = curSample + '|' + curTest + '|' + (opts.slot || '公式') + '|' + (opts.targetName || '未命名') + '|' + opts.ruleId;
+        /* 同 ruleId 会 upsert 覆盖；若旧 key 无 ruleId（历史），按旧口径清掉 */
+        var legacyKey = curSample + '|' + curTest + '|' + (opts.slot || '公式') + '|' + (opts.targetName || '未命名');
+        if (legacyKey !== refKey) global.FormulaStore.removeRef(legacyKey);
+      }
       global.FormulaStore.upsertRef({
         refKey: refKey,
         formulaId: f.id,
@@ -674,7 +686,8 @@
         slot: opts.slot || '计算参数',
         targetName: opts.targetName || '未命名',
         status: '有效',
-        mapping: st.mapping
+        mapping: st.mapping,
+        ruleId: opts.ruleId || ''
       });
       close();
       if (onDone) {
@@ -686,6 +699,8 @@
           humanExpr: v.humanExpr,
           binding: bindingMode,
           mapping: st.mapping,
+          refKey: refKey,
+          ruleId: opts.ruleId || '',
           formula: '[' + f.id + ' v' + f.currentVersion + '] ' + f.name + '：' + (v.humanExpr || v.normalExpr)
         });
       }
