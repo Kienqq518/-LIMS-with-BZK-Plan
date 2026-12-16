@@ -14,7 +14,9 @@
   var TYPES = ['数值', '文字', '下拉选项'];
   var BIND_DEFAULT = ['试验', '试样'];
   var STAT_TYPES = ['算术平均值', '最大值', '最小值', '中位数', '标准差'];
-  var OPS_NUM = U.OPS_NUM, OPS_ENUM = U.OPS_ENUM, OPS_TEXT = U.OPS_TEXT, VAR_KINDS = U.VAR_KINDS, LOGIC = U.LOGIC;
+  var OPS_NUM = U.OPS_NUM, OPS_ENUM = U.OPS_ENUM, OPS_TEXT = U.OPS_TEXT, VAR_KINDS = U.VAR_KINDS;
+  var JOIN_OPS = U.JOIN_OPS || ['且', '或'];
+  var LOGIC = U.LOGIC;
 
   /* ── 种子数据：取自参数配置文档与截图 ─────────────────────────── */
   function mkRound(mode, digits) {
@@ -735,8 +737,7 @@
             return '<div class="pm-rule"><div class="pm-rule-h"><b>规则 ' + (i + 1) + '</b>' +
               '<a class="link mr-2" onclick="TIDM.ruleEdit(' + i + ')"><i class="fa fa-pencil"></i> 编辑</a>' +
               '<a class="link danger" onclick="TIDM.ruleDel(' + i + ')"><i class="fa fa-trash"></i> 删除</a></div>' +
-              '<div class="pm-rule-b"><span class="pm-k">如果</span>' + esc(r.logic) + '：' +
-              r.ifs.map(function (c) { return '[' + [c.kind, c.varName, c.op, c.target].filter(Boolean).join(' ') + ']'; }).join(' 且 ') +
+              '<div class="pm-rule-b"><span class="pm-k">如果</span>' + formatRoundIfsSummary(r) +
               '<br><span class="pm-k">则</span>' + esc(roundSummary({ condOn: false, base: r.then })) + '</div></div>';
           }).join('') + '</div>' : '')
         : '<div class="pm-then" style="margin-top:6px"><input type="text" value="' + esc(roundSummary({ condOn: false, base: R.base })) + '" disabled />' +
@@ -801,11 +802,37 @@
     M._baseDone(M._baseCfg);
   };
 
+  /** 修约条件映射：行间且/或（与控制参数条件映射同口径） */
+  function normalizeRoundJoins(r) {
+    if (!r || !Array.isArray(r.ifs)) return r;
+    var fallback = r.logic === '当满足任一条件时' ? '或' : '且';
+    r.ifs.forEach(function (c, i) {
+      if (i === 0) { delete c.join; return; }
+      if (c.join !== '且' && c.join !== '或') c.join = fallback;
+    });
+    return r;
+  }
+  function syncRoundLogic(r) {
+    if (!r || !Array.isArray(r.ifs)) return;
+    var joins = r.ifs.slice(1).map(function (c) { return c.join || '且'; });
+    if (!joins.length || joins.every(function (j) { return j === '且'; })) r.logic = '当满足所有条件时';
+    else if (joins.every(function (j) { return j === '或'; })) r.logic = '当满足任一条件时';
+    else r.logic = '按条件连接';
+  }
+  function formatRoundIfsSummary(r) {
+    normalizeRoundJoins(r); syncRoundLogic(r);
+    return (r.ifs || []).map(function (c, i) {
+      var body = '[' + [c.kind, c.varName, c.op, c.target].filter(Boolean).join(' ') + ']';
+      return (i === 0 ? '' : ' ' + (c.join || '且') + ' ') + body;
+    }).join('');
+  }
+
   /* 条件映射的规则：如果（变量→符号→目标值）则（完整修约配置面板） */
   function ruleModal() {
     // 新建规则也要复用已编辑的草稿，否则每次重绘都会把用户刚填的条件冲掉
     var r = M._ri >= 0 ? R.rules[M._ri]
-      : (M._rule || (M._rule = { logic: LOGIC[0], ifs: [{ kind: '规格参数' }], then: clone(R.base) }));
+      : (M._rule || (M._rule = { logic: '当满足所有条件时', ifs: [{ kind: '规格参数' }], then: clone(R.base) }));
+    normalizeRoundJoins(r); syncRoundLogic(r);
     M._rule = r;
     M._cb2 = function (i, k, v) {
       var c = r.ifs[i]; c[k] = v;
@@ -815,17 +842,31 @@
     };
     M._cb3 = function (k, v) { r.then[k] = v; if (k === 'mode' || k === 'digits') ruleModal(); };
     var inner = '<div class="pm-sec"><span class="pm-lab req">如果：</span></div>' +
-      '<div class="pm-ifbar"><select onchange="TIDM._rl(this.value)">' + LOGIC.map(function (l) {
-        return '<option' + (l === r.logic ? ' selected' : '') + '>' + l + '</option>'; }).join('') + '</select>' +
+      '<div class="pm-ifbar">' +
+      '<span class="pm-ifhint">条件按行间「且 / 或」连接（左结合）</span>' +
       '<button class="btn-save" onclick="TIDM._addIf()"><i class="fa fa-plus"></i> 条件</button></div>' +
       '<div class="pm-iflist">' + r.ifs.map(function (c, i) { return ifRow(c, i); }).join('') + '</div>' +
       '<div class="pm-sec" style="margin-top:18px"><span class="pm-lab req">则：</span></div>' +
       basePanel(r.then, 'TIDM._cb3');
-    U.modalShell('添加规则', inner, 'TIDM._ruleOk()', '确 定', 2);
-    M._rl = function (v) { r.logic = v; ruleModal(); };
-    M._addIf = function () { r.ifs.push({ kind: '规格参数' }); ruleModal(); };
-    M._delIf = function (i) { if (r.ifs.length === 1) { U.toast('至少保留一个条件'); return; } r.ifs.splice(i, 1); ruleModal(); };
+    U.modalShell('添加规则', inner, 'TIDM._ruleOk()', '确 定', 2, 'pm-src-drop');
+    M._ifJoin = function (i, v) {
+      if (!r.ifs[i] || i === 0) return;
+      r.ifs[i].join = (v === '或') ? '或' : '且';
+      syncRoundLogic(r);
+    };
+    M._addIf = function () {
+      r.ifs.push({ kind: '规格参数', join: '且' });
+      normalizeRoundJoins(r);
+      ruleModal();
+    };
+    M._delIf = function (i) {
+      if (r.ifs.length === 1) { U.toast('至少保留一个条件'); return; }
+      r.ifs.splice(i, 1);
+      normalizeRoundJoins(r);
+      ruleModal();
+    };
     M._ruleOk = function () {
+      normalizeRoundJoins(r); syncRoundLogic(r);
       if (r.ifs.some(function (c) { return !c.kind || !c.varName || !c.op; })) { U.toast('请补全「如果」里的类型、变量与对比符号'); return; }
       if (M._ri >= 0) R.rules[M._ri] = r; else R.rules.push(r);
       M._rule = null;
@@ -855,12 +896,19 @@
     var names = varPool(c.kind);
     var vt = varType(c.kind, c.varName);
     var ops = vt === 'enum' ? OPS_ENUM : vt === 'text' ? OPS_TEXT : OPS_NUM;
+    if (c.op && ops.indexOf(c.op) < 0) c.op = '';
     var target = (c.op === 'is null' || c.op === 'is not null') ? '<span class="pm-none"></span>'
       : vt === 'enum' ? '<select onchange="TIDM._cb2(' + i + ',\'target\',this.value)"><option value="">请选择</option>' +
         ((U.specList().filter(function (x) { return norm(x.name) === norm(c.varName); })[0] || {}).options || []).map(function (o) {
           return '<option' + (o === c.target ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>'
       : '<input type="text" value="' + esc(c.target || '') + '" placeholder="请输入" oninput="TIDM._cb2(' + i + ',\'target\',this.value)" />';
-    return '<div class="pm-ifrow">' +
+    var joinCtl = i === 0
+      ? '<span class="pm-ifjoin-ph" aria-hidden="true"></span>'
+      : ('<select class="pm-ifjoin" onchange="TIDM._ifJoin(' + i + ',this.value)" title="与上一条件的关系">' +
+        JOIN_OPS.map(function (j) {
+          return '<option' + ((c.join || '且') === j ? ' selected' : '') + '>' + j + '</option>';
+        }).join('') + '</select>');
+    return '<div class="pm-ifrow">' + joinCtl +
       '<select onchange="TIDM._cb2(' + i + ',\'kind\',this.value)">' + VAR_KINDS.map(function (k) {
         return '<option' + (k === c.kind ? ' selected' : '') + '>' + k + '</option>'; }).join('') + '</select>' +
       '<select onchange="TIDM._cb2(' + i + ',\'varName\',this.value)"><option value="">请选择</option>' +

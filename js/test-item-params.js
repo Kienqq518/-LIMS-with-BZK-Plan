@@ -396,7 +396,7 @@
 
   TIDP_UTIL = { esc: esc, $: $, clone: clone, roundBy: roundBy, ROUND_MODES: ROUND_MODES,
     ROUND_HELP: ROUND_HELP, INTERVALS: INTERVALS, OPS_NUM: OPS_NUM, OPS_TEXT: OPS_TEXT,
-    OPS_ENUM: OPS_ENUM, VAR_KINDS: VAR_KINDS, LOGIC: LOGIC, poolFor: poolFor, specList: specList,
+    OPS_ENUM: OPS_ENUM, VAR_KINDS: VAR_KINDS, JOIN_OPS: JOIN_OPS, LOGIC: LOGIC, poolFor: poolFor, specList: specList,
     specOptions: specOptions, testList: testList, subItemList: subItemList, allVarsOf: allVarsOf,
     fmtPoolName: fmtPoolName, barePoolName: barePoolName, matchParamLabel: matchParamLabel,
     resolvePoolLabel: resolvePoolLabel,
