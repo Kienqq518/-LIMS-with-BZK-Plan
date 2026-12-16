@@ -252,6 +252,11 @@
 }
 .pm-ifrow select, .pm-then select { flex: 0 0 auto; width: 168px; }
 .pm-ifrow input, .pm-then input { flex: 1 1 180px; min-width: 120px; }
+.pm-ifrow .pm-if-msel {
+  flex: 1 1 220px; min-width: 180px; max-width: 420px;
+  align-self: stretch;
+}
+.pm-ifrow .pm-if-msel .tid-pop { z-index: 40; }
 .pm-eq { font-weight: 700; color: #334155; }
 .pm-ed { flex: 0 0 auto; white-space: nowrap; }
 .pm-none { flex: 1 1 180px; }

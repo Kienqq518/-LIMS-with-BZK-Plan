@@ -811,7 +811,7 @@
           '<input type="text" value="' + esc(rr.round && rr.round.mode ? rr.round.mode : '') + '" placeholder="" disabled />' +
           '<a class="link pm-ed" onclick="TIDP.openRound()"><i class="fa fa-pencil"></i> 编辑</a></div>'
         : '');
-    modalShell('添加规则', inner, 'TIDP.ruleOk()', '确 定', 1);
+    modalShell('添加规则', inner, 'TIDP.ruleOk()', '确 定', 1, 'pm-src-drop');
   }
   /** 条件映射「如果」：变量是否为下拉选项（实测值 / 带可选项的规格参数） */
   function findMeasureParam(testName, label) {
@@ -856,6 +856,37 @@
     var p = findMeasureParam(c.test, c.varName);
     return (p && p.options && p.options.length) ? p.options : null;
   }
+  /** 下拉目标值统一为 targets[]；target 同步为顿号拼接串（列表摘要兼容） */
+  function normalizeIfTargets(c) {
+    if (!c) return [];
+    if (!Array.isArray(c.targets)) {
+      var raw = String(c.target || '');
+      c.targets = raw ? raw.split(/[、,，]/).map(function (s) { return s.trim(); }).filter(Boolean) : [];
+    }
+    c.targets = c.targets.map(function (s) { return String(s || '').trim(); }).filter(Boolean);
+    c.target = c.targets.join('、');
+    return c.targets;
+  }
+  function enumTargetMsel(c, i, enumOpts) {
+    normalizeIfTargets(c);
+    var selected = {};
+    c.targets.forEach(function (t) { selected[t] = true; });
+    var tags = c.targets.map(function (t, ti) {
+      return '<span class="tid-tag"><span title="' + esc(t) + '">' + esc(t) + '</span>' +
+        '<i class="fa fa-times" onclick="event.stopPropagation();TIDP.ruleIfRemove(' + i + ',' + ti + ')"></i></span>';
+    }).join('');
+    var rows = enumOpts.map(function (o, oi) {
+      var on = !!selected[o];
+      return '<div class="tid-opt' + (on ? ' sel' : '') + '" onclick="event.stopPropagation();TIDP.ruleIfToggle(' + i + ',' + oi + ')">' +
+        '<span>' + esc(o) + '</span><i class="fa fa-check ck"></i></div>';
+    }).join('');
+    return '<div class="tid-msel pm-if-msel" id="pmIfMsel' + i + '" onclick="TIDP.ruleIfOpen(' + i + ')">' +
+      (tags || '<span class="ph">请选择（可多选）</span>') +
+      '<i class="fa fa-angle-down caret"></i>' +
+      '<div class="tid-pop" id="pmIfMsel' + i + '_pop" onclick="event.stopPropagation()">' +
+        (rows || '<div class="tid-opt is-empty">暂无可选项</div>') +
+      '</div></div>';
+  }
   function ifRow(c, i) {
     c.kind = c.kind || '';
     var pool = poolFor(c.test);
@@ -869,10 +900,7 @@
     var targetCtl = (c.op === 'is null' || c.op === 'is not null')
       ? '<span class="pm-none"></span>'
       : (enumOpts
-        ? ('<select onchange="TIDP.ruleIf(' + i + ',\'target\',this.value)"><option value="">请选择</option>' +
-          enumOpts.map(function (o) {
-            return '<option value="' + esc(o) + '"' + (o === c.target ? ' selected' : '') + '>' + esc(o) + '</option>';
-          }).join('') + '</select>')
+        ? enumTargetMsel(c, i, enumOpts)
         : ('<input type="text" value="' + esc(c.target || '') + '" placeholder="请输入" oninput="TIDP.ruleIf(' + i + ',\'target\',this.value)" />'));
     return '<div class="pm-ifrow">' +
       '<select onchange="TIDP.ruleIf(' + i + ',\'test\',this.value)">' +
@@ -909,23 +937,69 @@
   };
   P.ruleIf = function (i, k, v) {
     var c = TIDP._rule.ifs[i]; c[k] = v;
-    if (k === 'target') {
-      /* 下拉目标值变更需要重绘；纯文本输入就地记录不重绘 */
-      var enumOpts = enumOptionsForIf(c);
-      if (!enumOpts) return;
-    }
+    if (k === 'target') return; /* 文本输入就地记录，不重绘 */
     if (k === 'op') { openRuleModal(TIDP._rule); return; }
-    if (k === 'kind' || k === 'test') { c.varName = ''; c.op = ''; c.target = ''; }
+    if (k === 'kind' || k === 'test') { c.varName = ''; c.op = ''; c.target = ''; c.targets = []; }
     if (k === 'varName') {
-      c.target = '';
+      c.target = ''; c.targets = [];
       var ops = opsForIf(c);
       if (c.op && ops.indexOf(c.op) < 0) c.op = '';
     }
     openRuleModal(TIDP._rule);
   };
+  P.ruleIfOpen = function (i) {
+    var box = $('pmIfMsel' + i);
+    var pop = $('pmIfMsel' + i + '_pop');
+    if (!box || !pop) return;
+    var willOpen = !box.classList.contains('open');
+    document.querySelectorAll('.tid-pop.open').forEach(function (el) { el.classList.remove('open'); });
+    document.querySelectorAll('.tid-msel.open').forEach(function (el) { el.classList.remove('open'); });
+    if (willOpen) { box.classList.add('open'); pop.classList.add('open'); }
+  };
+  function refreshIfMsel(i, keepOpen) {
+    var c = TIDP._rule && TIDP._rule.ifs[i];
+    var enumOpts = enumOptionsForIf(c);
+    var box = $('pmIfMsel' + i);
+    if (!c || !enumOpts || !box) { openRuleModal(TIDP._rule); return; }
+    var open = keepOpen || box.classList.contains('open');
+    box.outerHTML = enumTargetMsel(c, i, enumOpts);
+    if (open) {
+      var n = $('pmIfMsel' + i);
+      var pop = $('pmIfMsel' + i + '_pop');
+      if (n) n.classList.add('open');
+      if (pop) pop.classList.add('open');
+    }
+  }
+  P.ruleIfToggle = function (i, oi) {
+    var c = TIDP._rule.ifs[i];
+    var enumOpts = enumOptionsForIf(c) || [];
+    var v = enumOpts[oi];
+    if (!v) return;
+    normalizeIfTargets(c);
+    var idx = c.targets.indexOf(v);
+    if (idx >= 0) c.targets.splice(idx, 1); else c.targets.push(v);
+    c.target = c.targets.join('、');
+    refreshIfMsel(i, true);
+  };
+  P.ruleIfRemove = function (i, ti) {
+    var c = TIDP._rule.ifs[i];
+    normalizeIfTargets(c);
+    if (ti >= 0 && ti < c.targets.length) c.targets.splice(ti, 1);
+    c.target = c.targets.join('、');
+    refreshIfMsel(i, true);
+  };
   P.ruleOk = function () {
-    var r = TIDP._rule, bad = r.ifs.some(function (c) { return !c.kind || !c.varName || !c.op; });
-    if (bad) { (global.toast || alert)('请补全「如果」里的类型、变量与对比符号'); return; }
+    var r = TIDP._rule;
+    r.ifs.forEach(function (c) {
+      if (enumOptionsForIf(c)) normalizeIfTargets(c);
+    });
+    var bad = r.ifs.some(function (c) {
+      if (!c.kind || !c.varName || !c.op) return true;
+      if (c.op === 'is null' || c.op === 'is not null') return false;
+      if (enumOptionsForIf(c)) return !normalizeIfTargets(c).length;
+      return !c.target;
+    });
+    if (bad) { (global.toast || alert)('请补全「如果」里的类型、变量、对比符号与目标值'); return; }
     var d = cur();
     if (P.ruleIdx >= 0) d.rules[P.ruleIdx] = r; else d.rules.push(r);
     closeTo(0);
