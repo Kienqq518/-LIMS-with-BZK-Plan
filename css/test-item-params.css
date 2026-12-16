@@ -365,8 +365,27 @@
 .nv-desc b { color: #64748b; }
 .nv-ord { width: 62px; text-align: center; }
 .nv-jump { width: 52px; text-align: center; border: 1px solid #e2e8f0; border-radius: 4px; padding: 2px 6px; }
-.nv-filt { flex-wrap: wrap; }
-.nv-filt select, .nv-filt input { width: 168px; }
+/* 采集配置筛选：强制单行（盖住 .tid-drawer .pm-bar input 的 190px） */
+.nv-filt,
+.tid-drawer .pm-bar.nv-filt {
+  flex-wrap: nowrap;
+  gap: 6px 8px;
+  align-items: center;
+}
+.nv-filt label { flex: 0 0 auto; }
+.nv-filt select,
+.nv-filt input,
+.tid-drawer .pm-bar.nv-filt select,
+.tid-drawer .pm-bar.nv-filt input {
+  width: 100px;
+  min-width: 72px;
+  max-width: 120px;
+  flex: 0 1 100px;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  font-size: 13px;
+}
+.tid-drawer .pm-bar.nv-filt .btn-save { margin-left: 4px; }
 
 /* 结果判定 */
 .jd-rules { margin-top: 4px; }
