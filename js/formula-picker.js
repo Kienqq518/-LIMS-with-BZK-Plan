@@ -60,12 +60,13 @@
 
   function paramOptionsForTest(testName) {
     if (!global.TIDPU || !global.TIDPU.poolFor) return [];
-    /* poolFor 已优先读当前抽屉 live 参数（含正向/反向测量），再回落 PARAM_POOL */
+    /* poolFor 已优先读当前抽屉 live 参数（含正向/反向测量/标称），再回落 PARAM_POOL */
     var pool = global.TIDPU.poolFor(testName || '');
     var out = [];
     (pool.measured || []).forEach(function (n) { out.push({ kind: '实测值', name: n, times: inferTimes(n) }); });
     (pool.computed || []).forEach(function (n) { out.push({ kind: '计算值', name: n, times: 1 }); });
     (pool.preset || []).forEach(function (n) { out.push({ kind: '预设值', name: n, times: 1 }); });
+    (pool.nominal || []).forEach(function (n) { out.push({ kind: '标称值', name: n, times: 1 }); });
     return out;
   }
 
@@ -92,13 +93,18 @@
     var opts = paramOptionsForTest(curTest);
     var meaning = String(sym.meaning || '').replace(/\s+/g, '');
     var key = String(sym.key || '').toLowerCase();
-    for (var i = 0; i < opts.length; i++) {
-      var nm = opts[i].name;
-      if (meaning && nm.indexOf(meaning) >= 0) {
-        return { targetTest: curTest, targetKind: opts[i].kind, targetName: nm, status: '自动匹配' };
+    var preferNom = /标称/.test(meaning) || sym.defaultType === '标称值';
+    var ordered = preferNom
+      ? opts.filter(function (o) { return o.kind === '标称值'; }).concat(opts.filter(function (o) { return o.kind !== '标称值'; }))
+      : opts;
+    for (var i = 0; i < ordered.length; i++) {
+      var nm = ordered[i].name;
+      var bare = nm.replace(/\([^)]*\)\s*$/, '');
+      if (meaning && (nm.indexOf(meaning) >= 0 || bare.indexOf(meaning) >= 0 || meaning.indexOf(bare) >= 0)) {
+        return { targetTest: curTest, targetKind: ordered[i].kind, targetName: nm, status: '自动匹配' };
       }
       if (key && nm.toLowerCase().indexOf(key) >= 0) {
-        return { targetTest: curTest, targetKind: opts[i].kind, targetName: nm, status: '自动匹配' };
+        return { targetTest: curTest, targetKind: ordered[i].kind, targetName: nm, status: '自动匹配' };
       }
     }
     var specs = specNames();
@@ -286,18 +292,28 @@
           '</select></td>' +
           '<td><select onchange="FormulaPicker._mapParam(\'' + esc(sym.key) + '\',this.value)" style="width:100%;border:1px solid #cbd5e1;border-radius:4px;padding:4px 6px;font-size:12px;">' +
             '<option value="">请选择参数</option>' +
-            '<optgroup label="试验项参数（实测/计算/预设）">' +
-              pOpts.map(function (o) {
-                var vk = o.kind + '|' + o.name;
-                return '<option value="' + esc(vk) + '"' + (vk === valKey ? ' selected' : '') + '>[' + o.kind + '] ' + esc(o.name) + (o.kind === '实测值' ? ' (次数=' + o.times + ')' : '') + '</option>';
-              }).join('') +
-            '</optgroup>' +
-            '<optgroup label="样品规格参数">' +
-              specs.map(function (sp) {
-                var vk = 'SPEC|' + sp;
-                return '<option value="' + esc(vk) + '"' + (vk === valKey ? ' selected' : '') + '>[规格] ' + esc(sp) + '</option>';
-              }).join('') +
-            '</optgroup>' +
+            (function () {
+              var trial = pOpts.filter(function (o) { return o.kind !== '标称值'; });
+              var noms = pOpts.filter(function (o) { return o.kind === '标称值'; });
+              var html = '<optgroup label="试验项参数（实测/计算/预设）">' +
+                trial.map(function (o) {
+                  var vk = o.kind + '|' + o.name;
+                  return '<option value="' + esc(vk) + '"' + (vk === valKey ? ' selected' : '') + '>[' + o.kind + '] ' + esc(o.name) + (o.kind === '实测值' ? ' (次数=' + o.times + ')' : '') + '</option>';
+                }).join('') + '</optgroup>';
+              if (noms.length) {
+                html += '<optgroup label="试验项标称值">' +
+                  noms.map(function (o) {
+                    var vk = o.kind + '|' + o.name;
+                    return '<option value="' + esc(vk) + '"' + (vk === valKey ? ' selected' : '') + '>[标称值] ' + esc(o.name) + '</option>';
+                  }).join('') + '</optgroup>';
+              }
+              html += '<optgroup label="样品规格参数">' +
+                specs.map(function (sp) {
+                  var vk = 'SPEC|' + sp;
+                  return '<option value="' + esc(vk) + '"' + (vk === valKey ? ' selected' : '') + '>[规格] ' + esc(sp) + '</option>';
+                }).join('') + '</optgroup>';
+              return html;
+            })() +
           '</select></td>' +
           '<td>' + (mapped
             ? '<span style="color:#059669;font-size:12px;">✓ ' + esc(m.status || '已映射') + '</span>'

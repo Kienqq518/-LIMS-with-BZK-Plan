@@ -42,68 +42,80 @@
       measured: ['导体单丝根数(根)', '导体直径(mm)', '搭盖宽度 3(mm)', '铜带宽度 2(mm)', '绝缘各测量点厚度(mm)', '导体结构', '铜带厚度(mm)', '铜带宽度 1(mm)'],
       computed: ['导体单丝平均直径(mm)', '绝缘厚度最小值(mm)', '绝缘厚度平均值(mm)', '偏心率(%)',
         '铜带厚度最小值(mm)', '搭盖率 1(%)', '搭盖率 2(%)', '搭盖率 3(%)', '搭盖率平均值(%)'],
-      preset: ['导体假设直径(mm)', '线缆成缆系数', '屏蔽总厚度(mm)', '金属屏蔽层直径增量(mm)']
+      preset: ['导体假设直径(mm)', '线缆成缆系数', '屏蔽总厚度(mm)', '金属屏蔽层直径增量(mm)'],
+      nominal: ['导体最少单线数量(根)', '导体最大直径（铜芯，实心/非紧压绞合）(mm)', '导体最小直径（铜芯，实心）(mm)',
+        '导体最大最小直径（紧压绞合圆型）(mm)', '绝缘标称厚度(mm)', '偏心率标称最大值(%)']
     },
     '结构尺寸检查— 导体&绝缘厚度': {
       measured: ['导体结构', '导体单丝根数(根)', '导体直径(mm)', '绝缘各测量点厚度(mm)'],
       computed: ['绝缘厚度最小值(mm)', '绝缘厚度最大值(mm)', '偏心率(%)'],
       /* 线上该试验「导体」子项无控制参数 */
-      preset: []
+      preset: [],
+      nominal: ['导体最少单线数量(根)', '导体最大直径（铜芯，实心/非紧压绞合）(mm)', '导体最小直径（铜芯，实心）(mm)',
+        '导体最大最小直径（紧压绞合圆型）(mm)', '绝缘标称厚度(mm)', '偏心率标称最大值(%)']
     },
     '结构尺寸检查— 金属屏蔽': {
       measured: ['铜带厚度(mm)', '铜带宽度 1(mm)', '搭盖宽度 1(mm)', '铜带宽度 2(mm)', '搭盖宽度 2(mm)', '铜带宽度 3(mm)', '搭盖宽度 3(mm)'],
       computed: ['铜带厚度最小值(mm)', '铜带宽度均值(mm)', '搭盖率 1(%)', '搭盖率 2(%)', '搭盖率 3(%)', '搭盖率平均值(%)'],
-      preset: []
+      preset: [],
+      nominal: ['铜带标称搭盖率(%)', '铜带最小搭盖率(%)', '铜带标称厚度(mm)']
     },
     '导体直流电阻': {
       /* 与测量/计算/预设种子一致：正向/反向测量，不再用旧的「导体直流电阻实测值」 */
       measured: ['试样长度(m)', '试验温度(℃)', '正向测量(μΩ)', '反向测量(μΩ)', '导体类型'],
       computed: ['平均值(μΩ)', '20℃导体直流电阻(Ω/km)'],
-      preset: ['温度系数(/℃)']
+      preset: ['温度系数(/℃)'],
+      nominal: ['导体直流电阻限值（铜芯）(Ω/km)']
     },
     /* 名称一律「名称+符号(单位)」，与判定侧引用的字符串同源，否则弹窗回显不上 */
     '非金属护套老化前机械性能': {
       measured: ['拉断力(N)', '试样截面积(mm²)', '断裂伸长率(%)'],
       computed: ['抗张强度中间值σ_med(N/mm²)', '断裂伸长率中间值ε_med(%)'],
-      preset: ['拉伸速度v(mm/min)', '烘箱温度(℃)']
+      preset: ['拉伸速度v(mm/min)', '烘箱温度(℃)'],
+      nominal: []
     },
     'XLPE绝缘的热延伸试验': {
       measured: ['负荷下伸长率(%)', '冷却后永久伸长率(%)'],
       computed: ['负荷下伸长率平均值e_load_avg(%)', '冷却后永久伸长率平均值e_perm_avg(%)'],
-      preset: ['试验温度(℃)', '载荷应力(20N/mm²)']
+      preset: ['试验温度(℃)', '载荷应力(20N/mm²)'],
+      nominal: ['负荷下伸长率限值(%)', '冷却后永久伸长率限值(%)']
     },
     'XLPE绝缘的收缩试验': {
       measured: ['处理后标志间长L₁(mm)'],
       computed: ['绝缘收缩率(%)'],
-      preset: ['标志间长L₀(mm)', '处理温度(℃)', '处理时间(h)']
+      preset: ['标志间长L₀(mm)', '处理温度(℃)', '处理时间(h)'],
+      nominal: ['收缩量最大值(mm)']
     },
     '结构尺寸检查— 非金属护套': {
       measured: ['金属屏蔽绕包方式', '金属屏蔽层根数n_s(根)', '外护套各点厚度t_n(mm)'],
       computed: ['绝缘线芯假设直径D_c(mm)', '缆芯假设直径D_f(mm)', '挤包外护套前假设直径D_os(mm)', '外护套厚度最小值t_s,min(mm)'],
-      preset: ['导体假设直径(mm)', '线缆成缆系数', '屏蔽总厚度(mm)', '金属屏蔽层直径增量(mm)']
+      preset: ['导体假设直径(mm)', '线缆成缆系数', '屏蔽总厚度(mm)', '金属屏蔽层直径增量(mm)'],
+      nominal: ['金属屏蔽标称截面积(mm²)', '外护套标称厚度(mm)']
     },
     '结构尺寸检查— 非金属护套&钢带铠装': {
       measured: ['钢带厚度(mm)', '外护套各点厚度t_n(mm)'],
       computed: ['钢带平均厚度t_a_avg(mm)', '外护套厚度最小值t_s,min(mm)'],
       preset: ['导体假设直径(mm)', '线缆成缆系数', '屏蔽总厚度(mm)', '金属屏蔽层直径增量(mm)',
-        '绝缘标称厚度(mm)', '内衬层厚度系数', '附加垫层直径增量(mm)']
+        '绝缘标称厚度(mm)', '内衬层厚度系数', '附加垫层直径增量(mm)'],
+      nominal: ['钢带标称厚度(mm)', '外护套标称厚度(mm)']
     }
   };
   PARAM_POOL['非金属护套老化前的机械性能试验'] = PARAM_POOL['非金属护套老化前机械性能'];
   PARAM_POOL['老化前绝缘的机械性能试验'] = {
     measured: ['拉断力(N)', '试样宽度L1(mm)', '试样厚度H(mm)', '断裂时标距长度L(mm)'],
     computed: ['抗张强度中间值(N/mm²)', '断裂伸长率中间值(%)'],
-    preset: ['拉伸速度v(mm/min)', '标距长度L₀(mm)']
+    preset: ['拉伸速度v(mm/min)', '标距长度L₀(mm)'],
+    nominal: []
   };
   function fmtPoolName(p) {
     if (!p) return '';
     return String(p.name || '') + (p.unit ? '(' + p.unit + ')' : '');
   }
-  /** 优先用当前抽屉里已装载的测量/计算/预设，避免 PARAM_POOL 与试验参数 Tab 脱节 */
+  /** 优先用当前抽屉里已装载的测量/计算/预设/标称，避免 PARAM_POOL 与试验参数 Tab 脱节 */
   function livePool(testName) {
     var st = TID && TID.state;
     if (!st || !testName || st.name !== testName) return null;
-    var measured = [], computed = [], preset = [];
+    var measured = [], computed = [], preset = [], nominal = [];
     if (global.TIDM && TIDM.groups) { try { TIDM.groups('m'); TIDM.groups('c'); } catch (e) {} }
     (st.measures || []).forEach(function (g) {
       (g.params || []).forEach(function (p) { var n = fmtPoolName(p); if (n) measured.push(n); });
@@ -114,13 +126,21 @@
     (st.controls || []).forEach(function (c) {
       var n = fmtPoolName(c); if (n) preset.push(n);
     });
-    if (!measured.length && !computed.length && !preset.length) return null;
-    return { measured: measured, computed: computed, preset: preset };
+    (st.nominals || []).forEach(function (g) {
+      (g.items || []).forEach(function (it) { var n = fmtPoolName(it); if (n) nominal.push(n); });
+    });
+    if (!measured.length && !computed.length && !preset.length && !nominal.length) return null;
+    return { measured: measured, computed: computed, preset: preset, nominal: nominal };
   }
   function poolFor(testName) {
     var live = livePool(testName);
-    if (live) return live;
-    return PARAM_POOL[testName] || { measured: ['实测参数 1(mm)', '实测参数 2(mm)'], computed: ['计算参数 1(%)'], preset: ['预设参数 1'] };
+    var fallback = PARAM_POOL[testName] || { measured: ['实测参数 1(mm)', '实测参数 2(mm)'], computed: ['计算参数 1(%)'], preset: ['预设参数 1'], nominal: [] };
+    if (!live) return fallback;
+    /* live 缺标称值时回落 PARAM_POOL，避免未打开过标称值 Tab 时映射池为空 */
+    if (!(live.nominal && live.nominal.length) && fallback.nominal && fallback.nominal.length) {
+      live.nominal = fallback.nominal.slice();
+    }
+    return live;
   }
 
   /* 线上离散映射：导体假设直径（15 条 / 2 页）、金属屏蔽层直径增量（10 条） */
@@ -750,8 +770,10 @@
     var pool = poolFor(c.test);
     var names = c.kind === '规格参数' ? specList().map(function (s) { return s.name; })
       : c.kind === '预设值' ? pool.preset : c.kind === '实测值' ? pool.measured
-      : c.kind === '计算值' ? pool.computed : ['（先选类型）'];
-    var ops = c.kind === '规格参数' || c.kind === '实测值' ? OPS_NUM : c.kind === '预设值' || c.kind === '计算值' ? OPS_ENUM : OPS_TEXT;
+      : c.kind === '计算值' ? pool.computed
+      : c.kind === '标称值' ? (pool.nominal || []) : ['（先选类型）'];
+    var ops = c.kind === '规格参数' || c.kind === '实测值' ? OPS_NUM
+      : c.kind === '预设值' || c.kind === '计算值' || c.kind === '标称值' ? OPS_ENUM : OPS_TEXT;
     return '<div class="pm-ifrow">' +
       '<select onchange="TIDP.ruleIf(' + i + ',\'test\',this.value)">' +
       testList().map(function (t) { return '<option' + (t === c.test ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select>' +
