@@ -50,6 +50,29 @@
     return sym.kind === '下标变量' || sym.kind === '条件变量';
   }
 
+  /** 公式「=」左侧结果符号：即当前正在配置的参数本身，引用侧无需再选手动映射 */
+  function resultSymKeys(expr, syms) {
+    var s = String(expr || '');
+    var eq = s.search(/[=＝]/);
+    if (eq < 0) return {};
+    var left = s.slice(0, eq);
+    var out = {};
+    (syms || []).forEach(function (sym) {
+      var key = sym && sym.key;
+      if (!key) return;
+      var escRe = String(key).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      var re = new RegExp('(^|[^A-Za-z0-9_Α-Ωα-ω])' + escRe + '([^A-Za-z0-9_Α-Ωα-ω₀-₉]|$)');
+      if (re.test(left)) out[key] = true;
+    });
+    return out;
+  }
+
+  function slotResultKind(slot) {
+    if (slot === '标称值') return '标称值';
+    if (slot && String(slot).indexOf('控制参数') >= 0) return '预设值';
+    return '计算值';
+  }
+
   function testList() {
     return (global.TIDPU && global.TIDPU.testList) ? global.TIDPU.testList() : [];
   }
@@ -135,13 +158,29 @@
       nf: { name: '', standardNo: '', clause: '', mode: 'text', text: '', image: '', translating: false, normalExpr: '', humanExpr: '', symbols: [], notice: '' }
     };
 
+    function resultBind() {
+      return {
+        targetTest: curTest,
+        targetKind: slotResultKind(opts.slot),
+        targetName: opts.targetName || '当前参数',
+        status: '公式结果'
+      };
+    }
+
     function initMappingFor(fId) {
       var item = global.FormulaStore.get(fId);
       if (!item) return;
-      var syms = (item.currentVer && item.currentVer.symbols) || [];
+      var ver = item.currentVer || {};
+      var syms = ver.symbols || [];
+      var results = resultSymKeys(ver.humanExpr || ver.normalExpr || ver.sourceText, syms);
       var next = {};
       syms.forEach(function (sym) {
-        if (st.mapping && st.mapping[sym.key] && st.mapping[sym.key].targetName) {
+        if (results[sym.key]) {
+          next[sym.key] = resultBind();
+          return;
+        }
+        if (st.mapping && st.mapping[sym.key] && st.mapping[sym.key].targetName &&
+            st.mapping[sym.key].status !== '公式结果') {
           next[sym.key] = st.mapping[sym.key];
         } else {
           next[sym.key] = autoMatch(sym, curTest);
@@ -259,6 +298,7 @@
       var f = item.formula, v = item.currentVer || {}, syms = v.symbols || [];
       var tests = testList();
       var specs = specNames();
+      var results = resultSymKeys(v.humanExpr || v.normalExpr || v.sourceText, syms);
 
       // 绑定层级由符号种类自动推导
       var hasArray = syms.some(isArraySym);
@@ -269,6 +309,15 @@
       var unmappedCount = 0;
 
       var rows = syms.map(function (sym) {
+        if (results[sym.key]) {
+          st.mapping[sym.key] = resultBind();
+          return '<tr style="background:#f0fdf4;">' +
+            '<td><code>' + esc(sym.key) + '</code></td>' +
+            '<td>' + esc(sym.kind || '结果') + '</td>' +
+            '<td>' + esc(sym.meaning) + (sym.unit ? ' <span style="color:#94a3b8;">(' + esc(sym.unit) + ')</span>' : '') + '</td>' +
+            '<td colspan="2" style="color:#166534;font-size:12px;">公式「=」左侧结果 → 当前配置参数 <b>' + esc(opts.targetName || '当前参数') + '</b><div style="color:#64748b;margin-top:2px;">无需手动映射（该字段即本公式计算结果）</div></td>' +
+            '<td><span style="color:#059669;font-size:12px;">✓ 公式结果</span></td></tr>';
+        }
         var m = st.mapping[sym.key] || { targetTest: curTest, targetKind: '', targetName: '', status: '未映射' };
         if (isConstSym(sym)) {
           return '<tr><td><code>' + esc(sym.key) + '</code></td><td>' + esc(sym.kind) + '</td><td>' + esc(sym.meaning) + '</td>' +
