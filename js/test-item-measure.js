@@ -495,10 +495,10 @@
   function inp(kind, key, gi, pi, val, ph, w) {
     return '<input type="text" value="' + esc(val) + '" placeholder="' + (ph || '请输入') + '"' +
       (w ? ' style="width:' + w + '"' : '') +
-      ' oninput="TIDM.set(\'' + kind + '\',\'' + key + '",' + gi + ',' + pi + ',this.value)" />';
+      ' oninput="TIDM.set(\'' + kind + '\',\'' + key + '\',' + gi + ',' + pi + ',this.value)" />';
   }
   function dd(kind, key, gi, pi, val, opts) {
-    return '<select onchange="TIDM.set(\'' + kind + '\',\'' + key + '",' + gi + ',' + pi + ',this.value)">' +
+    return '<select onchange="TIDM.set(\'' + kind + '\',\'' + key + '\',' + gi + ',' + pi + ',this.value)">' +
       opts.map(function (o) { return '<option value="' + esc(o) + '"' + (o === val ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>';
   }
   function row(kind, g, gi, p, pi) {
@@ -632,9 +632,12 @@
       else { p.options = []; p.defVal = ''; p.unit = p.unit || ''; }
       reRender();
     }
-    if (k === 'show' || k === 'bind') return;
-    /* 测量次数等行内改动立即落盘，不依赖点「保存」才记住 */
-    if (k === 'times' && global.TIDPersist && typeof TIDPersist.touch === 'function') {
+    if (k === 'show' || k === 'bind') {
+      if (global.TIDPersist && typeof TIDPersist.touch === 'function') TIDPersist.touch();
+      return;
+    }
+    /* 行内改动（含默认值/名称/单位等）立即落盘，不依赖点「保存」才记住 */
+    if (global.TIDPersist && typeof TIDPersist.touch === 'function') {
       clearTimeout(M._persistT);
       M._persistT = setTimeout(function () { TIDPersist.touch(); }, 200);
     }
@@ -646,6 +649,7 @@
     if (p.options.indexOf(v) < 0) p.options.push(v);
     if (!p.defVal) p.defVal = v;
     reRender();
+    if (global.TIDPersist && typeof TIDPersist.touch === 'function') TIDPersist.touch();
     setTimeout(function () { var b = document.querySelectorAll('.ms-opt-add'); if (b.length) b[b.length - 1].focus(); }, 0);
   };
   M.delOpt = function (ev, gi, pi, oi) {
@@ -654,6 +658,7 @@
     p.options.splice(oi, 1);
     if (p.defVal && p.options.indexOf(p.defVal) < 0) p.defVal = p.options[0] || '';
     reRender();
+    if (global.TIDPersist && typeof TIDPersist.touch === 'function') TIDPersist.touch();
   };
   M.addRow = function (kind, gi) {
     var g = groups(kind)[gi];
