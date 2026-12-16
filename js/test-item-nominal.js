@@ -503,13 +503,17 @@
     return { op: col.defOp || '', val: String(x) };
   }
 
-  /* 线上展示：参数名后拼符号/单位，单位用半角括号，如 导体直流电阻限值（铜芯）R₂₀_max (Ω/km) */
+  /* 线上展示：名称+符号(单位)，与试验参数 / 参数池同源（无空格） */
   function unitParen(u) { return u ? '(' + u + ')' : ''; }
   function withUnit(name, unit) { return String(name || '') + unitParen(unit); }
   function nomLabel(it) {
+    if (U && U.fmtPoolName) return U.fmtPoolName(it);
     var s = (it && it.name) || '';
-    if (it && it.symbol) s += it.symbol + (it.unit ? ' ' + unitParen(it.unit) : '');
-    else if (it && it.unit) s += unitParen(it.unit);
+    if (it && it.symbol) {
+      var escaped = String(it.symbol).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      if (!new RegExp(escaped).test(s)) s += it.symbol;
+    }
+    if (it && it.unit) s += unitParen(it.unit);
     return s;
   }
 
@@ -911,6 +915,46 @@
   /* ══════════════ 二、结果判定 ══════════════ */
   /* 结果判定按「试验子项」各存一份：左侧切 导体 / 绝缘厚度测量 / 金属屏蔽 就是切数据，
    * 无子项的试验项用固定键 __self__。历史结构 st.judges 是单对象，检测到就迁移到第一位。 */
+  /** 判定左右侧标签归一到「名称+符号(单位)」，存量无符号串也能回显 */
+  function resolveLeftLabel(stored, leftType) {
+    if (!stored) return '';
+    try { if (global.TIDM && TIDM.groups) { TIDM.groups('m'); TIDM.groups('c'); } } catch (e) {}
+    if (!U || !U.resolvePoolLabel || !U.poolFor) return stored;
+    var pool = U.poolFor(TID.state.name) || {};
+    var list = leftType === '实测值' ? (pool.measured || []) : (pool.computed || []);
+    return U.resolvePoolLabel(stored, list);
+  }
+  function resolveRightLabel(stored, side) {
+    if (!stored) return '';
+    var hit = nomItemOf(stored);
+    if (hit) return nomLabel(hit);
+    if (!U || !U.resolvePoolLabel || !U.poolFor) return stored;
+    var pool = U.poolFor(TID.state.name) || {};
+    if (side === '非标称值对比') {
+      var all = (pool.measured || []).concat(pool.computed || []).concat(pool.nominal || []);
+      return U.resolvePoolLabel(stored, all);
+    }
+    return U.resolvePoolLabel(stored, pool.nominal || []);
+  }
+  function normalizeOneCond(c) {
+    if (!c) return;
+    if (c.branch) {
+      (c.branches || []).forEach(function (b) {
+        (b.thens || []).forEach(function (t) {
+          if (t.left) t.left = resolveLeftLabel(t.left, t.leftType || '计算值');
+          if (t.right) t.right = resolveRightLabel(t.right, t.side || '标称值对比');
+        });
+      });
+      return;
+    }
+    if (c.left) c.left = resolveLeftLabel(c.left, c.leftType || '计算值');
+    if (c.right) c.right = resolveRightLabel(c.right, c.side || '标称值对比');
+  }
+  function normalizeJudgeLabels(j) {
+    if (!j || !j.conditions) return j;
+    j.conditions.forEach(normalizeOneCond);
+    return j;
+  }
   function judge() {
     var st = TID.state;
     if (!st.judges) st.judges = {};
@@ -932,7 +976,7 @@
       }
       st.judges[key] = j0;
     }
-    return st.judges[key];
+    return normalizeJudgeLabels(st.judges[key]);
   }
   /* 种子按真实系统截图：结构尺寸检查按三个试验子项各一套；无子项的试验项直接给 conditions */
   var SEED_J = {
@@ -940,8 +984,8 @@
     '导体直流电阻': {
       level: '试验',
       conditions: [
-        { side: '标称值对比', leftType: '计算值', left: '20℃导体直流电阻(Ω/km)', cmp: '≤',
-          right: '导体直流电阻限值（铜芯）(Ω/km)', rightKind: '最大值' }
+        { side: '标称值对比', leftType: '计算值', left: '20℃导体直流电阻R₂₀(Ω/km)', cmp: '≤',
+          right: '导体直流电阻限值（铜芯）R₂₀_max(Ω/km)', rightKind: '最大值' }
       ],
       conclusions: [{ value: '合格', logic: '当满足所有条件时' }, { value: '不合格', logic: '不满足任一条件时' }]
     },
@@ -1006,7 +1050,7 @@
       '绝缘厚度测量': {
         conditions: [
           { side: '标称值对比', leftType: '计算值', left: '绝缘厚度最小值(mm)', cmp: '≥',
-            right: '绝缘标称厚度(mm)', rightKind: '单值',
+            right: '绝缘标称厚度t_n(mm)', rightKind: '单值',
             rightPct: { pct: '90', sign: '-', val: '0.1' } },
           { side: '标称值对比', leftType: '计算值', left: '偏心率(%)', cmp: '≤',
             right: '偏心率标称最大值(%)', rightKind: '最大值' }
@@ -1016,23 +1060,23 @@
       /* 金属屏蔽：厚度≥标称×90%；均值≥15%；五处搭盖率及最小值 ≥ 最小搭盖率 */
       '金属屏蔽': {
         conditions: [
-          { side: '标称值对比', leftType: '计算值', left: '铜带厚度最小值(mm)', cmp: '≥',
-            right: '铜带标称厚度(mm)', rightKind: '单值',
+          { side: '标称值对比', leftType: '计算值', left: '铜带厚度最小值t_s,min(mm)', cmp: '≥',
+            right: '铜带标称厚度t_s_nom(mm)', rightKind: '单值',
             rightPct: { pct: '90', sign: '', val: '' } },
-          { side: '标称值对比', leftType: '计算值', left: '搭盖率平均值(%)', cmp: '≥',
-            right: '铜带标称搭盖率(%)', rightKind: '最小值' },
-          { side: '标称值对比', leftType: '计算值', left: '搭盖率最小值(%)', cmp: '≥',
-            right: '铜带最小搭盖率(%)', rightKind: '最小值' },
-          { side: '标称值对比', leftType: '计算值', left: '搭盖率 1(%)', cmp: '≥',
-            right: '铜带最小搭盖率(%)', rightKind: '最小值' },
-          { side: '标称值对比', leftType: '计算值', left: '搭盖率 2(%)', cmp: '≥',
-            right: '铜带最小搭盖率(%)', rightKind: '最小值' },
-          { side: '标称值对比', leftType: '计算值', left: '搭盖率 3(%)', cmp: '≥',
-            right: '铜带最小搭盖率(%)', rightKind: '最小值' },
-          { side: '标称值对比', leftType: '计算值', left: '搭盖率 4(%)', cmp: '≥',
-            right: '铜带最小搭盖率(%)', rightKind: '最小值' },
-          { side: '标称值对比', leftType: '计算值', left: '搭盖率 5(%)', cmp: '≥',
-            right: '铜带最小搭盖率(%)', rightKind: '最小值' }
+          { side: '标称值对比', leftType: '计算值', left: '搭盖率平均值η_avg(%)', cmp: '≥',
+            right: '铜带标称搭盖率η_nom(%)', rightKind: '最小值' },
+          { side: '标称值对比', leftType: '计算值', left: '搭盖率最小值η_min(%)', cmp: '≥',
+            right: '铜带最小搭盖率η_min(%)', rightKind: '最小值' },
+          { side: '标称值对比', leftType: '计算值', left: '搭盖率 1η1(%)', cmp: '≥',
+            right: '铜带最小搭盖率η_min(%)', rightKind: '最小值' },
+          { side: '标称值对比', leftType: '计算值', left: '搭盖率 2η2(%)', cmp: '≥',
+            right: '铜带最小搭盖率η_min(%)', rightKind: '最小值' },
+          { side: '标称值对比', leftType: '计算值', left: '搭盖率 3η3(%)', cmp: '≥',
+            right: '铜带最小搭盖率η_min(%)', rightKind: '最小值' },
+          { side: '标称值对比', leftType: '计算值', left: '搭盖率 4η4(%)', cmp: '≥',
+            right: '铜带最小搭盖率η_min(%)', rightKind: '最小值' },
+          { side: '标称值对比', leftType: '计算值', left: '搭盖率 5η5(%)', cmp: '≥',
+            right: '铜带最小搭盖率η_min(%)', rightKind: '最小值' }
         ],
         conclusions: [{ value: '合格', logic: '当满足所有条件时' }, { value: '不合格', logic: '不满足任一条件时' }]
       }
@@ -1040,23 +1084,23 @@
     '结构尺寸检查— 金属屏蔽': {
       level: '试验',
       conditions: [
-        { side: '标称值对比', leftType: '计算值', left: '铜带厚度最小值(mm)', cmp: '≥',
-          right: '铜带标称厚度(mm)', rightKind: '单值',
+        { side: '标称值对比', leftType: '计算值', left: '铜带厚度最小值t_s_min(mm)', cmp: '≥',
+          right: '铜带标称厚度t_s_nom(mm)', rightKind: '单值',
           rightPct: { pct: '90', sign: '', val: '' } },
-        { side: '标称值对比', leftType: '计算值', left: '搭盖率平均值(%)', cmp: '≥',
-          right: '铜带标称搭盖率(%)', rightKind: '最小值' },
-        { side: '标称值对比', leftType: '计算值', left: '搭盖率最小值(%)', cmp: '≥',
-          right: '铜带最小搭盖率(%)', rightKind: '最小值' },
-        { side: '标称值对比', leftType: '计算值', left: '搭盖率 1(%)', cmp: '≥',
-          right: '铜带最小搭盖率(%)', rightKind: '最小值' },
-        { side: '标称值对比', leftType: '计算值', left: '搭盖率 2(%)', cmp: '≥',
-          right: '铜带最小搭盖率(%)', rightKind: '最小值' },
-        { side: '标称值对比', leftType: '计算值', left: '搭盖率 3(%)', cmp: '≥',
-          right: '铜带最小搭盖率(%)', rightKind: '最小值' },
-        { side: '标称值对比', leftType: '计算值', left: '搭盖率 4(%)', cmp: '≥',
-          right: '铜带最小搭盖率(%)', rightKind: '最小值' },
-        { side: '标称值对比', leftType: '计算值', left: '搭盖率 5(%)', cmp: '≥',
-          right: '铜带最小搭盖率(%)', rightKind: '最小值' }
+        { side: '标称值对比', leftType: '计算值', left: '搭盖率平均值η_avg(%)', cmp: '≥',
+          right: '铜带标称搭盖率η_nom(%)', rightKind: '最小值' },
+        { side: '标称值对比', leftType: '计算值', left: '搭盖率最小值η_min(%)', cmp: '≥',
+          right: '铜带最小搭盖率η_min(%)', rightKind: '最小值' },
+        { side: '标称值对比', leftType: '计算值', left: '搭盖率 1η1(%)', cmp: '≥',
+          right: '铜带最小搭盖率η_min(%)', rightKind: '最小值' },
+        { side: '标称值对比', leftType: '计算值', left: '搭盖率 2η2(%)', cmp: '≥',
+          right: '铜带最小搭盖率η_min(%)', rightKind: '最小值' },
+        { side: '标称值对比', leftType: '计算值', left: '搭盖率 3η3(%)', cmp: '≥',
+          right: '铜带最小搭盖率η_min(%)', rightKind: '最小值' },
+        { side: '标称值对比', leftType: '计算值', left: '搭盖率 4η4(%)', cmp: '≥',
+          right: '铜带最小搭盖率η_min(%)', rightKind: '最小值' },
+        { side: '标称值对比', leftType: '计算值', left: '搭盖率 5η5(%)', cmp: '≥',
+          right: '铜带最小搭盖率η_min(%)', rightKind: '最小值' }
       ],
       conclusions: [{ value: '合格', logic: '当满足所有条件时' }, { value: '不合格', logic: '不满足任一条件时' }]
     },
