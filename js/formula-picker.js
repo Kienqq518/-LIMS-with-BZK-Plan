@@ -273,9 +273,11 @@
                   ? '<img src="' + nf.image + '" alt="公式截图" style="max-height:140px;margin:0 auto;border-radius:4px;border:1px solid #e2e8f0;" /><div style="font-size:12px;color:#2563eb;margin-top:8px;">点击更换图片，或直接 Ctrl/Cmd+V 粘贴截图</div>'
                   : '<i class="fa fa-image" style="font-size:28px;color:#cbd5e1;"></i><div style="font-size:13px;color:#475569;margin-top:8px;">点击上传标准公式截图，或直接 <b>Ctrl/Cmd + V</b> 粘贴</div><div style="font-size:11px;color:#94a3b8;margin-top:4px;">支持 PNG / JPG / WebP，AI 将自动识别并转译</div>') +
               '</div>') +
-          '<div><button type="button" style="border:none;background:#2563eb;color:#fff;border-radius:4px;padding:6px 14px;cursor:pointer;" ' + (nf.translating ? 'disabled' : '') + ' onclick="FormulaPicker._nfAi()">' +
-            '<i class="fa ' + (nf.translating ? 'fa-spinner fa-spin' : 'fa-magic') + '"></i> ' + (nf.translating ? 'AI 转译中...' : 'AI 转译并拆解符号') +
-          '</button></div>' +
+          '<div style="display:flex;justify-content:center;">' +
+            '<button type="button" style="border:none;background:#2563eb;color:#fff;border-radius:4px;padding:6px 14px;cursor:pointer;" ' + (nf.translating ? 'disabled' : '') + ' onclick="FormulaPicker._nfAi()">' +
+              '<i class="fa ' + (nf.translating ? 'fa-spinner fa-spin' : 'fa-magic') + '"></i> ' + (nf.translating ? 'AI 转译中...' : 'AI 转译并拆解符号') +
+            '</button>' +
+          '</div>' +
           (nf.notice ? '<div style="font-size:12px;color:#1d4ed8;background:#eff6ff;padding:6px 10px;border-radius:4px;">' + esc(nf.notice) + '</div>' : '') +
           (nf.normalExpr
             ? '<div style="border:1px solid #e2e8f0;border-radius:6px;padding:10px;background:#f8fafc;">' +
