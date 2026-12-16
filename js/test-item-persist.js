@@ -1,12 +1,22 @@
 /**
  * 试验项抽屉编辑持久化（样品数据页）
  * 控制/测量/计算/标称/判定/采集等改动写入 localStorage，刷新后按「样品+型号+试验」回放。
- * 改种子结构时请升 STORAGE_KEY（见 AGENTS.md）。
+ * 改种子结构时请升 STORAGE_KEY（见 AGENTS.md）；升版时会自动从旧 key 迁移用户改动，避免结果判定等配置丢失。
  */
 (function (global) {
   'use strict';
 
   var STORAGE_KEY = 'lims-test-item-persist-v7';
+  /* 升版遗留 key：读库时合并进来，避免「重新部署 / 升 STORAGE_KEY」后判定条件被清空 */
+  var LEGACY_KEYS = [
+    'lims-test-item-persist-v6',
+    'lims-test-item-persist-v5',
+    'lims-test-item-persist-v4',
+    'lims-test-item-persist-v3',
+    'lims-test-item-persist-v2',
+    'lims-test-item-persist-v1',
+    'lims-test-item-persist'
+  ];
   var SLICE_KEYS = [
     'name', 'code', 'fee', 'quality', 'categories', 'enabled',
     'basis', 'deviceMode', 'devices', 'process', 'req', 'remark',
@@ -19,16 +29,65 @@
     return o == null ? o : JSON.parse(JSON.stringify(o));
   }
 
+  function judgeWeight(st) {
+    if (!st || !st.judges) return 0;
+    var n = 0;
+    Object.keys(st.judges).forEach(function (k) {
+      var j = st.judges[k];
+      if (!j) return;
+      n += (j.conditions && j.conditions.length) || 0;
+      n += (j.conclusions && j.conclusions.length) || 0;
+    });
+    return n;
+  }
+
+  function preferRecord(a, b) {
+    if (!a) return b;
+    if (!b) return a;
+    var ta = a.updatedAt || 0, tb = b.updatedAt || 0;
+    if (tb > ta) return b;
+    if (ta > tb) return a;
+    /* 同时间戳：保留判定条件更完整的一侧（避免升版后空种子盖掉用户配置） */
+    return judgeWeight(b.state) > judgeWeight(a.state) ? b : a;
+  }
+
+  function migrateLegacy(db) {
+    if (!db || db._migratedAt) return db;
+    var changed = false;
+    LEGACY_KEYS.forEach(function (oldKey) {
+      if (oldKey === STORAGE_KEY) return;
+      try {
+        var raw = global.localStorage.getItem(oldKey);
+        if (!raw) return;
+        var old = JSON.parse(raw);
+        Object.keys((old && old.items) || {}).forEach(function (k) {
+          var next = preferRecord(db.items[k], old.items[k]);
+          if (next && next !== db.items[k]) {
+            db.items[k] = next;
+            changed = true;
+          }
+        });
+      } catch (e) {}
+    });
+    db._migratedAt = Date.now();
+    if (changed) {
+      try { global.localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) {}
+    }
+    return db;
+  }
+
   function readDb() {
     try {
       var raw = global.localStorage.getItem(STORAGE_KEY);
-      if (!raw) return { items: {} };
-      var db = JSON.parse(raw);
-      if (!db || typeof db !== 'object') return { items: {} };
+      var db = { items: {} };
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') db = parsed;
+      }
       if (!db.items || typeof db.items !== 'object') db.items = {};
-      return db;
+      return migrateLegacy(db);
     } catch (e) {
-      return { items: {} };
+      return migrateLegacy({ items: {} });
     }
   }
 
@@ -118,6 +177,22 @@
     return save();
   }
 
+  function wrapTouch(obj, name, sliceFn) {
+    if (!obj || typeof obj[name] !== 'function') return;
+    var orig = obj[name];
+    obj[name] = function () {
+      var before = sliceFn ? JSON.stringify(sliceFn()) : null;
+      var ret = orig.apply(obj, arguments);
+      if (ret === false) return ret;
+      if (sliceFn) {
+        var after = JSON.stringify(sliceFn());
+        if (after === before) return ret;
+      }
+      touch();
+      return ret;
+    };
+  }
+
   function wire() {
     var TID = global.TID;
     if (!TID) return;
@@ -175,10 +250,28 @@
         if (after !== before) touch();
       };
     }
+
+    /* 结果判定：条件/结论/路径改动即时落盘（不必等到抽屉底部「保存」） */
+    if (global.TIDJ) {
+      var judgeSlice = function () { return TID.state && TID.state.judges; };
+      ['condOk', 'delCond', 'setConcl', 'delConcl', 'addConcl', 'setPath', 'setRuleMode',
+        'setJRule', 'addJRule', 'delJRule', 'set', 'clearAll'].forEach(function (fn) {
+        wrapTouch(TIDJ, fn, judgeSlice);
+      });
+    }
+
+    /* 采集配置：顺序 / 覆盖开关 */
+    if (global.TIDC) {
+      var collectSlice = function () { return TID.state && TID.state.collectCfg; };
+      ['setOrder', 'setCover'].forEach(function (fn) {
+        wrapTouch(TIDC, fn, collectSlice);
+      });
+    }
   }
 
   global.TIDPersist = {
     STORAGE_KEY: STORAGE_KEY,
+    LEGACY_KEYS: LEGACY_KEYS,
     save: save,
     load: load,
     apply: apply,
