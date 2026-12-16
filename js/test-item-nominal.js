@@ -157,30 +157,46 @@
     return [];
   }
   /* 判断层级只有两档：线芯 / 试验。
-   * 「试样」「样段」永久下线——无论样品「是否制样」取何值都不出现，选项本身不再渲染，
-   * 不再用置灰表达可用性。「是否制样」不影响判断层级，只决定样品是否走制备环节、
-   * 以及试验信息里是否展示样段与试样数量。 */
+   * 「试样」「样段」永久下线——无论样品「是否制样」取何值都不出现，选项本身不再渲染。
+   * 「是否制样」不影响判断层级，只决定样品是否走制备环节、以及试验信息里是否展示样段与试样数量。
+   *
+   * 线芯可用性（Story202701-01-01 §6）：
+   *   - 「是否电缆=是」&&「电缆结构=多芯」→ 展示「线芯」
+   *   - 同时「多芯电缆试验线芯数=整缆」→ 展示但不可选（整缆按整项结论，不按相别）
+   *   - 线芯数取其它值 → 允许选中「线芯」
+   *   - 非电缆 / 单芯 → 不展示「线芯」 */
   var LEVELS = ['线芯', '试验'];
-  /* 层级可用性只剩一条约束：样品「是否电缆=否」，或「是否电缆=是」且「电缆结构=单芯」时，
-     「线芯」不展示，层级默认落到「试验」 */
-  function levelBlock(m) {
+  function levelHide(m) {
     if (m !== '线芯') return '';
     var s = (TID.ctx && TID.ctx.sample) || {};
     if (!s.isCable) return '样品「是否电缆=否」，不存在线芯';
     if (s.cableStruct === '单芯') return '样品「是否电缆=是」且「电缆结构=单芯」，不存在线芯';
     return '';
   }
-  /* 可用档位：不可用的档直接不渲染 */
-  function levelPool() { return LEVELS.filter(function (m) { return !levelBlock(m); }); }
-  /* 当前样品可用的第一档，也是新建试验项的默认层级（非电缆样品直接落到「试验」） */
+  function levelDisabled(m) {
+    if (m !== '线芯') return '';
+    if (levelHide(m)) return '';
+    var st = TID.state || {};
+    if (st.coreMode === '整缆' || st.wholeCable) {
+      return '试验信息「多芯电缆试验线芯数=整缆」时按整项判定，线芯层级不可选';
+    }
+    return '';
+  }
+  /* 兼容旧名：隐藏或禁用都算不可选用 */
+  function levelBlock(m) { return levelHide(m) || levelDisabled(m); }
+  /* 展示档位：仅隐藏的不渲染；禁用的仍展示但不可点 */
+  function levelPool() { return LEVELS.filter(function (m) { return !levelHide(m); }); }
+  /* 当前样品可选用的第一档（跳过隐藏与禁用），也是新建默认层级 */
   function levelDefault() {
-    for (var i = 0; i < LEVELS.length; i++) { if (!levelBlock(LEVELS[i])) return LEVELS[i]; }
+    for (var i = 0; i < LEVELS.length; i++) {
+      if (!levelHide(LEVELS[i]) && !levelDisabled(LEVELS[i])) return LEVELS[i];
+    }
     return LEVELS[LEVELS.length - 1];
   }
-  /* 兜住历史值：试样 / 样段 / 被置灰的线芯，一律回落到可用档 */
+  /* 兜住历史值：试样 / 样段 / 隐藏或禁用的线芯，一律回落到可选用档 */
   function levelOf(j) {
     var m = j && j.level;
-    return (LEVELS.indexOf(m) >= 0 && !levelBlock(m)) ? m : levelDefault();
+    return (LEVELS.indexOf(m) >= 0 && !levelHide(m) && !levelDisabled(m)) ? m : levelDefault();
   }
   var LEVEL_HINT = {
     '线芯': '每个相别各判一个结论（合格/不合格），3 芯即产出 3 条结论',
@@ -1264,11 +1280,22 @@
       '<div class="pm-fi"><span class="pm-lab req">判断层级：</span><span class="pm-ctl">' +
       '<span class="tid-radios jd-level-radios">' +
       levelPool().map(function (m) {
-        return '<label><input type="radio" name="jdL" value="' + m + '"' +
-          (j.level === m ? ' checked' : '') + ' onchange="TIDJ.set(\'level\',this.value)" />' + m + '</label>';
+        var dis = levelDisabled(m);
+        return '<label class="' + (dis ? 'disabled' : '') + '" title="' + esc(dis) + '">' +
+          '<input type="radio" name="jdL" value="' + m + '"' +
+          (j.level === m ? ' checked' : '') +
+          (dis ? ' disabled' : '') +
+          (dis ? '' : ' onchange="TIDJ.set(\'level\',this.value)"') +
+          ' />' + m + '</label>';
       }).join('') +
       '</span>' +
-      (LEVEL_HINT[j.level] ? '<span class="nv-hint">' + esc(LEVEL_HINT[j.level]) + '</span>' : '') +
+      (function () {
+        var disTip = levelDisabled('线芯');
+        if (disTip && !levelHide('线芯')) {
+          return '<span class="nv-hint" style="color:#b45309">' + esc(disTip) + '</span>';
+        }
+        return LEVEL_HINT[j.level] ? '<span class="nv-hint">' + esc(LEVEL_HINT[j.level]) + '</span>' : '';
+      })() +
       '</span></div>' +
       '</div>';
     if (manual) {
@@ -1367,7 +1394,9 @@
         return '<div class="jd-crow">' +
           '<span class="pm-mut">计数对象</span><select onchange="TIDJ.setJRule(' + ri + ',\'obj\',this.value)">' +
           levelPool().map(function (o) {
-            return '<option' + (o === a.obj ? ' selected' : '') + '>' + o + '</option>';
+            var dis = levelDisabled(o);
+            return '<option' + (o === a.obj ? ' selected' : '') + (dis ? ' disabled' : '') +
+              (dis ? ' title="' + esc(dis) + '"' : '') + '>' + o + '</option>';
           }).join('') + '</select>' +
           '<span class="pm-mut">被计数字段</span>' + fieldSel +
           '<span class="pm-mut">目标值</span>' + targetSel +

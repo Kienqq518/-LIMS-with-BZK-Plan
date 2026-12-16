@@ -600,6 +600,13 @@
   TID.setCore = function (v) {
     TID.state.coreMode = v;
     TID.state.wholeCable = v === '整缆';
+    /* 整缆时结果判定「线芯」层级不可选：若已选线芯则回落到「试验」 */
+    if (v === '整缆' && TID.state.judges) {
+      Object.keys(TID.state.judges).forEach(function (k) {
+        var j = TID.state.judges[k];
+        if (j && j.level === '线芯') j.level = '试验';
+      });
+    }
   };
   TID.setHasSub = function (v) {
     TID.state.hasSubItems = v === '是';
