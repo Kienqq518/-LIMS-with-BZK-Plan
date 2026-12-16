@@ -155,8 +155,11 @@
 
   window.goStep = function (i) {
     if (i > 0 && !S.name.trim()) { toast('请先填写公式名称'); return; }
-    /* 离开转译核对步时，用人可读生成结果固化，避免只改了规范公式未点到输入框 */
-    if (S.step === 1 && i !== 1 && S.normalExpr) S.humanExpr = humanFromNormal(S.normalExpr);
+    /* 离开转译核对步时，固化人可读式并按公式纠偏符号清单 */
+    if (S.step === 1 && i !== 1 && S.normalExpr) {
+      S.humanExpr = humanFromNormal(S.normalExpr);
+      syncSymbolsFromExpr();
+    }
     S.step = i;
     render();
   };
@@ -295,11 +298,16 @@
       .replace(/\s+/g, ' ')
       .trim();
   }
+  function syncSymbolsFromExpr() {
+    if (!window.FormulaStore || !FormulaStore.syncSymbolsWithExpr) return;
+    S.symbols = FormulaStore.syncSymbolsWithExpr(S.symbols, S.normalExpr, S.humanExpr);
+  }
   function onNormalExprInput(el) {
     S.normalExpr = el.value;
     S.humanExpr = humanFromNormal(S.normalExpr);
     var hum = document.getElementById('flHumanExpr');
     if (hum) hum.value = S.humanExpr;
+    syncSymbolsFromExpr();
   }
   window.onNormalExprInput = onNormalExprInput;
 

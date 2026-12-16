@@ -171,24 +171,54 @@
       };
     }
 
+    function mapKeyBase(key) {
+      var k = String(key || '');
+      var i = k.indexOf('_');
+      return i >= 0 ? k.slice(0, i) : k;
+    }
     function initMappingFor(fId) {
       var item = global.FormulaStore.get(fId);
       if (!item) return;
+      /* 以规范/人可读公式纠偏符号表（D→D_c、D_t→D_f、误标常量等） */
+      if (global.FormulaStore.reconcileSymbols) global.FormulaStore.reconcileSymbols(fId);
+      item = global.FormulaStore.get(fId) || item;
       var ver = item.currentVer || {};
       var syms = ver.symbols || [];
       var results = resultSymKeys(ver.humanExpr || ver.normalExpr || ver.sourceText, syms);
       var next = {};
+      var oldMap = st.mapping || {};
+      var usedOldKeys = {};
       syms.forEach(function (sym) {
         if (results[sym.key]) {
           next[sym.key] = resultBind();
           return;
         }
-        if (st.mapping && st.mapping[sym.key] && st.mapping[sym.key].targetName &&
-            st.mapping[sym.key].status !== '公式结果') {
-          next[sym.key] = st.mapping[sym.key];
-        } else {
-          next[sym.key] = autoMatch(sym, curTest);
+        var keep = oldMap[sym.key];
+        if (keep && keep.targetName && keep.status !== '公式结果') {
+          /* 符号已纠正为变量时，丢弃错误的「常量」旧映射 */
+          if (!(keep.status === '常量' && !isConstSym(sym))) {
+            next[sym.key] = keep;
+            usedOldKeys[sym.key] = true;
+            return;
+          }
         }
+        var migrated = null;
+        var migKey = null;
+        Object.keys(oldMap).forEach(function (ok) {
+          if (migrated || usedOldKeys[ok]) return;
+          var row = oldMap[ok];
+          if (!row || !row.targetName || row.status === '公式结果') return;
+          if (row.status === '常量' && !isConstSym(sym)) return;
+          var prefix = sym.key.indexOf(ok) === 0 && sym.key.length > ok.length && sym.key.charAt(ok.length) === '_';
+          var sameBase = mapKeyBase(sym.key) === mapKeyBase(ok) && sym.key !== ok;
+          if (prefix || sameBase) { migrated = row; migKey = ok; }
+        });
+        if (migrated) {
+          next[sym.key] = migrated;
+          usedOldKeys[migKey] = true;
+          return;
+        }
+        next[sym.key] = autoMatch(sym, curTest);
       });
       st.mapping = next;
     }

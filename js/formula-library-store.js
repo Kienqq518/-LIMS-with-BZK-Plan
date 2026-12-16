@@ -378,6 +378,176 @@
     return { total: syms.length, confirmed: confirmed, complete: syms.length > 0 && confirmed === syms.length };
   }
 
+  /** Unicode 下标 → ascii（Dₜ → D_t），便于与 D_f / D_c 对齐 */
+  var SUB_MAP = {
+    '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9',
+    'ₐ': 'a', 'ₑ': 'e', 'ₕ': 'h', 'ᵢ': 'i', 'ⱼ': 'j', 'ₖ': 'k', 'ₗ': 'l', 'ₘ': 'm', 'ₙ': 'n',
+    'ₒ': 'o', 'ₚ': 'p', 'ᵣ': 'r', 'ₛ': 's', 'ₜ': 't', 'ᵤ': 'u', 'ᵥ': 'v', 'ₓ': 'x'
+  };
+  function unicodeSubToAscii(s) {
+    return String(s || '').replace(/[₀-₉ₐₑₕᵢⱼₖₗₘₙₒₚᵣₛₜᵤᵥₓ]+/g, function (sub) {
+      var out = '';
+      for (var i = 0; i < sub.length; i++) out += SUB_MAP[sub.charAt(i)] || sub.charAt(i);
+      return '_' + out;
+    });
+  }
+  function extractFromNormal(normalExpr) {
+    var items = [], seen = {};
+    var re = /\{([^{}|]*)\|([^{}]+)\}/g, m;
+    while ((m = re.exec(String(normalExpr || ''))) !== null) {
+      var meaning = String(m[1] || '').trim();
+      var key = unicodeSubToAscii(String(m[2] || '').trim());
+      if (!key || seen[key]) continue;
+      seen[key] = true;
+      items.push({ key: key, meaning: meaning });
+    }
+    return items;
+  }
+  function extractFromHuman(humanExpr) {
+    var s = unicodeSubToAscii(String(humanExpr || ''));
+    var items = [], seen = {};
+    var re = /[A-Za-zΑ-Ωα-ω][A-Za-z0-9]*(_[A-Za-z0-9]+)+|[A-Za-zΑ-Ωα-ω][A-Za-z0-9]*/g;
+    var m, skip = { sin: 1, cos: 1, tan: 1, ln: 1, lg: 1, log: 1, sqrt: 1, max: 1, min: 1, pi: 1 };
+    while ((m = re.exec(s)) !== null) {
+      var key = m[0];
+      if (skip[key.toLowerCase()] || seen[key]) continue;
+      seen[key] = true;
+      items.push({ key: key, meaning: '' });
+    }
+    return items;
+  }
+  function isMathConstKey(key) {
+    return key === 'π' || key === 'pi' || key === 'e' || key === 'μ' || /^[0-9]+(\.[0-9]+)?$/.test(key);
+  }
+  function baseOfKey(key) {
+    var k = String(key || '');
+    var i = k.indexOf('_');
+    return i >= 0 ? k.slice(0, i) : k;
+  }
+  /**
+   * 以规范公式 / 人可读式中的符号为准，纠偏 AI 拆错的 key（如 D→D_c、D_t→D_f），
+   * 并避免把成缆系数 B 这类变量误标成常量。
+   */
+  function syncSymbolsWithExpr(symbols, normalExpr, humanExpr) {
+    var desired = extractFromNormal(normalExpr);
+    if (!desired.length) desired = extractFromHuman(humanExpr);
+    if (!desired.length) return symbols || [];
+    var old = symbols || [];
+    var used = {};
+    var assign = new Array(desired.length);
+
+    function claim(iOld, iDes) {
+      used[iOld] = true;
+      var o = clone(old[iOld]);
+      o.key = desired[iDes].key;
+      if (desired[iDes].meaning) o.meaning = desired[iDes].meaning;
+      assign[iDes] = o;
+    }
+
+    /* 1) 精确 key */
+    desired.forEach(function (d, di) {
+      for (var i = 0; i < old.length; i++) {
+        if (used[i]) continue;
+        if (old[i].key === d.key) { claim(i, di); return; }
+      }
+    });
+    /* 2) 中文含义重叠 */
+    desired.forEach(function (d, di) {
+      if (assign[di] || !d.meaning) return;
+      for (var i = 0; i < old.length; i++) {
+        if (used[i] || !old[i].meaning) continue;
+        if (old[i].meaning.indexOf(d.meaning) >= 0 || d.meaning.indexOf(old[i].meaning) >= 0) {
+          claim(i, di);
+          return;
+        }
+      }
+    });
+    /* 3) 同字母基（D_t↔D_f、D↔D_c）：按剩余顺序对齐，避免 D 抢先绑到 D_f */
+    var desByBase = {};
+    desired.forEach(function (d, di) {
+      if (assign[di]) return;
+      var b = baseOfKey(d.key);
+      (desByBase[b] = desByBase[b] || []).push(di);
+    });
+    var oldByBase = {};
+    old.forEach(function (s, i) {
+      if (used[i]) return;
+      var b = baseOfKey(s.key);
+      (oldByBase[b] = oldByBase[b] || []).push(i);
+    });
+    Object.keys(desByBase).forEach(function (b) {
+      var ds = desByBase[b];
+      var os = oldByBase[b] || [];
+      var n = Math.min(ds.length, os.length);
+      for (var k = 0; k < n; k++) claim(os[k], ds[k]);
+    });
+    /* 4) 唯一前缀：仅当「旧 key 是新 key 前缀」的候选只剩 1 个时才认 */
+    desired.forEach(function (d, di) {
+      if (assign[di]) return;
+      var cands = [];
+      for (var i = 0; i < old.length; i++) {
+        if (used[i]) continue;
+        var ok = String(old[i].key || '');
+        if (ok && d.key.indexOf(ok) === 0 && d.key.length > ok.length && d.key.charAt(ok.length) === '_') {
+          cands.push(i);
+        }
+      }
+      if (cands.length === 1) claim(cands[0], di);
+    });
+
+    function scrubConst(sym, meaning) {
+      if (!sym) return sym;
+      if ((sym.kind === '常量' || sym.defaultType === '常量') && !isMathConstKey(sym.key)) {
+        sym.kind = sym.key.indexOf('_') >= 0 ? '下标变量' : '参数变量';
+        sym.defaultType = /系数/.test(meaning || sym.meaning || '') ? '预设值'
+          : (sym.defaultType === '常量' ? '计算值' : (sym.defaultType || '计算值'));
+        sym.constValue = '';
+      }
+      if (sym.meaning && (/图中定义|行级截断|参数\s/.test(sym.meaning)) && meaning) sym.meaning = meaning;
+      return sym;
+    }
+    return desired.map(function (d, di) {
+      var hit = scrubConst(assign[di], d.meaning);
+      if (hit) {
+        if (d.meaning && (!hit.meaning || /图中定义|行级截断|^参数\s/.test(hit.meaning))) hit.meaning = d.meaning;
+        hit.key = d.key;
+        return hit;
+      }
+      return {
+        key: d.key,
+        kind: d.key.indexOf('_') >= 0 ? '下标变量' : '参数变量',
+        meaning: d.meaning || ('参数 ' + d.key),
+        unit: '',
+        defaultType: /系数/.test(d.meaning || '') ? '预设值' : '计算值',
+        constValue: '',
+        bindLevel: '',
+        confirmed: !!d.meaning
+      };
+    });
+  }
+  /** 打开映射前纠偏并写回当前版本符号（不升版） */
+  function patchSymbols(id, symbols) {
+    var db = load();
+    var f = db.formulas.filter(function (x) { return x.id === id; })[0];
+    if (!f) return { ok: false };
+    var ver = getVer(f);
+    if (!ver) return { ok: false };
+    ver.symbols = clone(symbols || []);
+    f.updatedAt = nowStr();
+    save(db);
+    return { ok: true, formula: f, currentVer: ver };
+  }
+  function reconcileSymbols(id) {
+    var item = get(id);
+    if (!item || !item.currentVer) return null;
+    var ver = item.currentVer;
+    var next = syncSymbolsWithExpr(ver.symbols, ver.normalExpr, ver.humanExpr);
+    var before = JSON.stringify(ver.symbols || []);
+    var after = JSON.stringify(next);
+    if (before !== after) patchSymbols(id, next);
+    return next;
+  }
+
   function list(filter) {
     var db = load();
     filter = filter || {};
@@ -649,6 +819,9 @@
     get: get,
     getVer: getVer,
     symbolStats: symbolStats,
+    syncSymbolsWithExpr: syncSymbolsWithExpr,
+    reconcileSymbols: reconcileSymbols,
+    patchSymbols: patchSymbols,
     findDuplicate: findDuplicate,
     findByClause: findByClause,
     create: create,
