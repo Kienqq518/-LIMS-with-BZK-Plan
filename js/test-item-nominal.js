@@ -2056,20 +2056,159 @@
       '预设值|锤头型号d': { order: 3, cover: false },
       '测量参数|各试样冲击结果': { order: 4, cover: true },
       '测量参数|冲击结果': { order: 4, cover: true }
+    },
+    /* 非金属护套：标称值置顶；其余按 D_c→D_f→D_os→t_s,min / S_m 依赖序
+     * D_c←d_L；D_f←B/K·D_c；D_os←D_f+屏蔽/增量；t_os←D_os；t_s,min←各点厚度；S_m←n_s·t_s_total */
+    '结构尺寸检查— 非金属护套': {
+      _rev: 1,
+      '标称值|金属屏蔽标称截面积': { order: 1, cover: false },
+      '标称值|外护套标称厚度': { order: 2, cover: false },
+      '预设值|导体假设直径': { order: 3, cover: false },
+      '预设值|线缆成缆系数': { order: 4, cover: false },
+      '预设值|线芯成缆系数': { order: 4, cover: false },
+      '预设值|屏蔽总厚度': { order: 5, cover: false },
+      '预设值|金属屏蔽层直径增量': { order: 6, cover: false },
+      '预设值|内衬层增加厚度': { order: 7, cover: false },
+      '预设值|内衬层厚度系数': { order: 7, cover: false },
+      '测量参数|金属屏蔽绕包方式': { order: 8, cover: true },
+      '测量参数|金属屏蔽层根数': { order: 9, cover: true },
+      '测量参数|外护套各点厚度': { order: 10, cover: true },
+      '计算参数|绝缘线芯假设直径': { order: 11, cover: false },
+      '计算参数|缆芯假设直径': { order: 12, cover: false },
+      '计算参数|挤包外护套前假设直径': { order: 13, cover: false },
+      '计算参数|外护套厚度最小值': { order: 14, cover: false }
     }
   };
   function applyCollectSeed(cfg) {
     var seed = SEED_COLLECT[TID.state && TID.state.name];
-    if (!seed) return;
+    if (!seed) return false;
+    var rev = seed._rev != null ? seed._rev : 0;
+    var tag = (TID.state.name || '') + ':' + rev;
+    var force = rev > 0 && cfg._seedRev !== tag;
     Object.keys(seed).forEach(function (k) {
+      if (k.charAt(0) === '_') return;
       var s = seed[k], hit = cfg[k] || (cfg[k] = {});
-      if (hit.order == null) hit.order = s.order;
+      if (force || hit.order == null) hit.order = s.order;
       if (hit.cover == null && s.cover != null) hit.cover = s.cover;
+    });
+    if (force) cfg._seedRev = tag;
+    return force;
+  }
+  /** 无专用种子时：标称值置顶，其余按公式/汇总依赖拓扑排序（被依赖者在前） */
+  function autoOrderCollect(rows, cfg, st) {
+    var nameIndex = {};
+    rows.forEach(function (r) { nameIndex[r.name] = r; });
+    function bare(s) {
+      return String(s || '').replace(/\([^)]*\)/g, '').replace(/（[^）]*）/g, '').trim();
+    }
+    var deps = {}; /* name -> { depName: true } */
+    function addDep(from, to) {
+      from = bare(from); to = bare(to);
+      if (!from || !to || from === to || !nameIndex[from]) return;
+      /* 允许依赖名与行名模糊匹配 */
+      var hit = nameIndex[to];
+      if (!hit) {
+        Object.keys(nameIndex).forEach(function (n) {
+          if (!hit && (n.indexOf(to) === 0 || to.indexOf(n) === 0)) hit = nameIndex[n];
+        });
+      }
+      if (!hit) return;
+      (deps[from] = deps[from] || {})[hit.name] = true;
+    }
+    (st.calcs || []).forEach(function (g) {
+      (g.params || []).forEach(function (p) {
+        if (!p) return;
+        if (p.stat) {
+          (p.stat.sources || (p.stat.source ? String(p.stat.source).split(/[、,，]/) : [])).forEach(function (s) {
+            addDep(p.name, s);
+          });
+        }
+        if (p.expr) {
+          var map = p.expr.formulaRef && p.expr.formulaRef.mapping;
+          if (map) {
+            Object.keys(map).forEach(function (k) {
+              var t = map[k];
+              if (t && t.targetName && t.status !== '常量' && t.targetKind !== '常量') addDep(p.name, t.targetName);
+            });
+          }
+          /* 种子里 formula 常写成单一上游参数名 */
+          if (p.expr.formula && p.expr.formula.indexOf('[') < 0 && p.expr.formula.indexOf('=') < 0) {
+            addDep(p.name, p.expr.formula);
+          }
+          /* 缆芯 ← 成缆系数 + 绝缘线芯；挤包前 ← 缆芯 */
+          if (p.symbol === 'D_f' || p.name.indexOf('缆芯假设直径') >= 0) {
+            addDep(p.name, '绝缘线芯假设直径');
+            addDep(p.name, '线缆成缆系数');
+            addDep(p.name, '线芯成缆系数');
+          }
+          if (p.symbol === 'D_os' || p.name.indexOf('挤包外护套前') >= 0) {
+            addDep(p.name, '缆芯假设直径');
+            addDep(p.name, '屏蔽总厚度');
+            addDep(p.name, '金属屏蔽层直径增量');
+          }
+          if (p.symbol === 'D_c' || p.name.indexOf('绝缘线芯假设直径') >= 0) {
+            addDep(p.name, '导体假设直径');
+          }
+        }
+      });
+    });
+    (st.nominals || []).forEach(function (g) {
+      (g.items || []).forEach(function (it) {
+        if (!it || it.type !== '公式' || !it.v) return;
+        var map = it.v.formulaRef && it.v.formulaRef.mapping;
+        if (map) {
+          Object.keys(map).forEach(function (k) {
+            var t = map[k];
+            if (t && t.targetName && t.targetKind !== '常量') addDep(it.name, t.targetName);
+          });
+        }
+      });
+    });
+    var TYPE_RANK = { '标称值': 0, '预设值': 1, '测量参数': 2, '计算参数': 3 };
+    var noms = rows.filter(function (r) { return r.type === '标称值'; });
+    var rest = rows.filter(function (r) { return r.type !== '标称值'; });
+    /* Kahn：无入边的先出；同层按类型再按原名 */
+    var indeg = {}, graph = {};
+    rest.forEach(function (r) {
+      indeg[r.name] = 0;
+      graph[r.name] = [];
+    });
+    rest.forEach(function (r) {
+      Object.keys(deps[r.name] || {}).forEach(function (d) {
+        if (!indeg.hasOwnProperty(d)) return;
+        graph[d].push(r.name);
+        indeg[r.name]++;
+      });
+    });
+    var ready = rest.filter(function (r) { return indeg[r.name] === 0; })
+      .sort(function (a, b) {
+        return (TYPE_RANK[a.type] - TYPE_RANK[b.type]) || a.name.localeCompare(b.name, 'zh');
+      });
+    var sorted = [];
+    while (ready.length) {
+      var cur = ready.shift();
+      sorted.push(cur);
+      (graph[cur.name] || []).forEach(function (nxt) {
+        indeg[nxt]--;
+        if (indeg[nxt] === 0) {
+          ready.push(rest.filter(function (r) { return r.name === nxt; })[0]);
+          ready.sort(function (a, b) {
+            return (TYPE_RANK[a.type] - TYPE_RANK[b.type]) || a.name.localeCompare(b.name, 'zh');
+          });
+        }
+      });
+    }
+    rest.forEach(function (r) { if (sorted.indexOf(r) < 0) sorted.push(r); });
+    var ordered = noms.concat(sorted);
+    ordered.forEach(function (r, i) {
+      var hit = cfg[r.key] || (cfg[r.key] = {});
+      hit.order = i + 1;
+      r.order = i + 1;
     });
   }
   function collectRows() {
     var st = TID.state, cfg = st.collectCfg || (st.collectCfg = {}), rows = [];
-    applyCollectSeed(cfg);
+    var forced = applyCollectSeed(cfg);
     (st.controls || []).forEach(function (c) { rows.push(mk('预设值', c.name, c.code, c.unit, '', cfg, null, c.symbol)); });
     if (global.TIDM && TIDM.groups) { TIDM.groups('m'); TIDM.groups('c'); }   // 统一视图：先把两个子 Tab 的参数装载出来
     (st.measures || []).forEach(function (g) { g.params.forEach(function (p) {
@@ -2084,12 +2223,37 @@
         order: hit.order != null ? hit.order : rows.length + 1, cover: hit.cover != null ? hit.cover : coverDef, key: key };
     }
     function codeOf(it) { return (TID.state.code || 'bcz') + '_' + (it.name || '').slice(0, 4); }
-    rows.sort(function (a, b) { return a.order - b.order; });
+    /* 无种子的试验：首次或尚未拓扑排序时，标称值置顶 + 依赖序 */
+    if (!SEED_COLLECT[st.name] && (forced || cfg._autoOrdered !== true)) {
+      autoOrderCollect(rows, cfg, st);
+      cfg._autoOrdered = true;
+    }
+    /* 种子强制刷新后，补齐种子未覆盖的行（插到末尾保持稳定） */
+    if (SEED_COLLECT[st.name] && forced) {
+      var max = 0;
+      rows.forEach(function (r) { if (r.order > max) max = r.order; });
+      rows.filter(function (r) {
+        var seed = SEED_COLLECT[st.name];
+        return !(seed && seed[r.key]);
+      }).sort(function (a, b) { return a.name.localeCompare(b.name, 'zh'); })
+        .forEach(function (r, i) {
+          var hit = cfg[r.key] || (cfg[r.key] = {});
+          hit.order = max + 1 + i;
+          r.order = hit.order;
+        });
+    }
+    rows.sort(function (a, b) { return a.order - b.order || a.name.localeCompare(b.name, 'zh'); });
     return rows;
   }
   var C = { page: 1, q: { type: '', name: '', code: '', symbol: '', cover: '' } };
   function renderCollect() {
+    var beforeRev = TID.state.collectCfg && TID.state.collectCfg._seedRev;
     var all = collectRows();
+    /* 种子强制重排后立刻落盘，避免刷新又回到旧顺序 */
+    if (TID.state.collectCfg && TID.state.collectCfg._seedRev !== beforeRev &&
+        global.TIDPersist && typeof TIDPersist.touch === 'function') {
+      TIDPersist.touch();
+    }
     var rows = all.filter(function (r) {
       return (!C.q.type || r.type === C.q.type) && (!C.q.name || r.name.indexOf(C.q.name) >= 0) &&
         (!C.q.code || String(r.code).indexOf(C.q.code) >= 0) && (!C.q.symbol || String(r.bind).indexOf(C.q.symbol) >= 0) &&
