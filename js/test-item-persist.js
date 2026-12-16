@@ -6,9 +6,10 @@
 (function (global) {
   'use strict';
 
-  var STORAGE_KEY = 'lims-test-item-persist-v9';
+  var STORAGE_KEY = 'lims-test-item-persist-v10';
   /* 升版遗留 key：读库时合并进来，避免「重新部署 / 升 STORAGE_KEY」后判定条件被清空 */
   var LEGACY_KEYS = [
+    'lims-test-item-persist-v9',
     'lims-test-item-persist-v8',
     'lims-test-item-persist-v7',
     'lims-test-item-persist-v6',
@@ -49,7 +50,6 @@
     var ta = a.updatedAt || 0, tb = b.updatedAt || 0;
     if (tb > ta) return b;
     if (ta > tb) return a;
-    /* 同时间戳：保留判定条件更完整的一侧（避免升版后空种子盖掉用户配置） */
     return judgeWeight(b.state) > judgeWeight(a.state) ? b : a;
   }
 
@@ -163,7 +163,6 @@
     SLICE_KEYS.forEach(function (k) {
       if (saved[k] !== undefined) st[k] = clone(saved[k]);
     });
-    /* 测量次数统一成数字，避免回放后输入框异常 */
     (st.measures || []).forEach(function (g) {
       (g.params || []).forEach(function (p) {
         if (p.times != null) {
@@ -172,17 +171,14 @@
         }
       });
     });
-    /* 标称值备注里历史夹带的「…<x mm时取…」会在卡片 HTML 截断，回放时剥掉 */
+    /* 仅一次性清理种子遗留的修约夹带备注，不改用户后来保存的文案 */
+    var SEED_REMARK = { '外护套标称厚度': 't_os = 0.035×D_os + 1.0（mm）' };
     (st.nominals || []).forEach(function (g) {
       (g.items || []).forEach(function (it) {
-        if (!it || typeof it.remark !== 'string') return;
-        if (!/[＜<].*时取|修约保留/.test(it.remark)) return;
-        it.remark = it.remark
-          .replace(/[；;]\s*修约保留[^；;]*/g, '')
-          .replace(/[；;]\s*[^；;＜<]*[＜<][^；;]*时取[^；;]*/g, '')
-          .replace(/^[；;]\s*/, '')
-          .replace(/[；;]\s*$/g, '')
-          .trim();
+        if (!it || !SEED_REMARK[it.name]) return;
+        var r = String(it.remark || '');
+        if (!/[＜<].*时取|修约保留/.test(r)) return;
+        it.remark = SEED_REMARK[it.name];
       });
     });
     return true;
@@ -192,17 +188,13 @@
     return save();
   }
 
-  function wrapTouch(obj, name, sliceFn) {
+  function wrapTouch(obj, name, opts) {
     if (!obj || typeof obj[name] !== 'function') return;
+    opts = opts || {};
     var orig = obj[name];
     obj[name] = function () {
-      var before = sliceFn ? JSON.stringify(sliceFn()) : null;
       var ret = orig.apply(obj, arguments);
       if (ret === false) return ret;
-      if (sliceFn) {
-        var after = JSON.stringify(sliceFn());
-        if (after === before) return ret;
-      }
       touch();
       return ret;
     };
@@ -215,83 +207,47 @@
     var _open = TID.open;
     TID.open = function (idx) {
       _open.call(TID, idx);
-      /* 抽屉内若未先 apply（旧入口），这里补一次并刷新当前 Tab，确保线芯数等回显 */
       if (apply(TID.state, TID.ctx) && typeof TID.switchTab === 'function') {
         if (TID.state) TID.state.wholeCable = TID.state.coreMode === '整缆';
         TID.switchTab(TID.tab || 'info');
       }
-      /* 回放后若屏蔽总厚度条件映射仍无规则，用种子补齐（不覆盖已有规则） */
       if (global.TIDP && typeof TIDP.enrichControlsSeed === 'function') TIDP.enrichControlsSeed();
     };
 
+    /* 试验信息：线芯数 / 制样等改完即落盘 */
+    ['setCore', 'setHasSub', 'setMake', 'setEnabled', 'setSeg', 'setQty'].forEach(function (fn) {
+      wrapTouch(TID, fn);
+    });
+
     if (global.TIDP) {
-      if (typeof TIDP.saveEdit === 'function') {
-        var _pSave = TIDP.saveEdit;
-        TIDP.saveEdit = function () {
-          _pSave.apply(TIDP, arguments);
-          if (!TIDP.draft) touch();
-        };
-      }
-      if (typeof TIDP.del === 'function') {
-        var _pDel = TIDP.del;
-        TIDP.del = function () {
-          _pDel.apply(TIDP, arguments);
-          touch();
-        };
-      }
+      /* 规则编辑只改 draft，必须等 saveEdit 写入 controls 后再落盘 */
+      wrapTouch(TIDP, 'saveEdit');
+      wrapTouch(TIDP, 'del');
     }
 
-    if (global.TIDM && typeof TIDM.save === 'function') {
-      var _mSave = TIDM.save;
-      TIDM.save = function () {
-        var ok = _mSave.apply(TIDM, arguments);
-        /* M.save 内部已落盘；此处再 touch 一次兜底（含测量次数） */
-        if (ok !== false) touch();
-        return ok;
-      };
-    }
-    if (global.TIDM && typeof TIDM.cfOk === 'function') {
-      var _cfOk = TIDM.cfOk;
-      TIDM.cfOk = function () {
-        _cfOk.apply(TIDM, arguments);
-        touch();
-      };
+    if (global.TIDM) {
+      wrapTouch(TIDM, 'save');
+      wrapTouch(TIDM, 'cfOk');
+      wrapTouch(TIDM, 'roundOk');
     }
 
-    if (global.TIDN && typeof TIDN.saveNom === 'function') {
-      var _nSave = TIDN.saveNom;
-      TIDN.saveNom = function () {
-        var before = JSON.stringify((TID.state && TID.state.nominals) || null);
-        _nSave.apply(TIDN, arguments);
-        var after = JSON.stringify((TID.state && TID.state.nominals) || null);
-        if (after !== before) touch();
-      };
-    }
-    /* 标称值 / 测量参数修约弹窗确定后也落盘（不必再点一次外层保存才进 localStorage） */
-    if (global.TIDM && typeof TIDM.roundOk === 'function') {
-      wrapTouch(TIDM, 'roundOk', function () {
-        return {
-          nominals: TID.state && TID.state.nominals,
-          measures: TID.state && TID.state.measures,
-          calcs: TID.state && TID.state.calcs
-        };
-      });
+    if (global.TIDN) {
+      wrapTouch(TIDN, 'saveNom');
+      wrapTouch(TIDN, 'delNom');
+      wrapTouch(TIDN, 'clearAll');
+      wrapTouch(TIDN, 'copyOk');
     }
 
-    /* 结果判定：条件/结论/路径改动即时落盘（不必等到抽屉底部「保存」） */
     if (global.TIDJ) {
-      var judgeSlice = function () { return TID.state && TID.state.judges; };
       ['condOk', 'delCond', 'setConcl', 'delConcl', 'addConcl', 'setPath', 'setRuleMode',
         'setJRule', 'addJRule', 'delJRule', 'set', 'clearAll'].forEach(function (fn) {
-        wrapTouch(TIDJ, fn, judgeSlice);
+        wrapTouch(TIDJ, fn);
       });
     }
 
-    /* 采集配置：顺序 / 覆盖开关 */
     if (global.TIDC) {
-      var collectSlice = function () { return TID.state && TID.state.collectCfg; };
-      ['setOrder', 'setCover'].forEach(function (fn) {
-        wrapTouch(TIDC, fn, collectSlice);
+      ['setOrder', 'setCover', 'sortOk'].forEach(function (fn) {
+        wrapTouch(TIDC, fn);
       });
     }
   }
@@ -303,7 +259,8 @@
     load: load,
     apply: apply,
     touch: touch,
-    scopeKey: scopeKey
+    scopeKey: scopeKey,
+    rewire: wire
   };
 
   if (document.readyState === 'loading') {

@@ -385,37 +385,31 @@
   SEED_N['老化前绝缘的机械性能试验'] = SEED_N['老化前绝缘的机械性能'];
   SEED_N['非金属护套老化前的机械性能试验'] = SEED_N['非金属护套老化前机械性能'];
 
-  /** 备注夹带「…<1.8mm时取…」时，卡片 HTML 会把 < 当标签截断；修约细节改由 round 条件映射承载 */
-  function scrubNomRoundRemark(it) {
-    if (!it || typeof it.remark !== 'string') return false;
-    var r = it.remark;
-    if (!/[＜<].*时取|修约保留/.test(r)) return false;
-    var cleaned = r
-      .replace(/[；;]\s*修约保留[^；;]*/g, '')
-      .replace(/[；;]\s*[^；;＜<]*[＜<][^；;]*时取[^；;]*/g, '')
-      .replace(/^[；;]\s*/, '')
-      .replace(/[；;]\s*$/g, '')
-      .trim();
-    if (cleaned === r) return false;
-    it.remark = cleaned;
-    return true;
-  }
-  function scrubAllNomRemarks(groups) {
-    var changed = false;
+  /**
+   * 仅清理「种子遗留」的修约夹带文案；禁止在每次渲染时改写用户已保存备注，
+   * 否则会出现「备注保存成功但一刷新/一重绘又被改掉」的假失败。
+   * HTML 截断风险由 nomSummary 里的 esc() 兜住。
+   */
+  var SEED_REMARK_SCRUB = {
+    '外护套标称厚度': 't_os = 0.035×D_os + 1.0（mm）'
+  };
+  function scrubLegacySeedRemarks(groups) {
     (groups || []).forEach(function (g) {
       (g.items || []).forEach(function (it) {
-        if (scrubNomRoundRemark(it)) changed = true;
+        if (!it || !SEED_REMARK_SCRUB[it.name]) return;
+        var r = String(it.remark || '');
+        if (!/[＜<].*时取|修约保留/.test(r)) return;
+        it.remark = SEED_REMARK_SCRUB[it.name];
       });
     });
-    return changed;
   }
   function nomGroups() {
     var st = TID.state;
     if (!st.nominals) {
       var seed = SEED_N[st.name];
       st.nominals = seed ? clone(seed) : (hasSubs() ? norm().map(function (s) { return { sub: s, items: [] }; }) : [{ sub: '', items: [] }]);
+      scrubLegacySeedRemarks(st.nominals);
     }
-    scrubAllNomRemarks(st.nominals);
     return st.nominals;
   }
   var N = { rail: 0, pages: {}, NOM_PER: 10 };
@@ -656,20 +650,26 @@
   };
   N.clearAll = function () {
     var gs = nomGroups(), g = gs[N.rail];
-    if (!g.items.length) { U.toast('当前试验子项下没有标称值'); return; }
-    if (!confirm('确认清空「' + (g.sub || '本试验项') + '」下全部 ' + g.items.length + ' 条标称值？')) return;
+    if (!g.items.length) { U.toast('当前试验子项下没有标称值'); return false; }
+    if (!confirm('确认清空「' + (g.sub || '本试验项') + '」下全部 ' + g.items.length + ' 条标称值？')) return false;
     g.items = []; renderNom();
+    return true;
   };
   N.delNom = function (gi, ii) {
     var it = nomGroups()[gi].items[ii];
-    if (!confirm('删除标称值「' + it.name + '」？')) return;
+    if (!confirm('删除标称值「' + it.name + '」？')) return false;
     // PRD 高危联动阻断：被结果判定引用的标称值不允许删除
-    var used = (TID.state.judges && TID.state.judges.conditions || []).some(function (c) {
-      var r = nameKey(c.right);
-      return r && (r === nameKey(it.name) || r === nameKey(withUnit(it.name, it.unit)) || r === nameKey(nomLabel(it)));
+    var used = false;
+    var judges = TID.state.judges || {};
+    Object.keys(judges).forEach(function (jk) {
+      ((judges[jk] && judges[jk].conditions) || []).forEach(function (c) {
+        var r = nameKey(c.right);
+        if (r && (r === nameKey(it.name) || r === nameKey(withUnit(it.name, it.unit)) || r === nameKey(nomLabel(it)))) used = true;
+      });
     });
-    if (used) { U.toast('删除失败！该标称值已被结果判定规则引用，请先解除绑定。'); return; }
+    if (used) { U.toast('删除失败！该标称值已被结果判定规则引用，请先解除绑定。'); return false; }
     nomGroups()[gi].items.splice(ii, 1); renderNom();
+    return true;
   };
 
   var ND = null;
@@ -712,7 +712,17 @@
     U.modalShell(ND.ii >= 0 ? '编辑试验项标称值' : '新增试验项标称值', inner, 'TIDN.saveNom()', '确 定', 0);
   }
   function f(lab, req, ctl) { return '<div class="pm-fi"><span class="pm-lab' + (req ? ' req' : '') + '">' + lab + '：</span><span class="pm-ctl">' + ctl + '</span></div>'; }
-  function ti(k, v) { return '<input type="text" value="' + esc(v) + '" placeholder="请输入" oninput="TIDN.setN(\'' + k + '\',this.value)" />'; }
+  function ti(k, v) {
+    return '<input id="nvF_' + k + '" type="text" value="' + esc(v) + '" placeholder="请输入" oninput="TIDN.setN(\'' + k + '\',this.value)" />';
+  }
+  /** 确定前从输入框回读，避免粘贴/自动填充未触发 oninput 导致备注等字段丢改 */
+  function syncNomFieldsFromDom() {
+    if (!ND || !ND.d) return;
+    ['name', 'symbol', 'unit', 'remark'].forEach(function (k) {
+      var el = document.getElementById('nvF_' + k);
+      if (el) ND.d[k] = el.value;
+    });
+  }
 
   function nomTypeFields(d) {
     var v = d.v;
@@ -916,6 +926,7 @@
     TIDM.editRound(ND.d.v, function () { nomModal(); });
   };
   N.saveNom = function () {
+    syncNomFieldsFromDom();
     var d = ND.d, miss = [];
     if (!d.name) miss.push('标称值名称');
     if (!d.unit) miss.push('单位');
@@ -930,12 +941,14 @@
       if (d.type === '公式' && !v.formula) miss.push('公式');
     } else if (!d.vars.length) miss.push('自变量');
     if (d.multi && !d.rows.length) miss.push('映射数据行');
-    if (miss.length) { U.toast('缺少必填项：' + miss.join('、')); return; }
+    if (miss.length) { U.toast('缺少必填项：' + miss.join('、')); return false; }
     var g = nomGroups()[ND.gi];
-    // 多行映射时把当前子项写进 sub；单行保留原值
     var out = clone(d);
     if (ND.ii >= 0) g.items[ND.ii] = out; else g.items.push(out);
-    U.host().innerHTML = ''; renderNom();
+    U.host().innerHTML = '';
+    renderNom();
+    if (global.TIDPersist && typeof TIDPersist.touch === 'function') TIDPersist.touch();
+    return true;
   };
   /* 图4 只是示意：真实粒度是「单条标称值」。下拉按左侧样品树的层级展示
    *  大类 → 样品 → 型号 → 试验项 → 标称值，分组节点置灰不可选。 */
@@ -976,19 +989,20 @@
   };
   N.copyOk = function () {
     var s = $('nvCopy');
-    if (!s || !s.value) { U.toast('请选择一条标称值'); return; }
+    if (!s || !s.value) { U.toast('请选择一条标称值'); return false; }
     var hit = N._copyRows[Number(s.value)];
-    if (!hit || !hit.sel) { U.toast('分组节点不可复制，请选择到具体标称值'); return; }
+    if (!hit || !hit.sel) { U.toast('分组节点不可复制，请选择到具体标称值'); return false; }
     var src = hit.sel, found = null;
     (SEED_N[src.test] || []).forEach(function (g) {
       if (g.sub !== src.sub) return;
       g.items.forEach(function (it) { if (it.name === src.item) found = clone(it); });
     });
-    if (!found) { U.toast('原型内仅预置了「结构尺寸检查— 导体&绝缘厚度&金属屏蔽」的标称值数据'); return; }
+    if (!found) { U.toast('原型内仅预置了「结构尺寸检查— 导体&绝缘厚度&金属屏蔽」的标称值数据'); return false; }
     found.sub = norm()[N.rail] || found.sub;
     nomGroups()[N.rail].items.push(found);
     U.host().innerHTML = ''; renderNom();
     U.toast('已复制「' + src.test + ' / ' + found.name + '」到当前试验子项');
+    return true;
   };
 
   /* ══════════════ 二、结果判定 ══════════════ */
@@ -2305,12 +2319,13 @@
   C.sortOk = function (k) {
     var n = Math.max(1, parseInt($('csN').value, 10) || 1), rows = collectRows();
     var hit = null; rows.forEach(function (r) { if (r.key === k) hit = r; });
-    if (!hit) { U.host().innerHTML = ''; renderCollect(); return; }
+    if (!hit) { U.host().innerHTML = ''; renderCollect(); return false; }
     rows.splice(rows.indexOf(hit), 1);
     rows.splice(Math.min(n - 1, rows.length), 0, hit);
     rows.forEach(function (r, i) { cfg(r.key).order = i + 1; });
     U.host().innerHTML = '';
     renderCollect();
+    return true;
   };
 
   /* ══════════════ 通用：公式编辑器（供标称值复用） ══════════════ */

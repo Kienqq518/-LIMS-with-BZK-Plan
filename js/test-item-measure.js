@@ -758,21 +758,22 @@
   }
   M.roundCond = function (v) { R.condOn = v; roundOuter(); };
   M.roundOk = function () {
-    if (R.condOn && !R.rules.length) { U.toast('开启条件映射后至少配置一条规则'); return; }
+    if (R.condOn && !R.rules.length) { U.toast('开启条件映射后至少配置一条规则'); return false; }
     if (RC) {
       groups(RC.kind)[RC.gi].params[RC.pi].round = clone(R);
       reRender();
       U.host().innerHTML = '';
-      return;
+      return true;
     }
     if (M._rdone) {
       /* 标称值等外层弹窗场景：_rdone 会重开父弹窗，不能再清空 host */
       var done = M._rdone;
       M._rdone = null;
       done();
-      return;
+      return true;
     }
     U.host().innerHTML = '';
+    return true;
   };
   M.roundBase = function () { roundBaseModal(R.base, function (b) { R.base = b; roundOuter(); }); };
   M.ruleAdd = function () { M._ri = -1; ruleModal(); };
@@ -1175,19 +1176,20 @@
     var p = M._cf;
     if (p.calcType === '汇总统计型') {
       normalizeStat(p.stat);
-      if (!p.stat.sources.length) { U.toast('请选择数据源'); return; }
+      if (!p.stat.sources.length) { U.toast('请选择数据源'); return false; }
       var opts = statSourceOptions(p.name);
       if (statSelectionBucket(p.stat.sources, opts) === 'conflict') {
         U.toast('数据源不可混选：多次测量与单次/计算值请分开配置');
-        return;
+        return false;
       }
     }
-    if (p.calcType === '算术表达式型' && !p.expr.formula) { U.toast('请从公式库选择公式并完成符号映射'); return; }
+    if (p.calcType === '算术表达式型' && !p.expr.formula) { U.toast('请从公式库选择公式并完成符号映射'); return false; }
     var tgt = groups('c')[CC.gi].params[CC.pi];
     ['calcType', 'stat', 'expr'].forEach(function (k) { tgt[k] = clone(p[k]); });
     /* 计算公式常是抽屉内唯一一层（layer=1），必须 dismissTop，不能 while length>1 */
     if (U.dismissTop) U.dismissTop(); else { var h = U.host(); if (h.lastElementChild) h.removeChild(h.lastElementChild); }
     reRender();
+    return true;
   };
 
   /* ── 接管：子 Tab 切换与抽屉打开 ── */

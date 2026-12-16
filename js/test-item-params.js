@@ -868,10 +868,11 @@
         if (d.mappingType === '组合映射' && allVarsOf(d).length < 2) miss.push('组合映射需 ≥2 个自变量');
       }
     } else if (!d.fixedValue) miss.push('固定值');
-    if (miss.length) { (global.toast || alert)('缺少必填项：' + miss.join('、')); return; }
+    if (miss.length) { (global.toast || alert)('缺少必填项：' + miss.join('、')); return false; }
     var list = store();
     if (P.idx >= 0) list[P.idx] = clone(d); else list.push(clone(d));
     P.closeEdit(); renderTab();
+    return true;
   };
 
   /* ══════════════ 添加规则（条件映射） ══════════════ */
@@ -1115,7 +1116,7 @@
       if (enumOptionsForIf(c)) return !normalizeIfTargets(c).length;
       return !c.target;
     });
-    if (bad) { (global.toast || alert)('请补全「如果」里的类型、变量、对比符号与目标值'); return; }
+    if (bad) { (global.toast || alert)('请补全「如果」里的类型、变量、对比符号与目标值'); return false; }
     if (r.thenMode === '公式计算' && r.formula && !r.ruleId) r.ruleId = 'r_' + Date.now().toString(36);
     /* 保存规则时再兜底登记引用，避免只改文案未走选择器导致引用数仍为 0 */
     if (r.thenMode === '公式计算' && global.FormulaStore && (r.formulaRef || r.formula)) {
@@ -1150,6 +1151,7 @@
     if (P.ruleIdx >= 0) d.rules[P.ruleIdx] = r; else d.rules.push(r);
     closeTo(0);
     renderModal();
+    return true;
   };
 
   /* ══════════════ 编辑修约规则 ══════════════ */
