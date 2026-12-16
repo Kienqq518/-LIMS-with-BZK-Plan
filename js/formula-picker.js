@@ -151,6 +151,7 @@
 
     var st = {
       screen: opts.directMap && opts.current && opts.current.formulaId ? 'map' : 'pick',
+      prevScreen: 'pick',
       q: '',
       selectedId: (opts.current && opts.current.formulaId) || '',
       mapping: (opts.current && opts.current.mapping) ? JSON.parse(JSON.stringify(opts.current.mapping)) : {},
@@ -313,10 +314,21 @@
       var th = 'padding:7px 0;text-align:left;font-weight:500;color:#94a3b8;border-bottom:1px solid #e2e8f0;font-size:11px;';
       var td = 'padding:10px 0;border-bottom:1px solid #f1f5f9;vertical-align:middle;';
       var sel = 'width:100%;border:1px solid #e2e8f0;border-radius:4px;padding:5px 8px;font-size:12px;color:#334155;background:#fff;outline:none;';
-      var codeSym = 'font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;font-weight:600;color:#0f172a;background:#f1f5f9;padding:2px 6px;border-radius:3px;';
+      var inpSym = 'width:100%;box-sizing:border-box;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;font-weight:600;color:#0f172a;background:#f8fafc;border:1px solid #e2e8f0;border-radius:4px;padding:4px 6px;outline:none;';
+      var inpMean = 'width:100%;box-sizing:border-box;font-size:12px;color:#334155;background:#fff;border:1px solid #e2e8f0;border-radius:4px;padding:4px 8px;outline:none;';
 
-      function meaningCell(sym) {
-        return esc(sym.meaning || '—') + (sym.unit ? ' <span style="color:#94a3b8;">(' + esc(sym.unit) + ')</span>' : '');
+      function symEditors(symIdx, sym) {
+        if (symIdx < 0 || !sym) {
+          return {
+            keyHtml: '<code style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;font-weight:600;color:#0f172a;background:#f1f5f9;padding:2px 6px;border-radius:3px;">' + esc(sym && sym.key || '') + '</code>',
+            meaningHtml: esc((sym && sym.meaning) || '公式结果')
+          };
+        }
+        return {
+          keyHtml: '<input value="' + esc(sym.key || '') + '" title="符号（可改）" onchange="FormulaPicker._updMapSym(' + symIdx + ',\'key\',this.value)" style="' + inpSym + '" />',
+          meaningHtml: '<input value="' + esc(sym.meaning || '') + '" placeholder="参数名称 / 含义" title="参数名称（可改）" onchange="FormulaPicker._updMapSym(' + symIdx + ',\'meaning\',this.value)" style="' + inpMean + '" />' +
+            (sym.unit ? '<div style="margin-top:2px;font-size:11px;color:#94a3b8;">单位 ' + esc(sym.unit) + '</div>' : '')
+        };
       }
 
       function paramSelectHtml(symKey, m, pOpts, valKey) {
@@ -344,10 +356,10 @@
         return html;
       }
 
-      function resultRowHtml(key, meaningHtml) {
+      function resultRowHtml(ed) {
         return '<tr>' +
-          '<td style="' + td + 'width:64px;"><code style="' + codeSym + '">' + esc(key) + '</code></td>' +
-          '<td style="' + td + 'padding-right:16px;max-width:160px;color:#64748b;font-size:12px;">' + meaningHtml + '</td>' +
+          '<td style="' + td + 'width:88px;padding-right:8px;">' + ed.keyHtml + '</td>' +
+          '<td style="' + td + 'padding-right:16px;max-width:180px;">' + ed.meaningHtml + '</td>' +
           '<td style="' + td + '"><span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#059669;">' +
             '<span style="width:6px;height:6px;border-radius:50%;background:#10b981;flex-shrink:0;"></span>' +
             '自动绑定 · ' + esc(opts.targetName || '当前参数') +
@@ -363,26 +375,28 @@
         var leftKey = Object.keys(results)[0] || leftTok;
         if (leftKey) {
           var leftSym = null;
+          var leftIdx = -1;
           for (var si = 0; si < syms.length; si++) {
-            if (syms[si].key === leftKey) { leftSym = syms[si]; break; }
+            if (syms[si].key === leftKey) { leftSym = syms[si]; leftIdx = si; break; }
           }
           if (leftSym) {
             st.mapping[leftSym.key] = resultBind();
-            rows += resultRowHtml(leftSym.key, meaningCell(leftSym));
+            rows += resultRowHtml(symEditors(leftIdx, leftSym));
           } else if (leftTok && !/^[0-9.]+$/.test(leftTok)) {
             st.mapping[leftKey] = resultBind();
-            rows += resultRowHtml(leftKey, '公式结果');
+            rows += resultRowHtml(symEditors(-1, { key: leftKey, meaning: '公式结果' }));
           }
         }
       }
 
-      rows += syms.map(function (sym) {
+      rows += syms.map(function (sym, symIdx) {
         if (results[sym.key]) return ''; // 已在上方结果行渲染
+        var ed = symEditors(symIdx, sym);
         var m = st.mapping[sym.key] || { targetTest: curTest, targetKind: '', targetName: '', status: '未映射' };
         if (isConstSym(sym)) {
           return '<tr>' +
-            '<td style="' + td + 'width:64px;"><code style="' + codeSym + '">' + esc(sym.key) + '</code></td>' +
-            '<td style="' + td + 'padding-right:16px;max-width:160px;color:#64748b;font-size:12px;">' + meaningCell(sym) + '</td>' +
+            '<td style="' + td + 'width:88px;padding-right:8px;">' + ed.keyHtml + '</td>' +
+            '<td style="' + td + 'padding-right:16px;max-width:180px;">' + ed.meaningHtml + '</td>' +
             '<td style="' + td + '"><span style="font-size:12px;color:#64748b;">常量 <b style="color:#334155;font-weight:600;">' + esc(sym.constValue || sym.key) + '</b></span></td></tr>';
         }
         var mapped = !!m.targetName;
@@ -394,8 +408,8 @@
 
         var valKey = m.targetKind === '规格参数' ? ('SPEC|' + m.targetName) : (m.targetKind ? (m.targetKind + '|' + m.targetName) : '');
         return '<tr>' +
-          '<td style="' + td + 'width:64px;"><code style="' + codeSym + '">' + esc(sym.key) + '</code></td>' +
-          '<td style="' + td + 'padding-right:16px;max-width:160px;color:#64748b;font-size:12px;">' + meaningCell(sym) + '</td>' +
+          '<td style="' + td + 'width:88px;padding-right:8px;">' + ed.keyHtml + '</td>' +
+          '<td style="' + td + 'padding-right:16px;max-width:180px;">' + ed.meaningHtml + '</td>' +
           '<td style="' + td + '">' +
             '<div style="display:flex;gap:8px;align-items:center;">' +
               '<select onchange="FormulaPicker._mapTest(\'' + esc(sym.key) + '\',this.value)" style="' + sel + 'flex:0 0 132px;max-width:132px;" title="所属试验项">' +
@@ -435,15 +449,16 @@
         '<div style="padding:4px 20px 8px;overflow-y:auto;flex:1;">' +
           '<table style="width:100%;border-collapse:collapse;">' +
             '<thead><tr>' +
-              '<th style="' + th + 'width:64px;">符号</th>' +
-              '<th style="' + th + 'width:38%;">含义</th>' +
+              '<th style="' + th + 'width:88px;">符号</th>' +
+              '<th style="' + th + 'width:38%;">参数名称</th>' +
               '<th style="' + th + '">映射</th>' +
             '</tr></thead>' +
             '<tbody>' + rows + '</tbody>' +
           '</table>' +
+          '<div style="margin-top:6px;font-size:11px;color:#94a3b8;">符号与参数名称可直接修改，失焦后写入公式库（与公式库编辑页一致）。</div>' +
         '</div>' +
         '<div style="padding:12px 20px;border-top:1px solid #f1f5f9;display:flex;align-items:center;justify-content:space-between;gap:12px;">' +
-          '<button type="button" style="border:1px solid #e2e8f0;background:#fff;color:#475569;border-radius:4px;padding:6px 12px;cursor:pointer;font-size:12px;" onclick="FormulaPicker._goPick()">更换公式</button>' +
+          '<button type="button" style="border:1px solid #e2e8f0;background:#fff;color:#475569;border-radius:4px;padding:6px 12px;cursor:pointer;font-size:12px;" onclick="FormulaPicker._goBack()">返回</button>' +
           '<div style="display:flex;align-items:center;gap:10px;">' +
             (unmappedCount > 0
               ? '<span style="font-size:12px;color:#b45309;">还剩 ' + unmappedCount + ' 项未映射</span>'
@@ -457,9 +472,76 @@
 
     global.FormulaPicker._search = function (v) { st.q = v; paint(); };
     global.FormulaPicker._pick = function (id) { st.selectedId = id; paint(); };
-    global.FormulaPicker._pickAndNext = function (id) { st.selectedId = id; st.mapping = {}; initMappingFor(id); st.screen = 'map'; paint(); };
+    global.FormulaPicker._pickAndNext = function (id) {
+      st.prevScreen = 'pick';
+      st.selectedId = id; st.mapping = {}; initMappingFor(id); st.screen = 'map'; paint();
+    };
     global.FormulaPicker._goPick = function () { st.screen = 'pick'; paint(); };
+    global.FormulaPicker._goBack = function () {
+      st.screen = st.prevScreen === 'new' ? 'new' : 'pick';
+      paint();
+    };
     global.FormulaPicker._goNew = function () { st.screen = 'new'; paint(); };
+    global.FormulaPicker._updMapSym = function (idx, field, value) {
+      var item = global.FormulaStore.get(st.selectedId);
+      if (!item) return;
+      var f = item.formula, v = item.currentVer || {};
+      var syms = JSON.parse(JSON.stringify(v.symbols || []));
+      if (!syms[idx]) return;
+      var oldKey = syms[idx].key;
+      var next = String(value == null ? '' : value).trim();
+      if (field === 'key') {
+        if (!next) { toast('符号不能为空'); paint(); return; }
+        if (next !== oldKey) {
+          for (var i = 0; i < syms.length; i++) {
+            if (i !== idx && syms[i].key === next) { toast('符号「' + next + '」已存在'); paint(); return; }
+          }
+        }
+        syms[idx].key = next;
+      } else if (field === 'meaning') {
+        syms[idx].meaning = next;
+      } else {
+        syms[idx][field] = next;
+      }
+      var human = String(v.humanExpr || '');
+      var normal = String(v.normalExpr || '');
+      if (field === 'key' && oldKey && next && next !== oldKey) {
+        var escRe = oldKey.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        human = human.replace(new RegExp(escRe, 'g'), next);
+        normal = normal.replace(new RegExp('\\|' + escRe + '\\}', 'g'), '|' + next + '}');
+        if (st.mapping[oldKey]) {
+          st.mapping[next] = st.mapping[oldKey];
+          delete st.mapping[oldKey];
+        }
+      }
+      if (field === 'meaning' && oldKey) {
+        var pipe = '|' + oldKey + '}';
+        var at = normal.indexOf(pipe);
+        if (at > 0) {
+          var open = normal.lastIndexOf('{', at);
+          if (open >= 0) normal = normal.slice(0, open + 1) + next + normal.slice(at);
+        }
+      }
+      var refs = global.FormulaStore.listRefs(f.id) || [];
+      var strategy = refs.length ? 'sync_refs_overwrite' : 'overwrite';
+      var res = global.FormulaStore.updateFormula(f.id, {
+        name: f.name,
+        standardNo: f.standardNo,
+        clause: f.clause,
+        note: f.note,
+        sourceMode: v.sourceMode,
+        sourceText: v.sourceText,
+        sourceImage: v.sourceImage,
+        normalExpr: normal,
+        humanExpr: human,
+        uncertain: v.uncertain,
+        uncertainNote: v.uncertainNote,
+        symbols: syms,
+        asDraft: false
+      }, strategy);
+      if (!res || !res.ok) { toast((res && res.error) || '保存符号失败'); return; }
+      paint();
+    };
     global.FormulaPicker._nf = function (k, v) { st.nf[k] = v; };
     global.FormulaPicker._nfMode = function (m) { st.nf.mode = m; paint(); };
     global.FormulaPicker._nfImg = function (inp) {
@@ -527,6 +609,7 @@
       st.selectedId = created.formula.id;
       st.mapping = {};
       initMappingFor(st.selectedId);
+      st.prevScreen = 'new';
       st.screen = 'map';
       toast('已入库公式 ' + created.formula.id + '，请完成符号映射');
       paint();
