@@ -10,7 +10,7 @@
 (function (global) {
   'use strict';
 
-  var STORAGE_KEY = 'lims_formula_library_v5';
+  var STORAGE_KEY = 'lims_formula_library_v6';
 
   var SAMPLE_CATS = [
     { id: 'dlwz', name: '电力物资类' },
@@ -31,7 +31,7 @@
   }
 
   var SEED = {
-    seq: 11,
+    seq: 7,
     formulas: [
       {
         id: 'F-001',
@@ -243,36 +243,6 @@
           }
         ]
       },
-      {
-        id: 'F-011',
-        name: '电阻测量算术平均值',
-        standardNo: 'GB/T 3048.4-2025',
-        clause: '§6',
-        note: '正向与反向电阻测量值取算术平均：(a + b) / 2',
-        status: '启用',
-        currentVersion: 1,
-        createdBy: '李工',
-        createdAt: '2026-12-15 11:00',
-        updatedAt: '2026-12-15 11:00',
-        versions: [
-          {
-            version: 1,
-            sourceMode: 'text',
-            sourceText: '(a + b) / 2',
-            sourceImage: '',
-            normalExpr: '({正向测量|a} + {反向测量|b}) / 2',
-            humanExpr: '(a + b) / 2',
-            uncertain: false,
-            uncertainNote: '',
-            createdAt: '2026-12-15 11:00',
-            symbols: [
-              { key: 'a', kind: '参数变量', meaning: '正向测量', unit: 'μΩ', defaultType: '实测值', constValue: '', bindLevel: '', confirmed: true },
-              { key: 'b', kind: '参数变量', meaning: '反向测量', unit: 'μΩ', defaultType: '实测值', constValue: '', bindLevel: '', confirmed: true },
-              { key: '2', kind: '数值', meaning: '算术平均除数', unit: '', defaultType: '常量', constValue: '2', bindLevel: '', confirmed: true }
-            ]
-          }
-        ]
-      }
     ],
     refs: [
       {
@@ -305,22 +275,6 @@
           L: { targetTest: '导体直流电阻', targetKind: '实测值', targetName: '试样长度(m)', status: '自动匹配' },
           'α_20': { targetTest: '导体直流电阻', targetKind: '预设值', targetName: '温度系数(/℃)', status: '自动匹配' },
           T: { targetTest: '导体直流电阻', targetKind: '实测值', targetName: '试验温度(℃)', status: '自动匹配' }
-        },
-        updatedAt: '2026-12-15 11:00'
-      },
-      {
-        refKey: '电力电缆|导体直流电阻|计算参数|平均值',
-        formulaId: 'F-011',
-        version: 1,
-        sampleName: '电力电缆',
-        testItemName: '导体直流电阻',
-        slot: '计算参数',
-        targetName: '平均值',
-        status: '有效',
-        mapping: {
-          a: { targetTest: '导体直流电阻', targetKind: '实测值', targetName: '正向测量(μΩ)', status: '已映射' },
-          b: { targetTest: '导体直流电阻', targetKind: '实测值', targetName: '反向测量(μΩ)', status: '已映射' },
-          '2': { targetKind: '常量', targetName: '2', status: '常量' }
         },
         updatedAt: '2026-12-15 11:00'
       },

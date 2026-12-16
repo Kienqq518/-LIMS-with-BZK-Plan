@@ -130,14 +130,9 @@
     /* 计算值名称一律「名称+符号(单位)」，与 PARAM_POOL 和判定侧引用同一串字，三处不再各写一套 */
     '导体直流电阻': [{ sub: '', params: [
       /* 线上：平均值(Rt) 计算顺序=8、20℃电阻=9；绑定层级=线芯 */
-      C1('平均值', 'dcdz_R_avg', { symbol: 'Rt', unit: 'μΩ', bind: '线芯', calcType: '算术表达式型',
-        expr: { binding: '计算参数层级', formula: '[F-011 v1] 电阻测量算术平均值：(a + b) / 2',
-          formulaRef: { formulaId: 'F-011', version: 1, formulaName: '电阻测量算术平均值' },
-          mapping: {
-            a: { targetTest: '导体直流电阻', targetKind: '实测值', targetName: '正向测量(μΩ)', status: '已映射' },
-            b: { targetTest: '导体直流电阻', targetKind: '实测值', targetName: '反向测量(μΩ)', status: '已映射' },
-            '2': { targetKind: '常量', targetName: '2', status: '常量' }
-          } } }),
+      C1('平均值', 'dcdz_R_avg', { symbol: 'Rt', unit: 'μΩ', bind: '线芯', calcType: '汇总统计型',
+        stat: { kind: '算术平均值', sources: ['正向测量R_fwd(μΩ)', '反向测量R_rev(μΩ)'],
+          source: '正向测量R_fwd(μΩ)、反向测量R_rev(μΩ)' } }),
       C1('20℃导体直流电阻', 'dcdz_R20', { symbol: 'R₂₀', unit: 'Ω/km', bind: '线芯', calcType: '算术表达式型',
         expr: { binding: '计算参数层级', formula: '[F-002 v1] 导体 20℃ 直流电阻换算：R₂₀ = Rₜ × (1000 / L) / [1 + α₂₀ × (T − 20)]',
           formulaRef: { formulaId: 'F-002', version: 1, formulaName: '导体 20℃ 直流电阻换算' },
