@@ -721,10 +721,22 @@
     R = clone(groups(kind)[gi].params[pi].round);
     roundOuter();
   };
-  /* 供标称值等其它模块复用：传入持有 round 的对象与保存回调 */
+  /* 供标称值等其它模块复用：传入持有 round 的对象（{ round }）与保存回调。
+   * 兼容误传 round 本体的旧调用：探测 base/condOn 后就地写回。 */
   M.editRound = function (holder, done) {
-    RC = null; M._rdone = function () { holder.round = clone(R); done(); };
-    R = clone(holder.round || mkRound());
+    RC = null;
+    var direct = !!(holder && holder.base && (holder.condOn !== undefined || Array.isArray(holder.rules)) && !holder.round);
+    M._rdone = function () {
+      if (direct) {
+        holder.condOn = R.condOn;
+        holder.base = clone(R.base);
+        holder.rules = clone(R.rules || []);
+      } else {
+        holder.round = clone(R);
+      }
+      if (typeof done === 'function') done();
+    };
+    R = clone(direct ? holder : (holder && holder.round ? holder.round : mkRound()));
     roundOuter();
   };
   function roundOuter() {
@@ -747,8 +759,19 @@
   M.roundCond = function (v) { R.condOn = v; roundOuter(); };
   M.roundOk = function () {
     if (R.condOn && !R.rules.length) { U.toast('开启条件映射后至少配置一条规则'); return; }
-    if (RC) { groups(RC.kind)[RC.gi].params[RC.pi].round = clone(R); reRender(); }
-    else if (M._rdone) { M._rdone(); }
+    if (RC) {
+      groups(RC.kind)[RC.gi].params[RC.pi].round = clone(R);
+      reRender();
+      U.host().innerHTML = '';
+      return;
+    }
+    if (M._rdone) {
+      /* 标称值等外层弹窗场景：_rdone 会重开父弹窗，不能再清空 host */
+      var done = M._rdone;
+      M._rdone = null;
+      done();
+      return;
+    }
     U.host().innerHTML = '';
   };
   M.roundBase = function () { roundBaseModal(R.base, function (b) { R.base = b; roundOuter(); }); };

@@ -612,6 +612,8 @@
   function nomModal() {
     var d = ND.d;
     if (!d.v) d.v = { single: '', minOp: '≥', min: '', maxOp: '≤', max: '', negOn: false, neg: '', posOn: false, pos: '', formula: '', round: null };
+    /* 历史误把 round 写进 round.round 时摊平，避免摘要/保存读到旧值 */
+    if (d.v.round && d.v.round.round && d.v.round.round.base) d.v.round = d.v.round.round;
     if (!d.rows) d.rows = [];
     if (!d.vars) d.vars = [];
     var inner = '<div class="pm-context"><span class="pm-ctx-ttl"><i class="fa fa-info-circle"></i>基本信息</span>' +
@@ -834,7 +836,8 @@
   };
   N.round = function () {
     ND.d.v.round = ND.d.v.round || { condOn: false, base: { mode: '四舍五入', digits: 2, interval: '0.01', direct: '' }, rules: [] };
-    TIDM.editRound(ND.d.v.round, function () { nomModal(); });
+    /* editRound 约定传入持有 .round 的对象（会写回 holder.round），不能直接传 round 本体 */
+    TIDM.editRound(ND.d.v, function () { nomModal(); });
   };
   N.saveNom = function () {
     var d = ND.d, miss = [];

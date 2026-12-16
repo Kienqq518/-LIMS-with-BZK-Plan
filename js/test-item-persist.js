@@ -253,6 +253,16 @@
         if (after !== before) touch();
       };
     }
+    /* 标称值 / 测量参数修约弹窗确定后也落盘（不必再点一次外层保存才进 localStorage） */
+    if (global.TIDM && typeof TIDM.roundOk === 'function') {
+      wrapTouch(TIDM, 'roundOk', function () {
+        return {
+          nominals: TID.state && TID.state.nominals,
+          measures: TID.state && TID.state.measures,
+          calcs: TID.state && TID.state.calcs
+        };
+      });
+    }
 
     /* 结果判定：条件/结论/路径改动即时落盘（不必等到抽屉底部「保存」） */
     if (global.TIDJ) {
