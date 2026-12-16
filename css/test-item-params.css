@@ -151,10 +151,15 @@
 .pm-grid.pm-form .pm-ctl > .ms-fbox,
 .pm-grid.pm-form .pm-ctl > .ms-frow,
 .pm-grid.pm-form .pm-ctl > .tid-clearable,
+.pm-grid.pm-form .pm-ctl > .tid-msel,
 .pm-grid.pm-form .pm-ctl > select,
 .pm-grid.pm-form .pm-ctl > input[type=text] {
   width: 100%;
 }
+/* 计算公式弹窗：允许数据源下拉溢出可见 */
+.pm-box.pm-src-drop { overflow: visible; }
+.pm-box.pm-src-drop .pm-b { overflow: visible; }
+.pm-box.pm-src-drop .tid-pop { z-index: 40; }
 .pm-grid.pm-form.pm-form-wide-lab .pm-lab {
   flex: 0 0 168px;
   width: 168px;
@@ -171,28 +176,19 @@
 .pm-divide { display: flex; align-items: center; gap: 12px; margin: 22px 0 16px; font-size: 13px; font-weight: 600; color: #1e293b; }
 .pm-divide::before, .pm-divide::after { content: ''; flex: 1 1 0; border-top: 1px solid #eef2f7; }
 .pm-divide::before { flex: 0 0 26px; }
-/* 汇总统计 · 数据源多选（实测值 / 计算值） */
-.pm-msrc-hint { font-size: 12px; color: #94a3b8; line-height: 1.6; margin-bottom: 8px; }
-.pm-msrc {
-  max-height: 220px; overflow: auto; border: 1px solid #e2e8f0; border-radius: 6px;
-  background: #fff; padding: 4px;
-}
-.pm-msrc-item {
-  display: flex; align-items: center; gap: 8px; padding: 7px 10px; margin: 2px 0;
-  border-radius: 4px; cursor: pointer; font-size: 13px; color: #334155;
-}
-.pm-msrc-item:hover { background: #f8fafc; }
-.pm-msrc-item.on { background: #eff6ff; }
-.pm-msrc-item.is-blocked { opacity: 0.42; cursor: not-allowed; }
-.pm-msrc-item.is-blocked:hover { background: transparent; }
-.pm-msrc-item input { margin: 0; flex: 0 0 auto; }
+/* 汇总统计 · 数据源多选下拉（复用 tid-msel，选项展示类型标签） */
+.pm-msrc-hint { font-size: 12px; color: #94a3b8; line-height: 1.6; }
+.pm-msrc-opt { display: inline-flex; align-items: center; gap: 8px; min-width: 0; flex: 1 1 auto; }
 .pm-msrc-kind {
   flex: 0 0 auto; font-size: 11px; font-weight: 600; color: #2563eb;
   background: #dbeafe; border-radius: 3px; padding: 1px 6px; line-height: 18px;
 }
 .pm-msrc-kind.is-calc { color: #0f766e; background: #ccfbf1; }
 .pm-msrc-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pm-msrc-sum { margin-top: 8px; font-size: 12px; color: #64748b; line-height: 1.5; }
+.tid-opt.is-blocked { opacity: 0.42; cursor: not-allowed; }
+.tid-opt.is-blocked:hover { background: inherit; }
+.tid-opt.is-empty { color: #94a3b8; cursor: default; }
+.tid-opt.is-empty:hover { background: transparent; }
 
 /* 自变量勾选面板 */
 .pm-vars { display: flex; gap: 14px; margin: 18px 0 14px; }

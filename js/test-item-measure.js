@@ -887,17 +887,16 @@
         return '<label><input type="radio" name="mcT" value="' + t + '"' + (p.calcType === t ? ' checked' : '') +
           ' onchange="TIDM.cfType(this.value)" />' + t + '</label>'; }).join('') + '</span></span></div></div>' +
       (p.calcType === '汇总统计型' ? statPanel(p) : exprPanel(p));
-    U.modalShell('编辑计算公式', inner, 'TIDM.cfOk()', '确 定', 1);
+    /* pm-src-drop：弹层内下拉不被 .pm-b overflow 裁切 */
+    U.modalShell('编辑计算公式', inner, 'TIDM.cfOk()', '确 定', 1, 'pm-narrow pm-src-drop');
   }
-  function statPanel(p) {
+  function prepareStatSources(p) {
     normalizeStat(p.stat);
     var opts = statSourceOptions(p.name);
     var labels = opts.map(function (o) { return o.label; });
-    /* 存量单源标签归一到当前池（含符号） */
     p.stat.sources = p.stat.sources.map(function (s) {
       return (U && U.resolvePoolLabel) ? U.resolvePoolLabel(s, labels) : s;
     });
-    /* 若存量已混选，按首次出现的桶收口 */
     var mode = statSelectionBucket(p.stat.sources, opts);
     if (mode === 'conflict') {
       var keep = '';
@@ -912,26 +911,58 @@
       mode = keep;
     }
     p.stat.source = p.stat.sources.join('、');
+    return { opts: opts, mode: mode };
+  }
+  function statMselHtml(p) {
+    var prep = prepareStatSources(p);
+    var opts = prep.opts;
+    var mode = prep.mode;
     var selected = {};
     p.stat.sources.forEach(function (s) { selected[s] = true; });
-    var boxes = opts.map(function (o, i) {
+    var tags = p.stat.sources.map(function (s, si) {
+      var o = opts.filter(function (x) { return x.label === s; })[0];
+      var text = o ? (o.kind + ' · ' + o.label) : s;
+      return '<span class="tid-tag"><span title="' + esc(text) + '">' + esc(text) + '</span>' +
+        '<i class="fa fa-times" onclick="event.stopPropagation();TIDM.cfStatRemoveAt(' + si + ')"></i></span>';
+    }).join('');
+    var rows = opts.map(function (o, i) {
       var on = !!selected[o.label];
       var blocked = !!(mode && !on && o.bucket !== mode);
       var timesTip = o.bucket === 'multi' ? (' · ' + o.times + ' 次') : '';
-      return '<label class="pm-msrc-item' + (on ? ' on' : '') + (blocked ? ' is-blocked' : '') + '"' +
-        (blocked ? ' title="与已选数据类型互斥：多次测量不可与单次/计算值混选"' : '') + '>' +
-        '<input type="checkbox" ' + (on ? 'checked' : '') + (blocked ? ' disabled' : '') +
-        ' onchange="TIDM.cfStatToggle(' + i + ',this.checked)" />' +
-        '<span class="pm-msrc-kind' + (o.kind === '计算值' ? ' is-calc' : '') + '">' + esc(o.kind) + '</span>' +
-        '<span class="pm-msrc-name">' + esc(o.label) + esc(timesTip) + '</span></label>';
+      return '<div class="tid-opt' + (on ? ' sel' : '') + (blocked ? ' is-blocked' : '') + '"' +
+        (blocked
+          ? ' title="与已选数据类型互斥：多次测量不可与单次/计算值混选"'
+          : ' onclick="event.stopPropagation();TIDM.cfStatToggle(' + i + ',' + (!on) + ')"') + '>' +
+        '<span class="pm-msrc-opt">' +
+          '<span class="pm-msrc-kind' + (o.kind === '计算值' ? ' is-calc' : '') + '">' + esc(o.kind) + '</span>' +
+          '<span class="pm-msrc-name">' + esc(o.label) + esc(timesTip) + '</span>' +
+        '</span><i class="fa fa-check ck"></i></div>';
     }).join('');
+    return '<div class="tid-msel" id="pmStatSrc" onclick="TIDM.cfStatOpen()">' +
+      (tags || '<span class="ph">请选择数据源（可多选）</span>') +
+      '<i class="fa fa-angle-down caret"></i>' +
+      '<div class="tid-pop" id="pmStatSrc_pop" onclick="event.stopPropagation()">' +
+        (rows || '<div class="tid-opt is-empty">暂无候选参数</div>') +
+      '</div></div>';
+  }
+  function refreshStatMsel(keepOpen) {
+    var box = $('pmStatSrc');
+    if (!box || !M._cf) return;
+    var open = keepOpen || box.classList.contains('open');
+    box.outerHTML = statMselHtml(M._cf);
+    if (open) {
+      var n = $('pmStatSrc');
+      var pop = $('pmStatSrc_pop');
+      if (n) n.classList.add('open');
+      if (pop) pop.classList.add('open');
+    }
+  }
+  function statPanel(p) {
     return '<div class="pm-divide">对多次测量值 / 多个参数进行统计汇总</div>' +
       '<div class="pm-grid pm-form">' +
       '<div class="pm-fi"><span class="pm-lab req">数据源：</span><span class="pm-ctl">' +
-        '<div class="pm-msrc-hint">可多选，但两类互斥：① 测量次数&gt;1 的实测值（对其多次读数统计）；② 单次实测值 / 计算值（跨参数统计）。不可混选。</div>' +
-        '<div class="pm-msrc" id="pmStatSrc">' + (boxes || '<div class="text-slate-400 text-xs py-2">暂无候选参数</div>') + '</div>' +
-        '<div class="pm-msrc-sum">已选 ' + p.stat.sources.length + ' 项' +
-          (p.stat.sources.length ? '：' + esc(p.stat.sources.join('、')) : '') + '</div>' +
+        statMselHtml(p) +
+        '<div class="pm-msrc-hint">可多选；测量次数&gt;1 的实测值与单次实测/计算值互斥，不可混选。</div>' +
       '</span></div>' +
       '<div class="pm-fi"><span class="pm-lab req">统计类型：</span><span class="pm-ctl">' +
       '<select onchange="TIDM.cfStat(\'kind\',this.value)">' + STAT_TYPES.map(function (k) {
@@ -1029,6 +1060,23 @@
     calcModal();
   };
   M.cfStat = function (k, v) { M._cf.stat[k] = v; };
+  M.cfStatOpen = function () {
+    var box = $('pmStatSrc');
+    var pop = $('pmStatSrc_pop');
+    if (!box || !pop) return;
+    var willOpen = !box.classList.contains('open');
+    document.querySelectorAll('.tid-pop.open').forEach(function (el) { el.classList.remove('open'); });
+    document.querySelectorAll('.tid-msel.open').forEach(function (el) { el.classList.remove('open'); });
+    if (willOpen) { box.classList.add('open'); pop.classList.add('open'); }
+  };
+  M.cfStatRemoveAt = function (si) {
+    var p = M._cf;
+    if (!p) return;
+    normalizeStat(p.stat);
+    if (si >= 0 && si < p.stat.sources.length) p.stat.sources.splice(si, 1);
+    p.stat.source = p.stat.sources.join('、');
+    refreshStatMsel(true);
+  };
   M.cfStatToggle = function (idx, on) {
     var p = M._cf;
     normalizeStat(p.stat);
@@ -1042,7 +1090,7 @@
         U.toast(mode === 'multi'
           ? '已选「多次测量」参数，不能再选单次实测值或计算值'
           : '已选「单次/计算值」参数，不能再选测量次数>1 的实测值');
-        calcModal();
+        refreshStatMsel(true);
         return;
       }
       if (i < 0) p.stat.sources.push(item.label);
@@ -1050,7 +1098,7 @@
       p.stat.sources.splice(i, 1);
     }
     p.stat.source = p.stat.sources.join('、');
-    calcModal();
+    refreshStatMsel(true);
   };
   M.cfOk = function () {
     var p = M._cf;
