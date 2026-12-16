@@ -6,9 +6,10 @@
 (function (global) {
   'use strict';
 
-  var STORAGE_KEY = 'lims-test-item-persist-v8';
+  var STORAGE_KEY = 'lims-test-item-persist-v9';
   /* 升版遗留 key：读库时合并进来，避免「重新部署 / 升 STORAGE_KEY」后判定条件被清空 */
   var LEGACY_KEYS = [
+    'lims-test-item-persist-v8',
     'lims-test-item-persist-v7',
     'lims-test-item-persist-v6',
     'lims-test-item-persist-v5',
@@ -169,6 +170,19 @@
           var n = parseInt(p.times, 10);
           p.times = isNaN(n) || n < 1 ? 1 : n;
         }
+      });
+    });
+    /* 标称值备注里历史夹带的「…<x mm时取…」会在卡片 HTML 截断，回放时剥掉 */
+    (st.nominals || []).forEach(function (g) {
+      (g.items || []).forEach(function (it) {
+        if (!it || typeof it.remark !== 'string') return;
+        if (!/[＜<].*时取|修约保留/.test(it.remark)) return;
+        it.remark = it.remark
+          .replace(/[；;]\s*修约保留[^；;]*/g, '')
+          .replace(/[；;]\s*[^；;＜<]*[＜<][^；;]*时取[^；;]*/g, '')
+          .replace(/^[；;]\s*/, '')
+          .replace(/[；;]\s*$/g, '')
+          .trim();
       });
     });
     return true;

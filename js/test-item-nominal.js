@@ -255,7 +255,7 @@
                formulaRef: { formulaId: 'F-006', version: 1, formulaName: '金属屏蔽标称截面积' },
                round: { condOn: false, base: { mode: '四舍六入五成双', digits: 2, interval: '0.01', direct: '' }, rules: [] } } },
         { name: '外护套标称厚度', symbol: 't_os', unit: 'mm',
-          remark: 't_os = 0.035×D_os + 1.0（mm）；修约保留1位小数（附录B）；单芯计算值<1.4mm时取1.4mm；3芯计算值<1.8mm时取1.8mm',
+          remark: 't_os = 0.035×D_os + 1.0（mm）',
           multi: false, type: '公式',
           v: { formula: '[F-007 v1] 外护套标称厚度：t_os = 0.035 × D_os + 1.0',
                formulaRef: { formulaId: 'F-007', version: 1, formulaName: '外护套标称厚度' },
@@ -353,7 +353,7 @@
       ] },
       { sub: '非金属护套', items: [
         { name: '外护套标称厚度', symbol: 't_os', unit: 'mm',
-          remark: 't_os = 0.035×D_os + 1.0；3芯计算值<1.8mm时取1.8mm',
+          remark: 't_os = 0.035×D_os + 1.0（mm）',
           multi: false, type: '公式',
           v: { formula: '[F-007 v1] 外护套标称厚度：t_os = 0.035 × D_os + 1.0',
                formulaRef: { formulaId: 'F-007', version: 1, formulaName: '外护套标称厚度' },
@@ -369,12 +369,37 @@
   SEED_N['老化前绝缘的机械性能试验'] = SEED_N['老化前绝缘的机械性能'];
   SEED_N['非金属护套老化前的机械性能试验'] = SEED_N['非金属护套老化前机械性能'];
 
+  /** 备注夹带「…<1.8mm时取…」时，卡片 HTML 会把 < 当标签截断；修约细节改由 round 条件映射承载 */
+  function scrubNomRoundRemark(it) {
+    if (!it || typeof it.remark !== 'string') return false;
+    var r = it.remark;
+    if (!/[＜<].*时取|修约保留/.test(r)) return false;
+    var cleaned = r
+      .replace(/[；;]\s*修约保留[^；;]*/g, '')
+      .replace(/[；;]\s*[^；;＜<]*[＜<][^；;]*时取[^；;]*/g, '')
+      .replace(/^[；;]\s*/, '')
+      .replace(/[；;]\s*$/g, '')
+      .trim();
+    if (cleaned === r) return false;
+    it.remark = cleaned;
+    return true;
+  }
+  function scrubAllNomRemarks(groups) {
+    var changed = false;
+    (groups || []).forEach(function (g) {
+      (g.items || []).forEach(function (it) {
+        if (scrubNomRoundRemark(it)) changed = true;
+      });
+    });
+    return changed;
+  }
   function nomGroups() {
     var st = TID.state;
     if (!st.nominals) {
       var seed = SEED_N[st.name];
       st.nominals = seed ? clone(seed) : (hasSubs() ? norm().map(function (s) { return { sub: s, items: [] }; }) : [{ sub: '', items: [] }]);
     }
+    scrubAllNomRemarks(st.nominals);
     return st.nominals;
   }
   var N = { rail: 0, pages: {}, NOM_PER: 10 };
@@ -545,15 +570,27 @@
   }
   function nomSummary(it) {
     var v = it.v || {}, p1 = '';
-    if (it.type === '单值') p1 = '1.单值：' + (v.single || '');
-    else if (it.type === '最小值') p1 = '1.最小值：' + (v.minOp || '≥') + (v.min || '');
-    else if (it.type === '最大值') p1 = '1.最大值：' + (v.maxOp || '≤') + (v.max || '');
-    else if (it.type === '范围') p1 = '1.最小值：' + (v.minOp || '>') + (v.min || '') + '　2.最大值：' + (v.maxOp || '<') + (v.max || '');
-    else if (it.type === '公差') p1 = '1.单值：' + (v.single || '') + '　2.偏差：' + (v.negOn ? '-' + v.neg : '') + ' / ' + (v.posOn ? '+' + v.pos : '');
-    else if (it.type === '公式') p1 = '1.公式：' + (v.formula || '') + (v.round && v.round.base ? '　2.修约：' + esc(roundSum(v.round)) : '');
-    return p1 + '　' + (it.type === '范围' || it.type === '公差' || it.type === '公式' ? '' : '2.') + '备注：' + (it.remark || '/');
+    if (it.type === '单值') p1 = '1.单值：' + esc(v.single || '');
+    else if (it.type === '最小值') p1 = '1.最小值：' + esc(v.minOp || '≥') + esc(v.min || '');
+    else if (it.type === '最大值') p1 = '1.最大值：' + esc(v.maxOp || '≤') + esc(v.max || '');
+    else if (it.type === '范围') p1 = '1.最小值：' + esc(v.minOp || '>') + esc(v.min || '') + '　2.最大值：' + esc(v.maxOp || '<') + esc(v.max || '');
+    else if (it.type === '公差') p1 = '1.单值：' + esc(v.single || '') + '　2.偏差：' +
+      (v.negOn ? '-' + esc(v.neg) : '') + ' / ' + (v.posOn ? '+' + esc(v.pos) : '');
+    else if (it.type === '公式') {
+      p1 = '1.公式：' + esc(v.formula || '');
+      if (v.round && (v.round.condOn || v.round.base)) p1 += '　2.修约：' + esc(roundSum(v.round));
+    }
+    var remNo = (it.type === '范围' || it.type === '公差' || it.type === '公式') ? '' : '2.';
+    return p1 + '　' + remNo + '备注：' + esc(it.remark || '/');
   }
-  function roundSum(rc) { return rc.condOn ? '条件映射 ' + rc.rules.length + ' 条' : rc.base.mode + '，保留 ' + rc.base.digits + ' 位'; }
+  function roundSum(rc) {
+    if (!rc) return '';
+    if (rc.condOn) return '条件映射 ' + ((rc.rules && rc.rules.length) || 0) + ' 条';
+    var b = rc.base || {};
+    if (b.mode === '直接取值') return '直接取值 ' + (b.direct || '');
+    if (b.mode === '指定间隔修约') return '指定间隔 ' + (b.interval || '');
+    return (b.mode || '') + '，保留 ' + (b.digits != null ? b.digits : '') + ' 位';
+  }
 
   function renderNom() {
     var body = $('tidBody'), gs = nomGroups();
