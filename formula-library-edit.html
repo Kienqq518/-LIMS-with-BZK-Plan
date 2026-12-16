@@ -21,6 +21,7 @@
     .fi-label { display: block; font-size: 13px; color: #475569; margin-bottom: 5px; font-weight: 500; }
     .fi-input, .fi-select, .fi-textarea { width: 100%; border: 1px solid #cbd5e1; border-radius: 4px; padding: 8px 10px; font-size: 13px; outline: none; background: #fff; }
     .fi-input:focus, .fi-select:focus, .fi-textarea:focus { border-color: #2563eb; }
+    .fi-input[readonly] { background: #f8fafc; color: #475569; cursor: default; }
     .btn-primary { border: none; border-radius: 4px; background: #2563eb; color: #fff; padding: 7px 16px; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
     .btn-primary:hover { background: #1d4ed8; }
     .btn-primary:disabled { opacity: .55; cursor: not-allowed; }
@@ -154,6 +155,8 @@
 
   window.goStep = function (i) {
     if (i > 0 && !S.name.trim()) { toast('请先填写公式名称'); return; }
+    /* 离开转译核对步时，用人可读生成结果固化，避免只改了规范公式未点到输入框 */
+    if (S.step === 1 && i !== 1 && S.normalExpr) S.humanExpr = humanFromNormal(S.normalExpr);
     S.step = i;
     render();
   };
@@ -284,6 +287,22 @@
     });
   };
 
+  /** 规范公式 → 人可读：抽出 {名称|符号} 中的符号，乘法 * 显示为 × */
+  function humanFromNormal(expr) {
+    return String(expr || '')
+      .replace(/\{[^{}|]*\|([^{}]+)\}/g, '$1')
+      .replace(/\s*\*\s*/g, ' × ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+  function onNormalExprInput(el) {
+    S.normalExpr = el.value;
+    S.humanExpr = humanFromNormal(S.normalExpr);
+    var hum = document.getElementById('flHumanExpr');
+    if (hum) hum.value = S.humanExpr;
+  }
+  window.onNormalExprInput = onNormalExprInput;
+
   function renderStep1() {
     return (
       (S.aiNotice ? '<div class="mb-4 px-3 py-2 rounded border border-blue-200 bg-blue-50 text-xs text-blue-700"><i class="fa fa-info-circle mr-1"></i>' + esc(S.aiNotice) + '</div>' : '') +
@@ -300,9 +319,9 @@
             '<button type="button" class="btn-outline" style="padding:3px 10px;font-size:12px;" onclick="runAiTranslate()"><i class="fa fa-refresh"></i> 重新转译</button>' +
           '</div>' +
           '<div class="mb-3"><label class="fi-label">规范公式（机器可读，变量写成 <code>{参数名称|符号}</code>）</label>' +
-            '<textarea class="fi-textarea font-mono text-xs" rows="3" oninput="S.normalExpr=this.value">' + esc(S.normalExpr) + '</textarea></div>' +
-          '<div class="mb-3"><label class="fi-label">人可读数学式</label>' +
-            '<input class="fi-input font-mono text-xs" value="' + esc(S.humanExpr) + '" oninput="S.humanExpr=this.value" /></div>' +
+            '<textarea class="fi-textarea font-mono text-xs" rows="3" oninput="onNormalExprInput(this)">' + esc(S.normalExpr) + '</textarea></div>' +
+          '<div class="mb-3"><label class="fi-label">人可读数学式（由规范公式自动生成，只读）</label>' +
+            '<input id="flHumanExpr" class="fi-input font-mono text-xs" value="' + esc(S.humanExpr) + '" readonly tabindex="-1" /></div>' +
           '<label class="inline-flex items-center gap-2 text-xs text-amber-700 cursor-pointer">' +
             '<input type="checkbox" ' + (S.uncertain ? 'checked' : '') + ' onchange="S.uncertain=this.checked;render()" /> 与原图不一致 / 存疑（标记存疑后只能保存为草稿，不可上架引用）' +
           '</label>' +
