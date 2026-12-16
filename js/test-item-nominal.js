@@ -884,7 +884,7 @@
     });
     N._copyRows = rows;
     // 对齐真实系统：普通单行下拉 + 「请选择」占位，弹窗收窄，不再铺 14 行列表框和层级说明
-    var inner = '<div class="pm-grid" style="grid-template-columns:1fr"><div class="pm-fi">' +
+    var inner = '<div class="pm-grid pm-form pm-form-wide-lab"><div class="pm-fi">' +
       '<span class="pm-lab req">请选择要复制的标称值：</span><span class="pm-ctl">' +
       '<select id="nvCopy" style="width:320px;max-width:100%"><option value="">请选择</option>' + rows.map(function (n, i) {
         return '<option value="' + i + '"' + (n.sel ? '' : ' disabled') + '>' + Array(n.d + 1).join('　') + (n.sel ? '' : '▾ ') + esc(n.t) + '</option>';
@@ -1953,7 +1953,7 @@
   C.sortDlg = function (k) {
     var rows = collectRows(), cur = 0;
     rows.forEach(function (r, i) { if (r.key === k) cur = i; });
-    var inner = '<div class="pm-grid" style="grid-template-columns:1fr"><div class="pm-fi">' +
+    var inner = '<div class="pm-grid pm-form"><div class="pm-fi">' +
       '<span class="pm-lab">目标序号：</span><span class="pm-ctl"><input type="text" id="csN" value="' + (cur + 1) + '" /></span></div></div>' +
       '<p class="nv-desc">调整计算顺序：运算引擎按序号升序依次解析预设值映射、计算公式与判定规则，被依赖的参数必须排在前面。</p>';
     U.modalShell('调整计算顺序', inner, 'TIDC.sortOk(\'' + k + '\')', '确 定', 0);
@@ -1973,7 +1973,7 @@
   TIDM.editFormula = function (expr, done) {
     var e = clone(expr);
     function render() {
-      var inner = '<div class="pm-grid" style="grid-template-columns:1fr">' +
+      var inner = '<div class="pm-grid pm-form pm-form-wide-lab">' +
         '<div class="pm-fi"><span class="pm-lab">绑定：</span><span class="pm-ctl"><span class="tid-radios">' +
         [['计算参数层级', '绑定计算参数层级'], ['实测值测量次数', '绑定实测值测量次数']].map(function (pair) {
           var cur = (e.binding && String(e.binding).indexOf('实测') >= 0) ? '实测值测量次数' : '计算参数层级';

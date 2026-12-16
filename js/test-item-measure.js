@@ -731,7 +731,7 @@
   };
   function calcModal() {
     var p = M._cf;
-    var inner = '<div class="pm-grid" style="grid-template-columns:1fr">' +
+    var inner = '<div class="pm-grid pm-form">' +
       '<div class="pm-fi"><span class="pm-lab">计算类型：</span><span class="pm-ctl"><span class="tid-radios">' +
       ['汇总统计型', '算术表达式型'].map(function (t) {
         return '<label><input type="radio" name="mcT" value="' + t + '"' + (p.calcType === t ? ' checked' : '') +
@@ -741,7 +741,7 @@
   }
   function statPanel(p) {
     return '<div class="pm-divide">对多次测量值进行统计汇总</div>' +
-      '<div class="pm-grid" style="grid-template-columns:1fr">' +
+      '<div class="pm-grid pm-form">' +
       '<div class="pm-fi"><span class="pm-lab req">数据源：</span><span class="pm-ctl">' +
       '<select onchange="TIDM.cfStat(\'source\',this.value)"><option value="">请选择</option>' +
       measuredNames().map(function (n) { return '<option' + (n === p.stat.source ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select></span></div>' +
@@ -785,7 +785,7 @@
     if (bind === '实测值测量次数' && !multiOk) bind = '计算参数层级';
     p.expr.binding = bind;
     return '<div class="pm-divide">从公式库引用标准公式并映射当前试验项参数</div>' +
-      '<div class="pm-grid" style="grid-template-columns:1fr">' +
+      '<div class="pm-grid pm-form">' +
       '<div class="pm-fi"><span class="pm-lab req">引用公式：</span><span class="pm-ctl"><div class="ms-fbox">' +
       '<input type="text" id="mcF" value="' + esc((p.expr && p.expr.formula) || '') + '" placeholder="请从公式库选择公式并完成符号映射" disabled />' +
       '<button type="button" class="btn-save" onclick="TIDM.pickFromLib(false)">' + (hasF ? '更换公式' : '选择公式') + '</button>' +

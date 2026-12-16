@@ -120,6 +120,46 @@
 .pm-lab { flex: 0 0 auto; font-size: 13px; color: #475569; text-align: right; white-space: nowrap; }
 .pm-lab.req::before { content: '*'; color: #ef4444; margin-right: 2px; }
 .pm-ctl { flex: 1 1 auto; min-width: 0; }
+
+/* 单列表单：标签定宽，输入框/单选/标签起始位置竖对齐（覆盖 引用公式/绑定/符号映射 等） */
+.pm-grid.pm-form { grid-template-columns: 1fr; }
+.pm-grid.pm-form .pm-fi { align-items: flex-start; gap: 8px; }
+.pm-grid.pm-form .pm-lab {
+  flex: 0 0 108px;
+  width: 108px;
+  max-width: 108px;
+  box-sizing: border-box;
+  text-align: right;
+  padding-top: 7px;
+}
+.pm-grid.pm-form .pm-ctl {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.pm-grid.pm-form .pm-ctl > .tid-radios {
+  display: inline-flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+  min-height: 32px;
+}
+.pm-grid.pm-form .pm-ctl > .ms-fbox,
+.pm-grid.pm-form .pm-ctl > .ms-frow,
+.pm-grid.pm-form .pm-ctl > .tid-clearable,
+.pm-grid.pm-form .pm-ctl > select,
+.pm-grid.pm-form .pm-ctl > input[type=text] {
+  width: 100%;
+}
+.pm-grid.pm-form.pm-form-wide-lab .pm-lab {
+  flex: 0 0 168px;
+  width: 168px;
+  max-width: 168px;
+}
 .pm-box input[type=text], .pm-box select {
   width: 100%; border: 1px solid #dcdfe6; border-radius: 4px; padding: 7px 10px; font-size: 13px; outline: none; background: #fff; color: #334155;
 }
