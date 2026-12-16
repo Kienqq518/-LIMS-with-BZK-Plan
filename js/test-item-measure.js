@@ -749,13 +749,40 @@
       '<select onchange="TIDM.cfStat(\'kind\',this.value)">' + STAT_TYPES.map(function (k) {
         return '<option' + (k === p.stat.kind ? ' selected' : '') + '>' + k + '</option>'; }).join('') + '</select></span></div></div>';
   }
+  function measureTimesOf(paramName) {
+    var nm = String(paramName || '');
+    var gs = groups('m');
+    for (var i = 0; i < gs.length; i++) {
+      var ps = gs[i].params || [];
+      for (var j = 0; j < ps.length; j++) {
+        var full = ps[j].name + (ps[j].unit ? '(' + ps[j].unit + ')' : '');
+        if (full === nm || ps[j].name === nm || nm.indexOf(ps[j].name) === 0) {
+          return Number(ps[j].times) || 1;
+        }
+      }
+    }
+    return 1;
+  }
+  /** 公式映射里是否存在「实测值且测量次数 > 1」的字段 */
+  function canBindMeasureTimes(ref) {
+    var mapping = (ref && ref.mapping) || {};
+    var keys = Object.keys(mapping);
+    for (var i = 0; i < keys.length; i++) {
+      var m = mapping[keys[i]];
+      if (!m || m.targetKind !== '实测值' || !m.targetName) continue;
+      if (measureTimesOf(m.targetName) > 1) return true;
+    }
+    return false;
+  }
   function exprPanel(p) {
     var ref = p.expr && p.expr.formulaRef;
     var hasF = !!(p.expr && p.expr.formula);
     if (!p.expr) p.expr = { binding: '计算参数层级', formula: '' };
+    var multiOk = canBindMeasureTimes(ref);
     var bind = p.expr.binding || '计算参数层级';
     if (String(bind).indexOf('实测') >= 0) bind = '实测值测量次数';
     else bind = '计算参数层级';
+    if (bind === '实测值测量次数' && !multiOk) bind = '计算参数层级';
     p.expr.binding = bind;
     return '<div class="pm-divide">从公式库引用标准公式并映射当前试验项参数</div>' +
       '<div class="pm-grid" style="grid-template-columns:1fr">' +
@@ -766,13 +793,18 @@
       '</div></span></div>' +
       '<div class="pm-fi"><span class="pm-lab">绑定：</span><span class="pm-ctl">' +
         '<span class="tid-radios">' +
-        [['计算参数层级', '绑定计算参数层级'], ['实测值测量次数', '绑定实测值测量次数']].map(function (pair) {
-          return '<label><input type="radio" name="mcB" value="' + pair[0] + '"' + (bind === pair[0] ? ' checked' : '') +
-            ' onchange="TIDM.cfBind(this.value)" />' + pair[1] + '</label>';
-        }).join('') + '</span>' +
-        (bind === '实测值测量次数'
-          ? '<div style="margin-top:6px;font-size:12px;color:#64748b;line-height:1.6;">公式中引用的实测值若测量 N 次，本计算值会对每一次实测分别计算，得到 N 个结果。</div>'
-          : '') +
+        '<label><input type="radio" name="mcB" value="计算参数层级"' + (bind === '计算参数层级' ? ' checked' : '') +
+          ' onchange="TIDM.cfBind(this.value)" />绑定计算参数层级</label>' +
+        '<label style="' + (multiOk ? '' : 'opacity:.45;cursor:not-allowed;') + '" title="' +
+          (multiOk ? '' : '当前公式映射中没有测量次数>1的实测值，不可选用') + '">' +
+          '<input type="radio" name="mcB" value="实测值测量次数"' + (bind === '实测值测量次数' ? ' checked' : '') +
+          (multiOk ? '' : ' disabled') + ' onchange="TIDM.cfBind(this.value)" />绑定实测值测量次数</label>' +
+        '</span>' +
+        (!multiOk
+          ? '<div style="margin-top:6px;font-size:12px;color:#94a3b8;line-height:1.6;">需先映射至少一个「测量次数 &gt; 1」的实测值后，才可选「绑定实测值测量次数」。</div>'
+          : (bind === '实测值测量次数'
+            ? '<div style="margin-top:6px;font-size:12px;color:#64748b;line-height:1.6;">公式中引用的实测值若测量 N 次，本计算值会对每一次实测分别计算，得到 N 个结果。</div>'
+            : '')) +
       '</span></div>' +
       (ref && ref.mapping
         ? '<div class="pm-fi"><span class="pm-lab">符号映射：</span><span class="pm-ctl" style="font-size:12px;color:#475569;line-height:1.7;">' +
@@ -793,14 +825,25 @@
       current: (p.expr && p.expr.formulaRef) || null
     }, function (res) {
       p.expr.formula = res.formula;
-      p.expr.binding = res.binding;
       p.expr.formulaRef = res;
+      var want = res.binding;
+      if (String(want || '').indexOf('实测') >= 0 && canBindMeasureTimes(res)) {
+        p.expr.binding = '实测值测量次数';
+      } else {
+        p.expr.binding = '计算参数层级';
+      }
       calcModal();
     });
   };
   M.cfType = function (v) { M._cf.calcType = v; calcModal(); };
   M.cfBind = function (v) {
     if (!M._cf.expr) M._cf.expr = { formula: '' };
+    if (v === '实测值测量次数' && !canBindMeasureTimes(M._cf.expr.formulaRef)) {
+      U.toast('当前公式映射中没有测量次数>1的实测值');
+      M._cf.expr.binding = '计算参数层级';
+      calcModal();
+      return;
+    }
     M._cf.expr.binding = v === '实测值测量次数' ? '实测值测量次数' : '计算参数层级';
     calcModal();
   };
