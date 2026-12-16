@@ -721,7 +721,7 @@
           '<a class="link danger" onclick="TIDP.delRule(' + i + ')"><i class="fa fa-trash"></i> 删除</a></div>' +
           '<div class="pm-rule-b"><span class="pm-k">如果</span>' + formatIfsSummary(r) +
           '<br><span class="pm-k">则</span>' + esc(r.thenVar) + ' = ' + esc(r.thenMode) + (r.thenMode === '固定值' ? ' ' + esc(r.thenValue) : '') +
-          (r.round && r.round.mode ? '（修约：' + esc(r.round.mode) + '）' : '') + '</div></div>';
+          (r.thenMode === '公式计算' && r.round && r.round.mode ? '（修约：' + esc(r.round.mode) + '）' : '') + '</div></div>';
       }).join('') + '</div>';
   }
 
