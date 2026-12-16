@@ -668,6 +668,7 @@
       req: st.req, price: st.fee, on: st.enabled
     };
     if (TID.testIdx >= 0) tests[TID.testIdx] = row; else tests.push(row);
+    if (global.TIDPersist && typeof TIDPersist.save === 'function') TIDPersist.save(st, TID.ctx);
     TID.close();
     if (global.renderSharedPanels) global.renderSharedPanels(global.currentSample());
     if (global.renderTree) global.renderTree();
