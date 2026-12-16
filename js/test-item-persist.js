@@ -6,7 +6,7 @@
 (function (global) {
   'use strict';
 
-  var STORAGE_KEY = 'lims-test-item-persist-v4';
+  var STORAGE_KEY = 'lims-test-item-persist-v5';
   var SLICE_KEYS = [
     'name', 'code', 'fee', 'quality', 'categories', 'enabled',
     'basis', 'deviceMode', 'devices', 'process', 'req', 'remark',

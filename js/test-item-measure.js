@@ -208,10 +208,12 @@
         expr: { binding: '计算参数层级', formula: '搭盖宽度 4 / 铜带宽度 4 × 100' }, round: mkRound('四舍六入五成双', 1) }),
       C1('搭盖率 5', 'jgcc1_r5', { symbol: 'η5', unit: '%', bind: '试样', calcType: '算术表达式型',
         expr: { binding: '计算参数层级', formula: '搭盖宽度 5 / 铜带宽度 5 × 100' }, round: mkRound('四舍六入五成双', 1) }),
-      C1('搭盖率平均值', 'jgcc1_ravg', { symbol: 'η_avg', unit: '%', bind: '试验', calcType: '算术表达式型',
-        expr: { binding: '计算参数层级', formula: '(搭盖率 1 + 搭盖率 2 + 搭盖率 3 + 搭盖率 4 + 搭盖率 5) / 5' }, round: mkRound('四舍六入五成双', 1) }),
-      C1('搭盖率最小值', 'jgcc1_rmin', { symbol: 'η_min', unit: '%', bind: '试验', calcType: '算术表达式型',
-        expr: { binding: '计算参数层级', formula: 'min(搭盖率 1, 搭盖率 2, 搭盖率 3, 搭盖率 4, 搭盖率 5)' }, round: mkRound('四舍六入五成双', 1) })
+      C1('搭盖率平均值', 'jgcc1_ravg', { symbol: 'η_avg', unit: '%', bind: '试验', calcType: '汇总统计型',
+        stat: { kind: '算术平均值', sources: ['搭盖率 1(%)', '搭盖率 2(%)', '搭盖率 3(%)', '搭盖率 4(%)', '搭盖率 5(%)'],
+          source: '搭盖率 1(%)、搭盖率 2(%)、搭盖率 3(%)、搭盖率 4(%)、搭盖率 5(%)' }, round: mkRound('四舍六入五成双', 1) }),
+      C1('搭盖率最小值', 'jgcc1_rmin', { symbol: 'η_min', unit: '%', bind: '试验', calcType: '汇总统计型',
+        stat: { kind: '最小值', sources: ['搭盖率 1(%)', '搭盖率 2(%)', '搭盖率 3(%)', '搭盖率 4(%)', '搭盖率 5(%)'],
+          source: '搭盖率 1(%)、搭盖率 2(%)、搭盖率 3(%)、搭盖率 4(%)、搭盖率 5(%)' }, round: mkRound('四舍六入五成双', 1) })
     ] }],
     '结构尺寸检查— 导体&绝缘厚度': [{ sub: '导体', params: [] }, { sub: '绝缘厚度测量', params: [
       C1('绝缘厚度最小值', 'jgcc1_tmin', { unit: 'mm', bind: '线芯', calcType: '汇总统计型', stat: { source: '绝缘各测量点厚度(mm)', kind: '最小值' } }),
@@ -251,11 +253,12 @@
         expr: overlapRateExpr(4, '结构尺寸检查— 金属屏蔽'), round: mkRound('四舍六入五成双', 1) }),
       C1('搭盖率 5', 'jgcc2_rate5', { symbol: 'η5', unit: '%', bind: '试样', calcType: '算术表达式型',
         expr: overlapRateExpr(5, '结构尺寸检查— 金属屏蔽'), round: mkRound('四舍六入五成双', 1) }),
-      C1('搭盖率平均值', 'jgcc2_rate_avg', { symbol: 'η_avg', unit: '%', bind: '试验', calcType: '算术表达式型',
-        expr: { binding: '计算参数层级', formula: '(搭盖率 1 + 搭盖率 2 + 搭盖率 3 + 搭盖率 4 + 搭盖率 5) / 5' }, round: mkRound('四舍六入五成双', 1) }),
-      C1('搭盖率最小值', 'jgcc2_rate_min', { symbol: 'η_min', unit: '%', bind: '试验', calcType: '算术表达式型',
-        expr: { binding: '计算参数层级', formula: 'min(搭盖率 1, 搭盖率 2, 搭盖率 3, 搭盖率 4, 搭盖率 5)' },
-        round: mkRound('四舍六入五成双', 1) })
+      C1('搭盖率平均值', 'jgcc2_rate_avg', { symbol: 'η_avg', unit: '%', bind: '试验', calcType: '汇总统计型',
+        stat: { kind: '算术平均值', sources: ['搭盖率 1(%)', '搭盖率 2(%)', '搭盖率 3(%)', '搭盖率 4(%)', '搭盖率 5(%)'],
+          source: '搭盖率 1(%)、搭盖率 2(%)、搭盖率 3(%)、搭盖率 4(%)、搭盖率 5(%)' }, round: mkRound('四舍六入五成双', 1) }),
+      C1('搭盖率最小值', 'jgcc2_rate_min', { symbol: 'η_min', unit: '%', bind: '试验', calcType: '汇总统计型',
+        stat: { kind: '最小值', sources: ['搭盖率 1(%)', '搭盖率 2(%)', '搭盖率 3(%)', '搭盖率 4(%)', '搭盖率 5(%)'],
+          source: '搭盖率 1(%)、搭盖率 2(%)、搭盖率 3(%)、搭盖率 4(%)、搭盖率 5(%)' }, round: mkRound('四舍六入五成双', 1) })
     ] }],
     'XLPE绝缘的收缩试验': [{ sub: '', params: [
       C1('绝缘收缩率', 'xls_rate', { symbol: '', unit: '%', bind: '试样', calcType: '算术表达式型',
@@ -276,7 +279,7 @@
   SEED_C['非金属护套老化前的机械性能试验'] = SEED_C['非金属护套老化前机械性能'];
   function C1(name, code, o) {
     var r = { name: name, code: code, symbol: '', unit: '', bind: '试验', calcType: '汇总统计型',
-      stat: { source: '', kind: '算术平均值' }, expr: { binding: '计算参数层级', formula: '' },
+      stat: { source: '', sources: [], kind: '算术平均值' }, expr: { binding: '计算参数层级', formula: '' },
       round: mkRound('四舍六入五成双'), show: true };
     if (o) Object.keys(o).forEach(function (k) { r[k] = o[k]; });
     return r;
@@ -294,12 +297,17 @@
       st[key] = seed ? clone(seed) : (subNames().length
         ? subNames().map(function (s) { return { sub: s, params: [] }; })
         : [{ sub: '', params: [] }]);
-      if (kind === 'c' && U && U.resolvePoolLabel) {
+      if (kind === 'c') {
         groups('m');
-        var pool = measuredNames();
         st[key].forEach(function (g) {
           (g.params || []).forEach(function (p) {
-            if (p.stat && p.stat.source) p.stat.source = U.resolvePoolLabel(p.stat.source, pool);
+            if (!p.stat) return;
+            normalizeStat(p.stat);
+            var pool = statSourceOptions(p.name).map(function (o) { return o.label; });
+            if (U && U.resolvePoolLabel) {
+              p.stat.sources = p.stat.sources.map(function (s) { return U.resolvePoolLabel(s, pool); });
+              p.stat.source = p.stat.sources.join('、');
+            }
           });
         });
       }
@@ -326,6 +334,43 @@
       } else if (fmtName(p) === label || p.name === label) hit = p;
     }); });
     return hit;
+  }
+  /** 汇总统计数据源候选项：实测值 + 计算值，展示「类型 · 名称符号(单位)」 */
+  function statSourceOptions(excludeName) {
+    var out = [];
+    groups('m').forEach(function (g) {
+      (g.params || []).forEach(function (p) {
+        var n = fmtName(p); if (!n) return;
+        out.push({ kind: '实测值', label: n, text: '实测值 · ' + n });
+      });
+    });
+    groups('c').forEach(function (g) {
+      (g.params || []).forEach(function (p) {
+        if (excludeName && p.name === excludeName) return;
+        var n = fmtName(p); if (!n) return;
+        out.push({ kind: '计算值', label: n, text: '计算值 · ' + n });
+      });
+    });
+    return out;
+  }
+  function normalizeStat(stat) {
+    if (!stat) return { source: '', sources: [], kind: '算术平均值' };
+    if (!Array.isArray(stat.sources)) {
+      var raw = String(stat.source || '');
+      stat.sources = raw ? raw.split(/[、,，]/).map(function (s) { return s.trim(); }).filter(Boolean) : [];
+    }
+    stat.sources = stat.sources.map(function (s) { return String(s || '').trim(); }).filter(Boolean);
+    if (!stat.sources.length && stat.source) {
+      stat.sources = String(stat.source).split(/[、,，]/).map(function (s) { return s.trim(); }).filter(Boolean);
+    }
+    stat.source = stat.sources.join('、');
+    if (!stat.kind) stat.kind = '算术平均值';
+    return stat;
+  }
+  function statSourceSummary(stat) {
+    normalizeStat(stat);
+    if (!stat.sources.length) return '（未选数据源）';
+    return stat.sources.length === 1 ? stat.sources[0] : (stat.sources.length + ' 项：' + stat.sources.join('、'));
   }
   function bindOptions() {
     var s = (TID.ctx && TID.ctx.sample) || {}, out = ['试验', '试样'];
@@ -517,7 +562,7 @@
 
   function calcCell(gi, pi, p) {
     var sum = p.calcType === '汇总统计型'
-      ? '取' + (p.stat.source || '（未选数据源）') + '的' + p.stat.kind
+      ? '取' + statSourceSummary(p.stat) + '的' + (p.stat.kind || '')
       : (p.expr.formula || '（未配置公式）');
     var ms = mappingState(p);
     var warn = ms.needMap
@@ -607,7 +652,10 @@
     g.params.forEach(function (p, i) {
       if (!p.name) miss.push('第 ' + (i + 1) + ' 行名称');
       if (kind === 'm' && p.type === '下拉选项' && !p.options.length) miss.push('第 ' + (i + 1) + ' 行可选项');
-      if (kind === 'c' && p.calcType === '汇总统计型' && !p.stat.source) miss.push('第 ' + (i + 1) + ' 行数据源');
+      if (kind === 'c' && p.calcType === '汇总统计型') {
+        normalizeStat(p.stat);
+        if (!p.stat.sources.length) miss.push('第 ' + (i + 1) + ' 行数据源');
+      }
       if (kind === 'c' && p.calcType === '算术表达式型' && !p.expr.formula) miss.push('第 ' + (i + 1) + ' 行计算公式');
       if (kind === 'c' && p.calcType === '算术表达式型' && p.expr.formula && mappingState(p).needMap) miss.push('第 ' + (i + 1) + ' 行公式符号未完成参数映射');
       if (kind === 'm') {
@@ -820,14 +868,32 @@
     U.modalShell('编辑计算公式', inner, 'TIDM.cfOk()', '确 定', 1);
   }
   function statPanel(p) {
-    var pool = measuredNames();
-    var curSrc = (U && U.resolvePoolLabel) ? U.resolvePoolLabel(p.stat.source, pool) : p.stat.source;
-    if (curSrc && curSrc !== p.stat.source) p.stat.source = curSrc;
-    return '<div class="pm-divide">对多次测量值进行统计汇总</div>' +
+    normalizeStat(p.stat);
+    var opts = statSourceOptions(p.name);
+    var labels = opts.map(function (o) { return o.label; });
+    /* 存量单源标签归一到当前池（含符号） */
+    p.stat.sources = p.stat.sources.map(function (s) {
+      return (U && U.resolvePoolLabel) ? U.resolvePoolLabel(s, labels) : s;
+    });
+    p.stat.source = p.stat.sources.join('、');
+    var selected = {};
+    p.stat.sources.forEach(function (s) { selected[s] = true; });
+    var boxes = opts.map(function (o, i) {
+      var on = !!selected[o.label];
+      return '<label class="pm-msrc-item' + (on ? ' on' : '') + '">' +
+        '<input type="checkbox" ' + (on ? 'checked' : '') +
+        ' onchange="TIDM.cfStatToggle(' + i + ',this.checked)" />' +
+        '<span class="pm-msrc-kind' + (o.kind === '计算值' ? ' is-calc' : '') + '">' + esc(o.kind) + '</span>' +
+        '<span class="pm-msrc-name">' + esc(o.label) + '</span></label>';
+    }).join('');
+    return '<div class="pm-divide">对多次测量值 / 多个参数进行统计汇总</div>' +
       '<div class="pm-grid pm-form">' +
       '<div class="pm-fi"><span class="pm-lab req">数据源：</span><span class="pm-ctl">' +
-      '<select onchange="TIDM.cfStat(\'source\',this.value)"><option value="">请选择</option>' +
-      pool.map(function (n) { return '<option' + (n === curSrc ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select></span></div>' +
+        '<div class="pm-msrc-hint">可多选。同一参数多次测量，或跨多个实测/计算参数取平均、最大、最小等。</div>' +
+        '<div class="pm-msrc" id="pmStatSrc">' + (boxes || '<div class="text-slate-400 text-xs py-2">暂无候选参数</div>') + '</div>' +
+        '<div class="pm-msrc-sum">已选 ' + p.stat.sources.length + ' 项' +
+          (p.stat.sources.length ? '：' + esc(p.stat.sources.join('、')) : '') + '</div>' +
+      '</span></div>' +
       '<div class="pm-fi"><span class="pm-lab req">统计类型：</span><span class="pm-ctl">' +
       '<select onchange="TIDM.cfStat(\'kind\',this.value)">' + STAT_TYPES.map(function (k) {
         return '<option' + (k === p.stat.kind ? ' selected' : '') + '>' + k + '</option>'; }).join('') + '</select></span></div></div>';
@@ -924,9 +990,24 @@
     calcModal();
   };
   M.cfStat = function (k, v) { M._cf.stat[k] = v; };
+  M.cfStatToggle = function (idx, on) {
+    var p = M._cf;
+    normalizeStat(p.stat);
+    var opts = statSourceOptions(p.name);
+    var item = opts[idx];
+    if (!item) return;
+    var i = p.stat.sources.indexOf(item.label);
+    if (on && i < 0) p.stat.sources.push(item.label);
+    if (!on && i >= 0) p.stat.sources.splice(i, 1);
+    p.stat.source = p.stat.sources.join('、');
+    calcModal();
+  };
   M.cfOk = function () {
     var p = M._cf;
-    if (p.calcType === '汇总统计型' && !p.stat.source) { U.toast('请选择数据源'); return; }
+    if (p.calcType === '汇总统计型') {
+      normalizeStat(p.stat);
+      if (!p.stat.sources.length) { U.toast('请选择数据源'); return; }
+    }
     if (p.calcType === '算术表达式型' && !p.expr.formula) { U.toast('请从公式库选择公式并完成符号映射'); return; }
     var tgt = groups('c')[CC.gi].params[CC.pi];
     ['calcType', 'stat', 'expr'].forEach(function (k) { tgt[k] = clone(p[k]); });
