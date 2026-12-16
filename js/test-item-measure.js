@@ -335,23 +335,45 @@
     }); });
     return hit;
   }
-  /** 汇总统计数据源候选项：实测值 + 计算值，展示「类型 · 名称符号(单位)」 */
+  /** 汇总统计数据源候选项：实测值 + 计算值；bucket=multi(测量次数>1) / single(单次实测或计算值) */
   function statSourceOptions(excludeName) {
     var out = [];
     groups('m').forEach(function (g) {
       (g.params || []).forEach(function (p) {
         var n = fmtName(p); if (!n) return;
-        out.push({ kind: '实测值', label: n, text: '实测值 · ' + n });
+        var times = parseInt(p.times, 10);
+        if (isNaN(times) || times < 1) times = 1;
+        var bucket = times > 1 ? 'multi' : 'single';
+        out.push({
+          kind: '实测值', label: n, times: times, bucket: bucket,
+          text: '实测值 · ' + n + (times > 1 ? '（' + times + ' 次）' : '')
+        });
       });
     });
     groups('c').forEach(function (g) {
       (g.params || []).forEach(function (p) {
         if (excludeName && p.name === excludeName) return;
         var n = fmtName(p); if (!n) return;
-        out.push({ kind: '计算值', label: n, text: '计算值 · ' + n });
+        out.push({
+          kind: '计算值', label: n, times: 1, bucket: 'single',
+          text: '计算值 · ' + n
+        });
       });
     });
     return out;
+  }
+  /** 已选数据源所属桶：multi / single / ''；两类不可混选 */
+  function statSelectionBucket(sources, opts) {
+    var byLabel = {};
+    (opts || []).forEach(function (o) { byLabel[o.label] = o; });
+    var bucket = '';
+    (sources || []).forEach(function (s) {
+      var o = byLabel[s];
+      if (!o) return;
+      if (!bucket) bucket = o.bucket;
+      else if (bucket !== o.bucket) bucket = 'conflict';
+    });
+    return bucket;
   }
   function normalizeStat(stat) {
     if (!stat) return { source: '', sources: [], kind: '算术平均值' };
@@ -875,21 +897,38 @@
     p.stat.sources = p.stat.sources.map(function (s) {
       return (U && U.resolvePoolLabel) ? U.resolvePoolLabel(s, labels) : s;
     });
+    /* 若存量已混选，按首次出现的桶收口 */
+    var mode = statSelectionBucket(p.stat.sources, opts);
+    if (mode === 'conflict') {
+      var keep = '';
+      var cleaned = [];
+      p.stat.sources.forEach(function (s) {
+        var o = opts.filter(function (x) { return x.label === s; })[0];
+        if (!o) return;
+        if (!keep) keep = o.bucket;
+        if (o.bucket === keep) cleaned.push(s);
+      });
+      p.stat.sources = cleaned;
+      mode = keep;
+    }
     p.stat.source = p.stat.sources.join('、');
     var selected = {};
     p.stat.sources.forEach(function (s) { selected[s] = true; });
     var boxes = opts.map(function (o, i) {
       var on = !!selected[o.label];
-      return '<label class="pm-msrc-item' + (on ? ' on' : '') + '">' +
-        '<input type="checkbox" ' + (on ? 'checked' : '') +
+      var blocked = !!(mode && !on && o.bucket !== mode);
+      var timesTip = o.bucket === 'multi' ? (' · ' + o.times + ' 次') : '';
+      return '<label class="pm-msrc-item' + (on ? ' on' : '') + (blocked ? ' is-blocked' : '') + '"' +
+        (blocked ? ' title="与已选数据类型互斥：多次测量不可与单次/计算值混选"' : '') + '>' +
+        '<input type="checkbox" ' + (on ? 'checked' : '') + (blocked ? ' disabled' : '') +
         ' onchange="TIDM.cfStatToggle(' + i + ',this.checked)" />' +
         '<span class="pm-msrc-kind' + (o.kind === '计算值' ? ' is-calc' : '') + '">' + esc(o.kind) + '</span>' +
-        '<span class="pm-msrc-name">' + esc(o.label) + '</span></label>';
+        '<span class="pm-msrc-name">' + esc(o.label) + esc(timesTip) + '</span></label>';
     }).join('');
     return '<div class="pm-divide">对多次测量值 / 多个参数进行统计汇总</div>' +
       '<div class="pm-grid pm-form">' +
       '<div class="pm-fi"><span class="pm-lab req">数据源：</span><span class="pm-ctl">' +
-        '<div class="pm-msrc-hint">可多选。同一参数多次测量，或跨多个实测/计算参数取平均、最大、最小等。</div>' +
+        '<div class="pm-msrc-hint">可多选，但两类互斥：① 测量次数&gt;1 的实测值（对其多次读数统计）；② 单次实测值 / 计算值（跨参数统计）。不可混选。</div>' +
         '<div class="pm-msrc" id="pmStatSrc">' + (boxes || '<div class="text-slate-400 text-xs py-2">暂无候选参数</div>') + '</div>' +
         '<div class="pm-msrc-sum">已选 ' + p.stat.sources.length + ' 项' +
           (p.stat.sources.length ? '：' + esc(p.stat.sources.join('、')) : '') + '</div>' +
@@ -997,8 +1036,19 @@
     var item = opts[idx];
     if (!item) return;
     var i = p.stat.sources.indexOf(item.label);
-    if (on && i < 0) p.stat.sources.push(item.label);
-    if (!on && i >= 0) p.stat.sources.splice(i, 1);
+    if (on) {
+      var mode = statSelectionBucket(p.stat.sources, opts);
+      if (mode && mode !== item.bucket) {
+        U.toast(mode === 'multi'
+          ? '已选「多次测量」参数，不能再选单次实测值或计算值'
+          : '已选「单次/计算值」参数，不能再选测量次数>1 的实测值');
+        calcModal();
+        return;
+      }
+      if (i < 0) p.stat.sources.push(item.label);
+    } else if (i >= 0) {
+      p.stat.sources.splice(i, 1);
+    }
     p.stat.source = p.stat.sources.join('、');
     calcModal();
   };
@@ -1007,6 +1057,11 @@
     if (p.calcType === '汇总统计型') {
       normalizeStat(p.stat);
       if (!p.stat.sources.length) { U.toast('请选择数据源'); return; }
+      var opts = statSourceOptions(p.name);
+      if (statSelectionBucket(p.stat.sources, opts) === 'conflict') {
+        U.toast('数据源不可混选：多次测量与单次/计算值请分开配置');
+        return;
+      }
     }
     if (p.calcType === '算术表达式型' && !p.expr.formula) { U.toast('请从公式库选择公式并完成符号映射'); return; }
     var tgt = groups('c')[CC.gi].params[CC.pi];
