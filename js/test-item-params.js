@@ -813,6 +813,49 @@
         : '');
     modalShell('添加规则', inner, 'TIDP.ruleOk()', '确 定', 1);
   }
+  /** 条件映射「如果」：变量是否为下拉选项（实测值 / 带可选项的规格参数） */
+  function findMeasureParam(testName, label) {
+    if (!label) return null;
+    var hit = null;
+    function scan(groups) {
+      (groups || []).forEach(function (g) {
+        (g.params || []).forEach(function (p) {
+          if (hit) return;
+          if (matchParamLabel(label, p) || fmtPoolName(p) === label || barePoolName(p) === label || p.name === label) hit = p;
+        });
+      });
+    }
+    var st = TID.state;
+    if (st && (!testName || st.name === testName)) scan(st.measures);
+    if (!hit && global.TIDM && typeof TIDM.groups === 'function' && st && st.name === testName) {
+      try { scan(TIDM.groups('m')); } catch (e) {}
+    }
+    return hit;
+  }
+  function ifVarIsEnum(c) {
+    if (!c || !c.varName) return false;
+    if (c.kind === '规格参数') {
+      var opts = specOptions(c.varName);
+      return !!(opts && opts.length);
+    }
+    if (c.kind === '实测值') {
+      var p = findMeasureParam(c.test, c.varName);
+      return !!(p && p.type === '下拉选项');
+    }
+    return false;
+  }
+  function opsForIf(c) {
+    if (ifVarIsEnum(c)) return OPS_ENUM;
+    if (c.kind === '规格参数' || c.kind === '实测值') return OPS_NUM;
+    if (c.kind === '预设值' || c.kind === '计算值' || c.kind === '标称值') return OPS_ENUM;
+    return OPS_TEXT;
+  }
+  function enumOptionsForIf(c) {
+    if (!ifVarIsEnum(c)) return null;
+    if (c.kind === '规格参数') return specOptions(c.varName);
+    var p = findMeasureParam(c.test, c.varName);
+    return (p && p.options && p.options.length) ? p.options : null;
+  }
   function ifRow(c, i) {
     c.kind = c.kind || '';
     var pool = poolFor(c.test);
@@ -820,8 +863,17 @@
       : c.kind === '预设值' ? pool.preset : c.kind === '实测值' ? pool.measured
       : c.kind === '计算值' ? pool.computed
       : c.kind === '标称值' ? (pool.nominal || []) : ['（先选类型）'];
-    var ops = c.kind === '规格参数' || c.kind === '实测值' ? OPS_NUM
-      : c.kind === '预设值' || c.kind === '计算值' || c.kind === '标称值' ? OPS_ENUM : OPS_TEXT;
+    var ops = opsForIf(c);
+    if (c.op && ops.indexOf(c.op) < 0) c.op = '';
+    var enumOpts = enumOptionsForIf(c);
+    var targetCtl = (c.op === 'is null' || c.op === 'is not null')
+      ? '<span class="pm-none"></span>'
+      : (enumOpts
+        ? ('<select onchange="TIDP.ruleIf(' + i + ',\'target\',this.value)"><option value="">请选择</option>' +
+          enumOpts.map(function (o) {
+            return '<option value="' + esc(o) + '"' + (o === c.target ? ' selected' : '') + '>' + esc(o) + '</option>';
+          }).join('') + '</select>')
+        : ('<input type="text" value="' + esc(c.target || '') + '" placeholder="请输入" oninput="TIDP.ruleIf(' + i + ',\'target\',this.value)" />'));
     return '<div class="pm-ifrow">' +
       '<select onchange="TIDP.ruleIf(' + i + ',\'test\',this.value)">' +
       testList().map(function (t) { return '<option' + (t === c.test ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select>' +
@@ -831,8 +883,7 @@
       names.map(function (n) { return '<option' + (n === c.varName ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select>' +
       '<select onchange="TIDP.ruleIf(' + i + ',\'op\',this.value)"><option value="">请选择</option>' +
       ops.map(function (o) { return '<option' + (o === c.op ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>' +
-      (c.op === 'is null' || c.op === 'is not null' ? '<span class="pm-none"></span>'
-        : '<input type="text" value="' + esc(c.target || '') + '" placeholder="请输入" oninput="TIDP.ruleIf(' + i + ',\'target\',this.value)" />') +
+      targetCtl +
       '<a class="link danger pm-ed" onclick="TIDP.ruleDelIf(' + i + ')"><i class="fa fa-trash"></i> 删除</a></div>';
   }
   TIDP.ruleSet = function (k, v) { TIDP._rule[k] = v; openRuleModal(TIDP._rule); };
@@ -858,9 +909,18 @@
   };
   P.ruleIf = function (i, k, v) {
     var c = TIDP._rule.ifs[i]; c[k] = v;
-    if (k === 'target') return;                 // 文本输入：就地记录，不重绘
+    if (k === 'target') {
+      /* 下拉目标值变更需要重绘；纯文本输入就地记录不重绘 */
+      var enumOpts = enumOptionsForIf(c);
+      if (!enumOpts) return;
+    }
     if (k === 'op') { openRuleModal(TIDP._rule); return; }
-    if (k === 'kind' || k === 'test') { c.varName = ''; c.op = ''; }
+    if (k === 'kind' || k === 'test') { c.varName = ''; c.op = ''; c.target = ''; }
+    if (k === 'varName') {
+      c.target = '';
+      var ops = opsForIf(c);
+      if (c.op && ops.indexOf(c.op) < 0) c.op = '';
+    }
     openRuleModal(TIDP._rule);
   };
   P.ruleOk = function () {
