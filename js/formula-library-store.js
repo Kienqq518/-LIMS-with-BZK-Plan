@@ -10,7 +10,7 @@
 (function (global) {
   'use strict';
 
-  var STORAGE_KEY = 'lims_formula_library_v4';
+  var STORAGE_KEY = 'lims_formula_library_v5';
 
   var SAMPLE_CATS = [
     { id: 'dlwz', name: '电力物资类' },
@@ -128,13 +128,14 @@
         id: 'F-004',
         name: '铜带搭盖率',
         standardNo: 'GB/T 12706.2-2020',
-        clause: '§10.2',
-        note: '草稿示例：尚有符号未确认，抽屉里不可选',
-        status: '草稿',
+        clause: '§16.10 / 附录 C',
+        note: '绕包搭盖率：选 5 个连续节距各测 1 次，取最小值作为测试结果',
+        sampleCat: 'dlwz',
+        status: '启用',
         currentVersion: 1,
         createdBy: '张工',
         createdAt: '2026-12-10 11:00',
-        updatedAt: '2026-12-10 11:00',
+        updatedAt: '2026-12-16 12:00',
         versions: [
           {
             version: 1,
@@ -148,7 +149,7 @@
             createdAt: '2026-12-10 11:00',
             symbols: [
               { key: 'b_ov', kind: '参数变量', meaning: '搭盖宽度', unit: 'mm', defaultType: '实测值', constValue: '', bindLevel: '', confirmed: true },
-              { key: 'b_w', kind: '参数变量', meaning: '', unit: 'mm', defaultType: '实测值', constValue: '', bindLevel: '', confirmed: false }
+              { key: 'b_w', kind: '参数变量', meaning: '铜带宽度', unit: 'mm', defaultType: '实测值', constValue: '', bindLevel: '', confirmed: true }
             ]
           }
         ]

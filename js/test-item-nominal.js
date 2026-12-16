@@ -1013,7 +1013,7 @@
         ],
         conclusions: [{ value: '合格', logic: '当满足所有条件时' }, { value: '不合格', logic: '不满足任一条件时' }]
       },
-      /* 图6 / 图7：金属屏蔽——铜带厚度 ≥ 标称×90%；均值≥15%；三处搭盖率 ≥ 最小搭盖率 */
+      /* 金属屏蔽：厚度≥标称×90%；均值≥15%；五处搭盖率及最小值 ≥ 最小搭盖率 */
       '金属屏蔽': {
         conditions: [
           { side: '标称值对比', leftType: '计算值', left: '铜带厚度最小值(mm)', cmp: '≥',
@@ -1021,11 +1021,17 @@
             rightPct: { pct: '90', sign: '', val: '' } },
           { side: '标称值对比', leftType: '计算值', left: '搭盖率平均值(%)', cmp: '≥',
             right: '铜带标称搭盖率(%)', rightKind: '最小值' },
+          { side: '标称值对比', leftType: '计算值', left: '搭盖率最小值(%)', cmp: '≥',
+            right: '铜带最小搭盖率(%)', rightKind: '最小值' },
           { side: '标称值对比', leftType: '计算值', left: '搭盖率 1(%)', cmp: '≥',
             right: '铜带最小搭盖率(%)', rightKind: '最小值' },
           { side: '标称值对比', leftType: '计算值', left: '搭盖率 2(%)', cmp: '≥',
             right: '铜带最小搭盖率(%)', rightKind: '最小值' },
           { side: '标称值对比', leftType: '计算值', left: '搭盖率 3(%)', cmp: '≥',
+            right: '铜带最小搭盖率(%)', rightKind: '最小值' },
+          { side: '标称值对比', leftType: '计算值', left: '搭盖率 4(%)', cmp: '≥',
+            right: '铜带最小搭盖率(%)', rightKind: '最小值' },
+          { side: '标称值对比', leftType: '计算值', left: '搭盖率 5(%)', cmp: '≥',
             right: '铜带最小搭盖率(%)', rightKind: '最小值' }
         ],
         conclusions: [{ value: '合格', logic: '当满足所有条件时' }, { value: '不合格', logic: '不满足任一条件时' }]
@@ -1039,11 +1045,17 @@
           rightPct: { pct: '90', sign: '', val: '' } },
         { side: '标称值对比', leftType: '计算值', left: '搭盖率平均值(%)', cmp: '≥',
           right: '铜带标称搭盖率(%)', rightKind: '最小值' },
+        { side: '标称值对比', leftType: '计算值', left: '搭盖率最小值(%)', cmp: '≥',
+          right: '铜带最小搭盖率(%)', rightKind: '最小值' },
         { side: '标称值对比', leftType: '计算值', left: '搭盖率 1(%)', cmp: '≥',
           right: '铜带最小搭盖率(%)', rightKind: '最小值' },
         { side: '标称值对比', leftType: '计算值', left: '搭盖率 2(%)', cmp: '≥',
           right: '铜带最小搭盖率(%)', rightKind: '最小值' },
         { side: '标称值对比', leftType: '计算值', left: '搭盖率 3(%)', cmp: '≥',
+          right: '铜带最小搭盖率(%)', rightKind: '最小值' },
+        { side: '标称值对比', leftType: '计算值', left: '搭盖率 4(%)', cmp: '≥',
+          right: '铜带最小搭盖率(%)', rightKind: '最小值' },
+        { side: '标称值对比', leftType: '计算值', left: '搭盖率 5(%)', cmp: '≥',
           right: '铜带最小搭盖率(%)', rightKind: '最小值' }
       ],
       conclusions: [{ value: '合格', logic: '当满足所有条件时' }, { value: '不合格', logic: '不满足任一条件时' }]
@@ -1851,7 +1863,7 @@
       '计算参数|绝缘厚度最大值': { order: 12, cover: false },
       '计算参数|偏心率': { order: 13, cover: false }
     },
-    /* 线上 YJV「结构尺寸检查— 金属屏蔽」采集配置 */
+    /* YJV「结构尺寸检查— 金属屏蔽」采集配置（5 节距） */
     '结构尺寸检查— 金属屏蔽': {
       '标称值|铜带标称搭盖率': { order: 1, cover: false },
       '标称值|铜带最小搭盖率': { order: 2, cover: false },
@@ -1863,12 +1875,19 @@
       '测量参数|搭盖宽度 2': { order: 8, cover: true },
       '测量参数|铜带宽度 3': { order: 9, cover: true },
       '测量参数|搭盖宽度 3': { order: 10, cover: true },
-      '计算参数|铜带厚度最小值': { order: 11, cover: false },
-      '计算参数|铜带宽度均值': { order: 12, cover: false },
-      '计算参数|搭盖率 1': { order: 13, cover: false },
-      '计算参数|搭盖率 2': { order: 14, cover: false },
-      '计算参数|搭盖率 3': { order: 15, cover: false },
-      '计算参数|搭盖率平均值': { order: 16, cover: false }
+      '测量参数|铜带宽度 4': { order: 11, cover: true },
+      '测量参数|搭盖宽度 4': { order: 12, cover: true },
+      '测量参数|铜带宽度 5': { order: 13, cover: true },
+      '测量参数|搭盖宽度 5': { order: 14, cover: true },
+      '计算参数|铜带厚度最小值': { order: 15, cover: false },
+      '计算参数|铜带宽度均值': { order: 16, cover: false },
+      '计算参数|搭盖率 1': { order: 17, cover: false },
+      '计算参数|搭盖率 2': { order: 18, cover: false },
+      '计算参数|搭盖率 3': { order: 19, cover: false },
+      '计算参数|搭盖率 4': { order: 20, cover: false },
+      '计算参数|搭盖率 5': { order: 21, cover: false },
+      '计算参数|搭盖率平均值': { order: 22, cover: false },
+      '计算参数|搭盖率最小值': { order: 23, cover: false }
     },
     /* 线上 DS实壁_直管 尺寸检查（1–17）；带承口另有 18–20 */
     '尺寸检查': {

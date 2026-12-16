@@ -42,7 +42,8 @@
       ] },
       { sub: '绝缘厚度测量', params: [ P1('绝缘各测量点厚度', 'jgcc1_t', { unit: 'mm', times: 6 }) ] },
       { sub: '金属屏蔽', params: [ P1('铜带厚度', 'jgcc1_tb', { unit: 'mm', times: 3, round: mkRound('四舍六入五成双', 2) }) ].concat(
-        [1, 2, 3].reduce(function (a, n) { return a.concat([
+        /* 标准 §16.10：5 个连续节距各测 1 次搭盖率 */
+        [1, 2, 3, 4, 5].reduce(function (a, n) { return a.concat([
           P1('铜带宽度 ' + n, 'jgcc1_bw' + n, { symbol: 'b_w' + n, unit: 'mm', round: mkRound('四舍六入五成双', 1) }),
           P1('搭盖宽度 ' + n, 'jgcc1_ov' + n, { symbol: 'b_ov' + n, unit: 'mm', round: mkRound('四舍六入五成双', 1) })]); }, [])) }
     ],
@@ -55,16 +56,15 @@
       ] },
       { sub: '绝缘厚度测量', params: [ P1('绝缘各测量点厚度', 'jgcc1_t', { unit: 'mm', times: 6 }) ] }
     ],
-    /* 线上 jgcc2：铜带厚度×3 + 三组宽度/搭盖 */
+    /* jgcc2：铜带厚度×3 + 5 组宽度/搭盖（对齐标准绕包搭盖率 5 节距） */
     '结构尺寸检查— 金属屏蔽': [{ sub: '', params: [
-      P1('铜带厚度', 'jgcc2_tape_t', { symbol: 't_s', unit: 'mm', times: 3, round: mkRound('四舍六入五成双', 2) }),
-      P1('铜带宽度 1', 'jgcc2_tape_w1', { symbol: 'b_w1', unit: 'mm', round: mkRound('四舍六入五成双', 1) }),
-      P1('搭盖宽度 1', 'jgcc2_overlap_w1', { symbol: 'b_ov1', unit: 'mm', round: mkRound('四舍六入五成双', 1) }),
-      P1('铜带宽度 2', 'jgcc2_tape_w2', { symbol: 'b_w2', unit: 'mm', round: mkRound('四舍六入五成双', 1) }),
-      P1('搭盖宽度 2', 'jgcc2_overlap_w2', { symbol: 'b_ov2', unit: 'mm', round: mkRound('四舍六入五成双', 1) }),
-      P1('铜带宽度 3', 'jgcc2_tape_w3', { symbol: 'b_w3', unit: 'mm', round: mkRound('四舍六入五成双', 1) }),
-      P1('搭盖宽度 3', 'jgcc2_overlap_w3', { symbol: 'b_ov3', unit: 'mm', round: mkRound('四舍六入五成双', 1) })
-    ] }],
+      P1('铜带厚度', 'jgcc2_tape_t', { symbol: 't_s', unit: 'mm', times: 3, round: mkRound('四舍六入五成双', 2) })
+    ].concat([1, 2, 3, 4, 5].reduce(function (a, n) {
+      return a.concat([
+        P1('铜带宽度 ' + n, 'jgcc2_tape_w' + n, { symbol: 'b_w' + n, unit: 'mm', round: mkRound('四舍六入五成双', 1) }),
+        P1('搭盖宽度 ' + n, 'jgcc2_overlap_w' + n, { symbol: 'b_ov' + n, unit: 'mm', round: mkRound('四舍六入五成双', 1) })
+      ]);
+    }, [])) }],
     '非金属护套老化前机械性能': [{ sub: '', params: [
       P1('拉断力', 'fjslh_F', { symbol: 'F', unit: 'N', times: 3 }),
       P1('试样截面积', 'fjslh_A', { symbol: 'A', unit: 'mm²', times: 3 }),
@@ -110,6 +110,22 @@
       unit: ''
     })
   ] }];
+  /** 铜带搭盖率：引用公式库 F-004，按节距 n 映射实测宽度/搭盖宽度 */
+  function overlapRateExpr(n, testName) {
+    return {
+      binding: '计算参数层级',
+      formula: '[F-004 v1] 铜带搭盖率：K = (b_ov / b_w) × 100%',
+      formulaRef: {
+        formulaId: 'F-004',
+        version: 1,
+        formulaName: '铜带搭盖率',
+        mapping: {
+          b_ov: { targetTest: testName, targetKind: '实测值', targetName: '搭盖宽度 ' + n + '(mm)', status: '已映射' },
+          b_w: { targetTest: testName, targetKind: '实测值', targetName: '铜带宽度 ' + n + '(mm)', status: '已映射' }
+        }
+      }
+    };
+  }
   var SEED_C = {
     /* 计算值名称一律「名称+符号(单位)」，与 PARAM_POOL 和判定侧引用同一串字，三处不再各写一套 */
     '导体直流电阻': [{ sub: '', params: [
@@ -181,15 +197,21 @@
       C1('铜带厚度最小值', 'jgcc1_tbmin', { symbol: 't_s,min', unit: 'mm', bind: '试样', calcType: '汇总统计型',
         stat: { source: '铜带厚度(mm)', kind: '最小值' }, round: mkRound('四舍六入五成双', 2) }),
       C1('铜带宽度均值', 'jgcc1_bwavg', { symbol: 'b_w_avg', unit: 'mm', bind: '试样', calcType: '算术表达式型',
-        expr: { binding: '计算参数层级', formula: '(铜带宽度 1 + 铜带宽度 2 + 铜带宽度 3) / 3' }, round: mkRound('四舍六入五成双', 1) }),
+        expr: { binding: '计算参数层级', formula: '(铜带宽度 1 + 铜带宽度 2 + 铜带宽度 3 + 铜带宽度 4 + 铜带宽度 5) / 5' }, round: mkRound('四舍六入五成双', 1) }),
       C1('搭盖率 1', 'jgcc1_r1', { symbol: 'η1', unit: '%', bind: '试样', calcType: '算术表达式型',
         expr: { binding: '计算参数层级', formula: '搭盖宽度 1 / 铜带宽度 1 × 100' }, round: mkRound('四舍六入五成双', 1) }),
       C1('搭盖率 2', 'jgcc1_r2', { symbol: 'η2', unit: '%', bind: '试样', calcType: '算术表达式型',
         expr: { binding: '计算参数层级', formula: '搭盖宽度 2 / 铜带宽度 2 × 100' }, round: mkRound('四舍六入五成双', 1) }),
       C1('搭盖率 3', 'jgcc1_r3', { symbol: 'η3', unit: '%', bind: '试样', calcType: '算术表达式型',
         expr: { binding: '计算参数层级', formula: '搭盖宽度 3 / 铜带宽度 3 × 100' }, round: mkRound('四舍六入五成双', 1) }),
+      C1('搭盖率 4', 'jgcc1_r4', { symbol: 'η4', unit: '%', bind: '试样', calcType: '算术表达式型',
+        expr: { binding: '计算参数层级', formula: '搭盖宽度 4 / 铜带宽度 4 × 100' }, round: mkRound('四舍六入五成双', 1) }),
+      C1('搭盖率 5', 'jgcc1_r5', { symbol: 'η5', unit: '%', bind: '试样', calcType: '算术表达式型',
+        expr: { binding: '计算参数层级', formula: '搭盖宽度 5 / 铜带宽度 5 × 100' }, round: mkRound('四舍六入五成双', 1) }),
       C1('搭盖率平均值', 'jgcc1_ravg', { symbol: 'η_avg', unit: '%', bind: '试验', calcType: '算术表达式型',
-        expr: { binding: '计算参数层级', formula: '(搭盖率 1 + 搭盖率 2 + 搭盖率 3) / 3' }, round: mkRound('四舍六入五成双', 1) })
+        expr: { binding: '计算参数层级', formula: '(搭盖率 1 + 搭盖率 2 + 搭盖率 3 + 搭盖率 4 + 搭盖率 5) / 5' }, round: mkRound('四舍六入五成双', 1) }),
+      C1('搭盖率最小值', 'jgcc1_rmin', { symbol: 'η_min', unit: '%', bind: '试验', calcType: '算术表达式型',
+        expr: { binding: '计算参数层级', formula: 'min(搭盖率 1, 搭盖率 2, 搭盖率 3, 搭盖率 4, 搭盖率 5)' }, round: mkRound('四舍六入五成双', 1) })
     ] }],
     '结构尺寸检查— 导体&绝缘厚度': [{ sub: '导体', params: [] }, { sub: '绝缘厚度测量', params: [
       C1('绝缘厚度最小值', 'jgcc1_tmin', { unit: 'mm', bind: '线芯', calcType: '汇总统计型', stat: { source: '绝缘各测量点厚度(mm)', kind: '最小值' } }),
@@ -213,20 +235,27 @@
         }
       })
     ] }],
-    /* 对齐线上 YJV「结构尺寸检查— 金属屏蔽」计算参数（图：厚度最小值 / 宽度均值 / 三处搭盖率 / 均值） */
+    /* YJV「结构尺寸检查— 金属屏蔽」：5 节距搭盖率（对齐标准 §16.10）+ 均值/最小值 */
     '结构尺寸检查— 金属屏蔽': [{ sub: '', params: [
       C1('铜带厚度最小值', 'jgcc2_tape_t_min', { symbol: 't_s_min', unit: 'mm', bind: '试样', calcType: '汇总统计型',
         stat: { source: '铜带厚度(mm)', kind: '最小值' }, round: mkRound('四舍六入五成双', 2) }),
       C1('铜带宽度均值', 'jgcc2_tape_w_avg', { symbol: 'b_w_avg', unit: 'mm', bind: '试样', calcType: '算术表达式型',
-        expr: { binding: '计算参数层级', formula: '(铜带宽度 1 + 铜带宽度 2 + 铜带宽度 3) / 3' }, round: mkRound('四舍六入五成双', 1) }),
+        expr: { binding: '计算参数层级', formula: '(铜带宽度 1 + 铜带宽度 2 + 铜带宽度 3 + 铜带宽度 4 + 铜带宽度 5) / 5' }, round: mkRound('四舍六入五成双', 1) }),
       C1('搭盖率 1', 'jgcc2_rate1', { symbol: 'η1', unit: '%', bind: '试样', calcType: '算术表达式型',
-        expr: { binding: '计算参数层级', formula: '搭盖宽度 1 / 铜带宽度 1 × 100' }, round: mkRound('四舍六入五成双', 1) }),
+        expr: overlapRateExpr(1, '结构尺寸检查— 金属屏蔽'), round: mkRound('四舍六入五成双', 1) }),
       C1('搭盖率 2', 'jgcc2_rate2', { symbol: 'η2', unit: '%', bind: '试样', calcType: '算术表达式型',
-        expr: { binding: '计算参数层级', formula: '搭盖宽度 2 / 铜带宽度 2 × 100' }, round: mkRound('四舍六入五成双', 1) }),
+        expr: overlapRateExpr(2, '结构尺寸检查— 金属屏蔽'), round: mkRound('四舍六入五成双', 1) }),
       C1('搭盖率 3', 'jgcc2_rate3', { symbol: 'η3', unit: '%', bind: '试样', calcType: '算术表达式型',
-        expr: { binding: '计算参数层级', formula: '搭盖宽度 3 / 铜带宽度 3 × 100' }, round: mkRound('四舍六入五成双', 1) }),
+        expr: overlapRateExpr(3, '结构尺寸检查— 金属屏蔽'), round: mkRound('四舍六入五成双', 1) }),
+      C1('搭盖率 4', 'jgcc2_rate4', { symbol: 'η4', unit: '%', bind: '试样', calcType: '算术表达式型',
+        expr: overlapRateExpr(4, '结构尺寸检查— 金属屏蔽'), round: mkRound('四舍六入五成双', 1) }),
+      C1('搭盖率 5', 'jgcc2_rate5', { symbol: 'η5', unit: '%', bind: '试样', calcType: '算术表达式型',
+        expr: overlapRateExpr(5, '结构尺寸检查— 金属屏蔽'), round: mkRound('四舍六入五成双', 1) }),
       C1('搭盖率平均值', 'jgcc2_rate_avg', { symbol: 'η_avg', unit: '%', bind: '试验', calcType: '算术表达式型',
-        expr: { binding: '计算参数层级', formula: '(搭盖率 1 + 搭盖率 2 + 搭盖率 3) / 3' }, round: mkRound('四舍六入五成双', 1) })
+        expr: { binding: '计算参数层级', formula: '(搭盖率 1 + 搭盖率 2 + 搭盖率 3 + 搭盖率 4 + 搭盖率 5) / 5' }, round: mkRound('四舍六入五成双', 1) }),
+      C1('搭盖率最小值', 'jgcc2_rate_min', { symbol: 'η_min', unit: '%', bind: '试验', calcType: '算术表达式型',
+        expr: { binding: '计算参数层级', formula: 'min(搭盖率 1, 搭盖率 2, 搭盖率 3, 搭盖率 4, 搭盖率 5)' },
+        round: mkRound('四舍六入五成双', 1) })
     ] }],
     'XLPE绝缘的收缩试验': [{ sub: '', params: [
       C1('绝缘收缩率', 'xls_rate', { symbol: '', unit: '%', bind: '试样', calcType: '算术表达式型',
