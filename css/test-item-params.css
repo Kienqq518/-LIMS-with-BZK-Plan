@@ -273,6 +273,8 @@
 .tid-drawer .ms-table td:nth-child(2) input { width: 150px; }
 .tid-drawer .ms-table td:nth-child(3) input { width: 110px; }
 .tid-drawer .ms-table td:nth-child(4) input { width: 86px; }
+.tid-drawer .ms-table td.ms-unit { min-width: 72px; }
+.tid-drawer .ms-table td.ms-unit input { width: 72px; }
 /* 参数编码：系统生成，置灰只读 */
 .tid-drawer .ms-table .ms-code-td { min-width: 148px; }
 .tid-drawer .ms-table .ms-code input[disabled] {

@@ -395,14 +395,14 @@
         '<td class="ms-type">' + dd('type', gi, pi, p.type, TYPES) + '</td>' +
         '<td class="ms-opts">' + (isEnum ? tags(gi, pi, p) : '') + '</td>' +
         '<td class="ms-def">' + (isEnum ? dd('defVal', gi, pi, p.defVal, p.options.length ? p.options : ['（先加可选项）']) : '') + '</td>' +
-        '<td>' + inp('unit', gi, pi, p.unit) + '</td>' +
+        '<td class="ms-unit">' + inp('unit', gi, pi, p.unit) + '</td>' +
         '<td>' + inp('times', gi, pi, p.times, '1', '54px') + '</td>' +
         '<td class="ms-round">' + roundCell('m', gi, pi, p) + '</td>';
     } else {
       cells = '<td>' + inp('name', gi, pi, p.name) + '</td>' +
         '<td class="ms-code-td">' + codeCell(p.code) + '</td>' +
         '<td>' + inp('symbol', gi, pi, p.symbol) + '</td>' +
-        '<td>' + inp('unit', gi, pi, p.unit) + '</td>' +
+        '<td class="ms-unit">' + inp('unit', gi, pi, p.unit) + '</td>' +
         '<td class="ms-bind">' + dd('bind', gi, pi, p.bind, bindOptions()) + '</td>' +
         '<td class="ms-calc">' + calcCell(gi, pi, p) + '</td>' +
         '<td class="ms-round">' + roundCell('c', gi, pi, p) + '</td>' +
