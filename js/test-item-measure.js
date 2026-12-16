@@ -265,14 +265,38 @@
       st[key] = seed ? clone(seed) : (subNames().length
         ? subNames().map(function (s) { return { sub: s, params: [] }; })
         : [{ sub: '', params: [] }]);
+      if (kind === 'c' && U && U.resolvePoolLabel) {
+        groups('m');
+        var pool = measuredNames();
+        st[key].forEach(function (g) {
+          (g.params || []).forEach(function (p) {
+            if (p.stat && p.stat.source) p.stat.source = U.resolvePoolLabel(p.stat.source, pool);
+          });
+        });
+      }
     }
     return st[key];
   }
   function subNames() { return ((TID.state || {}).subItems || []).map(function (s) { return s.name; }).filter(Boolean); }
+  function fmtName(p) {
+    return (U && U.fmtPoolName) ? U.fmtPoolName(p) : (p.name + (p.unit ? '(' + p.unit + ')' : ''));
+  }
   function measuredNames() {
     var out = [];
-    groups('m').forEach(function (g) { g.params.forEach(function (p) { out.push(p.name + (p.unit ? '(' + p.unit + ')' : '')); }); });
+    groups('m').forEach(function (g) { g.params.forEach(function (p) {
+      var n = fmtName(p); if (n) out.push(n);
+    }); });
     return out;
+  }
+  function findMeasureByLabel(label) {
+    var hit = null;
+    groups('m').forEach(function (g) { g.params.forEach(function (p) {
+      if (hit) return;
+      if (U && U.matchParamLabel) {
+        if (U.matchParamLabel(label, p)) hit = p;
+      } else if (fmtName(p) === label || p.name === label) hit = p;
+    }); });
+    return hit;
   }
   function bindOptions() {
     var s = (TID.ctx && TID.ctx.sample) || {}, out = ['试验', '试样'];
@@ -695,9 +719,7 @@
       return sp && sp.options && sp.options.length ? 'enum' : 'num';
     }
     if (kind === '实测值') {
-      var hit = null;
-      groups('m').forEach(function (g) { g.params.forEach(function (q) {
-        if (norm(q.name + (q.unit ? '(' + q.unit + ')' : '')) === norm(name)) hit = q; }); });
+      var hit = findMeasureByLabel(name);
       if (hit) return hit.type === '下拉选项' ? 'enum' : (hit.type === '文字' ? 'text' : 'num');
     }
     return 'num';
@@ -741,27 +763,23 @@
     U.modalShell('编辑计算公式', inner, 'TIDM.cfOk()', '确 定', 1);
   }
   function statPanel(p) {
+    var pool = measuredNames();
+    var curSrc = (U && U.resolvePoolLabel) ? U.resolvePoolLabel(p.stat.source, pool) : p.stat.source;
+    if (curSrc && curSrc !== p.stat.source) p.stat.source = curSrc;
     return '<div class="pm-divide">对多次测量值进行统计汇总</div>' +
       '<div class="pm-grid pm-form">' +
       '<div class="pm-fi"><span class="pm-lab req">数据源：</span><span class="pm-ctl">' +
       '<select onchange="TIDM.cfStat(\'source\',this.value)"><option value="">请选择</option>' +
-      measuredNames().map(function (n) { return '<option' + (n === p.stat.source ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select></span></div>' +
+      pool.map(function (n) { return '<option' + (n === curSrc ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select></span></div>' +
       '<div class="pm-fi"><span class="pm-lab req">统计类型：</span><span class="pm-ctl">' +
       '<select onchange="TIDM.cfStat(\'kind\',this.value)">' + STAT_TYPES.map(function (k) {
         return '<option' + (k === p.stat.kind ? ' selected' : '') + '>' + k + '</option>'; }).join('') + '</select></span></div></div>';
   }
   function measureTimesOf(paramName) {
-    var nm = String(paramName || '');
-    var gs = groups('m');
-    for (var i = 0; i < gs.length; i++) {
-      var ps = gs[i].params || [];
-      for (var j = 0; j < ps.length; j++) {
-        var full = ps[j].name + (ps[j].unit ? '(' + ps[j].unit + ')' : '');
-        if (full === nm || ps[j].name === nm || nm.indexOf(ps[j].name) === 0) {
-          return Number(ps[j].times) || 1;
-        }
-      }
-    }
+    var hit = findMeasureByLabel(paramName);
+    if (hit) return Number(hit.times) || 1;
+    if (String(paramName).indexOf('绝缘各测量点厚度') >= 0) return 6;
+    if (String(paramName).indexOf('铜带厚度') >= 0) return 3;
     return 1;
   }
   /** 公式映射里是否存在「实测值且测量次数 > 1」的字段 */

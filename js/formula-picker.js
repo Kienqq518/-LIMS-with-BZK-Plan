@@ -95,11 +95,14 @@
 
   function inferTimes(paramName) {
     var st = global.TID && global.TID.state;
+    var U = global.TIDPU;
     if (st && st.measures) {
       for (var i = 0; i < st.measures.length; i++) {
         var ps = st.measures[i].params || [];
         for (var j = 0; j < ps.length; j++) {
-          var full = ps[j].name + (ps[j].unit ? '(' + ps[j].unit + ')' : '');
+          if (U && U.matchParamLabel && U.matchParamLabel(paramName, ps[j])) return Number(ps[j].times) || 1;
+          var full = U && U.fmtPoolName ? U.fmtPoolName(ps[j])
+            : (ps[j].name + (ps[j].unit ? '(' + ps[j].unit + ')' : ''));
           if (full === paramName || ps[j].name === paramName) return Number(ps[j].times) || 1;
         }
       }

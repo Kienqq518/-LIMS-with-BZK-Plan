@@ -1513,10 +1513,13 @@
         '<option' + (val !== '计算值' ? ' selected' : '') + '>实测值</option></select>';
     }
     function opt(pool, cur) {
-      /* 括号宽窄等书写差异会让存量值匹配不上候选池，弹窗就显示成「请选择」，
-         看起来像数据被清空：先按归一键找，池里确实没有的存量值补一项进候选 */
+      /* 括号宽窄 / 是否拼符号 等差异：先 resolvePoolLabel，再按归一键找；仍无则补进候选 */
       var list = pool.slice();
       var hit = null;
+      if (U && U.resolvePoolLabel && cur) {
+        var resolved = U.resolvePoolLabel(cur, list);
+        if (list.indexOf(resolved) >= 0) hit = resolved;
+      }
       for (var i = 0; i < list.length && !hit; i++) if (nameKey(list[i]) === nameKey(cur)) hit = list[i];
       if (!hit && cur) { list.unshift(cur); hit = cur; }
       return '<option value="">请选择</option>' + list.map(function (n) {
@@ -1610,7 +1613,9 @@
   function nomTypeOf(name) { var hit = nomItemOf(name); return hit ? hit.type : '单值'; }
   function nomNames() {
     var out = [];
-    nomGroups().forEach(function (g) { g.items.forEach(function (it) { out.push(withUnit(it.name, it.unit)); }); });
+    nomGroups().forEach(function (g) { g.items.forEach(function (it) {
+      out.push(U && U.fmtPoolName ? U.fmtPoolName(it) : nomLabel(it));
+    }); });
     return out;
   }
   /* ══ 判断条件：IF / ELSE IF / ELSE 树编辑器（图4-图6）══ */
@@ -1625,7 +1630,8 @@
   function measuredAll() {
     var out = [];
     ((TID.state || {}).measures || []).forEach(function (g) { g.params.forEach(function (p) {
-      out.push(p.name + (p.unit ? '(' + p.unit + ')' : '')); }); });
+      out.push(U && U.fmtPoolName ? U.fmtPoolName(p) : (p.name + (p.unit ? '(' + p.unit + ')' : '')));
+    }); });
     return out.length ? out : U.poolFor(TID.state.name).measured;
   }
   function newCond() { return { type: '实测值', v: '', op: '包含', values: [], join: 'and' }; }

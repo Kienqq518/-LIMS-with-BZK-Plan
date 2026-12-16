@@ -55,10 +55,10 @@
         '导体最大最小直径（紧压绞合圆型）(mm)', '绝缘标称厚度(mm)', '偏心率标称最大值(%)']
     },
     '结构尺寸检查— 金属屏蔽': {
-      measured: ['铜带厚度(mm)', '铜带宽度 1(mm)', '搭盖宽度 1(mm)', '铜带宽度 2(mm)', '搭盖宽度 2(mm)', '铜带宽度 3(mm)', '搭盖宽度 3(mm)'],
-      computed: ['铜带厚度最小值(mm)', '铜带宽度均值(mm)', '搭盖率 1(%)', '搭盖率 2(%)', '搭盖率 3(%)', '搭盖率平均值(%)'],
+      measured: ['铜带厚度t_s(mm)', '铜带宽度 1b_w1(mm)', '搭盖宽度 1b_ov1(mm)', '铜带宽度 2b_w2(mm)', '搭盖宽度 2b_ov2(mm)', '铜带宽度 3b_w3(mm)', '搭盖宽度 3b_ov3(mm)'],
+      computed: ['铜带厚度最小值t_s_min(mm)', '铜带宽度均值b_w_avg(mm)', '搭盖率 1η1(%)', '搭盖率 2η2(%)', '搭盖率 3η3(%)', '搭盖率平均值η_avg(%)'],
       preset: [],
-      nominal: ['铜带标称搭盖率(%)', '铜带最小搭盖率(%)', '铜带标称厚度(mm)']
+      nominal: ['铜带标称搭盖率η_nom(%)', '铜带最小搭盖率η_min(%)', '铜带标称厚度t_s_nom(mm)']
     },
     '导体直流电阻': {
       /* 与测量/计算/预设种子一致：正向/反向测量，不再用旧的「导体直流电阻实测值」 */
@@ -118,6 +118,33 @@
       if (!new RegExp(escaped).test(name)) name += sym;
     }
     return name + (p.unit ? '(' + p.unit + ')' : '');
+  }
+  function barePoolName(p) {
+    if (!p) return '';
+    return String(p.name || '') + (p.unit ? '(' + p.unit + ')' : '');
+  }
+  /** 存量「名称(单位)」与新「名称符号(单位)」互认 */
+  function matchParamLabel(stored, p) {
+    if (!p) return false;
+    var s = String(stored || '');
+    if (!s) return false;
+    return s === fmtPoolName(p) || s === barePoolName(p) || s === String(p.name || '') ||
+      (p.name && s.indexOf(p.name) === 0);
+  }
+  /** 把存量选中值归一到候选池里带符号的展示串 */
+  function resolvePoolLabel(stored, pool) {
+    var list = pool || [];
+    var s = String(stored || '');
+    if (!s) return '';
+    if (list.indexOf(s) >= 0) return s;
+    var bare = s.replace(/\s+/g, '').replace(/\([^)]*\)$/, '');
+    for (var i = 0; i < list.length; i++) {
+      var n = list[i];
+      var nb = String(n).replace(/\s+/g, '').replace(/\([^)]*\)$/, '');
+      if (n === s || nb === bare) return n;
+      if (bare && (nb.indexOf(bare) === 0 || bare.indexOf(nb) === 0)) return n;
+    }
+    return s;
   }
   /** 优先用当前抽屉里已装载的测量/计算/预设/标称，避免 PARAM_POOL 与试验参数 Tab 脱节 */
   function livePool(testName) {
@@ -306,6 +333,8 @@
     ROUND_HELP: ROUND_HELP, INTERVALS: INTERVALS, OPS_NUM: OPS_NUM, OPS_TEXT: OPS_TEXT,
     OPS_ENUM: OPS_ENUM, VAR_KINDS: VAR_KINDS, LOGIC: LOGIC, poolFor: poolFor, specList: specList,
     specOptions: specOptions, testList: testList, subItemList: subItemList, allVarsOf: allVarsOf,
+    fmtPoolName: fmtPoolName, barePoolName: barePoolName, matchParamLabel: matchParamLabel,
+    resolvePoolLabel: resolvePoolLabel,
     modalShell: function (t, i, ok, l, layer, boxClass) { modalShell(t, i, ok, l, layer, boxClass); },
     host: host, closeTo: closeTo, dismissTop: dismissTop,
     toast: function (m) { (global.toast || alert)(m); } };
