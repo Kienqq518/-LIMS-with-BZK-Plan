@@ -283,11 +283,11 @@
                ] } } }
       ] }
     ],
-    /* GB/T 2951.11-2008 老化前绝缘机械性能要求（判定条件引用的两条下限） */
+    /* 线上 YJV22：抗张≥12.5、断裂伸长率≥200（表20 / 对齐标准要求文案） */
     '老化前绝缘的机械性能': [
       { sub: '', items: [
-        { name: '抗张强度最小值（老化前）', symbol: '', unit: 'N/mm²', remark: 'GBT 2951.11-2008 表3', multi: false, type: '最小值', v: { minOp: '≥', min: '12.5' } },
-        { name: '断裂伸长率最小值（老化前）', symbol: '', unit: '%', remark: 'GBT 2951.11-2008 表3', multi: false, type: '最小值', v: { minOp: '≥', min: '150' } }
+        { name: '抗张强度最小值（老化前）', symbol: '', unit: 'N/mm²', remark: 'GBT 12706.2-2020 表20 / GBT 2951.11-2008', multi: false, type: '最小值', v: { minOp: '≥', min: '12.5' } },
+        { name: '断裂伸长率最小值（老化前）', symbol: '', unit: '%', remark: 'GBT 12706.2-2020 表20（≥200%）', multi: false, type: '最小值', v: { minOp: '≥', min: '200' } }
       ] }
     ],
     '结构尺寸检查— 导体&绝缘厚度&金属屏蔽': [
@@ -1082,7 +1082,7 @@
       ],
       conclusions: [{ value: '合格', logic: '当满足所有条件时' }, { value: '不合格', logic: '不满足任一条件时' }]
     },
-    /* 图4：中间值 ≥ 护套下限；层级=试验 */
+    /* 线上：中间值 ≥ 护套下限；层级=试验 */
     '非金属护套老化前机械性能': {
       level: '试验',
       conditions: [
@@ -1093,13 +1093,13 @@
       ],
       conclusions: [{ value: '合格', logic: '当满足所有条件时' }, { value: '不合格', logic: '不满足任一条件时' }]
     },
-    /* 图6：平均值 ≤ 最大伸长率；层级=线芯（每相各判一条结论） */
+    /* 线上：平均值 ≤ 最大伸长率；层级=线芯 */
     'XLPE绝缘的热延伸试验': {
       level: '线芯',
       conditions: [
-        { side: '标称值对比', leftType: '计算值', left: '负荷下伸长率平均值e_load_avg(%)', cmp: '≤',
+        { side: '标称值对比', leftType: '计算值', left: '负荷下伸长率平均值ε_load_avg(%)', cmp: '≤',
           right: '负荷下最大伸长率(%)', rightKind: '最大值' },
-        { side: '标称值对比', leftType: '计算值', left: '冷却后永久伸长率平均值e_perm_avg(%)', cmp: '≤',
+        { side: '标称值对比', leftType: '计算值', left: '冷却后永久伸长率平均值ε_perm_avg(%)', cmp: '≤',
           right: '冷却后最大永久伸长率(%)', rightKind: '最大值' }
       ],
       conclusions: [{ value: '合格', logic: '当满足所有条件时' }, { value: '不合格', logic: '不满足任一条件时' }]
@@ -1224,9 +1224,10 @@
       }
     },
     '老化前绝缘的机械性能': {
+      level: '试验',
       conditions: [
-        { side: '标称值对比', leftType: '计算值', left: '抗张强度中间值(N/mm²)', cmp: '≥', right: '抗张强度最小值（老化前）(N/mm²)', rightKind: '最小值' },
-        { side: '标称值对比', leftType: '计算值', left: '断裂伸长率中间值(%)', cmp: '≥', right: '断裂伸长率最小值（老化前）(%)', rightKind: '最小值' }
+        { side: '标称值对比', leftType: '计算值', left: '抗张强度中间值σ_med(N/mm²)', cmp: '≥', right: '抗张强度最小值（老化前）(N/mm²)', rightKind: '最小值' },
+        { side: '标称值对比', leftType: '计算值', left: '断裂伸长率中间值ε_med(%)', cmp: '≥', right: '断裂伸长率最小值（老化前）(%)', rightKind: '最小值' }
       ],
       conclusions: [{ value: '合格', logic: '当满足所有条件时' }, { value: '不合格', logic: '不满足任一条件时' }]
     },
@@ -2070,6 +2071,92 @@
       '预设值|锤头型号d': { order: 3, cover: false },
       '测量参数|各试样冲击结果': { order: 4, cover: true },
       '测量参数|冲击结果': { order: 4, cover: true }
+    },
+    /* 线上 YJV22 老化前绝缘机械性能采集配置（标称→预设→测量/计算按 sort） */
+    '老化前绝缘的机械性能试验': {
+      _rev: 1,
+      '标称值|抗张强度最小值（老化前）': { order: 1, cover: false },
+      '标称值|断裂伸长率最小值（老化前）': { order: 2, cover: false },
+      '预设值|试片原始标距长度': { order: 3, cover: true },
+      '预设值|拉伸速度': { order: 4, cover: true },
+      '预设值|预处理温度': { order: 5, cover: true },
+      '测量参数|试样宽度': { order: 6, cover: true },
+      '测量参数|试样厚度': { order: 7, cover: true },
+      '计算参数|试样厚度最小值': { order: 8, cover: true },
+      '计算参数|试片截面积': { order: 9, cover: true },
+      '测量参数|断裂时最大力': { order: 10, cover: true },
+      '测量参数|断裂时标距长度': { order: 11, cover: true },
+      '计算参数|抗张强度': { order: 12, cover: true },
+      '计算参数|抗张强度中间值': { order: 13, cover: true },
+      '计算参数|断裂伸长率': { order: 14, cover: true },
+      '计算参数|断裂伸长率中间值': { order: 15, cover: true }
+    },
+    '非金属护套老化前的机械性能试验': {
+      _rev: 1,
+      '标称值|护套抗张强度最小值（老化前）': { order: 1, cover: false },
+      '标称值|护套断裂伸长率下限（老化前）': { order: 2, cover: false },
+      '测量参数|试片原始标距': { order: 3, cover: true },
+      '预设值|拉伸速度': { order: 4, cover: false },
+      '预设值|预处理温度': { order: 5, cover: false },
+      '测量参数|试片宽度': { order: 6, cover: true },
+      '测量参数|试样厚度测量值': { order: 7, cover: true },
+      '计算参数|试样最小厚度': { order: 8, cover: false },
+      '计算参数|试片截面积': { order: 9, cover: false },
+      '测量参数|断裂时最大力': { order: 10, cover: true },
+      '测量参数|断裂时标距长度': { order: 11, cover: true },
+      '计算参数|抗张强度': { order: 12, cover: false },
+      '计算参数|抗张强度中间值': { order: 13, cover: false },
+      '计算参数|断裂伸长率': { order: 14, cover: false },
+      '计算参数|断裂伸长率中间值': { order: 15, cover: false }
+    },
+    '非金属护套老化前机械性能': {
+      _rev: 1,
+      '标称值|护套抗张强度最小值（老化前）': { order: 1, cover: false },
+      '标称值|护套断裂伸长率下限（老化前）': { order: 2, cover: false },
+      '测量参数|试片原始标距': { order: 3, cover: true },
+      '预设值|拉伸速度': { order: 4, cover: false },
+      '预设值|预处理温度': { order: 5, cover: false },
+      '测量参数|试片宽度': { order: 6, cover: true },
+      '测量参数|试样厚度测量值': { order: 7, cover: true },
+      '计算参数|试样最小厚度': { order: 8, cover: false },
+      '计算参数|试片截面积': { order: 9, cover: false },
+      '测量参数|断裂时最大力': { order: 10, cover: true },
+      '测量参数|断裂时标距长度': { order: 11, cover: true },
+      '计算参数|抗张强度': { order: 12, cover: false },
+      '计算参数|抗张强度中间值': { order: 13, cover: false },
+      '计算参数|断裂伸长率': { order: 14, cover: false },
+      '计算参数|断裂伸长率中间值': { order: 15, cover: false }
+    },
+    'XLPE绝缘的热延伸试验': {
+      _rev: 1,
+      '标称值|负荷下最大伸长率': { order: 1, cover: false },
+      '标称值|冷却后最大永久伸长率': { order: 2, cover: false },
+      '预设值|烘箱温度': { order: 3, cover: false },
+      '预设值|预热时间': { order: 4, cover: false },
+      '预设值|施加负荷时间': { order: 5, cover: false },
+      '预设值|冷却时间': { order: 6, cover: false },
+      '测量参数|施加负荷前标距': { order: 7, cover: true },
+      '测量参数|试片宽度': { order: 8, cover: true },
+      '测量参数|试片厚度测量值': { order: 9, cover: true },
+      '计算参数|试片厚度最小值': { order: 10, cover: false },
+      '计算参数|试片截面积': { order: 11, cover: false },
+      '预设值|负荷应力': { order: 12, cover: false },
+      '计算参数|试验负载': { order: 13, cover: false },
+      '测量参数|施加负荷15min后标距': { order: 14, cover: true },
+      '计算参数|负荷下伸长率': { order: 15, cover: false },
+      '计算参数|负荷下伸长率平均值': { order: 16, cover: false },
+      '测量参数|冷却后标距': { order: 17, cover: true },
+      '计算参数|冷却后永久伸长率': { order: 18, cover: false },
+      '计算参数|冷却后永久伸长率平均值': { order: 19, cover: false }
+    },
+    'XLPE绝缘的收缩试验': {
+      _rev: 1,
+      '标称值|最大允许收缩率上限': { order: 1, cover: false },
+      '预设值|标志间长': { order: 2, cover: false },
+      '预设值|处理温度': { order: 3, cover: false },
+      '预设值|处理时间': { order: 4, cover: false },
+      '计算参数|绝缘收缩率': { order: 5, cover: true },
+      '测量参数|处理后标志间长': { order: 6, cover: true }
     },
     /* 非金属护套：标称值置顶；其余按 D_c→D_f→D_os→t_s,min / S_m 依赖序
      * D_c←d_L；D_f←B/K·D_c；D_os←D_f+屏蔽/增量；t_os←D_os；t_s,min←各点厚度；S_m←n_s·t_s_total */

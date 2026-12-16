@@ -13,7 +13,7 @@
 
   var TYPES = ['数值', '文字', '下拉选项'];
   var BIND_DEFAULT = ['试验', '试样'];
-  var STAT_TYPES = ['算术平均值', '最大值', '最小值', '中位数', '标准差'];
+  var STAT_TYPES = ['算术平均值', '最大值', '最小值', '中位数', '中间值', '标准差'];
   var OPS_NUM = U.OPS_NUM, OPS_ENUM = U.OPS_ENUM, OPS_TEXT = U.OPS_TEXT, VAR_KINDS = U.VAR_KINDS;
   var JOIN_OPS = U.JOIN_OPS || ['且', '或'];
   var LOGIC = U.LOGIC;
@@ -67,14 +67,21 @@
         P1('搭盖宽度 ' + n, 'jgcc2_overlap_w' + n, { symbol: 'b_ov' + n, unit: 'mm', round: mkRound('四舍六入五成双', 1) })
       ]);
     }, [])) }],
+    /* 线上 YJV/YJV22 非金属护套老化前机械性能（YJV22 完整字段） */
     '非金属护套老化前机械性能': [{ sub: '', params: [
-      P1('拉断力', 'fjslh_F', { symbol: 'F', unit: 'N', times: 3 }),
-      P1('试样截面积', 'fjslh_A', { symbol: 'A', unit: 'mm²', times: 3 }),
-      P1('断裂伸长率', 'fjslh_eps', { symbol: 'ε', unit: '%', times: 3 })
+      P1('试片原始标距', 'lhjx_sh_L0', { symbol: 'L₀', unit: 'mm', times: 1, round: mkRound('四舍五入', 1) }),
+      P1('试片宽度', 'lhjx_sh_W', { symbol: 'W', unit: 'mm', times: 1, round: mkRound('四舍六入五成双', 1) }),
+      P1('试样厚度测量值', 'lhjx_sh_H', { symbol: 'H', unit: 'mm', times: 3, round: mkRound('四舍六入五成双', 2) }),
+      P1('断裂时最大力', 'lhjx_sh_F', { symbol: 'F', unit: 'N', times: 1, round: mkRound('四舍六入五成双', 1) }),
+      P1('断裂时标距长度', 'lhjx_sh_L', { symbol: 'Lu', unit: 'mm', times: 1, round: mkRound('四舍六入五成双', 1) })
     ] }],
+    /* 线上 YJV22 XLPE 热延伸：宽度/厚度/L₀/L₁/L₂ */
     'XLPE绝缘的热延伸试验': [{ sub: '', params: [
-      P1('负荷下伸长率', 'rexys_load', { symbol: 'e_load', unit: '%', times: 3 }),
-      P1('冷却后永久伸长率', 'rexys_perm', { symbol: 'e_perm', unit: '%', times: 3 })
+      P1('施加负荷前标距', 'rysj_L0', { symbol: 'L₀', unit: 'mm', times: 1, round: mkRound('四舍六入五成双', 1) }),
+      P1('试片宽度', 'rysj_W', { symbol: 'W', unit: 'mm', times: 1, round: mkRound('四舍六入五成双', 1) }),
+      P1('试片厚度测量值', 'rysj_H', { symbol: 'H', unit: 'mm', times: 3, round: mkRound('四舍六入五成双', 1) }),
+      P1('施加负荷15min后标距', 'rysj_L1', { symbol: 'L₁', unit: 'mm', times: 1, round: mkRound('四舍六入五成双', 1) }),
+      P1('冷却后标距', 'rysj_L2', { symbol: 'L₂', unit: 'mm', times: 1, round: mkRound('四舍六入五成双', 1) })
     ] }],
     /* 线上 sssy：处理后标志间长 L₁（L₀ 在控制参数预设） */
     'XLPE绝缘的收缩试验': [{ sub: '', params: [
@@ -96,11 +103,12 @@
       ] }
     ]
   };
+  /* 线上 YJV/YJV22 老化前绝缘机械性能 */
   SEED_M['老化前绝缘的机械性能试验'] = [{ sub: '', params: [
-    P1('拉断力', 'lhjx_F', { symbol: 'F', unit: 'N', times: 5 }),
-    P1('试样宽度', 'lhjx_L1', { symbol: 'L1', unit: 'mm', times: 1, round: mkRound('四舍六入五成双', 1) }),
-    P1('试样厚度', 'lhjx_H', { symbol: 'H', unit: 'mm', times: 3, round: mkRound('四舍六入五成双', 1) }),
-    P1('断裂时标距长度', 'lhjx_L', { symbol: 'L', unit: 'mm', times: 5, round: mkRound('四舍六入五成双', 1) })
+    P1('试样宽度', 'lhjx_ins_W', { symbol: 'W', unit: 'mm', times: 1, round: mkRound('四舍六入五成双', 1) }),
+    P1('试样厚度', 'lhjx_ins_H', { symbol: 'H', unit: 'mm', times: 3, round: mkRound('四舍六入五成双', 1) }),
+    P1('断裂时最大力', 'lhjx_ins_F', { symbol: 'Fm', unit: 'N', times: 1, round: mkRound('四舍六入五成双', 1) }),
+    P1('断裂时标距长度', 'lhjx_ins_L', { symbol: 'Lu', unit: 'mm', times: 1, round: mkRound('四舍六入五成双', 1) })
   ] }];
   SEED_M['非金属护套老化前的机械性能试验'] = SEED_M['非金属护套老化前机械性能'];
   /* 落锤冲击：对齐线上「各试样冲击结果」，供结果判定计数型统计 */
@@ -146,17 +154,34 @@
           } } })
     ] }],
     '非金属护套老化前机械性能': [{ sub: '', params: [
-      C1('抗张强度中间值', 'fjslh_sig', { symbol: 'σ_med', unit: 'N/mm²', calcType: '算术表达式型',
-        expr: { binding: '计算参数层级', formula: '[F-005 v1] 抗张强度计算：σ_med = F_med / A_med',
-          formulaRef: { formulaId: 'F-005', version: 1, formulaName: '抗张强度计算' } } }),
-      C1('断裂伸长率中间值', 'fjslh_eps', { symbol: 'ε_med', unit: '%', calcType: '汇总统计型',
-        stat: { source: '断裂伸长率(%)', kind: '中间值' } })
+      C1('试样最小厚度', 'lhjx_sh_Hmin', { symbol: 'H_min', unit: 'mm', bind: '试样', calcType: '汇总统计型',
+        stat: { kind: '最小值', sources: ['试样厚度测量值H(mm)'], source: '试样厚度测量值H(mm)' }, round: mkRound('四舍六入五成双', 2) }),
+      C1('试片截面积', 'lhjx_sh_A', { symbol: 'A₀', unit: 'mm²', bind: '试样', calcType: '算术表达式型',
+        expr: { binding: '计算参数层级', formula: 'W(mm)*H_min(mm)' }, round: mkRound('四舍六入五成双', 2) }),
+      C1('抗张强度', 'lhjx_sh_sig', { symbol: 'σ', unit: 'N/mm²', bind: '试样', calcType: '算术表达式型',
+        expr: { binding: '计算参数层级', formula: 'F(N)/A₀(mm²)' }, round: mkRound('四舍六入五成双', 2) }),
+      C1('抗张强度中间值', 'lhjx_sh_sig_med', { symbol: 'σ_med', unit: 'N/mm²', bind: '试验', calcType: '汇总统计型',
+        stat: { kind: '中间值', sources: ['抗张强度σ(N/mm²)'], source: '抗张强度σ(N/mm²)' }, round: mkRound('四舍六入五成双', 2) }),
+      C1('断裂伸长率', 'lhjx_sh_eps', { symbol: 'ε', unit: '%', bind: '试样', calcType: '算术表达式型',
+        expr: { binding: '计算参数层级', formula: '(Lu(mm)-L₀(mm))/L₀(mm)*100' }, round: mkRound('四舍六入五成双', 1) }),
+      C1('断裂伸长率中间值', 'lhjx_sh_eps_med', { symbol: 'ε_med', unit: '%', bind: '试验', calcType: '汇总统计型',
+        stat: { kind: '中间值', sources: ['断裂伸长率ε(%)'], source: '断裂伸长率ε(%)' }, round: mkRound('四舍六入五成双', 1) })
     ] }],
     'XLPE绝缘的热延伸试验': [{ sub: '', params: [
-      C1('负荷下伸长率平均值', 'rexys_load', { symbol: 'e_load_avg', unit: '%', calcType: '汇总统计型',
-        stat: { source: '负荷下伸长率L_load(%)', kind: '算术平均值' } }),
-      C1('冷却后永久伸长率平均值', 'rexys_perm', { symbol: 'e_perm_avg', unit: '%', calcType: '汇总统计型',
-        stat: { source: '冷却后永久伸长率L_perm(%)', kind: '算术平均值' } })
+      C1('试片厚度最小值', 'rysj_Hmin', { symbol: 'H_min', unit: 'mm', bind: '试样', calcType: '汇总统计型',
+        stat: { kind: '最小值', sources: ['试片厚度测量值H(mm)'], source: '试片厚度测量值H(mm)' }, round: mkRound('四舍六入五成双', 1) }),
+      C1('试片截面积', 'rysj_A', { symbol: 'A₀', unit: 'mm²', bind: '试样', calcType: '算术表达式型',
+        expr: { binding: '计算参数层级', formula: 'W(mm)*H_min(mm)' }, round: mkRound('四舍六入五成双', 2) }),
+      C1('试验负载', 'rysj_F', { symbol: 'F', unit: 'N', bind: '试样', calcType: '算术表达式型',
+        expr: { binding: '计算参数层级', formula: 'A₀(mm²)*σ_load(N/mm²)*1000/9.8' }, round: mkRound('四舍六入五成双', 2) }),
+      C1('负荷下伸长率', 'rysj_eps_load', { symbol: 'ε_load', unit: '%', bind: '试样', calcType: '算术表达式型',
+        expr: { binding: '计算参数层级', formula: '(L₁(mm)-L₀(mm))/L₀(mm)*100' }, round: mkRound('四舍六入五成双', 1) }),
+      C1('负荷下伸长率平均值', 'rysj_eps_load_avg', { symbol: 'ε_load_avg', unit: '%', bind: '线芯', calcType: '汇总统计型',
+        stat: { kind: '算术平均值', sources: ['负荷下伸长率ε_load(%)'], source: '负荷下伸长率ε_load(%)' }, round: mkRound('四舍六入五成双', 1) }),
+      C1('冷却后永久伸长率', 'rysj_eps_perm', { symbol: 'ε_perm', unit: '%', bind: '试样', calcType: '算术表达式型',
+        expr: { binding: '计算参数层级', formula: '(L₂(mm)-L₀(mm))/L₀(mm)*100' }, round: mkRound('四舍六入五成双', 1) }),
+      C1('冷却后永久伸长率平均值', 'rysj_eps_perm_avg', { symbol: 'ε_perm_avg', unit: '%', bind: '线芯', calcType: '汇总统计型',
+        stat: { kind: '算术平均值', sources: ['冷却后永久伸长率ε_perm(%)'], source: '冷却后永久伸长率ε_perm(%)' }, round: mkRound('四舍六入五成双', 1) })
     ] }],
     /* 图10：四条计算参数，前三条按试验、最后一条按试样取最小值 */
     '结构尺寸检查— 非金属护套': [{ sub: '', params: [
@@ -259,7 +284,7 @@
     ] }],
     'XLPE绝缘的收缩试验': [{ sub: '', params: [
       C1('绝缘收缩率', 'xls_rate', { symbol: '', unit: '%', bind: '试样', calcType: '算术表达式型',
-        expr: { binding: '计算参数层级', formula: '(标志间长 L₀ − 处理后标志间长 L₁) / 标志间长 L₀ × 100' },
+        expr: { binding: '计算参数层级', formula: '(L₀(mm)-L₁(mm))/L₀(mm)*100' },
         round: mkRound('四舍六入五成双', 1) })
     ] }],
     '结构尺寸检查— 非金属护套&钢带铠装': [
@@ -274,6 +299,20 @@
     ]
   };
   SEED_C['非金属护套老化前的机械性能试验'] = SEED_C['非金属护套老化前机械性能'];
+  SEED_C['老化前绝缘的机械性能试验'] = [{ sub: '', params: [
+    C1('试样厚度最小值', 'lhjx_ins_Hmin', { symbol: 'H_min', unit: 'mm', bind: '试样', calcType: '汇总统计型',
+      stat: { kind: '最小值', sources: ['试样厚度H(mm)'], source: '试样厚度H(mm)' }, round: mkRound('四舍六入五成双', 1) }),
+    C1('试片截面积', 'lhjx_ins_A', { symbol: 'A₀', unit: 'mm²', bind: '试样', calcType: '算术表达式型',
+      expr: { binding: '计算参数层级', formula: 'W(mm)*H_min(mm)' }, round: mkRound('四舍六入五成双', 2) }),
+    C1('抗张强度', 'lhjx_ins_sig', { symbol: 'σ', unit: 'N/mm²', bind: '试样', calcType: '算术表达式型',
+      expr: { binding: '计算参数层级', formula: 'F(N)/A₀(mm²)' }, round: mkRound('四舍六入五成双', 2) }),
+    C1('抗张强度中间值', 'lhjx_ins_sig_med', { symbol: 'σ_med', unit: 'N/mm²', bind: '试验', calcType: '汇总统计型',
+      stat: { kind: '中间值', sources: ['抗张强度σ(N/mm²)'], source: '抗张强度σ(N/mm²)' }, round: mkRound('四舍六入五成双', 2) }),
+    C1('断裂伸长率', 'lhjx_ins_eps', { symbol: 'ε', unit: '%', bind: '试样', calcType: '算术表达式型',
+      expr: { binding: '计算参数层级', formula: '(L(mm)-L₀(mm))/L₀(mm)*100' }, round: mkRound('四舍六入五成双', 1) }),
+    C1('断裂伸长率中间值', 'lhjx_ins_eps_med', { symbol: 'ε_med', unit: '%', bind: '试验', calcType: '汇总统计型',
+      stat: { kind: '中间值', sources: ['断裂伸长率ε(%)'], source: '断裂伸长率ε(%)' }, round: mkRound('四舍六入五成双', 1) })
+  ] }];
   function C1(name, code, o) {
     var r = { name: name, code: code, symbol: '', unit: '', bind: '试验', calcType: '汇总统计型',
       stat: { source: '', sources: [], kind: '算术平均值' }, expr: { binding: '计算参数层级', formula: '' },

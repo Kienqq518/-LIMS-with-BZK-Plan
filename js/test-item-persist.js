@@ -6,9 +6,10 @@
 (function (global) {
   'use strict';
 
-  var STORAGE_KEY = 'lims-test-item-persist-v10';
+  var STORAGE_KEY = 'lims-test-item-persist-v11';
   /* 升版遗留 key：读库时合并进来，避免「重新部署 / 升 STORAGE_KEY」后判定条件被清空 */
   var LEGACY_KEYS = [
+    'lims-test-item-persist-v10',
     'lims-test-item-persist-v9',
     'lims-test-item-persist-v8',
     'lims-test-item-persist-v7',
@@ -24,6 +25,23 @@
     'name', 'code', 'fee', 'quality', 'categories', 'enabled',
     'basis', 'deviceMode', 'devices', 'process', 'req', 'remark',
     'hasSubItems', 'subItems', 'makeSample', 'sampleSegments', 'segFlag',
+    'specimenQty', 'specimenCode', 'coreMode', 'wholeCable',
+    'controls', 'measures', 'calcs', 'nominals', 'judges', 'collectCfg',
+    '_seedPackRev'
+  ];
+  /* 2026-12-16：从线上扒取四项机械/热延伸/收缩配置后强制重灌种子 */
+  var SEED_PACK_REV = 11;
+  var RESEED_TESTS = {
+    '老化前绝缘的机械性能试验': 1,
+    '老化前绝缘的机械性能': 1,
+    '非金属护套老化前的机械性能试验': 1,
+    '非金属护套老化前机械性能': 1,
+    'XLPE绝缘的热延伸试验': 1,
+    'XLPE绝缘的收缩试验': 1
+  };
+  var RESEED_SLICES = [
+    'code', 'fee', 'quality', 'categories', 'basis', 'deviceMode', 'devices',
+    'process', 'req', 'remark', 'makeSample', 'sampleSegments', 'segFlag',
     'specimenQty', 'specimenCode', 'coreMode', 'wholeCable',
     'controls', 'measures', 'calcs', 'nominals', 'judges', 'collectCfg'
   ];
@@ -137,6 +155,8 @@
     if (!st || !st.name) return false;
     var key = scopeKey(ctx, st);
     if (!key) return false;
+    /* 四项机械/热延伸/收缩：落盘时打上种子包版本，避免下次误强制重灌 */
+    if (RESEED_TESTS[st.name]) st._seedPackRev = SEED_PACK_REV;
     var db = readDb();
     db.items[key] = {
       updatedAt: Date.now(),
@@ -160,9 +180,19 @@
     ctx = ctx || (global.TID && global.TID.ctx);
     var saved = load(ctx, st);
     if (!saved || !st) return false;
+    var needReseed = !!RESEED_TESTS[st.name] && saved._seedPackRev !== SEED_PACK_REV;
     SLICE_KEYS.forEach(function (k) {
+      if (needReseed && RESEED_SLICES.indexOf(k) >= 0) return;
       if (saved[k] !== undefined) st[k] = clone(saved[k]);
     });
+    if (needReseed) {
+      /* 丢掉旧切片，让 PRESET / SEED_M / SEED_C / SEED_N / SEED 重新灌入 */
+      ['controls', 'measures', 'calcs', 'nominals', 'judges', 'collectCfg'].forEach(function (k) {
+        delete st[k];
+      });
+      st._seedPackRev = SEED_PACK_REV;
+      try { save(st, ctx); } catch (e) {}
+    }
     (st.measures || []).forEach(function (g) {
       (g.params || []).forEach(function (p) {
         if (p.times != null) {

@@ -81,22 +81,24 @@
     },
     /* 名称一律「名称+符号(单位)」，与判定侧引用的字符串同源，否则弹窗回显不上 */
     '非金属护套老化前机械性能': {
-      measured: ['拉断力(N)', '试样截面积(mm²)', '断裂伸长率(%)'],
-      computed: ['抗张强度中间值σ_med(N/mm²)', '断裂伸长率中间值ε_med(%)'],
-      preset: ['拉伸速度v(mm/min)', '烘箱温度(℃)'],
-      nominal: []
+      measured: ['试片原始标距L₀(mm)', '试片宽度W(mm)', '试样厚度测量值H(mm)', '断裂时最大力F(N)', '断裂时标距长度Lu(mm)'],
+      computed: ['试样最小厚度H_min(mm)', '试片截面积A₀(mm²)', '抗张强度σ(N/mm²)', '抗张强度中间值σ_med(N/mm²)',
+        '断裂伸长率ε(%)', '断裂伸长率中间值ε_med(%)'],
+      preset: ['拉伸速度(mm/min)', '预处理温度(℃)'],
+      nominal: ['护套抗张强度最小值（老化前）(N/mm²)', '护套断裂伸长率下限（老化前）(%)']
     },
     'XLPE绝缘的热延伸试验': {
-      measured: ['负荷下伸长率(%)', '冷却后永久伸长率(%)'],
-      computed: ['负荷下伸长率平均值e_load_avg(%)', '冷却后永久伸长率平均值e_perm_avg(%)'],
-      preset: ['试验温度(℃)', '载荷应力(20N/mm²)'],
-      nominal: ['负荷下伸长率限值(%)', '冷却后永久伸长率限值(%)']
+      measured: ['施加负荷前标距L₀(mm)', '试片宽度W(mm)', '试片厚度测量值H(mm)', '施加负荷15min后标距L₁(mm)', '冷却后标距L₂(mm)'],
+      computed: ['试片厚度最小值H_min(mm)', '试片截面积A₀(mm²)', '试验负载F(N)', '负荷下伸长率ε_load(%)',
+        '负荷下伸长率平均值ε_load_avg(%)', '冷却后永久伸长率ε_perm(%)', '冷却后永久伸长率平均值ε_perm_avg(%)'],
+      preset: ['烘箱温度(℃)', '预热时间(min)', '施加负荷时间(min)', '冷却时间(min)', '负荷应力σ_load(N/mm²)'],
+      nominal: ['负荷下最大伸长率(%)', '冷却后最大永久伸长率(%)']
     },
     'XLPE绝缘的收缩试验': {
       measured: ['处理后标志间长L₁(mm)'],
       computed: ['绝缘收缩率(%)'],
       preset: ['标志间长L₀(mm)', '处理温度(℃)', '处理时间(h)'],
-      nominal: ['收缩量最大值(mm)']
+      nominal: ['最大允许收缩率上限(%)']
     },
     '结构尺寸检查— 非金属护套': {
       measured: ['金属屏蔽绕包方式', '金属屏蔽层根数n_s(根)', '外护套各点厚度t_n(mm)'],
@@ -114,10 +116,11 @@
   };
   PARAM_POOL['非金属护套老化前的机械性能试验'] = PARAM_POOL['非金属护套老化前机械性能'];
   PARAM_POOL['老化前绝缘的机械性能试验'] = {
-    measured: ['拉断力(N)', '试样宽度L1(mm)', '试样厚度H(mm)', '断裂时标距长度L(mm)'],
-    computed: ['抗张强度中间值(N/mm²)', '断裂伸长率中间值(%)'],
-    preset: ['拉伸速度v(mm/min)', '标距长度L₀(mm)'],
-    nominal: []
+    measured: ['试样宽度W(mm)', '试样厚度H(mm)', '断裂时最大力Fm(N)', '断裂时标距长度Lu(mm)'],
+    computed: ['试样厚度最小值H_min(mm)', '试片截面积A₀(mm²)', '抗张强度σ(N/mm²)', '抗张强度中间值σ_med(N/mm²)',
+      '断裂伸长率ε(%)', '断裂伸长率中间值ε_med(%)'],
+    preset: ['试片原始标距长度L₀(mm)', '拉伸速度(mm/min)', '预处理温度(℃)'],
+    nominal: ['抗张强度最小值（老化前）(N/mm²)', '断裂伸长率最小值（老化前）(%)']
   };
   /** 名称+符号(单位)；符号已写在 name 里则不重复拼接 */
   function fmtPoolName(p) {
@@ -306,8 +309,53 @@
       { name: '处理温度', symbol: '', unit: '℃', show: false, sort: 3,
         remark: '固定值：130（℃，偏差±3K）。表13：XLPE绝缘收缩试验处理温度',
         mappingOn: false, fixedValue: '130', rows: [] },
-      { name: '处理时间', symbol: '', unit: 'h', show: false, sort: 4, remark: '',
+      { name: '处理时间', symbol: '', unit: 'h', show: false, sort: 4, remark: '固定值：1（h）',
         mappingOn: false, fixedValue: '1', rows: [] }
+    ],
+    /* 线上 YJV/YJV22 老化前绝缘机械性能控制参数 */
+    '老化前绝缘的机械性能试验': [
+      { name: '试片原始标距长度', symbol: 'L₀', unit: 'mm', show: true, sort: 3,
+        remark: '固定值：20（mm）。GB/T 2951.11—2008 哑铃型试片标距',
+        mappingOn: false, fixedValue: '20', rows: [] },
+      { name: '拉伸速度', symbol: '', unit: 'mm/min', show: true, sort: 4,
+        remark: '固定值：250（mm/min，偏差±50）',
+        mappingOn: false, fixedValue: '250', rows: [] },
+      { name: '预处理温度', symbol: '', unit: '℃', show: true, sort: 5,
+        remark: '固定值：23（℃，偏差±5）',
+        mappingOn: false, fixedValue: '23', rows: [] }
+    ],
+    '非金属护套老化前的机械性能试验': [
+      { name: '拉伸速度', symbol: '', unit: 'mm/min', show: true, sort: 4,
+        remark: '按护套混合料类型取值；演示默认 250',
+        mappingOn: false, fixedValue: '250', rows: [] },
+      { name: '预处理温度', symbol: '', unit: '℃', show: true, sort: 5,
+        remark: '固定值：23（℃，偏差±5）',
+        mappingOn: false, fixedValue: '23', rows: [] }
+    ],
+    '非金属护套老化前机械性能': [
+      { name: '拉伸速度', symbol: '', unit: 'mm/min', show: true, sort: 4,
+        remark: '按护套混合料类型取值；演示默认 250',
+        mappingOn: false, fixedValue: '250', rows: [] },
+      { name: '预处理温度', symbol: '', unit: '℃', show: true, sort: 5,
+        remark: '固定值：23（℃，偏差±5）',
+        mappingOn: false, fixedValue: '23', rows: [] }
+    ],
+    'XLPE绝缘的热延伸试验': [
+      { name: '烘箱温度', symbol: '', unit: '℃', show: true, sort: 3,
+        remark: '固定值：200（℃，偏差±3）',
+        mappingOn: false, fixedValue: '200', rows: [] },
+      { name: '预热时间', symbol: '', unit: 'min', show: true, sort: 4,
+        remark: '固定值：15（min，下限）',
+        mappingOn: false, fixedValue: '15', rows: [] },
+      { name: '施加负荷时间', symbol: '', unit: 'min', show: true, sort: 5,
+        remark: '固定值：15（min）',
+        mappingOn: false, fixedValue: '15', rows: [] },
+      { name: '冷却时间', symbol: '', unit: 'min', show: true, sort: 6,
+        remark: '固定值：5（min，下限）',
+        mappingOn: false, fixedValue: '5', rows: [] },
+      { name: '负荷应力', symbol: 'σ_load', unit: 'N/mm²', show: true, sort: 12,
+        remark: '固定值：0.20（N/mm²）',
+        mappingOn: false, fixedValue: '0.20', rows: [] }
     ],
     /* 线上 YJV22「结构尺寸检查—非金属护套&钢带铠装」控制参数（挂非金属护套厚度测量子项） */
     '结构尺寸检查— 非金属护套&钢带铠装': [
