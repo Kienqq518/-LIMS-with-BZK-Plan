@@ -752,6 +752,11 @@
   function exprPanel(p) {
     var ref = p.expr && p.expr.formulaRef;
     var hasF = !!(p.expr && p.expr.formula);
+    if (!p.expr) p.expr = { binding: '计算参数层级', formula: '' };
+    var bind = p.expr.binding || '计算参数层级';
+    if (String(bind).indexOf('实测') >= 0) bind = '实测值测量次数';
+    else bind = '计算参数层级';
+    p.expr.binding = bind;
     return '<div class="pm-divide">从公式库引用标准公式并映射当前试验项参数</div>' +
       '<div class="pm-grid" style="grid-template-columns:1fr">' +
       '<div class="pm-fi"><span class="pm-lab req">引用公式：</span><span class="pm-ctl"><div class="ms-fbox">' +
@@ -759,8 +764,16 @@
       '<button type="button" class="btn-save" onclick="TIDM.pickFromLib(false)">' + (hasF ? '更换公式' : '选择公式') + '</button>' +
       (ref && ref.formulaId ? '<button type="button" class="btn-outline" onclick="TIDM.pickFromLib(true)">编辑映射</button>' : '') +
       '</div></span></div>' +
-      '<div class="pm-fi"><span class="pm-lab">绑定层级：</span><span class="pm-ctl" style="color:#2563eb;font-weight:500;">' +
-      esc((p.expr && p.expr.binding) || '选择公式后由符号种类自动推导') + '</span></div>' +
+      '<div class="pm-fi"><span class="pm-lab">绑定：</span><span class="pm-ctl">' +
+        '<span class="tid-radios">' +
+        [['计算参数层级', '绑定计算参数层级'], ['实测值测量次数', '绑定实测值测量次数']].map(function (pair) {
+          return '<label><input type="radio" name="mcB" value="' + pair[0] + '"' + (bind === pair[0] ? ' checked' : '') +
+            ' onchange="TIDM.cfBind(this.value)" />' + pair[1] + '</label>';
+        }).join('') + '</span>' +
+        (bind === '实测值测量次数'
+          ? '<div style="margin-top:6px;font-size:12px;color:#64748b;line-height:1.6;">公式中引用的实测值若测量 N 次，本计算值会对每一次实测分别计算，得到 N 个结果。</div>'
+          : '') +
+      '</span></div>' +
       (ref && ref.mapping
         ? '<div class="pm-fi"><span class="pm-lab">符号映射：</span><span class="pm-ctl" style="font-size:12px;color:#475569;line-height:1.7;">' +
           Object.keys(ref.mapping).map(function (k) {
@@ -786,6 +799,11 @@
     });
   };
   M.cfType = function (v) { M._cf.calcType = v; calcModal(); };
+  M.cfBind = function (v) {
+    if (!M._cf.expr) M._cf.expr = { formula: '' };
+    M._cf.expr.binding = v === '实测值测量次数' ? '实测值测量次数' : '计算参数层级';
+    calcModal();
+  };
   M.cfStat = function (k, v) { M._cf.stat[k] = v; };
   M.cfOk = function () {
     var p = M._cf;

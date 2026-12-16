@@ -1975,8 +1975,10 @@
     function render() {
       var inner = '<div class="pm-grid" style="grid-template-columns:1fr">' +
         '<div class="pm-fi"><span class="pm-lab">绑定：</span><span class="pm-ctl"><span class="tid-radios">' +
-        ['计算参数层级', '实测值测量次数'].map(function (t) {
-          return '<label><input type="radio" name="efB" value="' + t + '"' + (e.binding === t ? ' checked' : '') + ' onchange="TIDN._ef(\'binding\',this.value)" />' + t + '</label>';
+        [['计算参数层级', '绑定计算参数层级'], ['实测值测量次数', '绑定实测值测量次数']].map(function (pair) {
+          var cur = (e.binding && String(e.binding).indexOf('实测') >= 0) ? '实测值测量次数' : '计算参数层级';
+          if (!e.binding) e.binding = '计算参数层级';
+          return '<label><input type="radio" name="efB" value="' + pair[0] + '"' + (cur === pair[0] ? ' checked' : '') + ' onchange="TIDN._ef(\'binding\',this.value)" />' + pair[1] + '</label>';
         }).join('') + '</span></span></div>' +
         '<div class="pm-fi"><span class="pm-lab">计算公式：</span><span class="pm-ctl"><div class="ms-fbox">' +
         '<input type="text" id="efF" value="' + esc(e.formula) + '" placeholder="请输入计算公式" disabled />' +
