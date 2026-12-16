@@ -314,6 +314,7 @@
 
   /* ══════════ 挂载：接管 TIDP 的测量 / 计算子 Tab ══════════ */
   function renderInto(kind) {
+    TID.state._lastKind = kind === 'c' ? 'c' : 'm';
     var body = $('tidBody');
     var title = kind === 'm' ? '测量参数（实测值）' : '计算参数（计算值）';
     var desc = kind === 'm'
@@ -400,12 +401,13 @@
       '" disabled placeholder="保存后由系统自动生成" /></div>';
   }
 
-  function inp(key, gi, pi, val, ph, w) {
+  function inp(kind, key, gi, pi, val, ph, w) {
     return '<input type="text" value="' + esc(val) + '" placeholder="' + (ph || '请输入') + '"' +
-      (w ? ' style="width:' + w + '"' : '') + ' oninput="TIDM.set(\'' + key + '",' + gi + ',' + pi + ',this.value)" />';
+      (w ? ' style="width:' + w + '"' : '') +
+      ' oninput="TIDM.set(\'' + kind + '\',\'' + key + '",' + gi + ',' + pi + ',this.value)" />';
   }
-  function dd(key, gi, pi, val, opts) {
-    return '<select onchange="TIDM.set(\'' + key + '",' + gi + ',' + pi + ',this.value)">' +
+  function dd(kind, key, gi, pi, val, opts) {
+    return '<select onchange="TIDM.set(\'' + kind + '\',\'' + key + '",' + gi + ',' + pi + ',this.value)">' +
       opts.map(function (o) { return '<option value="' + esc(o) + '"' + (o === val ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>';
   }
   function row(kind, g, gi, p, pi) {
@@ -413,24 +415,25 @@
     var cells;
     if (kind === 'm') {
       var isEnum = p.type === '下拉选项';
-      cells = '<td>' + inp('name', gi, pi, p.name) + '</td>' +
+      cells = '<td>' + inp(kind, 'name', gi, pi, p.name) + '</td>' +
         '<td class="ms-code-td">' + codeCell(p.code) + '</td>' +
-        '<td>' + inp('symbol', gi, pi, p.symbol) + '</td>' +
-        '<td class="ms-type">' + dd('type', gi, pi, p.type, TYPES) + '</td>' +
+        '<td>' + inp(kind, 'symbol', gi, pi, p.symbol) + '</td>' +
+        '<td class="ms-type">' + dd(kind, 'type', gi, pi, p.type, TYPES) + '</td>' +
         '<td class="ms-opts">' + (isEnum ? tags(gi, pi, p) : '') + '</td>' +
-        '<td class="ms-def">' + (isEnum ? dd('defVal', gi, pi, p.defVal, p.options.length ? p.options : ['（先加可选项）']) : '') + '</td>' +
-        '<td class="ms-unit">' + inp('unit', gi, pi, p.unit) + '</td>' +
-        '<td>' + inp('times', gi, pi, p.times, '1', '54px') + '</td>' +
+        '<td class="ms-def">' + (isEnum ? dd(kind, 'defVal', gi, pi, p.defVal, p.options.length ? p.options : ['（先加可选项）']) : '') + '</td>' +
+        '<td class="ms-unit">' + inp(kind, 'unit', gi, pi, p.unit) + '</td>' +
+        '<td>' + inp(kind, 'times', gi, pi, p.times, '1', '54px') + '</td>' +
         '<td class="ms-round">' + roundCell('m', gi, pi, p) + '</td>';
     } else {
-      cells = '<td>' + inp('name', gi, pi, p.name) + '</td>' +
+      cells = '<td>' + inp(kind, 'name', gi, pi, p.name) + '</td>' +
         '<td class="ms-code-td">' + codeCell(p.code) + '</td>' +
-        '<td>' + inp('symbol', gi, pi, p.symbol) + '</td>' +
-        '<td class="ms-unit">' + inp('unit', gi, pi, p.unit) + '</td>' +
-        '<td class="ms-bind">' + dd('bind', gi, pi, p.bind, bindOptions()) + '</td>' +
+        '<td>' + inp(kind, 'symbol', gi, pi, p.symbol) + '</td>' +
+        '<td class="ms-unit">' + inp(kind, 'unit', gi, pi, p.unit) + '</td>' +
+        '<td class="ms-bind">' + dd(kind, 'bind', gi, pi, p.bind, bindOptions()) + '</td>' +
         '<td class="ms-calc">' + calcCell(gi, pi, p) + '</td>' +
         '<td class="ms-round">' + roundCell('c', gi, pi, p) + '</td>' +
-        '<td><label class="toggle"><input type="checkbox" ' + (p.show ? 'checked' : '') + ' onchange="TIDM.set(\'show\',' + gi + ',' + pi + ',this.checked)" /><span class="toggle-slider"></span></label></td>';
+        '<td><label class="toggle"><input type="checkbox" ' + (p.show ? 'checked' : '') +
+          ' onchange="TIDM.set(\'c\',\'show\',' + gi + ',' + pi + ',this.checked)" /><span class="toggle-slider"></span></label></td>';
     }
     return '<tr>' + grip + cells + '<td class="ms-op"><span class="op-del" onclick="TIDM.delRow(\'' + kind + '\',' + gi + ',' + pi + ')">−</span></td></tr>';
   }
@@ -519,16 +522,31 @@
   }
 
   /* ── 行内编辑动作 ─────────────────────────────────────────── */
-  M.set = function (k, gi, pi, v) {
-    var kind = TID.state._lastKind;
+  /* 签名：set(kind, key, gi, pi, v) —— kind 必须来自当前表格，避免 _lastKind 漂移写错到计算参数 */
+  M.set = function (kind, k, gi, pi, v) {
+    if (typeof kind !== 'string' || (kind !== 'm' && kind !== 'c')) {
+      /* 兼容旧调用 set(key, gi, pi, v) */
+      v = pi; pi = gi; gi = k; k = kind; kind = TID.state._lastKind === 'c' ? 'c' : 'm';
+    }
+    TID.state._lastKind = kind;
     var p = groups(kind)[gi].params[pi];
-    p[k] = v;
+    if (k === 'times') {
+      var n = parseInt(v, 10);
+      p.times = isNaN(n) || n < 1 ? 1 : n;
+    } else {
+      p[k] = v;
+    }
     if (k === 'type') {
       if (v === '下拉选项') { if (!p.options) p.options = []; }
       else { p.options = []; p.defVal = ''; p.unit = p.unit || ''; }
       reRender();
     }
     if (k === 'show' || k === 'bind') return;
+    /* 测量次数等行内改动立即落盘，不依赖点「保存」才记住 */
+    if (k === 'times' && global.TIDPersist && typeof TIDPersist.touch === 'function') {
+      clearTimeout(M._persistT);
+      M._persistT = setTimeout(function () { TIDPersist.touch(); }, 200);
+    }
   };
   M.addOpt = function (ev, gi, pi) {
     if (ev.key !== 'Enter') return;
@@ -554,6 +572,8 @@
   };
   M.delRow = function (kind, gi, pi) { groups(kind)[gi].params.splice(pi, 1); reRender(); };
   M.save = function (kind, gi) {
+    kind = kind === 'c' ? 'c' : 'm';
+    TID.state._lastKind = kind;
     var g = groups(kind)[gi], miss = [];
     g.params.forEach(function (p, i) {
       if (!p.name) miss.push('第 ' + (i + 1) + ' 行名称');
@@ -561,8 +581,12 @@
       if (kind === 'c' && p.calcType === '汇总统计型' && !p.stat.source) miss.push('第 ' + (i + 1) + ' 行数据源');
       if (kind === 'c' && p.calcType === '算术表达式型' && !p.expr.formula) miss.push('第 ' + (i + 1) + ' 行计算公式');
       if (kind === 'c' && p.calcType === '算术表达式型' && p.expr.formula && mappingState(p).needMap) miss.push('第 ' + (i + 1) + ' 行公式符号未完成参数映射');
+      if (kind === 'm') {
+        var tn = parseInt(p.times, 10);
+        p.times = isNaN(tn) || tn < 1 ? 1 : tn;
+      }
     });
-    if (miss.length) { U.toast('缺少必填项：' + miss.join('、')); return; }
+    if (miss.length) { U.toast('缺少必填项：' + miss.join('、')); return false; }
     var taken = [];
     groups(kind).forEach(function (gg) {
       gg.params.forEach(function (pp) { if (pp.code) taken.push(pp.code); });
@@ -573,8 +597,12 @@
         taken.push(p.code);
       }
     });
+    if (global.TIDPersist && typeof TIDPersist.save === 'function') {
+      TIDPersist.save(TID.state, TID.ctx);
+    }
     reRender();
     U.toast('已保存（原型）：' + (g.sub || '本页') + ' ' + g.params.length + ' 个' + (kind === 'm' ? '实测值' : '计算值') + '参数');
+    return true;
   };
   M.rowDrag = function (gi, pi, ev) { M.drag = [gi, pi]; ev.dataTransfer.effectAllowed = 'move'; };
   M.rowDrop = function (gi, pi, ev) {

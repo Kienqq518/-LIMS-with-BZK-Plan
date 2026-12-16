@@ -6,7 +6,7 @@
 (function (global) {
   'use strict';
 
-  var STORAGE_KEY = 'lims-test-item-persist-v2';
+  var STORAGE_KEY = 'lims-test-item-persist-v3';
   var SLICE_KEYS = [
     'name', 'code', 'fee', 'quality', 'categories', 'enabled',
     'basis', 'deviceMode', 'devices', 'process', 'req', 'remark',
@@ -42,6 +42,7 @@
   }
 
   function sampleId(ctx) {
+    if (ctx && ctx.sampleId) return String(ctx.sampleId);
     if (global.state && global.state.selectedId) return String(global.state.selectedId);
     if (ctx && ctx.sample && ctx.sample.id) return String(ctx.sample.id);
     if (ctx && ctx.sample && ctx.sample.name) return String(ctx.sample.name);
@@ -49,6 +50,7 @@
   }
 
   function modelKey(ctx) {
+    if (ctx && ctx.modelCode) return String(ctx.modelCode);
     if (!ctx || !ctx.model) return '_';
     return String(ctx.model.code || ctx.model.name || '_');
   }
@@ -100,6 +102,15 @@
     SLICE_KEYS.forEach(function (k) {
       if (saved[k] !== undefined) st[k] = clone(saved[k]);
     });
+    /* 测量次数统一成数字，避免回放后输入框异常 */
+    (st.measures || []).forEach(function (g) {
+      (g.params || []).forEach(function (p) {
+        if (p.times != null) {
+          var n = parseInt(p.times, 10);
+          p.times = isNaN(n) || n < 1 ? 1 : n;
+        }
+      });
+    });
     return true;
   }
 
@@ -141,7 +152,16 @@
     if (global.TIDM && typeof TIDM.save === 'function') {
       var _mSave = TIDM.save;
       TIDM.save = function () {
-        _mSave.apply(TIDM, arguments);
+        var ok = _mSave.apply(TIDM, arguments);
+        /* M.save 内部已落盘；此处再 touch 一次兜底（含测量次数） */
+        if (ok !== false) touch();
+        return ok;
+      };
+    }
+    if (global.TIDM && typeof TIDM.cfOk === 'function') {
+      var _cfOk = TIDM.cfOk;
+      TIDM.cfOk = function () {
+        _cfOk.apply(TIDM, arguments);
         touch();
       };
     }

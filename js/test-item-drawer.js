@@ -303,11 +303,12 @@
 
   /* ── 从宿主页面取上下文 ─────────────────────────────────────────── */
   function context() {
-    var out = { catName: '-', path: '-', sampleName: '-', modelName: '-', tests: [], sample: null, model: null };
+    var out = { catName: '-', path: '-', sampleName: '-', modelName: '-', tests: [], sample: null, model: null, sampleId: '', modelCode: '' };
     try {
       var sample = global.currentSample();
       var pageState = global.state;
       out.sample = sample;
+      out.sampleId = pageState && pageState.selectedId ? String(pageState.selectedId) : '';
       out.tests = sample.tests || [];
       var meta = global.CAT_META && pageState ? global.CAT_META[pageState.cat] : null;
       out.catName = meta ? meta.name : '-';
@@ -330,6 +331,7 @@
       if (diffYes) {
         var model = global.currentModel(sample);
         out.model = model;
+        out.modelCode = model ? String(model.code || '') : '';
         out.tests = (model && model.tests) || [];
         out.modelName = model ? (model.code + (model.name ? '（' + model.name + '）' : '')) : '-';
       } else {
