@@ -521,28 +521,40 @@
      兼容历史数据里出现过的中文写法，避免弹窗按形态分支走错导致整列值渲染为空 */
   function isIV(v) { return v && (v.mode === 'interval' || v.mode === '区间'); }
   function varSymbol(v) {
-    var m = String((v && v.label) || '').match(/([A-Za-zΑ-Ωα-ω]+)(?:\(|（|$)/);
+    var s = String((v && v.label) || '');
+    var m = s.match(/([A-Za-zΑ-Ωα-ω][A-Za-z0-9_Α-Ωα-ω]*)\s*(?:\(|（)/);
     if (m) return m[1];
-    m = String((v && v.label) || '').match(/([A-Za-z][A-Za-z0-9_]*)/);
+    m = s.match(/([A-Za-z][A-Za-z0-9_]*)/);
     return m ? m[1] : 'X';
   }
   function ivCell(c) {
     if (c && typeof c === 'object') {
       return {
-        a: c.a == null ? '' : String(c.a),
-        b: c.b == null ? '' : String(c.b),
+        a: c.a == null ? '' : String(c.a).trim(),
+        b: c.b == null ? '' : String(c.b).trim(),
         opL: c.opL || '≤',
         opR: c.opR || '≤'
       };
     }
-    return { a: c == null || c === '' ? '' : String(c), b: '', opL: '≤', opR: '≤' };
+    return { a: c == null || c === '' ? '' : String(c).trim(), b: '', opL: '≤', opR: '≤' };
   }
+  /* 单侧区间：空侧不拼比较符。例 30≤D_A / 30<D_A≤70 / 70<D_A（对齐线上） */
   function cellText(c, varDef) {
     if (c && typeof c === 'object') {
       var x = ivCell(c);
-      return x.a + x.opL + varSymbol(varDef) + x.opR + x.b;
+      var sym = varSymbol(varDef);
+      var left = x.a !== '' ? (x.a + (x.opL || '≤')) : '';
+      var right = x.b !== '' ? ((x.opR || '≤') + x.b) : '';
+      return left + sym + right;
     }
     return c == null ? '' : String(c);
+  }
+  function ivOpSelectHtml(ri, vi, which, cur, visible) {
+    return '<select class="nv-iop" data-side="' + which + '" title="' + (which === 'opL' ? '下限' : '上限') + '开闭"' +
+      (visible ? '' : ' hidden') +
+      ' onchange="TIDN.setNRow(' + ri + ',' + vi + ',\'' + which + '\',this.value)">' +
+      IV_OPS.map(function (op) { return '<option' + (op === cur ? ' selected' : '') + '>' + op + '</option>'; }).join('') +
+      '</select>';
   }
   /* 图1-图6：多行映射下因变量列随标称值类型变化
    *  单值 → 一列（列头留空）；公差 → 基准单值 / (-) 负偏差 / (+) 正偏差；
@@ -839,15 +851,13 @@
           var c = ivCell(r[vi]);
           var sym = esc(varSymbol(v));
           return '<td><span class="nv-int">' +
-            '<input type="text" value="' + esc(c.a) + '" placeholder="下限" oninput="TIDN.setNRow(' + ri + ',' + vi + ',\'a\',this.value)" />' +
-            '<select class="nv-iop" title="下限开闭" onchange="TIDN.setNRow(' + ri + ',' + vi + ',\'opL\',this.value)">' +
-              IV_OPS.map(function (op) { return '<option' + (op === c.opL ? ' selected' : '') + '>' + op + '</option>'; }).join('') +
-            '</select>' +
+            '<input type="text" value="' + esc(c.a) + '" placeholder="下限(可空)" ' +
+              'oninput="TIDN.setNRow(' + ri + ',' + vi + ',\'a\',this.value);TIDN.syncIvSide(this,\'L\')" />' +
+            ivOpSelectHtml(ri, vi, 'opL', c.opL, c.a !== '') +
             '<span class="nv-isym">' + sym + '</span>' +
-            '<select class="nv-iop" title="上限开闭" onchange="TIDN.setNRow(' + ri + ',' + vi + ',\'opR\',this.value)">' +
-              IV_OPS.map(function (op) { return '<option' + (op === c.opR ? ' selected' : '') + '>' + op + '</option>'; }).join('') +
-            '</select>' +
-            '<input type="text" value="' + esc(c.b) + '" placeholder="上限" oninput="TIDN.setNRow(' + ri + ',' + vi + ',\'b\',this.value)" />' +
+            ivOpSelectHtml(ri, vi, 'opR', c.opR, c.b !== '') +
+            '<input type="text" value="' + esc(c.b) + '" placeholder="上限(可空)" ' +
+              'oninput="TIDN.setNRow(' + ri + ',' + vi + ',\'b\',this.value);TIDN.syncIvSide(this,\'R\')" />' +
             '</span></td>';
         }
         /* 固定值：规格参数有离散选项时用下拉；计算值/实测值等自由量用输入框（对齐线上） */
@@ -972,6 +982,21 @@
       r[ci] = ivCell(r[ci]);
       r[ci][which] = v;
     } else r[ci] = v;
+  };
+  /* 空侧隐藏比较符；填入后显示并默认 ≤ */
+  N.syncIvSide = function (inp, side) {
+    if (!inp) return;
+    var wrap = inp.parentNode;
+    if (!wrap) return;
+    var sel = wrap.querySelector('select.nv-iop[data-side="op' + side + '"]');
+    if (!sel) return;
+    var has = String(inp.value || '').trim() !== '';
+    if (has) {
+      sel.removeAttribute('hidden');
+      if (!sel.value) sel.value = '≤';
+    } else {
+      sel.setAttribute('hidden', '');
+    }
   };
   N.formula = function () {
     if (global.FormulaPicker) {
