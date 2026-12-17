@@ -6,9 +6,10 @@
 (function (global) {
   'use strict';
 
-  var STORAGE_KEY = 'lims-test-item-persist-v11';
+  var STORAGE_KEY = 'lims-test-item-persist-v12';
   /* 升版遗留 key：读库时合并进来，避免「重新部署 / 升 STORAGE_KEY」后判定条件被清空 */
   var LEGACY_KEYS = [
+    'lims-test-item-persist-v11',
     'lims-test-item-persist-v10',
     'lims-test-item-persist-v9',
     'lims-test-item-persist-v8',
@@ -21,6 +22,13 @@
     'lims-test-item-persist-v1',
     'lims-test-item-persist'
   ];
+  /* YJV → YJV22：同名试验整份对齐；排除钢带铠装合并项与仅单侧存在的结构项 */
+  var YJV22_SYNC_REV = 2;
+  var YJV22_SYNC_EXCLUDE = {
+    '结构尺寸检查— 非金属护套&钢带铠装': 1,
+    '结构尺寸检查— 非金属护套': 1,
+    '结构尺寸检查— 导体&绝缘厚度&金属屏蔽': 1
+  };
   var SLICE_KEYS = [
     'name', 'code', 'fee', 'quality', 'categories', 'enabled',
     'basis', 'deviceMode', 'devices', 'process', 'req', 'remark',
@@ -96,6 +104,52 @@
     return db;
   }
 
+  /** 以 YJV 已保存配置为准，覆盖同样品下 YJV22 同名试验（排除钢带铠装等） */
+  function syncYjv22FromYjv(db) {
+    if (!db || !db.items) return false;
+    if (db._yjv22SyncedFromYjvRev === YJV22_SYNC_REV) return false;
+    var yjvBySampleName = {};
+    Object.keys(db.items).forEach(function (scope) {
+      var parts = String(scope).split('::');
+      if (parts.length < 3 || parts[1] !== 'YJV') return;
+      var st = db.items[scope] && db.items[scope].state;
+      if (!st || !st.name || YJV22_SYNC_EXCLUDE[st.name]) return;
+      yjvBySampleName[parts[0] + '::' + st.name] = scope;
+    });
+    var changed = false;
+    Object.keys(db.items).forEach(function (scope) {
+      var parts = String(scope).split('::');
+      if (parts.length < 3 || parts[1] !== 'YJV22') return;
+      var st = db.items[scope] && db.items[scope].state;
+      if (!st || !st.name || YJV22_SYNC_EXCLUDE[st.name]) return;
+      var srcScope = yjvBySampleName[parts[0] + '::' + st.name];
+      if (!srcScope || !db.items[srcScope] || !db.items[srcScope].state) return;
+      db.items[scope] = {
+        updatedAt: Date.now(),
+        state: clone(db.items[srcScope].state)
+      };
+      changed = true;
+    });
+    /* YJV 已有、YJV22 尚未落盘的同名试验：按 YJV 的 code/name 写入 YJV22 键 */
+    Object.keys(yjvBySampleName).forEach(function (sampleNameKey) {
+      var srcScope = yjvBySampleName[sampleNameKey];
+      var src = db.items[srcScope];
+      if (!src || !src.state) return;
+      var sample = String(sampleNameKey).split('::')[0];
+      var tid = String(src.state.code || src.state.name || '').trim();
+      if (!tid) return;
+      var dstScope = sample + '::YJV22::' + tid;
+      if (db.items[dstScope]) return;
+      db.items[dstScope] = {
+        updatedAt: Date.now(),
+        state: clone(src.state)
+      };
+      changed = true;
+    });
+    db._yjv22SyncedFromYjvRev = YJV22_SYNC_REV;
+    return changed;
+  }
+
   function readDb() {
     try {
       var raw = global.localStorage.getItem(STORAGE_KEY);
@@ -105,9 +159,15 @@
         if (parsed && typeof parsed === 'object') db = parsed;
       }
       if (!db.items || typeof db.items !== 'object') db.items = {};
-      return migrateLegacy(db);
+      db = migrateLegacy(db);
+      if (syncYjv22FromYjv(db)) {
+        try { global.localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) {}
+      }
+      return db;
     } catch (e) {
-      return migrateLegacy({ items: {} });
+      var empty = migrateLegacy({ items: {} });
+      syncYjv22FromYjv(empty);
+      return empty;
     }
   }
 
@@ -158,10 +218,21 @@
     /* 四项机械/热延伸/收缩：落盘时打上种子包版本，避免下次误强制重灌 */
     if (RESEED_TESTS[st.name]) st._seedPackRev = SEED_PACK_REV;
     var db = readDb();
+    var snap = snapshot(st);
     db.items[key] = {
       updatedAt: Date.now(),
-      state: snapshot(st)
+      state: snap
     };
+    /* 保存 YJV 时同步镜像到 YJV22 同名试验（钢带铠装等排除项除外） */
+    if (modelKey(ctx) === 'YJV' && st.name && !YJV22_SYNC_EXCLUDE[st.name]) {
+      var tid = String(st.code || st.name || '').trim();
+      if (tid) {
+        db.items[sampleId(ctx) + '::YJV22::' + tid] = {
+          updatedAt: Date.now(),
+          state: clone(snap)
+        };
+      }
+    }
     return writeDb(db);
   }
 
@@ -171,8 +242,24 @@
     if (!st) return null;
     var key = scopeKey(ctx, st);
     if (!key) return null;
-    var rec = readDb().items[key];
-    return rec && rec.state ? clone(rec.state) : null;
+    var db = readDb();
+    var rec = db.items[key];
+    if (rec && rec.state) return clone(rec.state);
+    /* YJV22 无独立存档时回落 YJV 同名试验 */
+    if (modelKey(ctx) === 'YJV22' && st.name && !YJV22_SYNC_EXCLUDE[st.name]) {
+      var yjvKey = sampleId(ctx) + '::YJV::' + String(st.code || st.name || '').trim();
+      var yjvRec = db.items[yjvKey];
+      if (yjvRec && yjvRec.state && yjvRec.state.name === st.name) return clone(yjvRec.state);
+      var hit = null;
+      Object.keys(db.items).forEach(function (scope) {
+        var parts = String(scope).split('::');
+        if (parts.length < 3 || parts[1] !== 'YJV' || parts[0] !== sampleId(ctx)) return;
+        var s = db.items[scope] && db.items[scope].state;
+        if (s && s.name === st.name) hit = s;
+      });
+      if (hit) return clone(hit);
+    }
+    return null;
   }
 
   function apply(st, ctx) {
