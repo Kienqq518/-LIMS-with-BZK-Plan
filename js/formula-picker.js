@@ -664,6 +664,47 @@
       var item = global.FormulaStore.get(st.selectedId);
       if (!item) return;
       var f = item.formula, v = item.currentVer;
+      /* 提交前把 mapping 键对齐到当前符号表（Dc→D_c），并补齐结果/常量行 */
+      if (global.FormulaStore.reconcileSymbols) global.FormulaStore.reconcileSymbols(f.id);
+      item = global.FormulaStore.get(f.id) || item;
+      v = item.currentVer || v;
+      var syms = (v && v.symbols) || [];
+      var results = resultSymKeys(v.humanExpr || v.normalExpr || v.sourceText, syms);
+      function normK(k) { return String(k || '').replace(/_/g, '').toLowerCase(); }
+      function findOld(key) {
+        if (st.mapping[key]) return st.mapping[key];
+        var nk = normK(key), hit = null;
+        Object.keys(st.mapping || {}).forEach(function (ok) {
+          if (!hit && normK(ok) === nk) hit = st.mapping[ok];
+        });
+        return hit;
+      }
+      var aligned = {};
+      syms.forEach(function (sym) {
+        if (!sym || !sym.key) return;
+        if (results[sym.key]) {
+          aligned[sym.key] = resultBind();
+          return;
+        }
+        if (isConstSym(sym)) {
+          aligned[sym.key] = { targetKind: '常量', targetName: sym.constValue || sym.key, status: '常量' };
+          return;
+        }
+        var old = findOld(sym.key);
+        if (old && old.targetName && old.status !== '公式结果') aligned[sym.key] = old;
+        else aligned[sym.key] = { targetTest: curTest, targetKind: '', targetName: '', status: '未映射' };
+      });
+      /* 保留符号表外的结果 token（仅展示用） */
+      Object.keys(st.mapping || {}).forEach(function (k) {
+        if (!aligned[k] && st.mapping[k] && st.mapping[k].status === '公式结果') aligned[k] = st.mapping[k];
+      });
+      st.mapping = aligned;
+      var allMapped = syms.every(function (sym) {
+        if (!sym || !sym.key) return true;
+        if (results[sym.key] || isConstSym(sym)) return true;
+        var m = aligned[sym.key];
+        return !!(m && (m.status === '常量' || m.status === '公式结果' || m.targetName));
+      });
       /* 条件映射多条规则共用同一 targetName 时，必须带 ruleId，否则后写覆盖前写 → 引用数变 0 */
       var refKey = curSample + '|' + curTest + '|' + (opts.slot || '公式') + '|' + (opts.targetName || '未命名');
       if (opts.ruleId) refKey += '|' + opts.ruleId;
@@ -672,10 +713,17 @@
       if (prev && prev.refKey && prev.refKey !== refKey && global.FormulaStore.removeRef) {
         global.FormulaStore.removeRef(prev.refKey);
       } else if (prev && prev.formulaId && prev.formulaId !== f.id && opts.ruleId && global.FormulaStore.removeRef) {
-        var oldKey = curSample + '|' + curTest + '|' + (opts.slot || '公式') + '|' + (opts.targetName || '未命名') + '|' + opts.ruleId;
-        /* 同 ruleId 会 upsert 覆盖；若旧 key 无 ruleId（历史），按旧口径清掉 */
         var legacyKey = curSample + '|' + curTest + '|' + (opts.slot || '公式') + '|' + (opts.targetName || '未命名');
         if (legacyKey !== refKey) global.FormulaStore.removeRef(legacyKey);
+      }
+      /* 清掉同试验同参数的其它 sampleName 旧引用，避免 listRefs 命中过期「待补映射」 */
+      if (global.FormulaStore.listRefs && global.FormulaStore.removeRef) {
+        global.FormulaStore.listRefs(f.id).forEach(function (r) {
+          if (!r || r.refKey === refKey) return;
+          if (r.targetName === (opts.targetName || '未命名') && r.testItemName === curTest && r.slot === (opts.slot || '计算参数')) {
+            global.FormulaStore.removeRef(r.refKey);
+          }
+        });
       }
       global.FormulaStore.upsertRef({
         refKey: refKey,
@@ -685,8 +733,8 @@
         testItemName: curTest,
         slot: opts.slot || '计算参数',
         targetName: opts.targetName || '未命名',
-        status: '有效',
-        mapping: st.mapping,
+        status: allMapped ? '有效' : '待补映射',
+        mapping: aligned,
         ruleId: opts.ruleId || ''
       });
       close();
@@ -698,7 +746,7 @@
           normalExpr: v.normalExpr,
           humanExpr: v.humanExpr,
           binding: bindingMode,
-          mapping: st.mapping,
+          mapping: aligned,
           refKey: refKey,
           ruleId: opts.ruleId || '',
           formula: '[' + f.id + ' v' + f.currentVersion + '] ' + f.name + '：' + (v.humanExpr || v.normalExpr)

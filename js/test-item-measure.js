@@ -624,6 +624,80 @@
     return '<input type="text" value="' + esc(roundSummary(p.round)) + '" disabled />' +
       '<a class="link ms-ed" onclick="TIDM.openRound(\'' + kind + '\',' + gi + ',' + pi + ')"><i class="fa fa-pencil"></i></a>';
   }
+  /** 去掉下划线后比较：Dc ↔ D_c、dL ↔ d_L，避免纠偏符号键后误报待补映射 */
+  function normMapKey(k) {
+    return String(k || '').replace(/_/g, '').toLowerCase();
+  }
+  function isMappedEntry(m) {
+    if (!m) return false;
+    if (m.status === '常量' || m.status === '公式结果') return true;
+    return !!m.targetName;
+  }
+  function lookupMapped(mapObj, key) {
+    if (!mapObj || !key) return null;
+    if (isMappedEntry(mapObj[key])) return mapObj[key];
+    var nk = normMapKey(key);
+    var hit = null;
+    Object.keys(mapObj).forEach(function (k) {
+      if (hit) return;
+      if (normMapKey(k) === nk && isMappedEntry(mapObj[k])) hit = mapObj[k];
+    });
+    return hit;
+  }
+  function mergeMappings(a, b) {
+    var out = {};
+    [a, b].forEach(function (src) {
+      if (!src) return;
+      Object.keys(src).forEach(function (k) {
+        var row = src[k];
+        if (!isMappedEntry(row)) return;
+        if (!out[k] || !isMappedEntry(out[k])) out[k] = row;
+      });
+    });
+    return out;
+  }
+  /** 人可读/规范公式「=」左侧结果符号：不算入待映射 */
+  function resultKeysFromExpr(expr, syms) {
+    var s = String(expr || '');
+    var eq = s.search(/[=＝]/);
+    if (eq < 0) return {};
+    var left = s.slice(0, eq);
+    var out = {};
+    (syms || []).forEach(function (sym) {
+      var key = sym && sym.key;
+      if (!key) return;
+      var escRe = String(key).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      var re = new RegExp('(^|[^A-Za-z0-9_Α-Ωα-ω])' + escRe + '([^A-Za-z0-9_Α-Ωα-ω₀-₉]|$)');
+      if (re.test(left)) out[key] = true;
+    });
+    /* 左侧 token 本身（符号表未收录时） */
+    var leftTok = left.replace(/\s+/g, '');
+    if (leftTok && !/^[0-9.]+$/.test(leftTok)) out[leftTok] = true;
+    return out;
+  }
+  function pickLiveRef(refs, p, curSample, curTest) {
+    var cands = (refs || []).filter(function (r) {
+      return r && r.targetName === p.name && (!curTest || r.testItemName === curTest);
+    });
+    if (!cands.length) {
+      cands = (refs || []).filter(function (r) {
+        return r && r.targetName === p.name && r.sampleName === curSample;
+      });
+    }
+    if (!cands.length) return null;
+    cands.sort(function (a, b) {
+      var as = a.sampleName === curSample ? 1 : 0;
+      var bs = b.sampleName === curSample ? 1 : 0;
+      if (bs !== as) return bs - as;
+      var av = a.status === '有效' ? 1 : 0;
+      var bv = b.status === '有效' ? 1 : 0;
+      if (bv !== av) return bv - av;
+      var am = a.mapping ? Object.keys(a.mapping).length : 0;
+      var bm = b.mapping ? Object.keys(b.mapping).length : 0;
+      return bm - am;
+    });
+    return cands[0];
+  }
   function mappingState(p) {
     if (!p || p.calcType !== '算术表达式型' || !p.expr || !p.expr.formula) return { needMap: false, unmapped: 0 };
     var ref = p.expr.formulaRef || null;
@@ -631,37 +705,32 @@
     var fId = ref && ref.formulaId;
     var curSample = (TID.ctx && TID.ctx.sampleName) || '电力电缆';
     var curTest = (TID.state && TID.state.name) || '';
-    var liveRef = null;
-    if (fId) {
-      var refs = global.FormulaStore.listRefs(fId);
-      for (var i = 0; i < refs.length; i++) {
-        if (refs[i].targetName === p.name && (!curTest || refs[i].testItemName === curTest)) { liveRef = refs[i]; break; }
-      }
-      if (!liveRef && refs.length) {
-        for (var j = 0; j < refs.length; j++) {
-          if (refs[j].targetName === p.name && refs[j].sampleName === curSample) { liveRef = refs[j]; break; }
-        }
-      }
-    }
-    var mapObj = (liveRef && liveRef.mapping) || (ref && ref.mapping) || null;
-    if (liveRef && liveRef.status === '待补映射') {
-      var cnt = 0;
-      if (mapObj) Object.keys(mapObj).forEach(function (k) { if (!mapObj[k] || !mapObj[k].targetName) cnt++; });
-      return { needMap: true, unmapped: cnt || 1, liveRef: liveRef };
-    }
-    if (fId) {
-      var item = global.FormulaStore.get(fId);
-      var syms = (item && item.currentVer && item.currentVer.symbols) || [];
-      if (syms.length) {
-        var missing = 0;
-        syms.forEach(function (s) {
-          if (s.kind === '常量' || s.kind === '数值' || s.defaultType === '常量') return;
-          if (!mapObj || !mapObj[s.key] || !mapObj[s.key].targetName) missing++;
-        });
-        if (missing > 0) return { needMap: true, unmapped: missing, liveRef: liveRef };
-      }
-    }
-    return { needMap: false, unmapped: 0, liveRef: liveRef };
+    var liveRef = fId ? pickLiveRef(global.FormulaStore.listRefs(fId), p, curSample, curTest) : null;
+    /* 抽屉内已保存的 mapping 与公式库引用合并，避免纠偏后键名漂移 / 旧引用 status 卡住 */
+    var mapObj = mergeMappings(ref && ref.mapping, liveRef && liveRef.mapping);
+    if (!fId) return { needMap: false, unmapped: 0, liveRef: liveRef };
+    var item = global.FormulaStore.get(fId);
+    var ver = item && item.currentVer;
+    var syms = (ver && ver.symbols) || [];
+    if (!syms.length) return { needMap: false, unmapped: 0, liveRef: liveRef };
+    var results = resultKeysFromExpr(
+      (ver && (ver.humanExpr || ver.normalExpr || ver.sourceText)) || (ref && (ref.humanExpr || ref.normalExpr)) || '',
+      syms
+    );
+    var missing = 0;
+    syms.forEach(function (s) {
+      if (!s || !s.key) return;
+      if (s.kind === '常量' || s.kind === '数值' || s.defaultType === '常量') return;
+      if (results[s.key] || results[normMapKey(s.key)]) return;
+      /* 结果符号纠偏后 Dc→D_c：两侧 normalize 后再比 */
+      var isResult = false;
+      Object.keys(results).forEach(function (rk) {
+        if (normMapKey(rk) === normMapKey(s.key)) isResult = true;
+      });
+      if (isResult) return;
+      if (!lookupMapped(mapObj, s.key)) missing++;
+    });
+    return { needMap: missing > 0, unmapped: missing, liveRef: liveRef };
   }
 
   function calcCell(gi, pi, p) {
