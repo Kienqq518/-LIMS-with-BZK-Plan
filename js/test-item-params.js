@@ -107,11 +107,15 @@
       nominal: ['金属屏蔽标称截面积S_m(mm²)', '外护套标称厚度t_os(mm)']
     },
     '结构尺寸检查— 非金属护套&钢带铠装': {
-      measured: ['钢带厚度t_a(mm)', '外护套各点厚度t_n(mm)'],
-      computed: ['钢带平均厚度t_a_avg(mm)', '外护套厚度最小值t_s,min(mm)'],
+      measured: ['钢带实测厚度t_a(mm)', '铠装宽度(mm)', '钢带间隙宽度 1(mm)', '钢带间隙宽度 2(mm)', '钢带间隙宽度 3(mm)',
+        '钢带间隙宽度 4(mm)', '钢带间隙宽度 5(mm)', '金属屏蔽层金属带包裹方式', '金属带根数n_s(根)', '外护套各测量点厚度tₛᵢ(mm)'],
+      computed: ['钢带平均厚度t_a_avg(mm)', '间隙率 1(%)', '间隙率 2(%)', '间隙率 3(%)', '间隙率 4(%)', '间隙率 5(%)', '间隙率平均值(%)',
+        '金属屏蔽标称截面积S_m(mm²)', '绝缘线芯假设直径D_c(mm)', '缆芯假设直径D_f(mm)', '内衬层假设直径D_B(mm)',
+        '隔离套标称厚度t_ss(mm)', '隔离套假设直径D_s(mm)', '包带垫层假设直径D_Lb(mm)', '铠装前综合假设直径D_A(mm)',
+        '铠装后假设直径D_after(mm)', '挤包外护套前假设直径D_os(mm)', '外护套厚度最小值t_s,min(mm)'],
       preset: ['导体假设直径d_L(mm)', '线缆成缆系数K', '屏蔽总厚度t_s_total(mm)', '金属屏蔽层直径增量Δd_S(mm)',
-        '绝缘标称厚度t_in(mm)', '内衬层厚度系数t_B', '附加垫层直径增量ΔD_pad(mm)'],
-      nominal: ['钢带标称厚度(mm)', '外护套标称厚度t_os(mm)']
+        '绝缘标称厚度t_in(mm)', '内衬层厚度系数t_B(mm)', '附加垫层直径增量ΔD_pad(mm)'],
+      nominal: ['钢带铠装标称厚度t_b(mm)', '钢带铠装最大允许间隙率(%)', '外护套标称厚度t_os(mm)']
     }
   };
   PARAM_POOL['非金属护套老化前的机械性能试验'] = PARAM_POOL['非金属护套老化前机械性能'];
@@ -203,10 +207,24 @@
     ['25', '1.2'], ['35', '1.4'], ['50', '1.7'], ['70', '2.0'], ['95', '2.4'],
     ['120', '2.7'], ['150', '3.0'], ['185', '4.0'], ['240', '5.0'], ['300', '6.0']
   ];
+  /* 线上 YJV22 铠装项：Δd_S 按本项「金属屏蔽标称截面积」离散映射 */
+  var ROWS_SM_DS = [
+    ['1.5', '0.5'], ['2.5', '0.5'], ['4', '0.5'], ['6', '0.6'], ['10', '0.8'], ['16', '1.1'],
+    ['25', '1.2'], ['35', '1.4'], ['50', '1.7'], ['70', '2.0'], ['95', '2.4'],
+    ['120', '2.7'], ['150', '3.0'], ['180', '4.0'], ['240', '5.0'], ['300', '6.0']
+  ];
   function mapSpecS(rows) {
     return {
       mappingOn: true, mappingType: '离散映射',
       vars: { spec: ['导体标称截面积S(mm²)'], preset: { test: '', params: [] }, measured: { test: '', params: [] }, computed: { test: '', params: [] } },
+      rows: rows.map(function (r) { return r.slice(); })
+    };
+  }
+  function mapComputed(rows, testName, paramName) {
+    return {
+      mappingOn: true, mappingType: '离散映射',
+      vars: { spec: [], preset: { test: '', params: [] }, measured: { test: '', params: [] },
+        computed: { test: testName || '', params: paramName ? [paramName] : [] } },
       rows: rows.map(function (r) { return r.slice(); })
     };
   }
@@ -365,18 +383,93 @@
         mappingOn: false, fixedValue: '2.16', rows: [] },
       shieldThicknessCond({
         subItem: '非金属护套厚度测量', sort: 10,
-        /* 绕包方式挂在「非金属护套」实测；搭盖率均值挂在「金属屏蔽」计算值 */
-        rules: shieldThicknessCondRules('结构尺寸检查— 非金属护套', '结构尺寸检查— 金属屏蔽')
+        /* 绕包方式为本项实测；纵包分支仍参考金属屏蔽搭盖率均值 */
+        rules: [
+          {
+            logic: '当满足所有条件时',
+            ifs: [{
+              test: '结构尺寸检查— 非金属护套&钢带铠装', kind: '实测值',
+              varName: '金属屏蔽层金属带包裹方式', op: '包含',
+              targets: ['单根金属带重叠绕包', '双层金属带间隙绕包'],
+              target: '单根金属带重叠绕包、双层金属带间隙绕包'
+            }],
+            thenVar: '屏蔽总厚度', thenMode: '公式计算', thenValue: '',
+            formula: '2*t_s_nom(mm)', round: { mode: '四舍六入五成双', digits: 1, interval: '0.01', direct: '' }
+          },
+          {
+            logic: '按条件连接',
+            ifs: [
+              {
+                test: '结构尺寸检查— 非金属护套&钢带铠装', kind: '实测值',
+                varName: '金属屏蔽层金属带包裹方式', op: '包含',
+                targets: ['金属带纵包'], target: '金属带纵包'
+              },
+              {
+                join: '且', test: '结构尺寸检查— 金属屏蔽', kind: '计算值',
+                varName: '搭盖率平均值η_avg(%)', op: '≥', target: '30'
+              }
+            ],
+            thenVar: '屏蔽总厚度', thenMode: '公式计算', thenValue: '',
+            formula: '2*t_s_nom(mm)', round: { mode: '四舍六入五成双', digits: 1, interval: '0.01', direct: '' }
+          },
+          {
+            logic: '按条件连接',
+            ifs: [
+              {
+                test: '结构尺寸检查— 非金属护套&钢带铠装', kind: '实测值',
+                varName: '金属屏蔽层金属带包裹方式', op: '包含',
+                targets: ['金属带纵包'], target: '金属带纵包'
+              },
+              {
+                join: '且', test: '结构尺寸检查— 金属屏蔽', kind: '计算值',
+                varName: '搭盖率平均值η_avg(%)', op: '<', target: '30'
+              }
+            ],
+            thenVar: '屏蔽总厚度', thenMode: '公式计算', thenValue: '',
+            formula: '2*t_s_nom(mm)', round: { mode: '四舍六入五成双', digits: 1, interval: '0.01', direct: '' }
+          }
+        ]
       }),
       Object.assign({ name: '金属屏蔽层直径增量', subItem: '非金属护套厚度测量', symbol: 'Δd_S', unit: 'mm', show: true, sort: 12, remark: '' },
-        mapSpecS(ROWS_DS)),
+        mapComputed(ROWS_SM_DS, '结构尺寸检查— 非金属护套&钢带铠装', '金属屏蔽标称截面积S_m(mm²)')),
       { name: '绝缘标称厚度', subItem: '非金属护套厚度测量', symbol: 't_in', unit: 'mm', show: true, sort: 13, remark: '',
         mappingOn: false, fixedValue: '4.5', rows: [] },
-      { name: '内衬层厚度系数', subItem: '非金属护套厚度测量', symbol: 't_B', unit: '', show: true, sort: 16, remark: '',
-        mappingOn: true, mappingType: '条件映射', fixedValue: '', rules: [], rows: [],
-        vars: { spec: [], preset: { test: '', params: [] }, measured: { test: '', params: [] }, computed: { test: '', params: [] } } },
+      { name: '内衬层厚度系数', subItem: '非金属护套厚度测量', symbol: 't_B', unit: 'mm', show: true, sort: 16, remark: '',
+        mappingOn: true, mappingType: '条件映射', fixedValue: '', rows: [],
+        vars: { spec: [], preset: { test: '', params: [] }, measured: { test: '', params: [] },
+          computed: { test: '结构尺寸检查— 非金属护套&钢带铠装', params: ['缆芯假设直径D_f(mm)'] } },
+        rules: [
+          {
+            logic: '当满足所有条件时',
+            ifs: [{ test: '结构尺寸检查— 非金属护套&钢带铠装', kind: '计算值', varName: '缆芯假设直径D_f(mm)', op: '≤', target: '40' }],
+            thenVar: '内衬层厚度系数', thenMode: '固定值', thenValue: '0.4', formula: '',
+            round: { mode: '四舍六入五成双', digits: 1, interval: '0.01', direct: '' }
+          },
+          {
+            logic: '当满足所有条件时',
+            ifs: [{ test: '结构尺寸检查— 非金属护套&钢带铠装', kind: '计算值', varName: '缆芯假设直径D_f(mm)', op: '>', target: '40' }],
+            thenVar: '内衬层厚度系数', thenMode: '固定值', thenValue: '0.6', formula: '',
+            round: { mode: '四舍六入五成双', digits: 1, interval: '0.01', direct: '' }
+          }
+        ] },
       { name: '附加垫层直径增量', subItem: '非金属护套厚度测量', symbol: 'ΔD_pad', unit: 'mm', show: true, sort: 21, remark: '',
-        mappingOn: false, fixedValue: '', rows: [] }
+        mappingOn: true, mappingType: '条件映射', fixedValue: '', rows: [],
+        vars: { spec: [], preset: { test: '', params: [] }, measured: { test: '', params: [] },
+          computed: { test: '结构尺寸检查— 非金属护套&钢带铠装', params: ['包带垫层假设直径D_Lb(mm)'] } },
+        rules: [
+          {
+            logic: '当满足所有条件时',
+            ifs: [{ test: '结构尺寸检查— 非金属护套&钢带铠装', kind: '计算值', varName: '包带垫层假设直径D_Lb(mm)', op: '≤', target: '29.0' }],
+            thenVar: '附加垫层直径增量', thenMode: '固定值', thenValue: '1.0', formula: '',
+            round: { mode: '四舍六入五成双', digits: 1, interval: '0.01', direct: '' }
+          },
+          {
+            logic: '当满足所有条件时',
+            ifs: [{ test: '结构尺寸检查— 非金属护套&钢带铠装', kind: '计算值', varName: '包带垫层假设直径D_Lb(mm)', op: '>', target: '29.0' }],
+            thenVar: '附加垫层直径增量', thenMode: '固定值', thenValue: '1.6', formula: '',
+            round: { mode: '四舍六入五成双', digits: 1, interval: '0.01', direct: '' }
+          }
+        ] }
     ]
   };
 

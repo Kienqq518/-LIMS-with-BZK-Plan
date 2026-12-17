@@ -362,17 +362,26 @@
           multi: false, type: '最大值', v: { maxOp: '≤', max: '4' } }
       ] }
     ],
+    /* 线上 YJV22 jgcc3b：钢带铠装标称厚度按 D_A 查表；另有最大允许间隙率 */
     '结构尺寸检查— 非金属护套&钢带铠装': [
       { sub: '金属铠装', items: [
-        { name: '钢带标称厚度', symbol: 't_b', unit: 'mm', remark: '按铠装前假设直径 D_A 查 GB/T 12706.2 表11',
-          multi: false, type: '单值', v: { single: '0.5' } }
+        { name: '钢带铠装标称厚度', symbol: 't_b', unit: 'mm',
+          remark: '按铠装前综合假设直径 D_A 查 GB/T 12706.2 表11：D_A≤30→0.2；30<D_A≤70→0.5；D_A>70→0.8',
+          multi: false, type: '单值', v: { single: '0.5' } },
+        { name: '钢带铠装最大允许间隙率', symbol: '', unit: '%', remark: '',
+          multi: false, type: '最大值', v: { maxOp: '≤', max: '50' } }
       ] },
-      { sub: '非金属护套', items: [
+      { sub: '非金属护套厚度测量', items: [
         { name: '外护套标称厚度', symbol: 't_os', unit: 'mm',
           remark: 't_os = 0.035×D_os + 1.0（mm）',
           multi: false, type: '公式',
           v: { formula: '[F-007 v1] 外护套标称厚度：t_os = 0.035 × D_os + 1.0',
-               formulaRef: { formulaId: 'F-007', version: 1, formulaName: '外护套标称厚度' },
+               formulaRef: { formulaId: 'F-007', version: 1, formulaName: '外护套标称厚度',
+                 mapping: {
+                   '0.035': { targetKind: '常量', targetName: '0.035', status: '常量' },
+                   D_os: { targetTest: '结构尺寸检查— 非金属护套&钢带铠装', targetKind: '计算值', targetName: '挤包外护套前假设直径D_os(mm)', status: '自动匹配' },
+                   '1.0': { targetKind: '常量', targetName: '1.0', status: '常量' }
+                 } },
                round: { condOn: true, base: { mode: '四舍六入五成双', digits: 1, interval: '0.01', direct: '' }, rules: [
                  { logic: '当满足所有条件时', ifs: [{ kind: '计算参数', varName: '外护套标称厚度t_os(mm)', op: '<', target: '1.8' }],
                    then: { mode: '直接取值', digits: 1, interval: '0.01', direct: '1.8' } },
@@ -1209,12 +1218,14 @@
       '金属铠装': {
         conditions: [
           { side: '标称值对比', leftType: '计算值', left: '钢带平均厚度t_a_avg(mm)', cmp: '≥',
-            right: '钢带标称厚度(mm)', rightKind: '单值',
-            rightPct: { pct: '90', sign: '', val: '' } }
+            right: '钢带铠装标称厚度(mm)', rightKind: '单值',
+            rightPct: { pct: '90', sign: '', val: '' } },
+          { side: '标称值对比', leftType: '计算值', left: '间隙率平均值(%)', cmp: '≤',
+            right: '钢带铠装最大允许间隙率(%)', rightKind: '最大值' }
         ],
         conclusions: [{ value: '合格', logic: '当满足所有条件时' }, { value: '不合格', logic: '不满足任一条件时' }]
       },
-      '非金属护套': {
+      '非金属护套厚度测量': {
         conditions: [
           { side: '标称值对比', leftType: '计算值', left: '外护套厚度最小值t_s,min(mm)', cmp: '≥',
             right: '外护套标称厚度(mm)', rightKind: '公式',
@@ -1282,7 +1293,7 @@
     ruleMode: '判定对比',
     conditions: [
       { source: '金属铠装-结论', op: '包含', values: ['合格'] },
-      { source: '非金属护套-结论', op: '包含', values: ['合格'] }
+      { source: '非金属护套厚度测量-结论', op: '包含', values: ['合格'] }
     ],
     conclusions: [
       { value: '合格', logic: '当满足所有条件时' },

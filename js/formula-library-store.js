@@ -10,7 +10,7 @@
 (function (global) {
   'use strict';
 
-  var STORAGE_KEY = 'lims_formula_library_v7';
+  var STORAGE_KEY = 'lims_formula_library_v8';
   var LEGACY_KEYS = [
     'lims_formula_library_v6',
     'lims_formula_library_v5',
@@ -358,9 +358,6 @@
     var target = String(r.targetName || '');
     if (/结构尺寸检查\s+[—–-]/.test(test)) return true;
     if (DIRTY_TARGET_NAMES[target]) return true;
-    /* 钢带铠装项种子无「线芯/绝缘线芯假设直径」计算参数，历史误挂引用一律清掉 */
-    if (test.indexOf('非金属护套&钢带铠装') >= 0 &&
-        (target === '线芯假设直径' || target === '绝缘线芯假设直径')) return true;
     return false;
   }
 

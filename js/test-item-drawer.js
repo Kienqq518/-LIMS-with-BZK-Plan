@@ -143,17 +143,20 @@
     '结构尺寸检查— 非金属护套&钢带铠装': {
       code: 'jgcc3b', fee: '0', quality: '',
       categories: ['型式试验', '抽样试验'],
-      basis: [{ std: STD_12706_2, clause: '17.8、17.5.3' }, { std: STD_2951_11, clause: '' }],
+      basis: [
+        { std: STD_2951_11, clause: '8.2' },
+        { std: STD_12706_2, clause: '13,14.3,17.7-17.8,附录A' }
+      ],
       deviceMode: '设备', devices: [EQ.ybkc02],
-      process: '',
-      req: '钢带平均厚度 ≥ 标称×90%；外护套最小厚度 ≥ 标称×80%-0.2mm',
+      process: '整缆截取约 100mm 试样，逐层剥开外护套，暴露钢带铠装层进行子项1测量；另制备截面用于外护套厚度测量（子项2）。检测对象为整缆，试样数量为 1个。\n金属铠装（钢带厚度）：\n使用具有两个直径 5mm 平测头、精度 ±0.01mm 的千分尺，沿圆周方向均匀选取 3处，逐处测量钢带厚度 t_a，保留 2位小数。\n对带宽 ≤40mm 的钢带，在宽度中央测量厚度；对更宽的带子，在距每一边缘 20mm 处测量，取平均值作为钢带厚度。（依据 GB/T 12706 第17.7.2节）\n非金属护套厚度：\n在制备好的整缆横截面上，沿圆周方向均匀选取 6个测量点，使用投影仪或显微测厚仪逐点测量外护套厚度 tₛᵢ（i=1~6），保留 2位小数。',
+      req: '子项1（金属铠装—钢带）：\n钢带铠装标称厚度依据 GB/T 12706.2—2020 表11，按铠装前假设直径 D_A 查取（≤30mm→0.2mm；>30mm~≤70mm→0.5mm；>70mm→0.8mm）。钢带平均厚度实测值 t_a_avg 不应小于标称厚度的 90%，即 t_a_avg ≥ t_b × 90%。出处：GB/T 12706.2—2020 第17.8节。\n子项2（非金属护套）：\n外护套标称厚度 t_os 按公式 t_os = 0.035 × D_os + 1.0（mm）计算，3芯电缆计算值小于1.8mm时取1.8mm。外护套厚度最小测量值 t_s,min 不应小于规定标称值的80%再减去0.2mm，即 t_s,min ≥ t_os × 80% - 0.2（mm）。出处：GB/T 12706.2—2020 第14.3节、第17.5.3节、附录A。',
       remark: '铜芯：YJV22、YJV23；铝芯：YJLV22（钢带铠装代号22/23）',
       hasSubItems: true,
       subItems: [
-        { name: '金属铠装', code: 'jgcc3b_a', req: '钢带平均厚度 t_a_avg ≥ 标称厚度 t_b × 90%' },
-        { name: '非金属护套', code: 'jgcc3b_s', req: '外护套最小厚度 t_s,min ≥ t_os × 80% - 0.2mm' }
+        { name: '金属铠装', code: 'jgcc3b_kz', req: '钢带平均厚度 t_a_avg ≥ 标称厚度 t_b × 90%；间隙率平均值 ≤ 钢带铠装最大允许间隙率（≤50%）' },
+        { name: '非金属护套厚度测量', code: 'jgcc3b_hthdcl', req: '外护套最小厚度 t_s,min ≥ t_os × 80% - 0.2mm' }
       ],
-      makeSample: true, sampleSegments: 1, segFlag: false, specimenQty: 1, specimenCode: '',
+      makeSample: true, sampleSegments: 1, segFlag: true, specimenQty: 1, specimenCode: '',
       coreMode: '整缆'
     },
     'XLPE绝缘的收缩试验': {

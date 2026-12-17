@@ -94,12 +94,25 @@
       P1('金属屏蔽层根数', 'jgcc3a', { symbol: 'n_s', unit: '根', times: 1 }),
       P1('外护套各点厚度', 'jgcc3a', { symbol: 't_n', unit: 'mm', times: 6, round: mkRound('四舍六入五成双') })
     ] }],
+    /* 线上 YJV22 jgcc3b：金属铠装 + 非金属护套厚度测量 */
     '结构尺寸检查— 非金属护套&钢带铠装': [
       { sub: '金属铠装', params: [
-        P1('钢带厚度', 'jgcc3b_ta', { symbol: 't_a', unit: 'mm', times: 3, round: mkRound('四舍六入五成双', 2) })
+        P1('钢带实测厚度', 'jgcc3b_ab_t', { symbol: 't_a', unit: 'mm', times: 2, round: mkRound('四舍六入五成双', 2) }),
+        P1('铠装宽度', 'jgcc3b_ab_w', { unit: 'mm', times: 1, round: mkRound('四舍五入', 1) }),
+        P1('钢带间隙宽度 1', 'jgcc3b_ab_g1', { unit: 'mm', times: 1, round: mkRound('四舍五入', 1) }),
+        P1('钢带间隙宽度 2', 'jgcc3b_ab_g2', { unit: 'mm', times: 1, round: mkRound('四舍五入', 1) }),
+        P1('钢带间隙宽度 3', 'jgcc3b_ab_g3', { unit: 'mm', times: 1, round: mkRound('四舍五入', 1) }),
+        P1('钢带间隙宽度 4', 'jgcc3b_ab_g4', { unit: 'mm', times: 1, round: mkRound('四舍五入', 1) }),
+        P1('钢带间隙宽度 5', 'jgcc3b_ab_g5', { unit: 'mm', times: 1, round: mkRound('四舍五入', 1) })
       ] },
-      { sub: '非金属护套', params: [
-        P1('外护套各点厚度', 'jgcc3b_tn', { symbol: 't_n', unit: 'mm', times: 6, round: mkRound('四舍六入五成双', 2) })
+      { sub: '非金属护套厚度测量', params: [
+        P1('金属屏蔽层金属带包裹方式', 'jgcc3b_shield_wrap', {
+          type: '下拉选项',
+          options: ['单根金属带重叠绕包', '金属带纵包', '双层金属带间隙绕包'],
+          defVal: '双层金属带间隙绕包', unit: ''
+        }),
+        P1('金属带根数', 'jgcc3b_shield_n', { symbol: 'n_s', unit: '根', times: 1, round: mkRound('四舍六入五成双', 1) }),
+        P1('外护套各测量点厚度', 'jgcc3_ts_i', { symbol: 'tₛᵢ', unit: 'mm', times: 6, round: mkRound('四舍六入五成双', 2) })
       ] }
     ]
   };
@@ -290,11 +303,44 @@
     '结构尺寸检查— 非金属护套&钢带铠装': [
       { sub: '金属铠装', params: [
         C1('钢带平均厚度', 'jgcc3b_ta_avg', { symbol: 't_a_avg', unit: 'mm', bind: '试样', calcType: '汇总统计型',
-          stat: { source: '钢带厚度(mm)', kind: '算术平均值' }, round: mkRound('四舍六入五成双', 2) })
+          stat: { source: '钢带实测厚度t_a(mm)', kind: '算术平均值' }, round: mkRound('四舍六入五成双', 2) }),
+        C1('间隙率 1', 'jgcc3b_g1', { unit: '%', bind: '试样', calcType: '算术表达式型',
+          expr: { binding: '计算参数层级', formula: '钢带间隙宽度 1(mm)/铠装宽度(mm)*100' }, round: mkRound('四舍五入', 1) }),
+        C1('间隙率 2', 'jgcc3b_g2', { unit: '%', bind: '试样', calcType: '算术表达式型',
+          expr: { binding: '计算参数层级', formula: '钢带间隙宽度 2(mm)/铠装宽度(mm)*100' }, round: mkRound('四舍五入', 1) }),
+        C1('间隙率 3', 'jgcc3b_g3', { unit: '%', bind: '试样', calcType: '算术表达式型',
+          expr: { binding: '计算参数层级', formula: '钢带间隙宽度 3(mm)/铠装宽度(mm)*100' }, round: mkRound('四舍五入', 1) }),
+        C1('间隙率 4', 'jgcc3b_g4', { unit: '%', bind: '试样', calcType: '算术表达式型',
+          expr: { binding: '计算参数层级', formula: '钢带间隙宽度 4(mm)/铠装宽度(mm)*100' }, round: mkRound('四舍五入', 1) }),
+        C1('间隙率 5', 'jgcc3b_g5', { unit: '%', bind: '试样', calcType: '算术表达式型',
+          expr: { binding: '计算参数层级', formula: '钢带间隙宽度 5(mm)/铠装宽度(mm)*100' }, round: mkRound('四舍五入', 1) }),
+        C1('间隙率平均值', 'jgcc3b_gavg', { unit: '%', bind: '试验', calcType: '算术表达式型',
+          expr: { binding: '计算参数层级', formula: '(间隙率 1(%)+间隙率 2(%)+间隙率 3(%)+间隙率 4(%)+间隙率 5(%))/5' },
+          round: mkRound('四舍五入', 1) })
       ] },
-      { sub: '非金属护套', params: [
-        C1('外护套厚度最小值', 'jgcc3b_tsmin', { symbol: 't_s,min', unit: 'mm', bind: '试样', calcType: '汇总统计型',
-          stat: { source: '外护套各点厚度t_n(mm)', kind: '最小值' }, round: mkRound('四舍六入五成双', 2) })
+      { sub: '非金属护套厚度测量', params: [
+        C1('金属屏蔽标称截面积', 'jgcc3b_Sm', { symbol: 'S_m', unit: 'mm²', bind: '试验', calcType: '算术表达式型',
+          expr: { binding: '计算参数层级', formula: 'n_s(根)*t_s_total(mm)*b_w_avg(mm)' }, round: mkRound('四舍六入五成双', 2) }),
+        C1('绝缘线芯假设直径', 'jgcc3b_Dc', { symbol: 'D_c', unit: 'mm', bind: '试验', calcType: '算术表达式型',
+          expr: { binding: '计算参数层级', formula: 'd_L(mm)+2*t_in(mm)+3.0+Δd_S(mm)' }, round: mkRound('四舍六入五成双', 1) }),
+        C1('缆芯假设直径', 'jgcc3b_Df', { symbol: 'D_f', unit: 'mm', bind: '试验', calcType: '算术表达式型',
+          expr: { binding: '计算参数层级', formula: 'K*D_c(mm)' }, round: mkRound('四舍六入五成双', 1) }),
+        C1('内衬层假设直径', 'jgcc3b_DB', { symbol: 'D_B', unit: 'mm', bind: '试验', calcType: '算术表达式型',
+          expr: { binding: '计算参数层级', formula: 'D_f(mm)+2*t_B(mm)' }, round: mkRound('四舍六入五成双', 2) }),
+        C1('隔离套标称厚度', 'jgcc3b_tss', { symbol: 't_ss', unit: 'mm', bind: '试验', calcType: '算术表达式型',
+          expr: { binding: '计算参数层级', formula: '0.02*D_B(mm)+0.6' }, round: mkRound('四舍六入五成双', 1) }),
+        C1('隔离套假设直径', 'jgcc3b_Ds', { symbol: 'D_s', unit: 'mm', bind: '试验', calcType: '算术表达式型',
+          expr: { binding: '计算参数层级', formula: 'D_B(mm)+2*t_ss(mm)' }, round: mkRound('四舍六入五成双', 1) }),
+        C1('包带垫层假设直径', 'jgcc3b_DLb', { symbol: 'D_Lb', unit: 'mm', bind: '试验', calcType: '算术表达式型',
+          expr: { binding: '计算参数层级', formula: 'D_s(mm)+2*1.5' }, round: mkRound('四舍六入五成双', 1) }),
+        C1('铠装前综合假设直径', 'jgcc3b_DA', { symbol: 'D_A', unit: 'mm', bind: '试验', calcType: '算术表达式型',
+          expr: { binding: '计算参数层级', formula: 'D_Lb(mm)+ΔD_pad(mm)' }, round: mkRound('四舍六入五成双', 1) }),
+        C1('铠装后假设直径', 'jgcc3b_Dafter', { symbol: 'D_after', unit: 'mm', bind: '试验', calcType: '算术表达式型',
+          expr: { binding: '计算参数层级', formula: 'D_A(mm)+4*t_b(mm)' }, round: mkRound('四舍六入五成双', 1) }),
+        C1('挤包外护套前假设直径', 'jgcc3b_Dos', { symbol: 'D_os', unit: 'mm', bind: '试验', calcType: '算术表达式型',
+          expr: { binding: '计算参数层级', formula: 'D_after(mm)' }, round: mkRound('四舍六入五成双', 1) }),
+        C1('外护套厚度最小值', 'jgcc3b_tsmin', { symbol: 't_s,min', unit: 'mm', bind: '试验', calcType: '汇总统计型',
+          stat: { source: '外护套各测量点厚度tₛᵢ(mm)', kind: '最小值' }, round: mkRound('四舍六入五成双', 2) })
       ] }
     ]
   };

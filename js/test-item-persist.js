@@ -37,15 +37,17 @@
     'controls', 'measures', 'calcs', 'nominals', 'judges', 'collectCfg',
     '_seedPackRev'
   ];
-  /* 2026-12-16：从线上扒取四项机械/热延伸/收缩配置后强制重灌种子 */
-  var SEED_PACK_REV = 11;
+  /* 2026-12-17：补全 YJV22 护套&钢带铠装线上字段后强制重灌该试验种子 */
+  var SEED_PACK_REV = 12;
   var RESEED_TESTS = {
     '老化前绝缘的机械性能试验': 1,
     '老化前绝缘的机械性能': 1,
     '非金属护套老化前的机械性能试验': 1,
     '非金属护套老化前机械性能': 1,
     'XLPE绝缘的热延伸试验': 1,
-    'XLPE绝缘的收缩试验': 1
+    'XLPE绝缘的收缩试验': 1,
+    '结构尺寸检查— 非金属护套&钢带铠装': 1,
+    '结构尺寸检查—非金属护套&钢带铠装': 1
   };
   var RESEED_SLICES = [
     'code', 'fee', 'quality', 'categories', 'basis', 'deviceMode', 'devices',
