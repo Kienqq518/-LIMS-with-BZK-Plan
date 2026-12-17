@@ -278,9 +278,9 @@
           v: { formula: '[F-007 v1] 外护套标称厚度：t_os = 0.035 × D_os + 1.0',
                formulaRef: { formulaId: 'F-007', version: 1, formulaName: '外护套标称厚度' },
                round: { condOn: true, base: { mode: '四舍六入五成双', digits: 1, interval: '0.01', direct: '' }, rules: [
-                 { logic: '当满足所有条件时', ifs: [{ kind: '计算参数', varName: '外护套标称厚度t_os(mm)', op: '<', target: '1.8' }],
+                 { logic: '当满足所有条件时', ifs: [{ kind: '标称值', varName: '外护套标称厚度t_os(mm)', op: '<', target: '1.8' }],
                    then: { mode: '直接取值', digits: 1, interval: '0.01', direct: '1.8' } },
-                 { logic: '当满足所有条件时', ifs: [{ kind: '计算参数', varName: '外护套标称厚度t_os(mm)', op: '≥', target: '1.8' }],
+                 { logic: '当满足所有条件时', ifs: [{ kind: '标称值', varName: '外护套标称厚度t_os(mm)', op: '≥', target: '1.8' }],
                    then: { mode: '四舍六入五成双', digits: 1, interval: '0.01', direct: '' } }
                ] } } }
       ] }
@@ -385,9 +385,9 @@
                    '1.0': { targetKind: '常量', targetName: '1.0', status: '常量' }
                  } },
                round: { condOn: true, base: { mode: '四舍六入五成双', digits: 1, interval: '0.01', direct: '' }, rules: [
-                 { logic: '当满足所有条件时', ifs: [{ kind: '计算参数', varName: '外护套标称厚度t_os(mm)', op: '<', target: '1.8' }],
+                 { logic: '当满足所有条件时', ifs: [{ kind: '标称值', varName: '外护套标称厚度t_os(mm)', op: '<', target: '1.8' }],
                    then: { mode: '直接取值', digits: 1, interval: '0.01', direct: '1.8' } },
-                 { logic: '当满足所有条件时', ifs: [{ kind: '计算参数', varName: '外护套标称厚度t_os(mm)', op: '≥', target: '1.8' }],
+                 { logic: '当满足所有条件时', ifs: [{ kind: '标称值', varName: '外护套标称厚度t_os(mm)', op: '≥', target: '1.8' }],
                    then: { mode: '四舍六入五成双', digits: 1, interval: '0.01', direct: '' } }
                ] } } }
       ] }
@@ -423,7 +423,7 @@
     }
     return st.nominals;
   }
-  var N = { rail: 0, pages: {}, NOM_PER: 10 };
+  var N = { rail: 0, pages: {}, NOM_PER: 10, ensureGroups: nomGroups };
   function nomPageKey(gi, ii) { return gi + '-' + ii; }
   function nomCurPage(gi, ii, rowCount) {
     var per = N.NOM_PER, totalP = Math.max(1, Math.ceil(rowCount / per));

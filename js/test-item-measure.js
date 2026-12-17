@@ -1052,9 +1052,26 @@
       roundOuter();
     };
   }
+  function nominalNames() {
+    /* 先触发标称值种子/持久化装载，避免未点开标称值 Tab 时池子为空 */
+    if (global.TIDN && typeof TIDN.ensureGroups === 'function') {
+      try { TIDN.ensureGroups(); } catch (e) {}
+    }
+    var pool = U.poolFor((TID.state && TID.state.name) || '');
+    var list = (pool && pool.nominal) || [];
+    if (list.length) return list.slice();
+    var out = [];
+    (((TID.state || {}).nominals) || []).forEach(function (g) {
+      (g.items || []).forEach(function (it) {
+        var n = fmtName(it);
+        if (n && out.indexOf(n) < 0) out.push(n);
+      });
+    });
+    return out;
+  }
   function varPool(kind) {
     if (kind === '规格参数') return U.specList().map(function (s) { return s.name; });
-    if (kind === '标称值') return ['（来自标称值 Tab，待补）'];
+    if (kind === '标称值') return nominalNames();
     var pool = U.poolFor(TID.state.name);
     return kind === '预设值' ? pool.preset : kind === '实测值' ? measuredNames() : pool.computed;
   }

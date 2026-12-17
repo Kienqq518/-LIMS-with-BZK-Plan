@@ -171,6 +171,10 @@
     if (!st || !testName || st.name !== testName) return null;
     var measured = [], computed = [], preset = [], nominal = [];
     if (global.TIDM && TIDM.groups) { try { TIDM.groups('m'); TIDM.groups('c'); } catch (e) {} }
+    /* 未打开过标称值 Tab 时也装载种子，供修约/条件映射选「标称值」 */
+    if (global.TIDN && typeof TIDN.ensureGroups === 'function') {
+      try { TIDN.ensureGroups(); } catch (e2) {}
+    }
     (st.measures || []).forEach(function (g) {
       (g.params || []).forEach(function (p) { var n = fmtPoolName(p); if (n) measured.push(n); });
     });
