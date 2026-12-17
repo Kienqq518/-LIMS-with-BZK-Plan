@@ -1,0 +1,51 @@
+{
+  "msg": "操作成功",
+  "code": 200,
+  "data": {
+    "id": "6350b4ea-986a-44e2-a5ac-643c4aaebef5",
+    "name": "环刚度",
+    "type": "0",
+    "subTitleDtos": null,
+    "testsItem": {
+      "itemId": "7c982f2b-d306-45c3-9f18-15d9f6006264",
+      "itemKey": "pdz_jl",
+      "itemTitle": "结论",
+      "itemCode": null,
+      "itemType": "select",
+      "itemRange": "合格|不合格",
+      "itemValue": null,
+      "itemDefaultValue": null,
+      "itemFrequency": "1",
+      "itemUnit": null,
+      "itemBind": null,
+      "type": "3",
+      "tesId": "6350b4ea-986a-44e2-a5ac-643c4aaebef5",
+      "subId": "0",
+      "isCover": "1",
+      "isShow": "1",
+      "sort": 12,
+      "createBy": 1,
+      "createTime": "2026-05-09T10:12:13",
+      "updateBy": 1,
+      "updateTime": "2026-05-23T10:41:51",
+      "isDeleted": false,
+      "standardValue": null,
+      "itemRoundingRules": null,
+      "itemFormulaConfiguration": null,
+      "itemJudgmentRules": {
+        "judId": "bdb90cef-60ee-43d0-b0a1-aa075d33a672",
+        "judType": "1",
+        "judLevel": "3",
+        "judRules": "[{\"judgmentCriteria\":\"1\",\"juType\":false,\"params\":{\"isStandardValue\":\"1\",\"isShowDel\":false,\"leftParams\":{\"type\":\"2\",\"paramType\":\"number\",\"id\":\"a0902961-8e8a-4acd-8086-e1900dfb5174\",\"range\":[]},\"rightParams\":{\"type\":\"0\",\"id\":\"9000374a-cead-4da1-8c73-7c7bec1d27c0\"},\"fh\":\"符合\"}}]",
+        "judConclusion": "[{\"value\":\"合格\",\"result\":\"0\"},{\"value\":\"不合格\",\"result\":\"2\"}]",
+        "itemId": "7c982f2b-d306-45c3-9f18-15d9f6006264",
+        "createBy": 1,
+        "createTime": "2026-05-09T10:12:13",
+        "updateBy": 1,
+        "updateTime": "2026-05-23T10:41:51",
+        "isDeleted": false
+      },
+      "itemPresetRules": null
+    }
+  }
+}

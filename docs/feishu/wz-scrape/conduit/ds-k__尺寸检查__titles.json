@@ -1,0 +1,94 @@
+{
+  "msg": "操作成功",
+  "code": 200,
+  "data": {
+    "id": "47459771-bfe2-4e1e-92b9-bd42523de5cc",
+    "name": "尺寸检查",
+    "type": "0",
+    "subTitleDtos": [
+      {
+        "id": "96e429fe-7605-429a-86b5-df9401a71464",
+        "name": "平均内径",
+        "type": "1",
+        "subTitleDtos": null,
+        "testsItem": null
+      },
+      {
+        "id": "aacb4ece-bff4-4cda-b190-df30869ffbef",
+        "name": "壁厚",
+        "type": "1",
+        "subTitleDtos": null,
+        "testsItem": null
+      },
+      {
+        "id": "0c6b82ab-d1f9-4ecb-a48f-e2af7caa40a3",
+        "name": "长度",
+        "type": "1",
+        "subTitleDtos": null,
+        "testsItem": null
+      },
+      {
+        "id": "e34bb142-58c1-4cb2-a556-c08015881c69",
+        "name": "不圆度",
+        "type": "1",
+        "subTitleDtos": null,
+        "testsItem": null
+      },
+      {
+        "id": "ae734228-914c-4501-a5af-bee147de1cf8",
+        "name": "弯曲度",
+        "type": "1",
+        "subTitleDtos": null,
+        "testsItem": null
+      },
+      {
+        "id": "ddf49c81-fb88-49bd-96e3-52e604009bee",
+        "name": "最小承口深度",
+        "type": "1",
+        "subTitleDtos": null,
+        "testsItem": null
+      }
+    ],
+    "testsItem": {
+      "itemId": "f5a15c4f-c082-4441-a224-04ca8b62b83e",
+      "itemKey": "pdz_jl",
+      "itemTitle": "结论",
+      "itemCode": null,
+      "itemType": "select",
+      "itemRange": "合格|不合格",
+      "itemValue": null,
+      "itemDefaultValue": null,
+      "itemFrequency": "1",
+      "itemUnit": null,
+      "itemBind": null,
+      "type": "3",
+      "tesId": "47459771-bfe2-4e1e-92b9-bd42523de5cc",
+      "subId": "0",
+      "isCover": "1",
+      "isShow": "1",
+      "sort": 16,
+      "createBy": 1,
+      "createTime": "2026-05-08T18:24:44",
+      "updateBy": 1,
+      "updateTime": "2026-05-23T10:06:56",
+      "isDeleted": false,
+      "standardValue": null,
+      "itemRoundingRules": null,
+      "itemFormulaConfiguration": null,
+      "itemJudgmentRules": {
+        "judId": "89903c8d-0e6c-4599-a561-92d2688863fb",
+        "judType": "1",
+        "judLevel": "3",
+        "judRules": "[{\"judgmentCriteria\":\"0\",\"juType\":false,\"params\":{\"paramType\":\"select\",\"range\":[\"合格\",\"不合格\"],\"subId\":\"fb17f9ef-128b-46cd-9830-857c1884dde4\",\"value\":\"合格\",\"fh\":\"in\"}},{\"judgmentCriteria\":\"0\",\"juType\":false,\"params\":{\"paramType\":\"select\",\"range\":[\"合格\",\"不合格\"],\"subId\":\"67cbc0fd-8540-4843-b474-11565756729d\",\"value\":\"合格\",\"fh\":\"in\"}},{\"judgmentCriteria\":\"0\",\"juType\":false,\"params\":{\"paramType\":\"select\",\"range\":[\"合格\",\"不合格\"],\"subId\":\"68b8e065-c5a6-4672-9c2d-0f354a1c3ce7\",\"value\":\"合格\",\"fh\":\"in\"}},{\"judgmentCriteria\":\"0\",\"juType\":false,\"params\":{\"paramType\":\"select\",\"range\":[\"合格\",\"不合格\"],\"subId\":\"031ca1ca-ace4-41e0-80a8-7aea4d44705a\",\"value\":\"合格\",\"fh\":\"in\"}},{\"judgmentCriteria\":\"0\",\"juType\":false,\"params\":{\"paramType\":\"select\",\"range\":[\"合格\",\"不合格\"],\"subId\":\"031ec8f0-1483-4217-9a57-06f30df3e2fa\",\"value\":\"合格\",\"fh\":\"in\"}},{\"judgmentCriteria\":\"0\",\"juType\":false,\"params\":{\"paramType\":\"select\",\"range\":[\"合格\",\"不合格\"],\"subId\":\"c9e3be4c-639d-4b51-b5a5-b468c858dc47\",\"value\":\"合格\",\"fh\":\"in\"}}]",
+        "judConclusion": "[{\"value\":\"合格\",\"result\":\"0\"},{\"value\":\"不合格\",\"result\":\"2\"}]",
+        "itemId": "f5a15c4f-c082-4441-a224-04ca8b62b83e",
+        "createBy": 1,
+        "createTime": "2026-05-08T18:24:44",
+        "updateBy": 1,
+        "updateTime": "2026-05-23T10:06:56",
+        "isDeleted": false
+      },
+      "itemPresetRules": null
+    }
+  }
+}

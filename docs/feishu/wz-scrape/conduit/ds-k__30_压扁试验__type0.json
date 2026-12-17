@@ -1,0 +1,53 @@
+{
+  "code": 200,
+  "data": {
+    "isSubItem": false,
+    "testsSubList": null,
+    "testsItemList": [
+      {
+        "itemId": "92b3af54-4b43-4a55-aa7c-9b74725235d8",
+        "itemKey": "pbsy_F",
+        "itemTitle": "达到目标变形量时的试样状态",
+        "itemCode": " ",
+        "itemType": "select",
+        "itemRange": "有破裂|无破裂",
+        "itemValue": null,
+        "itemDefaultValue": null,
+        "itemFrequency": "1",
+        "itemUnit": "",
+        "itemBind": null,
+        "type": null,
+        "tesId": "5dff2eed-21a9-4ad6-a8ca-17177599e2db",
+        "subId": "0",
+        "isCover": null,
+        "isShow": "1",
+        "sort": 3,
+        "createBy": null,
+        "createTime": null,
+        "updateBy": null,
+        "updateTime": null,
+        "isDeleted": null,
+        "standardValue": null,
+        "itemRoundingRules": {
+          "rulId": "118da4d0-848f-41d2-85fb-0fa10a89c308",
+          "rulStatus": null,
+          "rulType": null,
+          "rulPrecision": null,
+          "rulCheck": null,
+          "rouType": null,
+          "rouRules": "{\"rulStatus\":\"0\",\"content\":\"四舍五入, 保留3位小数\",\"config\":{\"rulType\":\"0\",\"rulPrecision\":3,\"value\":\"\"}}",
+          "itemId": "92b3af54-4b43-4a55-aa7c-9b74725235d8",
+          "rulRemark": "四舍五入, 保留3位小数",
+          "createBy": null,
+          "createTime": null,
+          "updateBy": null,
+          "updateTime": null,
+          "isDeleted": null
+        },
+        "itemFormulaConfiguration": null,
+        "itemJudgmentRules": null,
+        "itemPresetRules": null
+      }
+    ]
+  }
+}

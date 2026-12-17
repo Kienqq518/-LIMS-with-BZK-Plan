@@ -1,0 +1,51 @@
+{
+  "msg": "操作成功",
+  "code": 200,
+  "data": {
+    "id": "6417b6a0-ff71-4744-b458-26d7f4e39fb2",
+    "name": "落锤冲击",
+    "type": "0",
+    "subTitleDtos": null,
+    "testsItem": {
+      "itemId": "a3c2bb26-85fa-4b1d-9816-f0c9e59d3a48",
+      "itemKey": "pdz_jl",
+      "itemTitle": "结论",
+      "itemCode": null,
+      "itemType": "select",
+      "itemRange": "合格|不合格",
+      "itemValue": null,
+      "itemDefaultValue": null,
+      "itemFrequency": "1",
+      "itemUnit": null,
+      "itemBind": null,
+      "type": "3",
+      "tesId": "6417b6a0-ff71-4744-b458-26d7f4e39fb2",
+      "subId": "0",
+      "isCover": "1",
+      "isShow": "1",
+      "sort": 5,
+      "createBy": 1,
+      "createTime": "2026-05-09T10:24:39",
+      "updateBy": 1,
+      "updateTime": "2026-05-25T15:25:35",
+      "isDeleted": false,
+      "standardValue": null,
+      "itemRoundingRules": null,
+      "itemFormulaConfiguration": null,
+      "itemJudgmentRules": {
+        "judId": "32f373ce-0b26-468b-a0eb-9a080aad7e55",
+        "judType": "1",
+        "judLevel": "3",
+        "judRules": "[{\"judgmentCriteria\":\"1\",\"juType\":false,\"params\":{\"isStandardValue\":\"0\",\"isShowDel\":false,\"leftParams\":{\"paramType\":\"select\",\"id\":\"ff7357b8-0a82-4630-8313-2dd0158cff5a\",\"range\":[\"未破裂\",\"破裂\"]},\"rightParams\":{\"type\":\"1\",\"value\":\"未破裂\"},\"fh\":\"in\"}}]",
+        "judConclusion": "[{\"value\":\"合格\",\"result\":\"0\"},{\"value\":\"不合格\",\"result\":\"2\"}]",
+        "itemId": "a3c2bb26-85fa-4b1d-9816-f0c9e59d3a48",
+        "createBy": 1,
+        "createTime": "2026-05-09T10:24:39",
+        "updateBy": 1,
+        "updateTime": "2026-05-25T15:25:35",
+        "isDeleted": false
+      },
+      "itemPresetRules": null
+    }
+  }
+}

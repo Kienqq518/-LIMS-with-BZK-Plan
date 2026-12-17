@@ -1326,11 +1326,11 @@
       ],
       conclusions: [{ value: '合格', logic: '当满足所有条件时' }, { value: '不合格', logic: '不满足任一条件时' }]
     },
-    /* 落锤冲击：方案 B——一套计数规则在条件区，结论互补只读 */
+    /* 落锤冲击：方案 B——一套计数规则在条件区，结论互补只读（线上选项：未破裂|破裂） */
     '落锤冲击': {
       level: '试验',
       path: '计数判定',
-      countRules: [{ obj: '试验', field: '各试样冲击结果', target: '无破裂', op: '≥', n: '9' }],
+      countRules: [{ obj: '试验', field: '各试样冲击结果', target: '未破裂', op: '≥', n: '9' }],
       conditions: [],
       conclusions: [
         { value: '合格', logic: '满足计数规则时' },
@@ -2566,4 +2566,7 @@
   var _open = TID.open;
   TID.open = function (i) { _open.call(TID, i); N.rail = 0; J.rail = 0; C.page = 1; };
   global.TIDN = N; global.TIDJ = J; global.TIDC = C; global.TIDNU = TIDN_UTIL;
+  N.SEED_N = SEED_N;
+  N.SEED_J = SEED_J;
+  N.SEED_COLLECT = SEED_COLLECT;
 })(typeof window !== 'undefined' ? window : globalThis);

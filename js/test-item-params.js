@@ -552,6 +552,8 @@
   var P = { list: [], idx: -1, draft: null, sub: 'ctrl', page: 1, mpage: 1, _rin: '7.325', _rout: '', q: { name: '', symbol: '' } };
   global.TIDP = P;
   global.TIDPU = TIDP_UTIL;
+  P.SEED = SEED;
+  P.PARAM_POOL = PARAM_POOL;
 
   function normalize(r) {
     var d = blank();

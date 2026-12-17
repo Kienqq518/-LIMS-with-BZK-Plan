@@ -1,0 +1,34 @@
+{
+  "code": 200,
+  "data": [
+    {
+      "itemId": "d52c7eb5-3ec2-49bb-840f-fc13f21107f2",
+      "itemKey": "pdz_jl",
+      "itemTitle": "结论",
+      "itemCode": null,
+      "itemType": "select",
+      "itemRange": "合格|不合格",
+      "itemValue": null,
+      "itemDefaultValue": null,
+      "itemFrequency": "1",
+      "itemUnit": null,
+      "itemBind": null,
+      "type": "3",
+      "tesId": "5dff2eed-21a9-4ad6-a8ca-17177599e2db",
+      "subId": "0",
+      "isCover": "1",
+      "isShow": "1",
+      "sort": 5,
+      "createBy": 1,
+      "createTime": "2026-05-09T10:19:41",
+      "updateBy": 1,
+      "updateTime": "2026-05-23T21:28:09",
+      "isDeleted": false,
+      "standardValue": null,
+      "itemRoundingRules": null,
+      "itemFormulaConfiguration": null,
+      "itemJudgmentRules": null,
+      "itemPresetRules": null
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "msg": "操作成功",
+  "code": 200,
+  "data": {
+    "tesId": "6417b6a0-ff71-4744-b458-26d7f4e39fb2",
+    "tesName": "落锤冲击",
+    "tesCode": "lccj",
+    "testingFee": 0,
+    "qualityCharacteristics": "A",
+    "tesType": "7",
+    "tesDevice": "YBKC-02,2412060102",
+    "standardRequirements": "取10个试样，每个冲击一次，至少9个不破裂。\nPVC-C/PVC-U：d90锤头，预处理温度(23±2)℃≥4h，试样长(200±10)mm，高度(1.2±0.01)m。\nPVC-M/PVC-H：d25锤头，高度(2.0±0.01)m。",
+    "tesProcedure": "依据 DL/T 802.3—2023 第6.9节 / DL/T 802.1—2023 第8.3.6节 / GB/T 14152—2001：从导管上截取 10根试样，每根长度 (200±10) mm，端面垂直于轴线。预处理： 将10根试样在 (23±2)℃ 环境中放置 不少于4小时，然后立即进行冲击试验。\n采用 GB/T 14152—2001 时针旋转法，对10根试样逐根依次冲击，每根操作如下：\n第一步：安装试样：将试样水平放置于落锤冲击试验机的 V 形支架上，试样轴线水平，调整好支撑位置。\n第二步：调整落锤参数：安装 d90 锤头（冲头柱直径90mm），将落锤提升至 1.2±0.01 m 的冲击高度，选用与本次 DN 对应的冲锤质量（如 DN150 选 3.2kg）。\n第三步：冲击：按照时针旋转法，使落锤自由落下，对试样管顶部实施单次冲击。时针旋转法：每根试样冲击位置按等间距旋转，确保10根试样的冲击点均匀分布在圆周方向。\n第四步：观察记录结果：冲击后立即目视检查试样，判定结果：未破裂：试样管壁无贯穿性裂缝或破损；破裂：试样管壁出现贯穿性裂缝或碎裂。\n对10根试样依次完成，逐一记录每根的冲击结果（未破裂 / 破裂）。",
+    "remark": null,
+    "isSubItem": false,
+    "isSamplePreparation": true,
+    "samplePreparationMethod": null,
+    "isSampleNum": true,
+    "sampleNum": 10,
+    "sampleQuantity": 1,
+    "sampleTypeCode": null,
+    "libId": "0ee7691e-e194-41f5-a8ba-a509938de268",
+    "modId": "0598a1cf-534c-4fa7-acad-765652dbb526",
+    "sort": 16,
+    "createBy": 1,
+    "createTime": "2026-05-09T10:24:39",
+    "updateBy": 1,
+    "updateTime": "2026-05-09T13:23:11",
+    "isDeleted": false,
+    "testsStandardList": [
+      {
+        "id": "29a4c3c4-119c-4622-8bc3-dc021cb8b84e",
+        "tesId": "6417b6a0-ff71-4744-b458-26d7f4e39fb2",
+        "standardId": "5d7788c9-28be-48e5-9383-f71c18f8a328",
+        "chapterTitle": "第8.3.6节",
+        "createBy": null,
+        "createTime": null,
+        "updateBy": null,
+        "updateTime": null,
+        "isDeleted": null,
+        "standardName": "DLT 802.1-2023电力电缆导管技术条件 第1部分：总则"
+      },
+      {
+        "id": "51571f3a-84b8-41c2-a953-bbc7718ffb5b",
+        "tesId": "6417b6a0-ff71-4744-b458-26d7f4e39fb2",
+        "standardId": "2265cfdf-ba6b-4355-bbce-37e38e22d309",
+        "chapterTitle": "第5.5节、第6.9节",
+        "createBy": null,
+        "createTime": null,
+        "updateBy": null,
+        "updateTime": null,
+        "isDeleted": null,
+        "standardName": "DLT 802.3-2023 电力电缆导管技术条件 第3部分：实壁塑料电缆导管"
+      }
+    ],
+    "testsItemList": null,
+    "testsSubList": null,
+    "status": 1
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "code": 200,
+  "data": [
+    {
+      "itemId": "198564fb-f6e2-49f0-8d01-9359de3b90ec",
+      "itemKey": "wkrh_T_avg",
+      "itemTitle": "维卡软化温度平均值",
+      "itemCode": "",
+      "itemType": "number",
+      "itemRange": "",
+      "itemValue": null,
+      "itemDefaultValue": null,
+      "itemFrequency": "1",
+      "itemUnit": "℃",
+      "itemBind": "0",
+      "type": "2",
+      "tesId": "262ac3a9-ba24-41d8-abf0-de5cd9cb8e2d",
+      "subId": "0",
+      "isCover": "0",
+      "isShow": "1",
+      "sort": 6,
+      "createBy": 1,
+      "createTime": "2026-05-09T10:35:03",
+      "updateBy": 1,
+      "updateTime": "2026-05-23T10:52:53",
+      "isDeleted": false,
+      "standardValue": null,
+      "itemRoundingRules": null,
+      "itemFormulaConfiguration": null,
+      "itemJudgmentRules": null,
+      "itemPresetRules": null
+    }
+  ]
+}

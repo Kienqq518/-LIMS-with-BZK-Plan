@@ -1,0 +1,48 @@
+{
+  "code": 200,
+  "data": [
+    {
+      "itemId": "9000374a-cead-4da1-8c73-7c7bec1d27c0",
+      "itemKey": "bcz_hgdxx",
+      "itemTitle": "环刚度下限",
+      "itemCode": "",
+      "itemType": "number",
+      "itemRange": null,
+      "itemValue": null,
+      "itemDefaultValue": null,
+      "itemFrequency": "1",
+      "itemUnit": "kN/m²",
+      "itemBind": "1",
+      "type": null,
+      "tesId": "6350b4ea-986a-44e2-a5ac-643c4aaebef5",
+      "subId": null,
+      "isCover": null,
+      "isShow": "1",
+      "sort": 1,
+      "createBy": null,
+      "createTime": null,
+      "updateBy": null,
+      "updateTime": null,
+      "isDeleted": null,
+      "standardValue": {
+        "valId": "57b65998-fdf0-49a2-aeb4-ca76b86c7df9",
+        "valType": "4",
+        "valModel": null,
+        "valSpecification": null,
+        "valIsMapping": "1",
+        "valParams": "{\"independentVariable\":[{\"id\":\"18e1a2d8-4b84-4362-b434-92bf927ec749\",\"type\":\"5\",\"tesId\":\"0\",\"colType\":\"0\"}],\"tableData\":[{\"id\":1778292531164,\"18e1a2d8-4b84-4362-b434-92bf927ec749\":\"SN8\",\"minFh\":\"≥\",\"minimumValue\":\"8\"},{\"id\":1778292681296,\"18e1a2d8-4b84-4362-b434-92bf927ec749\":\"SN12\",\"minFh\":\"≥\",\"minimumValue\":\"12\"},{\"id\":1778292685701,\"18e1a2d8-4b84-4362-b434-92bf927ec749\":\"SN16\",\"minFh\":\"≥\",\"minimumValue\":\"16\"}]}",
+        "itemId": "9000374a-cead-4da1-8c73-7c7bec1d27c0",
+        "valRemark": "",
+        "createBy": null,
+        "createTime": null,
+        "updateBy": null,
+        "updateTime": null,
+        "isDeleted": null
+      },
+      "itemRoundingRules": null,
+      "itemFormulaConfiguration": null,
+      "itemJudgmentRules": null,
+      "itemPresetRules": null
+    }
+  ]
+}

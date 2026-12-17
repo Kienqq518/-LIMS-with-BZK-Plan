@@ -1,0 +1,51 @@
+{
+  "msg": "操作成功",
+  "code": 200,
+  "data": {
+    "id": "d73d1b99-18a4-43bb-8686-f5d20f2478f7",
+    "name": "维卡软化温度",
+    "type": "0",
+    "subTitleDtos": null,
+    "testsItem": {
+      "itemId": "5e33703c-158f-4bbf-8b9e-1fdc9cd989a4",
+      "itemKey": "pdz_jl",
+      "itemTitle": "结论",
+      "itemCode": null,
+      "itemType": "select",
+      "itemRange": "合格|不合格",
+      "itemValue": null,
+      "itemDefaultValue": null,
+      "itemFrequency": "1",
+      "itemUnit": null,
+      "itemBind": null,
+      "type": "3",
+      "tesId": "d73d1b99-18a4-43bb-8686-f5d20f2478f7",
+      "subId": "0",
+      "isCover": "1",
+      "isShow": "1",
+      "sort": 7,
+      "createBy": 1,
+      "createTime": "2026-05-09T10:09:03",
+      "updateBy": 1,
+      "updateTime": "2026-05-22T21:08:44",
+      "isDeleted": false,
+      "standardValue": null,
+      "itemRoundingRules": null,
+      "itemFormulaConfiguration": null,
+      "itemJudgmentRules": {
+        "judId": "8310139c-d0e8-42ad-9b6c-c0f67b73cf1c",
+        "judType": "1",
+        "judLevel": "3",
+        "judRules": "[{\"judgmentCriteria\":\"1\",\"juType\":false,\"params\":{\"isStandardValue\":\"1\",\"isShowDel\":false,\"leftParams\":{\"type\":\"2\",\"paramType\":\"number\",\"id\":\"0d0799ba-c3cc-4743-a063-1693dc4fdd3f\",\"range\":[]},\"rightParams\":{\"type\":\"0\",\"id\":\"28eebb07-b5ed-4c3f-b050-948e645a2a9c\"},\"fh\":\"符合\"}}]",
+        "judConclusion": "[{\"value\":\"合格\",\"result\":\"0\"},{\"value\":\"不合格\",\"result\":\"2\"}]",
+        "itemId": "5e33703c-158f-4bbf-8b9e-1fdc9cd989a4",
+        "createBy": 1,
+        "createTime": "2026-05-09T10:09:03",
+        "updateBy": 1,
+        "updateTime": "2026-05-22T21:08:44",
+        "isDeleted": false
+      },
+      "itemPresetRules": null
+    }
+  }
+}

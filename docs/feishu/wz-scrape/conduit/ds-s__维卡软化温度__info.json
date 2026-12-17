@@ -1,0 +1,72 @@
+{
+  "msg": "操作成功",
+  "code": 200,
+  "data": {
+    "tesId": "d73d1b99-18a4-43bb-8686-f5d20f2478f7",
+    "tesName": "维卡软化温度",
+    "tesCode": "wkrh",
+    "testingFee": 0,
+    "qualityCharacteristics": "A",
+    "tesType": "6,7",
+    "tesDevice": "YH-03,YBKC-03",
+    "standardRequirements": "PVC-C ≥ 93℃；PVC-U ≥ 80℃；PVC-M ≥ 83℃；PVC-H ≥ 93℃结果以至少2个试样的算术平均值表示（GB/T 1633 第7.6节）",
+    "tesProcedure": "依据 GB/T 8802—2001，从导管管体上截取平整试样：试样表面平整、平行，无飞边和毛刺；厚度 3~6.5 mm；共制备 2个试样，分别独立测定。\n试验过程：对 2个试样分别独立操作，每个操作如下：\n第一步：安装试样：将试样放置于维卡软化温度测定仪的加热浴（硅油或其他传热介质）中，确保试样水平放置，表面平整。\n第二步：安装压针：将压针头（截面积 1 mm² 的平顶压针）放置在试样表面中心位置，施加 10±0.2 N 的载荷于压针上。\n第三步：起始温度确认：确认加热浴温度处于 20~23℃（起始温度）。\n第四步：匀速升温：以 50±5 ℃/h 的速率（即每 6 min 升温 5±0.5℃）对加热浴匀速升温。\n第五步：记录软化温度：持续监测压针刺入深度，当压针头刺入试样表面 1 mm 深时，记录此刻的温度，即为该试样的维卡软化温度 T_V，保留1位小数（℃）。对2个试样各执行一次，分别记录 T_V₁、T_V₂。",
+    "remark": null,
+    "isSubItem": false,
+    "isSamplePreparation": true,
+    "samplePreparationMethod": null,
+    "isSampleNum": true,
+    "sampleNum": 1,
+    "sampleQuantity": 2,
+    "sampleTypeCode": null,
+    "libId": "199403c1-a93f-4fc4-8ebd-9439e97c0682",
+    "modId": "0547370d-1e27-4c38-a6b9-9e91c33db086",
+    "sort": 17,
+    "createBy": 1,
+    "createTime": "2026-05-09T10:01:23",
+    "updateBy": 1,
+    "updateTime": "2026-05-20T10:51:27",
+    "isDeleted": false,
+    "testsStandardList": [
+      {
+        "id": "8ab7d65a-9511-4d1d-9765-eeef06a4d0fd",
+        "tesId": "d73d1b99-18a4-43bb-8686-f5d20f2478f7",
+        "standardId": "5d7788c9-28be-48e5-9383-f71c18f8a328",
+        "chapterTitle": "第8.4.1节",
+        "createBy": null,
+        "createTime": null,
+        "updateBy": null,
+        "updateTime": null,
+        "isDeleted": null,
+        "standardName": "DLT 802.1-2023电力电缆导管技术条件 第1部分：总则"
+      },
+      {
+        "id": "915e7b71-62ce-4e71-baa7-9b57a50101a1",
+        "tesId": "d73d1b99-18a4-43bb-8686-f5d20f2478f7",
+        "standardId": "2265cfdf-ba6b-4355-bbce-37e38e22d309",
+        "chapterTitle": "第5.5节、第6.11节",
+        "createBy": null,
+        "createTime": null,
+        "updateBy": null,
+        "updateTime": null,
+        "isDeleted": null,
+        "standardName": "DLT 802.3-2023 电力电缆导管技术条件 第3部分：实壁塑料电缆导管"
+      },
+      {
+        "id": "d001bc79-7313-4196-8c3c-4e587d90a8ee",
+        "tesId": "d73d1b99-18a4-43bb-8686-f5d20f2478f7",
+        "standardId": "3581c92e-0f21-4bd1-94b2-f3062de1f915",
+        "chapterTitle": "",
+        "createBy": null,
+        "createTime": null,
+        "updateBy": null,
+        "updateTime": null,
+        "isDeleted": null,
+        "standardName": "GBT 8802-2001 塑料管件软化温度测定"
+      }
+    ],
+    "testsItemList": null,
+    "testsSubList": null,
+    "status": 1
+  }
+}

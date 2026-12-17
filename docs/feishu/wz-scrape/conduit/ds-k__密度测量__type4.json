@@ -1,0 +1,34 @@
+{
+  "code": 200,
+  "data": [
+    {
+      "itemId": "8f44f1a4-3dd0-496d-9298-3b165f380fd4",
+      "itemKey": "ysz_jzymd",
+      "itemTitle": "浸渍液密度",
+      "itemCode": "ρ_w",
+      "itemType": "number",
+      "itemRange": null,
+      "itemValue": null,
+      "itemDefaultValue": null,
+      "itemFrequency": "1",
+      "itemUnit": "g/cm³",
+      "itemBind": null,
+      "type": "4",
+      "tesId": "c472428e-7d31-4a4c-9be5-0ed41b6f7543",
+      "subId": "0",
+      "isCover": "1",
+      "isShow": "1",
+      "sort": 5,
+      "createBy": 1,
+      "createTime": "2026-05-23T10:17:29",
+      "updateBy": 1,
+      "updateTime": "2026-05-23T21:17:39",
+      "isDeleted": false,
+      "standardValue": null,
+      "itemRoundingRules": null,
+      "itemFormulaConfiguration": null,
+      "itemJudgmentRules": null,
+      "itemPresetRules": null
+    }
+  ]
+}

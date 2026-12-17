@@ -37,8 +37,8 @@
     'controls', 'measures', 'calcs', 'nominals', 'judges', 'collectCfg',
     '_seedPackRev'
   ];
-  /* 2026-12-17：补全 YJV22 护套&钢带铠装线上字段后强制重灌该试验种子 */
-  var SEED_PACK_REV = 12;
+  /* 2026-12-17：补全电缆保护管 PVC-C 七项试验种子后强制重灌 */
+  var SEED_PACK_REV = 13;
   var RESEED_TESTS = {
     '老化前绝缘的机械性能试验': 1,
     '老化前绝缘的机械性能': 1,
@@ -47,7 +47,15 @@
     'XLPE绝缘的热延伸试验': 1,
     'XLPE绝缘的收缩试验': 1,
     '结构尺寸检查— 非金属护套&钢带铠装': 1,
-    '结构尺寸检查—非金属护套&钢带铠装': 1
+    '结构尺寸检查—非金属护套&钢带铠装': 1,
+    '颜色外观检查': 1,
+    '尺寸检查': 1,
+    '密度测量': 1,
+    '环刚度': 1,
+    '30%压扁试验': 1,
+    '30％压扁试验': 1,
+    '落锤冲击': 1,
+    '维卡软化温度': 1
   };
   var RESEED_SLICES = [
     'code', 'fee', 'quality', 'categories', 'basis', 'deviceMode', 'devices',

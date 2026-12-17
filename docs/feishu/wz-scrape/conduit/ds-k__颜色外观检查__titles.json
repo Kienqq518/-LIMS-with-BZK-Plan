@@ -1,0 +1,51 @@
+{
+  "msg": "操作成功",
+  "code": 200,
+  "data": {
+    "id": "2e123e4a-95fa-478b-940f-900d179ec9db",
+    "name": "颜色外观检查",
+    "type": "0",
+    "subTitleDtos": null,
+    "testsItem": {
+      "itemId": "71b5d4b5-b799-47e4-923d-90aa1492ecfe",
+      "itemKey": "pdz_jl",
+      "itemTitle": "结论",
+      "itemCode": null,
+      "itemType": "select",
+      "itemRange": "合格|不合格",
+      "itemValue": null,
+      "itemDefaultValue": null,
+      "itemFrequency": "1",
+      "itemUnit": null,
+      "itemBind": null,
+      "type": "3",
+      "tesId": "2e123e4a-95fa-478b-940f-900d179ec9db",
+      "subId": "0",
+      "isCover": "1",
+      "isShow": "1",
+      "sort": 5,
+      "createBy": 1,
+      "createTime": "2026-05-08T18:23:01",
+      "updateBy": 1,
+      "updateTime": "2026-05-26T13:24:38",
+      "isDeleted": false,
+      "standardValue": null,
+      "itemRoundingRules": null,
+      "itemFormulaConfiguration": null,
+      "itemJudgmentRules": {
+        "judId": "57dad416-49f1-4f89-a7fd-cbdd2b11dfd5",
+        "judType": "1",
+        "judLevel": "0",
+        "judRules": "[{\"judgmentCriteria\":\"1\",\"juType\":false,\"params\":{\"isStandardValue\":\"0\",\"isShowDel\":false,\"leftParams\":{\"paramType\":\"select\",\"id\":\"7a738bc3-a2f8-4c7b-b935-aec1f229fcb8\",\"range\":[\"合格 \",\"不合格\"]},\"rightParams\":{\"type\":\"1\",\"value\":\"合格 \"},\"fh\":\"in\"}},{\"judgmentCriteria\":\"1\",\"juType\":false,\"params\":{\"isStandardValue\":\"0\",\"isShowDel\":false,\"leftParams\":{\"paramType\":\"select\",\"id\":\"fde53fd0-6422-4d06-9891-d5050eaf3aa2\",\"range\":[\"合格 \",\"不合格\"]},\"rightParams\":{\"type\":\"1\",\"value\":\"合格 \"},\"fh\":\"in\"}},{\"judgmentCriteria\":\"1\",\"juType\":false,\"params\":{\"isStandardValue\":\"0\",\"isShowDel\":false,\"leftParams\":{\"paramType\":\"select\",\"id\":\"b1c41cec-a912-4046-8bbe-987c4db45639\",\"range\":[\"合格 \",\"不合格\"]},\"rightParams\":{\"type\":\"1\",\"value\":\"合格 \"},\"fh\":\"in\"}},{\"judgmentCriteria\":\"1\",\"juType\":false,\"params\":{\"isStandardValue\":\"0\",\"isShowDel\":false,\"leftParams\":{\"paramType\":\"select\",\"id\":\"f494272c-54f0-4390-9cf8-f18ec0242b7a\",\"range\":[\"合格 \",\"不合格\"]},\"rightParams\":{\"type\":\"1\",\"value\":\"合格 \"},\"fh\":\"in\"}}]",
+        "judConclusion": "[{\"value\":\"合格\",\"result\":\"0\"},{\"value\":\"不合格\",\"result\":\"2\"}]",
+        "itemId": "71b5d4b5-b799-47e4-923d-90aa1492ecfe",
+        "createBy": 1,
+        "createTime": "2026-05-08T18:23:01",
+        "updateBy": 1,
+        "updateTime": "2026-05-26T13:24:38",
+        "isDeleted": false
+      },
+      "itemPresetRules": null
+    }
+  }
+}

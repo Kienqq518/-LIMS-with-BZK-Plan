@@ -1,0 +1,34 @@
+{
+  "code": 200,
+  "data": [
+    {
+      "itemId": "58656620-e192-495b-b188-a4ee6e9e4ae7",
+      "itemKey": "wkrh_T",
+      "itemTitle": "实测维卡软化温度",
+      "itemCode": "",
+      "itemType": "number",
+      "itemRange": "",
+      "itemValue": null,
+      "itemDefaultValue": null,
+      "itemFrequency": "1",
+      "itemUnit": "℃",
+      "itemBind": null,
+      "type": "1",
+      "tesId": "262ac3a9-ba24-41d8-abf0-de5cd9cb8e2d",
+      "subId": "0",
+      "isCover": "1",
+      "isShow": "1",
+      "sort": 5,
+      "createBy": 1,
+      "createTime": "2026-05-09T10:35:03",
+      "updateBy": 1,
+      "updateTime": "2026-05-23T10:52:44",
+      "isDeleted": false,
+      "standardValue": null,
+      "itemRoundingRules": null,
+      "itemFormulaConfiguration": null,
+      "itemJudgmentRules": null,
+      "itemPresetRules": null
+    }
+  ]
+}

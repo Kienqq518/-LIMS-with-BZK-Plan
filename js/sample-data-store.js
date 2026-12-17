@@ -202,19 +202,19 @@
     var basis13 = 'DLT 802.1-2023、DLT 802.3-2023';
     return [
       { name: '颜色外观检查', quality: 'B', category: '出厂检验、型式试验', basis: basis13,
-        req: '颜色应均匀一致；内外壁无气泡、裂口及明显痕纹/凹陷/杂质等；内壁光滑平整；端面切割平整并与轴线垂直', on: true },
+        req: '颜色：导管颜色应均匀一致，颜色由供需双方协商确定。外观：导管内外壁不应有气泡、裂口和明显的痕纹、凹陷、杂质、分解变色线及色泽不均等缺陷；导管内壁应光滑、平整；导管端面应切割平整并与轴线垂直。', on: true },
       { name: '尺寸检查', quality: 'B', category: '出厂检验、型式试验', basis: basis13,
-        req: '长度无负偏差；平均内径/壁厚/不圆度符合 DL/T 802.1 表3、表4；弯曲度≤0.5%（DL/T 802.3 第5.4.3节）', on: true },
+        req: '长度：不应有负偏差；平均内径/壁厚/不圆度符合 DL/T 802.1—2023 表3、表4；弯曲度≤0.5%（DL/T 802.3—2023）；带承口另检最小承口深度。', on: true },
       { name: '密度测量', quality: 'A', category: '出厂检验、型式试验', basis: 'GBT 1033.1-2008、' + basis13,
-        req: 'PVC-C ≤ 1.60 g/cm³；PVC-U ≤ 1.55；PVC-M ≤ 1.46；PVC-H ≤ 1.42；至少测 3 次取均值，保留 3 位小数', on: true },
+        req: 'PVC-C ≤ 1.60 g/cm³；PVC-U ≤ 1.55 g/cm³；PVC-M ≤ 1.46 g/cm³；PVC-H ≤ 1.42 g/cm³。每个样品至少进行3次测定，取平均值，结果保留小数点后三位（GB/T 1033.1 第5.1.4.5节）', on: true },
       { name: '环刚度', quality: 'A', category: '出厂检验、型式试验', basis: 'GBT 9647-2015、' + basis13,
-        req: 'PVC-C：SN8≥8、SN12≥12、SN16≥16（kN/m²）；80℃ 环刚度要求与 23℃ 同等级值（DL/T 802.3 表3）', on: true },
+        req: 'PVC-C:SN8≥8,SN12≥12,SN16≥16（kN/m²）（80℃条件下环刚度要求与23℃相同等级值）。注：DL/T802.3—2023表3', on: true },
       { name: '30%压扁试验', quality: 'A', category: '出厂检验、型式试验', basis: basis13,
-        req: '加载至垂直方向变形量为原内径的 30% 时，试样内、外壁均无裂缝为合格', on: true },
+        req: '加载至试样垂直方向变形量为原内径的30%时，记录压缩载荷和外观；试样内、外壁均无裂缝为合格。', on: true },
       { name: '落锤冲击', quality: 'A', category: '型式试验', basis: basis13,
-        req: '取 10 个试样各冲击一次，至少 9 个不破裂。PVC-C/U：d90 锤头，(23±2)℃≥4h，试样长 (200±10)mm，高 (1.2±0.01)m', on: true },
+        req: '取10个试样，每个冲击一次，至少9个不破裂。PVC-C/PVC-U：d90锤头，预处理温度(23±2)℃≥4h，试样长(200±10)mm，高度(1.2±0.01)m。', on: true },
       { name: '维卡软化温度', quality: 'A', category: '出厂检验、型式试验', basis: 'GBT 8802-2001、' + basis13,
-        req: 'PVC-C ≥ 93℃；至少 2 个试样算术平均值（GB/T 1633 第7.6节）', on: true }
+        req: 'PVC-C ≥ 93℃；结果以至少2个试样的算术平均值表示（GB/T 1633 第7.6节）', on: true }
     ];
   }
   function conduitTestsPvcU() {

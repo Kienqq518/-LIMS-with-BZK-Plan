@@ -1,0 +1,60 @@
+{
+  "msg": "操作成功",
+  "code": 200,
+  "data": {
+    "tesId": "f51f15ea-32fe-4b33-9ab3-cf87d9a0fc78",
+    "tesName": "颜色外观检查",
+    "tesCode": "ysywjc",
+    "testingFee": 0,
+    "qualityCharacteristics": "B",
+    "tesType": "6,7",
+    "tesDevice": "0",
+    "standardRequirements": "颜色：导管颜色应均匀一致，颜色由供需双方协商确定。\n外观：导管内外壁不应有气泡、裂口和明显的痕纹、凹陷、杂质、分解变色线及色泽不均等缺陷；导管内壁应光滑、平整；导管端面应切割平整并与轴线垂直。",
+    "tesProcedure": "试验方法为目测检查（DL/T 802.1—2023 第8.1节），内壁检查时可借助光源照射辅助观察。\n逐项对导管进行以下4项目视检查，每项记录合格/不合格：\n① 颜色均匀性检查： 目视观察导管整体颜色，确认颜色是否均匀一致，无明显色差或色泽不均。\n② 内外壁外观缺陷检查： 目视检查导管内外壁表面，确认是否存在气泡、裂口、痕纹、凹陷、杂质、分解变色线等缺陷。必要时对内壁使用光源照射辅助观察。\n③ 内壁光滑平整度检查： 目视及触感检查导管内壁，确认内壁是否光滑、平整，无粗糙感或不平整现象。\n④ 端面切割质量检查： 目视检查导管端面，确认切割是否平整，端面是否与导管轴线垂直，无斜切、毛刺等缺陷。",
+    "remark": null,
+    "isSubItem": false,
+    "isSamplePreparation": false,
+    "samplePreparationMethod": null,
+    "isSampleNum": true,
+    "sampleNum": 1,
+    "sampleQuantity": 1,
+    "sampleTypeCode": null,
+    "libId": "199403c1-a93f-4fc4-8ebd-9439e97c0682",
+    "modId": "0547370d-1e27-4c38-a6b9-9e91c33db086",
+    "sort": 11,
+    "createBy": 1,
+    "createTime": "2026-05-07T16:17:54",
+    "updateBy": 1,
+    "updateTime": "2026-05-20T10:51:20",
+    "isDeleted": false,
+    "testsStandardList": [
+      {
+        "id": "615a6521-cd44-471a-b9c4-694099068468",
+        "tesId": "f51f15ea-32fe-4b33-9ab3-cf87d9a0fc78",
+        "standardId": "5d7788c9-28be-48e5-9383-f71c18f8a328",
+        "chapterTitle": "第8.1节",
+        "createBy": null,
+        "createTime": null,
+        "updateBy": null,
+        "updateTime": null,
+        "isDeleted": null,
+        "standardName": "DLT 802.1-2023电力电缆导管技术条件 第1部分：总则"
+      },
+      {
+        "id": "d25069cf-4bd4-47ac-9b98-20a4d534efa5",
+        "tesId": "f51f15ea-32fe-4b33-9ab3-cf87d9a0fc78",
+        "standardId": "2265cfdf-ba6b-4355-bbce-37e38e22d309",
+        "chapterTitle": "第5.2节、第5.3节",
+        "createBy": null,
+        "createTime": null,
+        "updateBy": null,
+        "updateTime": null,
+        "isDeleted": null,
+        "standardName": "DLT 802.3-2023 电力电缆导管技术条件 第3部分：实壁塑料电缆导管"
+      }
+    ],
+    "testsItemList": null,
+    "testsSubList": null,
+    "status": 1
+  }
+}

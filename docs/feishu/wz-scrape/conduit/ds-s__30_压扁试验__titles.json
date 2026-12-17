@@ -1,0 +1,51 @@
+{
+  "msg": "操作成功",
+  "code": 200,
+  "data": {
+    "id": "1f1d73ee-6e17-42c0-8b11-c3968e8f4a9b",
+    "name": "30%压扁试验",
+    "type": "0",
+    "subTitleDtos": null,
+    "testsItem": {
+      "itemId": "534edd67-d0b5-49e7-916f-8bc465bf93dd",
+      "itemKey": "pdz_jl",
+      "itemTitle": "结论",
+      "itemCode": null,
+      "itemType": "select",
+      "itemRange": "合格|不合格",
+      "itemValue": null,
+      "itemDefaultValue": null,
+      "itemFrequency": "1",
+      "itemUnit": null,
+      "itemBind": null,
+      "type": "3",
+      "tesId": "1f1d73ee-6e17-42c0-8b11-c3968e8f4a9b",
+      "subId": "0",
+      "isCover": "1",
+      "isShow": "1",
+      "sort": 5,
+      "createBy": 1,
+      "createTime": "2026-05-08T18:23:31",
+      "updateBy": 1,
+      "updateTime": "2026-05-23T21:28:48",
+      "isDeleted": false,
+      "standardValue": null,
+      "itemRoundingRules": null,
+      "itemFormulaConfiguration": null,
+      "itemJudgmentRules": {
+        "judId": "b9d6ff5f-e00e-4f6c-a380-ebca0e1afed3",
+        "judType": "1",
+        "judLevel": "3",
+        "judRules": "[{\"judgmentCriteria\":\"1\",\"juType\":false,\"params\":{\"isStandardValue\":\"0\",\"isShowDel\":false,\"leftParams\":{\"paramType\":\"select\",\"id\":\"05bc6b01-8a82-428c-a241-d805ac939ceb\",\"range\":[\"有破裂\",\"无破裂\"]},\"rightParams\":{\"type\":\"1\",\"value\":\"有破裂\"},\"fh\":\"not in\"}}]",
+        "judConclusion": "[{\"value\":\"合格\",\"result\":\"0\"},{\"value\":\"不合格\",\"result\":\"2\"}]",
+        "itemId": "534edd67-d0b5-49e7-916f-8bc465bf93dd",
+        "createBy": 1,
+        "createTime": "2026-05-08T18:23:31",
+        "updateBy": 1,
+        "updateTime": "2026-05-23T21:28:48",
+        "isDeleted": false
+      },
+      "itemPresetRules": null
+    }
+  }
+}

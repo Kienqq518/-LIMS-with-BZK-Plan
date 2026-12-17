@@ -46,7 +46,10 @@
       'YM-WRH-03 绝缘层机械性能智能测试系统-无人化版【YWL-5D】',
       'YM-WRH-04 电缆热延伸全自动检测系统-无人化版【YWH-6D】',
       'YM-WRH-05 电缆热收缩试验智能检测系统-无人化版【YRSC-200I】',
-      'YM-WRH-07 热延伸试验箱【01】'
+      'YM-WRH-07 热延伸试验箱【01】',
+      'YH-04 电子密度天平',
+      '3236 电子天平',
+      'YH-03 维卡软化点测定仪'
     ]
   };
 
@@ -295,6 +298,8 @@
 
   var TID = { state: null, testIdx: -1, tab: 'info' };
   global.TID = TID;
+  TID.PRESET = PRESET;
+  TID.CODE_BY_NAME = CODE_BY_NAME;
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {

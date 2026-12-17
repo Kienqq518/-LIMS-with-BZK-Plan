@@ -1,0 +1,242 @@
+{
+  "ds-s": {
+    "libId": "199403c1-a93f-4fc4-8ebd-9439e97c0682",
+    "modId": "0547370d-1e27-4c38-a6b9-9e91c33db086",
+    "model": {
+      "modId": "0547370d-1e27-4c38-a6b9-9e91c33db086",
+      "modCode": "PVC-C",
+      "modName": "氯化聚氯乙烯实壁导管",
+      "code": null,
+      "name": null,
+      "remark": null,
+      "inspectionInterval": null
+    },
+    "tests": [
+      {
+        "tesId": "f51f15ea-32fe-4b33-9ab3-cf87d9a0fc78",
+        "tesName": "颜色外观检查",
+        "types": {
+          "measure": [
+            "isSubItem",
+            "testsSubList",
+            "testsItemList"
+          ],
+          "calc": 4,
+          "nominal": 1
+        },
+        "hasInfo": true,
+        "hasJudge": false,
+        "hasCollect": false
+      },
+      {
+        "tesId": "f8a4ffcf-30e9-481e-86c5-e15eec2da693",
+        "tesName": "尺寸检查",
+        "types": {
+          "measure": 5,
+          "calc": 6,
+          "preset": 6,
+          "nominal": 6
+        },
+        "hasInfo": true,
+        "hasJudge": false,
+        "hasCollect": false
+      },
+      {
+        "tesId": "43c661cd-7b0d-413d-97ed-38fdf577b575",
+        "tesName": "密度测量",
+        "types": {
+          "measure": 1,
+          "calc": 7,
+          "preset": 4,
+          "nominal": 1,
+          "control": 1
+        },
+        "hasInfo": true,
+        "hasJudge": false,
+        "hasCollect": false
+      },
+      {
+        "tesId": "488f0ac7-b0c9-46f8-a837-a459ac1e0272",
+        "tesName": "环刚度",
+        "types": {
+          "measure": 1,
+          "calc": 3,
+          "preset": 6,
+          "nominal": 1,
+          "control": 2
+        },
+        "hasInfo": true,
+        "hasJudge": false,
+        "hasCollect": false
+      },
+      {
+        "tesId": "1f1d73ee-6e17-42c0-8b11-c3968e8f4a9b",
+        "tesName": "30%压扁试验",
+        "types": {
+          "measure": [
+            "isSubItem",
+            "testsSubList",
+            "testsItemList"
+          ],
+          "calc": 1,
+          "nominal": 1,
+          "control": 2
+        },
+        "hasInfo": true,
+        "hasJudge": false,
+        "hasCollect": false
+      },
+      {
+        "tesId": "02b0a31b-470f-4cf5-a286-3c34fd115c79",
+        "tesName": "落锤冲击",
+        "types": {
+          "measure": [
+            "isSubItem",
+            "testsSubList",
+            "testsItemList"
+          ],
+          "calc": 1,
+          "nominal": 1,
+          "control": 3
+        },
+        "hasInfo": true,
+        "hasJudge": false,
+        "hasCollect": false
+      },
+      {
+        "tesId": "d73d1b99-18a4-43bb-8686-f5d20f2478f7",
+        "tesName": "维卡软化温度",
+        "types": {
+          "measure": 1,
+          "calc": 1,
+          "preset": 1,
+          "nominal": 1,
+          "control": 3
+        },
+        "hasInfo": true,
+        "hasJudge": false,
+        "hasCollect": false
+      }
+    ]
+  },
+  "ds-k": {
+    "libId": "0ee7691e-e194-41f5-a8ba-a509938de268",
+    "modId": "0598a1cf-534c-4fa7-acad-765652dbb526",
+    "model": {
+      "modId": "0598a1cf-534c-4fa7-acad-765652dbb526",
+      "modCode": "PVC-C",
+      "modName": "氯化聚氯乙烯实壁导管",
+      "code": null,
+      "name": null,
+      "remark": null,
+      "inspectionInterval": null
+    },
+    "tests": [
+      {
+        "tesId": "2e123e4a-95fa-478b-940f-900d179ec9db",
+        "tesName": "颜色外观检查",
+        "types": {
+          "measure": [
+            "isSubItem",
+            "testsSubList",
+            "testsItemList"
+          ],
+          "calc": 4,
+          "nominal": 1
+        },
+        "hasInfo": true,
+        "hasJudge": false,
+        "hasCollect": false
+      },
+      {
+        "tesId": "47459771-bfe2-4e1e-92b9-bd42523de5cc",
+        "tesName": "尺寸检查",
+        "types": {
+          "measure": 6,
+          "calc": 7,
+          "preset": 7,
+          "nominal": 7
+        },
+        "hasInfo": true,
+        "hasJudge": false,
+        "hasCollect": false
+      },
+      {
+        "tesId": "c472428e-7d31-4a4c-9be5-0ed41b6f7543",
+        "tesName": "密度测量",
+        "types": {
+          "measure": 1,
+          "calc": 7,
+          "preset": 4,
+          "nominal": 1,
+          "control": 1
+        },
+        "hasInfo": true,
+        "hasJudge": false,
+        "hasCollect": false
+      },
+      {
+        "tesId": "6350b4ea-986a-44e2-a5ac-643c4aaebef5",
+        "tesName": "环刚度",
+        "types": {
+          "measure": 1,
+          "calc": 3,
+          "preset": 6,
+          "nominal": 1,
+          "control": 2
+        },
+        "hasInfo": true,
+        "hasJudge": false,
+        "hasCollect": false
+      },
+      {
+        "tesId": "5dff2eed-21a9-4ad6-a8ca-17177599e2db",
+        "tesName": "30％压扁试验",
+        "types": {
+          "measure": [
+            "isSubItem",
+            "testsSubList",
+            "testsItemList"
+          ],
+          "calc": 1,
+          "nominal": 1,
+          "control": 2
+        },
+        "hasInfo": true,
+        "hasJudge": false,
+        "hasCollect": false
+      },
+      {
+        "tesId": "6417b6a0-ff71-4744-b458-26d7f4e39fb2",
+        "tesName": "落锤冲击",
+        "types": {
+          "measure": [
+            "isSubItem",
+            "testsSubList",
+            "testsItemList"
+          ],
+          "calc": 1,
+          "nominal": 1,
+          "control": 3
+        },
+        "hasInfo": true,
+        "hasJudge": false,
+        "hasCollect": false
+      },
+      {
+        "tesId": "262ac3a9-ba24-41d8-abf0-de5cd9cb8e2d",
+        "tesName": "维卡软化温度",
+        "types": {
+          "measure": 1,
+          "calc": 1,
+          "preset": 1,
+          "nominal": 1,
+          "control": 3
+        },
+        "hasInfo": true,
+        "hasJudge": false,
+        "hasCollect": false
+      }
+    ]
+  }
+}

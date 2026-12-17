@@ -1,0 +1,48 @@
+{
+  "code": 200,
+  "data": [
+    {
+      "itemId": "9aef204d-bc0d-4f72-b8b5-ef6b6ca82f83",
+      "itemKey": "bcz_wkrhwdxx",
+      "itemTitle": "维卡软化温度下限",
+      "itemCode": "",
+      "itemType": "number",
+      "itemRange": null,
+      "itemValue": null,
+      "itemDefaultValue": null,
+      "itemFrequency": "1",
+      "itemUnit": "℃",
+      "itemBind": "1",
+      "type": null,
+      "tesId": "262ac3a9-ba24-41d8-abf0-de5cd9cb8e2d",
+      "subId": null,
+      "isCover": null,
+      "isShow": "1",
+      "sort": 1,
+      "createBy": null,
+      "createTime": null,
+      "updateBy": null,
+      "updateTime": null,
+      "isDeleted": null,
+      "standardValue": {
+        "valId": "a81fcc8e-e002-42d0-95b5-353b076adf38",
+        "valType": "4",
+        "valModel": null,
+        "valSpecification": null,
+        "valIsMapping": "0",
+        "valParams": "{\"minFh\":\"≥\",\"minimumValue\":\"93\"}",
+        "itemId": "9aef204d-bc0d-4f72-b8b5-ef6b6ca82f83",
+        "valRemark": "",
+        "createBy": null,
+        "createTime": null,
+        "updateBy": null,
+        "updateTime": null,
+        "isDeleted": null
+      },
+      "itemRoundingRules": null,
+      "itemFormulaConfiguration": null,
+      "itemJudgmentRules": null,
+      "itemPresetRules": null
+    }
+  ]
+}

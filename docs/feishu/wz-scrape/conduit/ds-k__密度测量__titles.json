@@ -1,0 +1,51 @@
+{
+  "msg": "操作成功",
+  "code": 200,
+  "data": {
+    "id": "c472428e-7d31-4a4c-9be5-0ed41b6f7543",
+    "name": "密度测量",
+    "type": "0",
+    "subTitleDtos": null,
+    "testsItem": {
+      "itemId": "adf949cd-5e97-48bc-a649-fbb66e3d114f",
+      "itemKey": "pdz_jl",
+      "itemTitle": "结论",
+      "itemCode": null,
+      "itemType": "select",
+      "itemRange": "合格|不合格",
+      "itemValue": null,
+      "itemDefaultValue": null,
+      "itemFrequency": "1",
+      "itemUnit": null,
+      "itemBind": null,
+      "type": "3",
+      "tesId": "c472428e-7d31-4a4c-9be5-0ed41b6f7543",
+      "subId": "0",
+      "isCover": "1",
+      "isShow": "1",
+      "sort": 8,
+      "createBy": 1,
+      "createTime": "2026-05-08T20:11:24",
+      "updateBy": 1,
+      "updateTime": "2026-05-26T16:38:49",
+      "isDeleted": false,
+      "standardValue": null,
+      "itemRoundingRules": null,
+      "itemFormulaConfiguration": null,
+      "itemJudgmentRules": {
+        "judId": "efe0656a-d1f6-4d3d-ab18-47d6d1156a82",
+        "judType": "1",
+        "judLevel": "3",
+        "judRules": "[{\"judgmentCriteria\":\"1\",\"juType\":true,\"config\":[{\"key\":\"0\",\"type\":\"IF\",\"ifParams\":[{\"type\":\"1\",\"paramType\":\"select\",\"range\":[\"试样密度大于浸渍液密度\",\"试样密度小于浸渍液密度\"],\"isAnd\":\"\",\"id\":\"3facfd38-37f0-4dfc-8580-50ee370604cc\",\"value\":\"试样密度大于浸渍液密度\",\"fh\":\"in\"}],\"thenParams\":[{\"isStandardValue\":\"1\",\"isShowDel\":false,\"leftParams\":{\"type\":\"2\",\"paramType\":\"number\",\"id\":\"ad9de4a2-896e-490e-9268-1c23b2be92df\",\"range\":[]},\"rightParams\":{\"type\":\"0\",\"id\":\"72539d6a-9987-4878-8014-dbe26b5fa43a\"},\"fh\":\"符合\"}]},{\"key\":\"1779784543121\",\"type\":\"ELSE IF\",\"ifParams\":[{\"type\":\"1\",\"paramType\":\"select\",\"range\":[\"试样密度大于浸渍液密度\",\"试样密度小于浸渍液密度\"],\"isAnd\":\"\",\"id\":\"3facfd38-37f0-4dfc-8580-50ee370604cc\",\"value\":\"试样密度小于浸渍液密度\",\"fh\":\"in\"}],\"thenParams\":[{\"isStandardValue\":\"1\",\"isShowDel\":false,\"leftParams\":{\"type\":\"2\",\"paramType\":\"number\",\"id\":\"d3d09d43-b2f3-4c63-82ab-d4c5ec3d829a\",\"range\":[]},\"rightParams\":{\"type\":\"0\",\"id\":\"72539d6a-9987-4878-8014-dbe26b5fa43a\"},\"fh\":\"符合\"}]}]}]",
+        "judConclusion": "[{\"value\":\"合格\",\"result\":\"0\"},{\"value\":\"不合格\",\"result\":\"2\"}]",
+        "itemId": "adf949cd-5e97-48bc-a649-fbb66e3d114f",
+        "createBy": 1,
+        "createTime": "2026-05-08T20:11:24",
+        "updateBy": 1,
+        "updateTime": "2026-05-26T16:38:49",
+        "isDeleted": false
+      },
+      "itemPresetRules": null
+    }
+  }
+}

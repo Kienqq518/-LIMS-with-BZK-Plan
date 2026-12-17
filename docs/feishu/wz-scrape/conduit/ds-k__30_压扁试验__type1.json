@@ -1,0 +1,34 @@
+{
+  "code": 200,
+  "data": [
+    {
+      "itemId": "92b3af54-4b43-4a55-aa7c-9b74725235d8",
+      "itemKey": "pbsy_F",
+      "itemTitle": "达到目标变形量时的试样状态",
+      "itemCode": " ",
+      "itemType": "select",
+      "itemRange": "有破裂|无破裂",
+      "itemValue": null,
+      "itemDefaultValue": null,
+      "itemFrequency": "1",
+      "itemUnit": "",
+      "itemBind": null,
+      "type": "1",
+      "tesId": "5dff2eed-21a9-4ad6-a8ca-17177599e2db",
+      "subId": "0",
+      "isCover": "1",
+      "isShow": "1",
+      "sort": 3,
+      "createBy": 1,
+      "createTime": "2026-05-09T10:19:41",
+      "updateBy": 1,
+      "updateTime": "2026-05-23T10:48:08",
+      "isDeleted": false,
+      "standardValue": null,
+      "itemRoundingRules": null,
+      "itemFormulaConfiguration": null,
+      "itemJudgmentRules": null,
+      "itemPresetRules": null
+    }
+  ]
+}

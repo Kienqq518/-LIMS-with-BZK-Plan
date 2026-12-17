@@ -1,0 +1,72 @@
+{
+  "msg": "操作成功",
+  "code": 200,
+  "data": {
+    "tesId": "6350b4ea-986a-44e2-a5ac-643c4aaebef5",
+    "tesName": "环刚度",
+    "tesCode": "hgd",
+    "testingFee": 0,
+    "qualityCharacteristics": "A",
+    "tesType": "6,7",
+    "tesDevice": "2412030104,YBKC-03,2412060102",
+    "standardRequirements": "PVC-C:SN8≥8,SN12≥12,SN16≥16（kN/m²）（80℃条件下环刚度要求与23℃相同等级值）注：DL/T802.3—2023表3要求\nPVC-C在80℃时环刚度≥对应SN值；附录B表B.1给出热压缩力对照参考值",
+    "tesProcedure": "依据 GB/T 9647—2015 第6章：在导管外表面沿轴向画一直线标记，截取 3根试样（a、b、c），端面垂直于轴线，试样平均长度 (300±10) mm。截取后至少陈化24h，试验前在 23±2℃ 环境下至少状态调节24h（GB/T 9647 第7章）。\n测量过程第一步：试样尺寸测量（试验前）：试样长度 Lₙ（3根各测量后录入1次）：按 GB/T 9647 第6.2.1节，每根试样沿圆周方向等分测量 3~6个长度值，取算术平均值后录入，精确到 1mm，保留整数。试样内径 dₙ（3根各测量后录入1次）：按 GB/T 9647 第6.3节，在试样长度中部截面处间隔45°依次测量 4次，取算术平均值后录入，精确到内径的0.5%，保留1位小数（mm）。\n第二步：80℃环境处理：将3根试样置于 (80±2)℃ 的烘箱中，保持 1小时。\n第三步：环刚度加载试验（取出后2min内完成）：依据 GB/T 9647—2015 第8章，从烘箱取出试样后，在2min内立即完成以下操作：\n① 施加预负荷 F₀：按 GB/T 9647 第8.4节公式(2)，先计算并施加预负荷：\n当 d_i ≤ 100mm 时：F₀ = 7.5 N；当 d_i > 100mm 时：F₀ = 250 × 10⁻⁶ × DN × Lₙ（N），圆整到1N。\n② 以恒定速率压缩至3%变形量，记录负荷：以恒定速率将试样压缩至垂直方向变形量 ΔY = d_i × 3%，记录此时的实测负荷 Fₙ，精确到试验负荷的2%，保留3位小数（kN）。对3根试样 a、b、c 各独立执行一次。",
+    "remark": null,
+    "isSubItem": false,
+    "isSamplePreparation": true,
+    "samplePreparationMethod": null,
+    "isSampleNum": true,
+    "sampleNum": 3,
+    "sampleQuantity": 1,
+    "sampleTypeCode": null,
+    "libId": "0ee7691e-e194-41f5-a8ba-a509938de268",
+    "modId": "0598a1cf-534c-4fa7-acad-765652dbb526",
+    "sort": 14,
+    "createBy": 1,
+    "createTime": "2026-05-08T20:20:49",
+    "updateBy": 1,
+    "updateTime": "2026-05-09T13:22:59",
+    "isDeleted": false,
+    "testsStandardList": [
+      {
+        "id": "2c343c5c-5e7f-46ee-8a07-274481d13d9e",
+        "tesId": "6350b4ea-986a-44e2-a5ac-643c4aaebef5",
+        "standardId": "2265cfdf-ba6b-4355-bbce-37e38e22d309",
+        "chapterTitle": "第5.5节、第6.5.2节",
+        "createBy": null,
+        "createTime": null,
+        "updateBy": null,
+        "updateTime": null,
+        "isDeleted": null,
+        "standardName": "DLT 802.3-2023 电力电缆导管技术条件 第3部分：实壁塑料电缆导管"
+      },
+      {
+        "id": "e3bc317b-a380-42b3-82d0-958ed35f115f",
+        "tesId": "6350b4ea-986a-44e2-a5ac-643c4aaebef5",
+        "standardId": "4a77e671-2be7-474c-abd6-ebc8db2a8295",
+        "chapterTitle": "表B.1",
+        "createBy": null,
+        "createTime": null,
+        "updateBy": null,
+        "updateTime": null,
+        "isDeleted": null,
+        "standardName": "GBT 9647-2015 热塑性塑料管材 环刚度的测定"
+      },
+      {
+        "id": "f478aaa7-563d-449e-9ffd-57a5ccde85a9",
+        "tesId": "6350b4ea-986a-44e2-a5ac-643c4aaebef5",
+        "standardId": "5d7788c9-28be-48e5-9383-f71c18f8a328",
+        "chapterTitle": "第8.3.2节",
+        "createBy": null,
+        "createTime": null,
+        "updateBy": null,
+        "updateTime": null,
+        "isDeleted": null,
+        "standardName": "DLT 802.1-2023电力电缆导管技术条件 第1部分：总则"
+      }
+    ],
+    "testsItemList": null,
+    "testsSubList": null,
+    "status": 1
+  }
+}

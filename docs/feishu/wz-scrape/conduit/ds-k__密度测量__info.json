@@ -1,0 +1,72 @@
+{
+  "msg": "操作成功",
+  "code": 200,
+  "data": {
+    "tesId": "c472428e-7d31-4a4c-9be5-0ed41b6f7543",
+    "tesName": "密度测量",
+    "tesCode": "mdcl",
+    "testingFee": 0,
+    "qualityCharacteristics": "A",
+    "tesType": "6,7",
+    "tesDevice": "YH-04,3236",
+    "standardRequirements": "PVC-C ≤ 1.60 g/cm³；PVC-U ≤ 1.55 g/cm³；PVC-M ≤ 1.46 g/cm³；PVC-H ≤ 1.42 g/cm³\n每个样品至少进行3次测定，取平均值，结果保留小数点后三位（GB/T 1033.1 第5.1.4.5节）",
+    "tesProcedure": "从导管管体上截取试样，制样要求（GB/T 1033.1—2008 第5.1.3节）：\n试样材料无气孔、尺寸适宜，能在容器中与器壁之间产生足够间隙、质量至少1g、表面光滑无凹陷，以减少气泡残留、共制备 3个试样，编号为试样1、2、3。\n浸渍液为蒸馏水，浸渍液密度低于试样密度（PVC-C 等导管材料密度均高于水）。\n测量过程：对 3个试样分别独立进行以下两步称量：\n第一步：空气中质量称量（m_S,A）：依据 GB/T 1033.1 第5.1.4.1节：用直径 ≤0.5mm 的细金属丝将试样悬挂，在空气中称量每个试样的质量 m_S,A，记录读数：质量 ≤10g：精确到 0.1mg；质量 >10g：精确到 1mg。保留4位小数（g）。\n第二步：浸渍液中表观质量称量（m_S,IL）：依据 GB/T 1033.1 第5.1.4.2节：将试样浸入 23±2℃ 的蒸馏水中，用细金属丝除去试样表面附着的气泡，在浸渍状态下称量每个试样的表观质量 m_S,IL，精确到 0.1mg，保留4位小数（g）。",
+    "remark": null,
+    "isSubItem": false,
+    "isSamplePreparation": true,
+    "samplePreparationMethod": null,
+    "isSampleNum": true,
+    "sampleNum": 1,
+    "sampleQuantity": 3,
+    "sampleTypeCode": null,
+    "libId": "0ee7691e-e194-41f5-a8ba-a509938de268",
+    "modId": "0598a1cf-534c-4fa7-acad-765652dbb526",
+    "sort": 13,
+    "createBy": 1,
+    "createTime": "2026-05-08T20:11:24",
+    "updateBy": 1,
+    "updateTime": "2026-05-09T13:22:48",
+    "isDeleted": false,
+    "testsStandardList": [
+      {
+        "id": "256c8c9e-1c66-4d6e-bcf8-3a6bb82e6e22",
+        "tesId": "c472428e-7d31-4a4c-9be5-0ed41b6f7543",
+        "standardId": "5fccbab7-9550-464d-a185-181a19881ff5",
+        "chapterTitle": "第5.1节、第5.1.4.4节",
+        "createBy": null,
+        "createTime": null,
+        "updateBy": null,
+        "updateTime": null,
+        "isDeleted": null,
+        "standardName": "GBT 1033.1-2008 塑料 非泡沫塑料密度的测定 第1部分 浸渍法、液体比重瓶法和滴定法"
+      },
+      {
+        "id": "5e5f4b87-9377-4ece-9b8a-9fa46423dec1",
+        "tesId": "c472428e-7d31-4a4c-9be5-0ed41b6f7543",
+        "standardId": "2265cfdf-ba6b-4355-bbce-37e38e22d309",
+        "chapterTitle": " 第5.5节、第6.4节",
+        "createBy": null,
+        "createTime": null,
+        "updateBy": null,
+        "updateTime": null,
+        "isDeleted": null,
+        "standardName": "DLT 802.3-2023 电力电缆导管技术条件 第3部分：实壁塑料电缆导管"
+      },
+      {
+        "id": "e29b9a0c-0a92-4320-80a0-dc906abab165",
+        "tesId": "c472428e-7d31-4a4c-9be5-0ed41b6f7543",
+        "standardId": "5d7788c9-28be-48e5-9383-f71c18f8a328",
+        "chapterTitle": "第8.3.1节",
+        "createBy": null,
+        "createTime": null,
+        "updateBy": null,
+        "updateTime": null,
+        "isDeleted": null,
+        "standardName": "DLT 802.1-2023电力电缆导管技术条件 第1部分：总则"
+      }
+    ],
+    "testsItemList": null,
+    "testsSubList": null,
+    "status": 1
+  }
+}

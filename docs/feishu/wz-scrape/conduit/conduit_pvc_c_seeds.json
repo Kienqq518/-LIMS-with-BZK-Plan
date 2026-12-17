@@ -1,0 +1,4668 @@
+{
+  "ds-s": {
+    "颜色外观检查": {
+      "tesId": "f51f15ea-32fe-4b33-9ab3-cf87d9a0fc78",
+      "tesName": "颜色外观检查",
+      "info": {
+        "tesCode": "ysywjc",
+        "tesType": "6,7",
+        "tesDevice": "0",
+        "quality": "B",
+        "req": "颜色：导管颜色应均匀一致，颜色由供需双方协商确定。\n外观：导管内外壁不应有气泡、裂口和明显的痕纹、凹陷、杂质、分解变色线及色泽不均等缺陷；导管内壁应光滑、平整；导管端面应切割平整并与轴线垂直。",
+        "proc": "试验方法为目测检查（DL/T 802.1—2023 第8.1节），内壁检查时可借助光源照射辅助观察。\n逐项对导管进行以下4项目视检查，每项记录合格/不合格：\n① 颜色均匀性检查： 目视观察导管整体颜色，确认颜色是否均匀一致，无明显色差或色泽不均。\n② 内外壁外观缺陷检查： 目视检查导管内外壁表面，确认是否存在气泡、裂口、痕纹、凹陷、杂质、分解变色线等缺陷。必要时对内壁使用光源照射辅助观察。\n③ 内壁光滑平整度检查： 目视及触感检查导管内壁，确认内壁是否光滑、平整，无粗糙感或不平整现象。\n④ 端面切割质量检查： 目视检查导管端面，确认切割是否平整，端面是否与导管轴线垂直，无斜切、毛刺等缺陷。",
+        "remark": null,
+        "isSubItem": false,
+        "isSamplePreparation": false,
+        "samplePreparationMethod": null,
+        "sampleNum": 1,
+        "subs": [],
+        "standards": [
+          {
+            "name": null,
+            "chapter": "第8.1节"
+          },
+          {
+            "name": null,
+            "chapter": "第5.2节、第5.3节"
+          }
+        ]
+      },
+      "byType": {
+        "nominal": [
+          {
+            "title": "颜色均匀性",
+            "code": "",
+            "key": "ysywjc_color",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "合格 |不合格",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": null,
+            "sort": 1,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "内外壁外观缺陷",
+            "code": "",
+            "key": "ysywjc_wall",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "合格 |不合格",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": null,
+            "sort": 2,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "内壁光滑平整度",
+            "code": "",
+            "key": "ysywjc_inner",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "合格 |不合格",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": null,
+            "sort": 3,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "端面切割质量",
+            "code": "",
+            "key": "ysywjc_end",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "合格 |不合格",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": null,
+            "sort": 4,
+            "subId": "0",
+            "subName": null
+          }
+        ],
+        "measure": [
+          {
+            "title": "端面切割质量",
+            "code": "",
+            "key": "ysywjc_end",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "合格 |不合格",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 4,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "颜色均匀性",
+            "code": "",
+            "key": "ysywjc_color",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "合格 |不合格",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 1,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "内外壁外观缺陷",
+            "code": "",
+            "key": "ysywjc_wall",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "合格 |不合格",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 2,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "内壁光滑平整度",
+            "code": "",
+            "key": "ysywjc_inner",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "合格 |不合格",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 3,
+            "subId": "0",
+            "subName": null
+          }
+        ],
+        "calc": [],
+        "judge": [
+          {
+            "title": "结论",
+            "code": "",
+            "key": "pdz_jl",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "合格|不合格",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 5,
+            "subId": "0",
+            "subName": null
+          }
+        ],
+        "control": []
+      },
+      "conclusionJudgment": {
+        "judType": "1",
+        "judLevel": "3",
+        "rules": [
+          {
+            "judgmentCriteria": "1",
+            "juType": false,
+            "params": {
+              "isStandardValue": "0",
+              "isShowDel": false,
+              "leftParams": {
+                "paramType": "select",
+                "id": "3b3df3d1-9ada-4616-9fc8-16884a877425",
+                "range": [
+                  "合格 ",
+                  "不合格"
+                ]
+              },
+              "rightParams": {
+                "type": "1",
+                "value": "合格 "
+              },
+              "fh": "in"
+            }
+          },
+          {
+            "judgmentCriteria": "1",
+            "juType": false,
+            "params": {
+              "isStandardValue": "0",
+              "isShowDel": false,
+              "leftParams": {
+                "paramType": "select",
+                "id": "be16d149-e57c-4b51-b42b-48bd8f503e33",
+                "range": [
+                  "合格 ",
+                  "不合格"
+                ]
+              },
+              "rightParams": {
+                "type": "1",
+                "value": "合格 "
+              },
+              "fh": "in"
+            }
+          },
+          {
+            "judgmentCriteria": "1",
+            "juType": false,
+            "params": {
+              "isStandardValue": "0",
+              "isShowDel": false,
+              "leftParams": {
+                "paramType": "select",
+                "id": "8cafa4fc-9b4b-4f53-832c-ff285d825109",
+                "range": [
+                  "合格 ",
+                  "不合格"
+                ]
+              },
+              "rightParams": {
+                "type": "1",
+                "value": "合格 "
+              },
+              "fh": "in"
+            }
+          },
+          {
+            "judgmentCriteria": "1",
+            "juType": false,
+            "params": {
+              "isStandardValue": "0",
+              "isShowDel": false,
+              "leftParams": {
+                "paramType": "select",
+                "id": "03089e88-ca70-4f63-9165-5c37f8eed5ea",
+                "range": [
+                  "合格 ",
+                  "不合格"
+                ]
+              },
+              "rightParams": {
+                "type": "1",
+                "value": "合格 "
+              },
+              "fh": "in"
+            }
+          }
+        ]
+      }
+    },
+    "尺寸检查": {
+      "tesId": "f8a4ffcf-30e9-481e-86c5-e15eec2da693",
+      "tesName": "尺寸检查",
+      "info": {
+        "tesCode": "ccjc",
+        "tesType": "6,7",
+        "tesDevice": "YBKC-02",
+        "quality": "B",
+        "req": "长度：不应有负偏差；直管有效长度L₁=实测总长。\n平均内径：距端口≥25mm处用内径卡尺测4次取均值，偏差见DL/T 802.1—2023表3。\n壁厚：用精度≥0.02mm量具找最大/最小壁厚，最小壁厚≥eₙ，正偏差见DL/T 802.1—2023表4。\n不圆度：最大内径-最小内径，限值见DL/T 802.1—2023表3。\n弯曲度：取3根1m试样，弯曲度≤0.5%（DL/T 802.3—2023第5.4.3节）。\n壁厚：用精度≥0.02mm量具找最大/最小壁厚，最小壁厚≥eₙ，正偏差见DL/T 802.1—2023表4。\n不圆度：最大内径-最小内径，限值见DL/T 802.1—2023表3。\n弯曲度：取3根1m试样，弯曲度≤0.5%（DL/T 802.3—2023第5.4.3节）。",
+        "proc": "子项1：平均内径：\n依据 DL/T 802.1—2023 第8.2.1节，按 GB/T 8806 规定量具操作：在导管距端口 ≥25mm 处，用内径卡尺沿截面均匀方向测量 4次，记录每次实测内径 dᵢ，保留1位小数（mm）。\n子项2：壁厚：依据 DL/T 802.1—2023 第8.2.2节，使用精度 ≥0.02mm 的量具，在导管截面上旋转量具，找出并记录：最小实测壁厚 e_min，保留2位小数（mm）；最大实测壁厚 e_max，保留2位小数（mm）。\n子项3：长度：依据 DL/T 802.1—2023 第8.2.3节，使用精度 ≥1mm 的量具：沿导管轴向测量实测总长 L_m，保留整数（mm）。直管有效长度 L₁ = 实测总长 L_m（无承口，不需减去承口深度）。\n子项4：不圆度：依据 DL/T 802.1—2023 第8.2.4节，按 GB/T 8806 规定：在导管距端口 ≥25mm 处的同一截面上，测量：实测最大内径 d_max，保留1位小数（mm）；实测最小内径 d_min，保留1位小数（mm）。\n子项5：弯曲度：依据 DL/T 802.1—2023 第8.2.6节，按 QB/T 2803 方法：截取 3根长度为1m 的试样，将每根试样平放于平台，用塞尺或间隙量具测量管体与平台之间的最大间隙 Δ_m，记录每根试样的最大间隙值，保留1位小数（mm）。",
+        "remark": null,
+        "isSubItem": true,
+        "isSamplePreparation": false,
+        "samplePreparationMethod": null,
+        "sampleNum": 1,
+        "subs": [
+          {
+            "name": "平均内径",
+            "code": "ccjc_d",
+            "id": "173ec72e-224d-4a88-9343-291a97094a33"
+          },
+          {
+            "name": "壁厚",
+            "code": "ccjc_e_max",
+            "id": "c2534bfd-0af0-455d-8628-a330a7ad289c"
+          },
+          {
+            "name": "长度",
+            "code": "ccjc_L",
+            "id": "ad6a10fc-124b-4ba1-962f-dc24a2832d8d"
+          },
+          {
+            "name": "不圆度",
+            "code": "ccjc_d_max",
+            "id": "cfb37366-6097-499f-a85f-e97295f6f24a"
+          },
+          {
+            "name": "弯曲度",
+            "code": "ccjc_gap",
+            "id": "fa134539-f8fe-40e8-ab8a-a3baf6261642"
+          }
+        ],
+        "standards": [
+          {
+            "name": null,
+            "chapter": "第5.4节、第5.4.4节、第6.3节"
+          },
+          {
+            "name": null,
+            "chapter": "第6.5节、第8.2.1节、第8.2.2节、第8.2.3节、第8.2.4节、第8.2.6节"
+          }
+        ]
+      },
+      "byType": {
+        "nominal": [
+          {
+            "title": "平均内径公差",
+            "code": "",
+            "key": "bcz_pjnjgc",
+            "type": "number",
+            "unit": "mm",
+            "freq": "1",
+            "range": null,
+            "default": null,
+            "bind": "1",
+            "show": "1",
+            "cover": null,
+            "sort": 1,
+            "subId": null,
+            "subName": null,
+            "nominal": {
+              "valType": "1",
+              "valIsMapping": "1",
+              "params": {
+                "independentVariable": [
+                  {
+                    "id": "64610d9c-db2d-492a-992c-c4c3313d33b1",
+                    "type": "5",
+                    "tesId": "0",
+                    "colType": "0"
+                  }
+                ],
+                "tableData": [
+                  {
+                    "id": 1778144012363,
+                    "64610d9c-db2d-492a-992c-c4c3313d33b1": "70",
+                    "value": "70",
+                    "fpc": "0",
+                    "zpc": "0.5"
+                  },
+                  {
+                    "id": 1778144052376,
+                    "64610d9c-db2d-492a-992c-c4c3313d33b1": "90",
+                    "value": "90",
+                    "fpc": "0",
+                    "zpc": "0.6"
+                  },
+                  {
+                    "id": 1778144074655,
+                    "64610d9c-db2d-492a-992c-c4c3313d33b1": "100",
+                    "value": "100",
+                    "fpc": "0",
+                    "zpc": "0.7"
+                  },
+                  {
+                    "id": 1778144089998,
+                    "64610d9c-db2d-492a-992c-c4c3313d33b1": "125",
+                    "value": "125",
+                    "fpc": "0",
+                    "zpc": "0.8"
+                  },
+                  {
+                    "id": 1778144090222,
+                    "64610d9c-db2d-492a-992c-c4c3313d33b1": "150",
+                    "value": "150",
+                    "fpc": "0",
+                    "zpc": "0.9"
+                  },
+                  {
+                    "id": 1778144101915,
+                    "64610d9c-db2d-492a-992c-c4c3313d33b1": "175",
+                    "value": "175",
+                    "fpc": "0",
+                    "zpc": "1.0"
+                  },
+                  {
+                    "id": 1778144148141,
+                    "64610d9c-db2d-492a-992c-c4c3313d33b1": "200",
+                    "value": "200",
+                    "fpc": "0",
+                    "zpc": "1.2"
+                  },
+                  {
+                    "id": 1778144148640,
+                    "64610d9c-db2d-492a-992c-c4c3313d33b1": "225",
+                    "value": "225",
+                    "fpc": "0",
+                    "zpc": "1.4"
+                  },
+                  {
+                    "id": 1778144148978,
+                    "64610d9c-db2d-492a-992c-c4c3313d33b1": "250",
+                    "value": "250",
+                    "fpc": "0",
+                    "zpc": "1.5"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "title": "壁厚公差",
+            "code": "",
+            "key": "bcz_bhgc",
+            "type": "number",
+            "unit": "mm",
+            "freq": "1",
+            "range": null,
+            "default": null,
+            "bind": "1",
+            "show": "1",
+            "cover": null,
+            "sort": 2,
+            "subId": null,
+            "subName": null,
+            "nominal": {
+              "valType": "1",
+              "valIsMapping": "1",
+              "params": {
+                "independentVariable": [
+                  {
+                    "id": "b608d131-aa78-4f03-862a-e80fbb30ba04",
+                    "type": "5",
+                    "tesId": "0",
+                    "colType": "0"
+                  }
+                ],
+                "tableData": [
+                  {
+                    "id": 1778201999620,
+                    "b608d131-aa78-4f03-862a-e80fbb30ba04": "3.5",
+                    "value": "3.5",
+                    "fpc": "0",
+                    "zpc": "0.5"
+                  },
+                  {
+                    "id": 1778202062043,
+                    "b608d131-aa78-4f03-862a-e80fbb30ba04": "4.0",
+                    "value": "4.0",
+                    "fpc": "0",
+                    "zpc": "0.7"
+                  },
+                  {
+                    "id": 1778202062460,
+                    "b608d131-aa78-4f03-862a-e80fbb30ba04": "6.0",
+                    "value": "6.0",
+                    "fpc": "0",
+                    "zpc": "0.9"
+                  },
+                  {
+                    "id": 1778202062700,
+                    "b608d131-aa78-4f03-862a-e80fbb30ba04": "8.0",
+                    "value": "8.0",
+                    "fpc": "0",
+                    "zpc": "1.2"
+                  },
+                  {
+                    "id": 1778202063179,
+                    "b608d131-aa78-4f03-862a-e80fbb30ba04": "10.0",
+                    "value": "10.0",
+                    "fpc": "0",
+                    "zpc": "1.4"
+                  },
+                  {
+                    "id": 1778202180170,
+                    "b608d131-aa78-4f03-862a-e80fbb30ba04": "12.0",
+                    "value": "12.0",
+                    "fpc": "0",
+                    "zpc": "1.6"
+                  },
+                  {
+                    "id": 1778202207618,
+                    "b608d131-aa78-4f03-862a-e80fbb30ba04": "14.0",
+                    "value": "14.0",
+                    "fpc": "0",
+                    "zpc": "1.8"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "title": "长度最小值",
+            "code": "",
+            "key": "bcz_zdzxz",
+            "type": "number",
+            "unit": "mm",
+            "freq": "1",
+            "range": null,
+            "default": null,
+            "bind": "1",
+            "show": "1",
+            "cover": null,
+            "sort": 3,
+            "subId": null,
+            "subName": null,
+            "nominal": {
+              "valType": "4",
+              "valIsMapping": "1",
+              "params": {
+                "independentVariable": [
+                  {
+                    "id": "47ec37d5-118c-44cb-be5f-7fa7bee76da4",
+                    "type": "5",
+                    "tesId": "0",
+                    "colType": "0"
+                  }
+                ],
+                "tableData": [
+                  {
+                    "id": 1778202337117,
+                    "47ec37d5-118c-44cb-be5f-7fa7bee76da4": "6000",
+                    "minFh": "≥",
+                    "minimumValue": "6000"
+                  },
+                  {
+                    "id": 1778202337436,
+                    "47ec37d5-118c-44cb-be5f-7fa7bee76da4": "9000",
+                    "minFh": "≥",
+                    "minimumValue": "9000"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "title": "不圆度上限",
+            "code": "",
+            "key": "bcz_bydsx",
+            "type": "number",
+            "unit": "mm",
+            "freq": "1",
+            "range": null,
+            "default": null,
+            "bind": "1",
+            "show": "1",
+            "cover": null,
+            "sort": 4,
+            "subId": null,
+            "subName": null,
+            "nominal": {
+              "valType": "3",
+              "valIsMapping": "1",
+              "params": {
+                "independentVariable": [
+                  {
+                    "id": "64610d9c-db2d-492a-992c-c4c3313d33b1",
+                    "type": "5",
+                    "tesId": "0",
+                    "colType": "0"
+                  }
+                ],
+                "tableData": [
+                  {
+                    "id": 1778202504779,
+                    "64610d9c-db2d-492a-992c-c4c3313d33b1": "70",
+                    "maxFh": "≤",
+                    "maximumValue": "1.6"
+                  },
+                  {
+                    "id": 1778202505149,
+                    "64610d9c-db2d-492a-992c-c4c3313d33b1": "90",
+                    "maxFh": "≤",
+                    "maximumValue": "1.8"
+                  },
+                  {
+                    "id": 1778202540106,
+                    "64610d9c-db2d-492a-992c-c4c3313d33b1": "100",
+                    "maxFh": "≤",
+                    "maximumValue": "2.0"
+                  },
+                  {
+                    "id": 1778202540339,
+                    "64610d9c-db2d-492a-992c-c4c3313d33b1": "125",
+                    "maxFh": "≤",
+                    "maximumValue": "2.3"
+                  },
+                  {
+                    "id": 1778202540548,
+                    "64610d9c-db2d-492a-992c-c4c3313d33b1": "150",
+                    "maxFh": "≤",
+                    "maximumValue": "2.5"
+                  },
+                  {
+                    "id": 1778202580931,
+                    "64610d9c-db2d-492a-992c-c4c3313d33b1": "175",
+                    "maxFh": "≤",
+                    "maximumValue": "2.8"
+                  },
+                  {
+                    "id": 1778202581148,
+                    "64610d9c-db2d-492a-992c-c4c3313d33b1": "200",
+                    "maxFh": "≤",
+                    "maximumValue": "3.2"
+                  },
+                  {
+                    "id": 1778202598421,
+                    "64610d9c-db2d-492a-992c-c4c3313d33b1": "225",
+                    "maxFh": "≤",
+                    "maximumValue": "3.8"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "title": "弯曲度上限",
+            "code": "",
+            "key": "bcz_wqdsx",
+            "type": "number",
+            "unit": "%",
+            "freq": "1",
+            "range": null,
+            "default": null,
+            "bind": "1",
+            "show": "1",
+            "cover": null,
+            "sort": 5,
+            "subId": null,
+            "subName": null,
+            "nominal": {
+              "valType": "3",
+              "valIsMapping": "0",
+              "params": {
+                "maxFh": "≤",
+                "maximumValue": "0.5"
+              }
+            }
+          }
+        ],
+        "measure": [
+          {
+            "title": "实测最大间隙",
+            "code": "",
+            "key": "ccjc_gap",
+            "type": "number",
+            "unit": "mm",
+            "freq": "3",
+            "range": "",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 15,
+            "subId": "fa134539-f8fe-40e8-ab8a-a3baf6261642",
+            "subName": null
+          },
+          {
+            "title": "实测内径",
+            "code": "dᵢ",
+            "key": "ccjc_d",
+            "type": "number",
+            "unit": "mm",
+            "freq": "4",
+            "range": "",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 6,
+            "subId": "173ec72e-224d-4a88-9343-291a97094a33",
+            "subName": null
+          },
+          {
+            "title": "实测壁厚",
+            "code": "e",
+            "key": "ccjc_e",
+            "type": "number",
+            "unit": "mm",
+            "freq": "6",
+            "range": "",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 8,
+            "subId": "c2534bfd-0af0-455d-8628-a330a7ad289c",
+            "subName": null
+          },
+          {
+            "title": "实测总长",
+            "code": "",
+            "key": "ccjc_L",
+            "type": "number",
+            "unit": "mm",
+            "freq": "1",
+            "range": "",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 11,
+            "subId": "ad6a10fc-124b-4ba1-962f-dc24a2832d8d",
+            "subName": null
+          },
+          {
+            "title": "实测最小内径",
+            "code": "",
+            "key": "ccjc_d_min",
+            "type": "number",
+            "unit": "mm",
+            "freq": "1",
+            "range": "",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 12,
+            "subId": "cfb37366-6097-499f-a85f-e97295f6f24a",
+            "subName": null
+          },
+          {
+            "title": "实测最大内径",
+            "code": "",
+            "key": "ccjc_d_max",
+            "type": "number",
+            "unit": "mm",
+            "freq": "1",
+            "range": "",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 13,
+            "subId": "cfb37366-6097-499f-a85f-e97295f6f24a",
+            "subName": null
+          }
+        ],
+        "calc": [
+          {
+            "title": "弯曲度",
+            "code": "",
+            "key": "ccjc_bow",
+            "type": "number",
+            "unit": "%",
+            "freq": "1",
+            "range": "",
+            "default": null,
+            "bind": "0",
+            "show": "1",
+            "cover": "0",
+            "sort": 17,
+            "subId": "fa134539-f8fe-40e8-ab8a-a3baf6261642",
+            "subName": null
+          },
+          {
+            "title": "平均内径",
+            "code": "dₘ",
+            "key": "ccjc_dm",
+            "type": "number",
+            "unit": "mm",
+            "freq": "1",
+            "range": "",
+            "default": null,
+            "bind": "0",
+            "show": "1",
+            "cover": "0",
+            "sort": 7,
+            "subId": "173ec72e-224d-4a88-9343-291a97094a33",
+            "subName": null
+          },
+          {
+            "title": "最大实测壁厚",
+            "code": "",
+            "key": "ccjc_e_max",
+            "type": "number",
+            "unit": "mm",
+            "freq": "1",
+            "range": "",
+            "default": "",
+            "bind": "0",
+            "show": "1",
+            "cover": "1",
+            "sort": 9,
+            "subId": "c2534bfd-0af0-455d-8628-a330a7ad289c",
+            "subName": null
+          },
+          {
+            "title": "最小实测壁厚",
+            "code": "",
+            "key": "ccjc_e_min",
+            "type": "number",
+            "unit": "mm",
+            "freq": "1",
+            "range": "",
+            "default": "",
+            "bind": "0",
+            "show": "1",
+            "cover": "1",
+            "sort": 10,
+            "subId": "c2534bfd-0af0-455d-8628-a330a7ad289c",
+            "subName": null
+          },
+          {
+            "title": "间隙的最大值",
+            "code": "",
+            "key": "ccjc_gap_max",
+            "type": "number",
+            "unit": "mm",
+            "freq": "1",
+            "range": "",
+            "default": null,
+            "bind": "0",
+            "show": "1",
+            "cover": "1",
+            "sort": 16,
+            "subId": "fa134539-f8fe-40e8-ab8a-a3baf6261642",
+            "subName": null
+          },
+          {
+            "title": "不圆度",
+            "code": "",
+            "key": "ccjc_ov",
+            "type": "number",
+            "unit": "mm",
+            "freq": "1",
+            "range": "",
+            "default": "",
+            "bind": "0",
+            "show": "1",
+            "cover": "0",
+            "sort": 14,
+            "subId": "cfb37366-6097-499f-a85f-e97295f6f24a",
+            "subName": null
+          }
+        ],
+        "judge": [
+          {
+            "title": "结论",
+            "code": "",
+            "key": "pdz_jl",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "合格|不合格",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 16,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "结论",
+            "code": "",
+            "key": "pdz_jl1778203792",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "合格|不合格",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 17,
+            "subId": "173ec72e-224d-4a88-9343-291a97094a33",
+            "subName": null
+          },
+          {
+            "title": "结论",
+            "code": "",
+            "key": "pdz_jl1778204307",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "合格|不合格",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 20,
+            "subId": "cfb37366-6097-499f-a85f-e97295f6f24a",
+            "subName": null
+          },
+          {
+            "title": "结论",
+            "code": "",
+            "key": "pdz_jl1778204044",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "合格|不合格",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 18,
+            "subId": "c2534bfd-0af0-455d-8628-a330a7ad289c",
+            "subName": null
+          },
+          {
+            "title": "结论",
+            "code": "",
+            "key": "pdz_jl1778204336",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "合格|不合格",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 21,
+            "subId": "fa134539-f8fe-40e8-ab8a-a3baf6261642",
+            "subName": null
+          },
+          {
+            "title": "结论",
+            "code": "",
+            "key": "pdz_jl1778204201",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "合格|不合格",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 19,
+            "subId": "ad6a10fc-124b-4ba1-962f-dc24a2832d8d",
+            "subName": null
+          }
+        ],
+        "control": []
+      },
+      "conclusionJudgment": {
+        "judType": "1",
+        "judLevel": "3",
+        "rules": [
+          {
+            "judgmentCriteria": "0",
+            "juType": false,
+            "params": {
+              "paramType": "select",
+              "range": [
+                "合格",
+                "不合格"
+              ],
+              "subId": "3c9f2e7e-3942-4f23-936d-b2d8baa4c7dd",
+              "value": "合格",
+              "fh": "in"
+            }
+          },
+          {
+            "judgmentCriteria": "0",
+            "juType": false,
+            "params": {
+              "paramType": "select",
+              "range": [
+                "合格",
+                "不合格"
+              ],
+              "subId": "e883d6b7-e46c-4d66-a6ce-e34cb1442dc9",
+              "value": "合格",
+              "fh": "in"
+            }
+          },
+          {
+            "judgmentCriteria": "0",
+            "juType": false,
+            "params": {
+              "paramType": "select",
+              "range": [
+                "合格",
+                "不合格"
+              ],
+              "subId": "afab49c0-5ffb-41da-b0fe-d11efead5f0d",
+              "value": "合格",
+              "fh": "in"
+            }
+          },
+          {
+            "judgmentCriteria": "0",
+            "juType": false,
+            "params": {
+              "paramType": "select",
+              "range": [
+                "合格",
+                "不合格"
+              ],
+              "subId": "4f28fa8e-b793-4acf-b912-dd22463ba9fe",
+              "value": "合格",
+              "fh": "in"
+            }
+          },
+          {
+            "judgmentCriteria": "0",
+            "juType": false,
+            "params": {
+              "paramType": "select",
+              "range": [
+                "合格",
+                "不合格"
+              ],
+              "subId": "ac9a0a46-f74e-4384-9f4a-a8419036f838",
+              "value": "合格",
+              "fh": "in"
+            }
+          }
+        ]
+      }
+    },
+    "密度测量": {
+      "tesId": "43c661cd-7b0d-413d-97ed-38fdf577b575",
+      "tesName": "密度测量",
+      "info": {
+        "tesCode": "mdcl",
+        "tesType": "6,7",
+        "tesDevice": "YH-04,3236",
+        "quality": "A",
+        "req": "PVC-C ≤ 1.60 g/cm³；PVC-U ≤ 1.55 g/cm³；PVC-M ≤ 1.46 g/cm³；PVC-H ≤ 1.42 g/cm³\n每个样品至少进行3次测定，取平均值，结果保留小数点后三位（GB/T 1033.1 第5.1.4.5节）",
+        "proc": "从导管管体上截取试样，制样要求（GB/T 1033.1—2008 第5.1.3节）：\n试样材料无气孔、尺寸适宜，能在容器中与器壁之间产生足够间隙、质量至少1g、表面光滑无凹陷，以减少气泡残留、共制备 3个试样，编号为试样1、2、3。\n浸渍液为蒸馏水，浸渍液密度低于试样密度（PVC-C 等导管材料密度均高于水）。\n测量过程：对 3个试样分别独立进行以下两步称量：\n第一步：空气中质量称量（m_S,A）：依据 GB/T 1033.1 第5.1.4.1节：用直径 ≤0.5mm 的细金属丝将试样悬挂，在空气中称量每个试样的质量 m_S,A，记录读数：质量 ≤10g：精确到 0.1mg；质量 >10g：精确到 1mg。保留4位小数（g）。\n第二步：浸渍液中表观质量称量（m_S,IL）：依据 GB/T 1033.1 第5.1.4.2节：将试样浸入 23±2℃ 的蒸馏水中，用细金属丝除去试样表面附着的气泡，在浸渍状态下称量每个试样的表观质量 m_S,IL，精确到 0.1mg，保留4位小数（g）。",
+        "remark": null,
+        "isSubItem": false,
+        "isSamplePreparation": true,
+        "samplePreparationMethod": null,
+        "sampleNum": 1,
+        "subs": [],
+        "standards": [
+          {
+            "name": null,
+            "chapter": "第8.3.1节"
+          },
+          {
+            "name": null,
+            "chapter": " 第5.5节、第6.4节"
+          },
+          {
+            "name": null,
+            "chapter": "第5.1节、第5.1.4.4节"
+          }
+        ]
+      },
+      "byType": {
+        "nominal": [
+          {
+            "title": "密度上限",
+            "code": "",
+            "key": "bcz_mdsx",
+            "type": "number",
+            "unit": "g/cm³",
+            "freq": "1",
+            "range": null,
+            "default": null,
+            "bind": "1",
+            "show": "1",
+            "cover": null,
+            "sort": 1,
+            "subId": null,
+            "subName": null,
+            "nominal": {
+              "valType": "3",
+              "valIsMapping": "0",
+              "params": {
+                "maxFh": "≤",
+                "maximumValue": "1.60"
+              }
+            }
+          }
+        ],
+        "measure": [
+          {
+            "title": "浸渍液温度",
+            "code": "",
+            "key": "mdcl_t",
+            "type": "select",
+            "unit": "℃",
+            "freq": "1",
+            "range": "23|27",
+            "default": "23",
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 4,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "试样加重锤在浸渍液中的表现质量",
+            "code": "m_S+K,IL",
+            "key": "mdcl_msk",
+            "type": "number",
+            "unit": "g",
+            "freq": "1",
+            "range": "",
+            "default": "",
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 9,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "试样浸渍液中表观质量",
+            "code": "m_S,IL",
+            "key": "mdcl_mL",
+            "type": "number",
+            "unit": "g",
+            "freq": "1",
+            "range": "",
+            "default": "",
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 7,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "试样空气中质量",
+            "code": "m_S,A",
+            "key": "mdcl_mA",
+            "type": "number",
+            "unit": "g",
+            "freq": "1",
+            "range": "",
+            "default": "",
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 6,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "试样密度与浸渍液密度对比",
+            "code": "",
+            "key": "mdcl_compare",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "试样密度大于浸渍液密度|试样密度小于浸渍液密度",
+            "default": "试样密度大于浸渍液密度",
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 2,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "浸渍液类型",
+            "code": "",
+            "key": "mdcl_ρ",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "水|乙醇",
+            "default": "水",
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 3,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "重锤在浸渍液中的表现质量",
+            "code": "m_K,IL",
+            "key": "mdcl_mk",
+            "type": "number",
+            "unit": "g",
+            "freq": "1",
+            "range": "",
+            "default": "",
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 8,
+            "subId": "0",
+            "subName": null
+          }
+        ],
+        "calc": [
+          {
+            "title": "试样密度",
+            "code": "ρ_s",
+            "key": "mdcl_rho_s",
+            "type": "number",
+            "unit": "g/cm³",
+            "freq": "1",
+            "range": "",
+            "default": null,
+            "bind": "3",
+            "show": "1",
+            "cover": "0",
+            "sort": 10,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "密度平均值（浸渍液密度大）",
+            "code": "",
+            "key": "mdcl_rho_avg1",
+            "type": "number",
+            "unit": "g/cm³",
+            "freq": "1",
+            "range": "",
+            "default": null,
+            "bind": "0",
+            "show": "1",
+            "cover": "0",
+            "sort": 13,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "密度平均值",
+            "code": "",
+            "key": "mdcl_rho_avg",
+            "type": "number",
+            "unit": "g/cm³",
+            "freq": "1",
+            "range": "",
+            "default": null,
+            "bind": "0",
+            "show": "1",
+            "cover": "0",
+            "sort": 11,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "试样密度（浸渍液密度大）",
+            "code": "ρs",
+            "key": "mdcl_rho_s1",
+            "type": "number",
+            "unit": "g/cm³",
+            "freq": "1",
+            "range": "",
+            "default": null,
+            "bind": "3",
+            "show": "1",
+            "cover": "0",
+            "sort": 12,
+            "subId": "0",
+            "subName": null
+          }
+        ],
+        "judge": [
+          {
+            "title": "结论",
+            "code": "",
+            "key": "pdz_jl",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "合格|不合格",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 8,
+            "subId": "0",
+            "subName": null
+          }
+        ],
+        "control": [
+          {
+            "title": "浸渍液密度",
+            "code": "ρ_w",
+            "key": "ysz_jzymd",
+            "type": "number",
+            "unit": "g/cm³",
+            "freq": "1",
+            "range": null,
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "0",
+            "sort": 5,
+            "subId": "0",
+            "subName": null
+          }
+        ]
+      },
+      "conclusionJudgment": {
+        "judType": "1",
+        "judLevel": "3",
+        "rules": [
+          {
+            "judgmentCriteria": "1",
+            "juType": true,
+            "config": [
+              {
+                "key": "0",
+                "type": "IF",
+                "ifParams": [
+                  {
+                    "type": "1",
+                    "paramType": "select",
+                    "range": [
+                      "试样密度大于浸渍液密度",
+                      "试样密度小于浸渍液密度"
+                    ],
+                    "isAnd": "",
+                    "id": "68d74805-0248-448c-a27f-21f96ee0c43f",
+                    "value": "试样密度大于浸渍液密度",
+                    "fh": "in"
+                  }
+                ],
+                "thenParams": [
+                  {
+                    "isStandardValue": "1",
+                    "isShowDel": false,
+                    "leftParams": {
+                      "type": "2",
+                      "paramType": "number",
+                      "id": "b0913815-63e2-4bdc-9a3b-fd1e6a388aa7",
+                      "range": []
+                    },
+                    "rightParams": {
+                      "type": "0",
+                      "id": "7102f659-f714-4d11-aeae-8200ba7a490e"
+                    },
+                    "fh": "符合"
+                  }
+                ]
+              },
+              {
+                "key": "1779785617487",
+                "type": "ELSE IF",
+                "ifParams": [
+                  {
+                    "type": "1",
+                    "paramType": "select",
+                    "range": [
+                      "试样密度大于浸渍液密度",
+                      "试样密度小于浸渍液密度"
+                    ],
+                    "isAnd": "",
+                    "id": "68d74805-0248-448c-a27f-21f96ee0c43f",
+                    "value": "试样密度小于浸渍液密度",
+                    "fh": "in"
+                  }
+                ],
+                "thenParams": [
+                  {
+                    "isStandardValue": "1",
+                    "isShowDel": false,
+                    "leftParams": {
+                      "type": "2",
+                      "paramType": "number",
+                      "id": "26b8b1f7-eb2a-48a3-bb38-84e6c63ba60d",
+                      "range": []
+                    },
+                    "rightParams": {
+                      "type": "0",
+                      "id": "7102f659-f714-4d11-aeae-8200ba7a490e"
+                    },
+                    "fh": "符合"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "环刚度": {
+      "tesId": "488f0ac7-b0c9-46f8-a837-a459ac1e0272",
+      "tesName": "环刚度",
+      "info": {
+        "tesCode": "hgd",
+        "tesType": "6,7",
+        "tesDevice": "2412030104,YBKC-03,2412060102",
+        "quality": "A",
+        "req": "PVC-C: SN8≥8, SN12≥12, SN16≥16（kN/m²）（80℃条件下环刚度要求与23℃相同等级值）\n注：DL/T 802.3—2023 表3要求PVC-C在80℃时环刚度≥对应SN值；附录B表B.1给出热压缩力对照参考值",
+        "proc": "依据 GB/T 9647—2015 第6章：在导管外表面沿轴向画一直线标记，截取 3根试样（a、b、c），端面垂直于轴线，试样平均长度 (300±10) mm。截取后至少陈化24h，试验前在 23±2℃ 环境下至少状态调节24h（GB/T 9647 第7章）。\n测量过程第一步：试样尺寸测量（试验前）：试样长度 Lₙ（3根各测量后录入1次）：按 GB/T 9647 第6.2.1节，每根试样沿圆周方向等分测量 3~6个长度值，取算术平均值后录入，精确到 1mm，保留整数。试样内径 dₙ（3根各测量后录入1次）：按 GB/T 9647 第6.3节，在试样长度中部截面处间隔45°依次测量 4次，取算术平均值后录入，精确到内径的0.5%，保留1位小数（mm）。\n第二步：80℃环境处理：将3根试样置于 (80±2)℃ 的烘箱中，保持 1小时。\n第三步：环刚度加载试验（取出后2min内完成）：依据 GB/T 9647—2015 第8章，从烘箱取出试样后，在2min内立即完成以下操作：\n① 施加预负荷 F₀：按 GB/T 9647 第8.4节公式(2)，先计算并施加预负荷：\n当 d_i ≤ 100mm 时：F₀ = 7.5 N；当 d_i > 100mm 时：F₀ = 250 × 10⁻⁶ × DN × Lₙ（N），圆整到1N。\n② 以恒定速率压缩至3%变形量，记录负荷：以恒定速率将试样压缩至垂直方向变形量 ΔY = d_i × 3%，记录此时的实测负荷 Fₙ，精确到试验负荷的2%，保留3位小数（kN）。对3根试样 a、b、c 各独立执行一次。",
+        "remark": null,
+        "isSubItem": false,
+        "isSamplePreparation": true,
+        "samplePreparationMethod": null,
+        "sampleNum": 3,
+        "subs": [],
+        "standards": [
+          {
+            "name": null,
+            "chapter": " 第8.3.2节"
+          },
+          {
+            "name": null,
+            "chapter": " 第5.5节、第6.5.2节"
+          },
+          {
+            "name": null,
+            "chapter": null
+          }
+        ]
+      },
+      "byType": {
+        "nominal": [
+          {
+            "title": "环刚度下限",
+            "code": "",
+            "key": "bcz_hgdxx",
+            "type": "number",
+            "unit": "kN/m²",
+            "freq": "1",
+            "range": null,
+            "default": null,
+            "bind": "1",
+            "show": "1",
+            "cover": null,
+            "sort": 1,
+            "subId": null,
+            "subName": null,
+            "nominal": {
+              "valType": "4",
+              "valIsMapping": "1",
+              "params": {
+                "independentVariable": [
+                  {
+                    "id": "03e6e45f-3e41-4c9d-8926-ba3bd9c2f2b9",
+                    "type": "5",
+                    "tesId": "0",
+                    "colType": "0"
+                  }
+                ],
+                "tableData": [
+                  {
+                    "id": 1778289078707,
+                    "03e6e45f-3e41-4c9d-8926-ba3bd9c2f2b9": "SN8",
+                    "minFh": "≥",
+                    "minimumValue": "8"
+                  },
+                  {
+                    "id": 1778289078925,
+                    "03e6e45f-3e41-4c9d-8926-ba3bd9c2f2b9": "SN12",
+                    "minFh": "≥",
+                    "minimumValue": "12"
+                  },
+                  {
+                    "id": 1778289079930,
+                    "03e6e45f-3e41-4c9d-8926-ba3bd9c2f2b9": "SN16",
+                    "minFh": "≥",
+                    "minimumValue": "16"
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "measure": [
+          {
+            "title": "试样实测内径",
+            "code": "",
+            "key": "hgd80_d_m",
+            "type": "number",
+            "unit": "mm",
+            "freq": "6",
+            "range": "",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 3,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "3%变形时实测负荷",
+            "code": "",
+            "key": "hgd80_F_m",
+            "type": "number",
+            "unit": "kN",
+            "freq": "1",
+            "range": "",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 9,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "试样实测长度",
+            "code": "",
+            "key": "hgd80_L_m",
+            "type": "number",
+            "unit": "mm",
+            "freq": "3",
+            "range": "",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 6,
+            "subId": "0",
+            "subName": null
+          }
+        ],
+        "calc": [
+          {
+            "title": "变形量",
+            "code": "ΔY",
+            "key": "hgd80_y",
+            "type": "number",
+            "unit": "mm",
+            "freq": "1",
+            "range": "",
+            "default": null,
+            "bind": "0",
+            "show": "1",
+            "cover": "0",
+            "sort": 5,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "长度平均值",
+            "code": "",
+            "key": "hgd80_lavg",
+            "type": "number",
+            "unit": "mm",
+            "freq": "1",
+            "range": "",
+            "default": null,
+            "bind": "1",
+            "show": "1",
+            "cover": "1",
+            "sort": 7,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "试样环刚度",
+            "code": "Sₙ",
+            "key": "hgd80_Sn",
+            "type": "number",
+            "unit": "kN/m²",
+            "freq": "1",
+            "range": "",
+            "default": null,
+            "bind": "3",
+            "show": "1",
+            "cover": "0",
+            "sort": 11,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "环刚度平均值",
+            "code": "S",
+            "key": "hgd80_S_avg",
+            "type": "number",
+            "unit": "kN/m²",
+            "freq": "1",
+            "range": "",
+            "default": null,
+            "bind": "0",
+            "show": "1",
+            "cover": "0",
+            "sort": 12,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "内径平均值",
+            "code": "d_i",
+            "key": "hgd80_di",
+            "type": "number",
+            "unit": "mm",
+            "freq": "1",
+            "range": "",
+            "default": null,
+            "bind": "0",
+            "show": "1",
+            "cover": "0",
+            "sort": 4,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "线荷载",
+            "code": "F",
+            "key": "hgd80_FL",
+            "type": "number",
+            "unit": "kN/m",
+            "freq": "1",
+            "range": "",
+            "default": null,
+            "bind": "3",
+            "show": "1",
+            "cover": "0",
+            "sort": 8,
+            "subId": "0",
+            "subName": null
+          }
+        ],
+        "judge": [
+          {
+            "title": "结论",
+            "code": "",
+            "key": "pdz_jl",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "合格|不合格",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 10,
+            "subId": "0",
+            "subName": null
+          }
+        ],
+        "control": [
+          {
+            "title": "预负荷",
+            "code": "F₀",
+            "key": "ysz_yfh",
+            "type": "number",
+            "unit": "N",
+            "freq": "1",
+            "range": null,
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 10,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "烘箱温度",
+            "code": "",
+            "key": "ysz_hxwd",
+            "type": "number",
+            "unit": "℃",
+            "freq": "1",
+            "range": null,
+            "default": null,
+            "bind": null,
+            "show": "0",
+            "cover": "1",
+            "sort": 2,
+            "subId": "0",
+            "subName": null
+          }
+        ]
+      },
+      "conclusionJudgment": {
+        "judType": "1",
+        "judLevel": "3",
+        "rules": [
+          {
+            "judgmentCriteria": "1",
+            "juType": false,
+            "params": {
+              "isStandardValue": "1",
+              "isShowDel": false,
+              "leftParams": {
+                "type": "2",
+                "paramType": "number",
+                "id": "b72f9624-7ffd-40eb-9acf-53e9a50b7155",
+                "range": []
+              },
+              "rightParams": {
+                "type": "0",
+                "id": "983d1a91-2db4-420a-9882-5add6361c25e"
+              },
+              "fh": "符合"
+            }
+          }
+        ]
+      }
+    },
+    "30%压扁试验": {
+      "tesId": "1f1d73ee-6e17-42c0-8b11-c3968e8f4a9b",
+      "tesName": "30%压扁试验",
+      "info": {
+        "tesCode": "pbsy",
+        "tesType": "6,7",
+        "tesDevice": "2412030104,YBKC-02",
+        "quality": "A",
+        "req": "PVC-C/PVC-U：加载至试样垂直方向变形量为原内径的30%时，记录压缩载荷和外观；试样内、外壁均无裂缝为合格。\nPVC-M/PVC-H：加载至试样两内壁相接触时（变形量=100%内径），记录压缩载荷和外观；试样内、外壁均无裂缝为合格。",
+        "proc": "参照 GB/T 9647—2015 第6章（与环刚度试验制样要求相同）：从导管上截取 3根试样，端面垂直于轴线，试样平均长度 (300±10) mm，截取后至少陈化24h，试验前在 23±2℃ 至少状态调节24h。\n对 3根试样分别独立操作，每根操作如下：\n第一步：安装试样：将试样水平放置于压力试验机的两平行压板之间，试样轴线与压板平行。\n第二步：计算目标变形量：根据试样实测内径，计算本次需压缩的目标垂直变形量：ΔYtarget=di×30%。\n第三步：施加压缩载荷：以 10±0.5 mm/min 的恒定速率匀速向下施加压缩载荷，持续压缩直至垂直方向变形量达到原内径的30%（即 ΔY_target）时，停止加载。\n第四步：记录压缩载荷 & 观察外观：在达到目标变形量时，同步进行两项记录：① 记录压缩载荷 F： 读取此时的压缩载荷值，保留3位小数（kN）。② 外观检查： 目视检查试样内壁和外壁，判断是否出现裂缝：合格：内壁和外壁均无裂缝；不合格：内壁或外壁出现任何裂缝。\n对3根试样逐一完成上述操作，分别记录各自的载荷和外观结论。",
+        "remark": null,
+        "isSubItem": false,
+        "isSamplePreparation": true,
+        "samplePreparationMethod": null,
+        "sampleNum": 3,
+        "subs": [],
+        "standards": [
+          {
+            "name": null,
+            "chapter": "第8.3.3节"
+          },
+          {
+            "name": null,
+            "chapter": null
+          },
+          {
+            "name": null,
+            "chapter": "第5.5节、第6.6节"
+          }
+        ]
+      },
+      "byType": {
+        "nominal": [
+          {
+            "title": "达到目标变形量时的试样状态",
+            "code": "",
+            "key": "pbsy_result",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "有破裂|无破裂",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": null,
+            "sort": 3,
+            "subId": "0",
+            "subName": null
+          }
+        ],
+        "measure": [
+          {
+            "title": "达到目标变形量时的试样状态",
+            "code": "",
+            "key": "pbsy_result",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "有破裂|无破裂",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 3,
+            "subId": "0",
+            "subName": null
+          }
+        ],
+        "calc": [],
+        "judge": [
+          {
+            "title": "结论",
+            "code": "",
+            "key": "pdz_jl",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "合格|不合格",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 5,
+            "subId": "0",
+            "subName": null
+          }
+        ],
+        "control": [
+          {
+            "title": "目标变形量",
+            "code": "",
+            "key": "ysz_mbbxl",
+            "type": "number",
+            "unit": "%",
+            "freq": "1",
+            "range": null,
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "0",
+            "sort": 2,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "试验速度",
+            "code": "",
+            "key": "ysz_sysd",
+            "type": "number",
+            "unit": "mm/min",
+            "freq": "1",
+            "range": null,
+            "default": null,
+            "bind": null,
+            "show": "0",
+            "cover": "0",
+            "sort": 1,
+            "subId": "0",
+            "subName": null
+          }
+        ]
+      }
+    },
+    "落锤冲击": {
+      "tesId": "02b0a31b-470f-4cf5-a286-3c34fd115c79",
+      "tesName": "落锤冲击",
+      "info": {
+        "tesCode": "lccj",
+        "tesType": "7",
+        "tesDevice": "YBKC-02,2412060102",
+        "quality": "A",
+        "req": "取10个试样，每个冲击一次，至少9个不破裂。\nPVC-C/PVC-U：d90锤头，预处理温度(23±2)℃≥4h，试样长(200±10)mm，高度(1.2±0.01)m。\nPVC-M/PVC-H：d25锤头，高度(2.0±0.01)m。",
+        "proc": "依据 DL/T 802.3—2023 第6.9节 / DL/T 802.1—2023 第8.3.6节 / GB/T 14152—2001：从导管上截取 10根试样，每根长度 (200±10) mm，端面垂直于轴线。预处理： 将10根试样在 (23±2)℃ 环境中放置 不少于4小时，然后立即进行冲击试验。\n采用 GB/T 14152—2001 时针旋转法，对10根试样逐根依次冲击，每根操作如下：\n第一步：安装试样：将试样水平放置于落锤冲击试验机的 V 形支架上，试样轴线水平，调整好支撑位置。\n第二步：调整落锤参数：安装 d90 锤头（冲头柱直径90mm），将落锤提升至 1.2±0.01 m 的冲击高度，选用与本次 DN 对应的冲锤质量（如 DN150 选 3.2kg）。\n第三步：冲击：按照时针旋转法，使落锤自由落下，对试样管顶部实施单次冲击。时针旋转法：每根试样冲击位置按等间距旋转，确保10根试样的冲击点均匀分布在圆周方向。\n第四步：观察记录结果：冲击后立即目视检查试样，判定结果：未破裂：试样管壁无贯穿性裂缝或破损；破裂：试样管壁出现贯穿性裂缝或碎裂。\n对10根试样依次完成，逐一记录每根的冲击结果（未破裂 / 破裂）。",
+        "remark": null,
+        "isSubItem": false,
+        "isSamplePreparation": true,
+        "samplePreparationMethod": null,
+        "sampleNum": 10,
+        "subs": [],
+        "standards": [
+          {
+            "name": null,
+            "chapter": "第5.5节、第6.9节"
+          },
+          {
+            "name": null,
+            "chapter": "第8.3.6节"
+          }
+        ]
+      },
+      "byType": {
+        "nominal": [
+          {
+            "title": "各试样冲击结果",
+            "code": "",
+            "key": "lccj_ri",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "未破裂|破裂",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": null,
+            "sort": 4,
+            "subId": "0",
+            "subName": null
+          }
+        ],
+        "measure": [
+          {
+            "title": "各试样冲击结果",
+            "code": "",
+            "key": "lccj_ri",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "未破裂|破裂",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 4,
+            "subId": "0",
+            "subName": null
+          }
+        ],
+        "calc": [],
+        "judge": [
+          {
+            "title": "结论",
+            "code": "",
+            "key": "pdz_jl",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "合格|不合格",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 5,
+            "subId": "0",
+            "subName": null
+          }
+        ],
+        "control": [
+          {
+            "title": "冲锤质量",
+            "code": "",
+            "key": "ysz_cczl",
+            "type": "number",
+            "unit": "kg",
+            "freq": "1",
+            "range": null,
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 2,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "冲击高度",
+            "code": "",
+            "key": "ysz_cjgd",
+            "type": "number",
+            "unit": "m",
+            "freq": "1",
+            "range": null,
+            "default": null,
+            "bind": null,
+            "show": "0",
+            "cover": "1",
+            "sort": 1,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "锤头型号d",
+            "code": "",
+            "key": "ysz_ctxhd",
+            "type": "number",
+            "unit": "",
+            "freq": "1",
+            "range": null,
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 3,
+            "subId": "0",
+            "subName": null
+          }
+        ]
+      },
+      "conclusionJudgment": {
+        "judType": "0",
+        "judLevel": null,
+        "rules": ""
+      }
+    },
+    "维卡软化温度": {
+      "tesId": "d73d1b99-18a4-43bb-8686-f5d20f2478f7",
+      "tesName": "维卡软化温度",
+      "info": {
+        "tesCode": "wkrh",
+        "tesType": "6,7",
+        "tesDevice": "YH-03,YBKC-03",
+        "quality": "A",
+        "req": "PVC-C ≥ 93℃；PVC-U ≥ 80℃；PVC-M ≥ 83℃；PVC-H ≥ 93℃结果以至少2个试样的算术平均值表示（GB/T 1633 第7.6节）",
+        "proc": "依据 GB/T 8802—2001，从导管管体上截取平整试样：试样表面平整、平行，无飞边和毛刺；厚度 3~6.5 mm；共制备 2个试样，分别独立测定。\n试验过程：对 2个试样分别独立操作，每个操作如下：\n第一步：安装试样：将试样放置于维卡软化温度测定仪的加热浴（硅油或其他传热介质）中，确保试样水平放置，表面平整。\n第二步：安装压针：将压针头（截面积 1 mm² 的平顶压针）放置在试样表面中心位置，施加 10±0.2 N 的载荷于压针上。\n第三步：起始温度确认：确认加热浴温度处于 20~23℃（起始温度）。\n第四步：匀速升温：以 50±5 ℃/h 的速率（即每 6 min 升温 5±0.5℃）对加热浴匀速升温。\n第五步：记录软化温度：持续监测压针刺入深度，当压针头刺入试样表面 1 mm 深时，记录此刻的温度，即为该试样的维卡软化温度 T_V，保留1位小数（℃）。对2个试样各执行一次，分别记录 T_V₁、T_V₂。",
+        "remark": null,
+        "isSubItem": false,
+        "isSamplePreparation": true,
+        "samplePreparationMethod": null,
+        "sampleNum": 1,
+        "subs": [],
+        "standards": [
+          {
+            "name": null,
+            "chapter": "第8.4.1节"
+          },
+          {
+            "name": null,
+            "chapter": "第5.5节、第6.11节"
+          },
+          {
+            "name": null,
+            "chapter": null
+          }
+        ]
+      },
+      "byType": {
+        "nominal": [
+          {
+            "title": "维卡软化温度下限",
+            "code": "",
+            "key": "bcz_wkrhwdxx",
+            "type": "number",
+            "unit": "℃",
+            "freq": "1",
+            "range": null,
+            "default": null,
+            "bind": "1",
+            "show": "1",
+            "cover": null,
+            "sort": 1,
+            "subId": null,
+            "subName": null,
+            "nominal": {
+              "valType": "4",
+              "valIsMapping": "0",
+              "params": {
+                "minFh": "≥",
+                "minimumValue": "93"
+              }
+            }
+          }
+        ],
+        "measure": [
+          {
+            "title": "实测维卡软化温度",
+            "code": "",
+            "key": "wkrh_T",
+            "type": "number",
+            "unit": "℃",
+            "freq": "1",
+            "range": "",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 5,
+            "subId": "0",
+            "subName": null
+          }
+        ],
+        "calc": [
+          {
+            "title": "维卡软化温度平均值",
+            "code": "",
+            "key": "wkrh_T_avg",
+            "type": "number",
+            "unit": "℃",
+            "freq": "1",
+            "range": "",
+            "default": null,
+            "bind": "3",
+            "show": "1",
+            "cover": "0",
+            "sort": 6,
+            "subId": "0",
+            "subName": null
+          }
+        ],
+        "judge": [
+          {
+            "title": "结论",
+            "code": "",
+            "key": "pdz_jl",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "合格|不合格",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 7,
+            "subId": "0",
+            "subName": null
+          }
+        ],
+        "control": [
+          {
+            "title": "升温速率",
+            "code": "",
+            "key": "ysz_swsl",
+            "type": "number",
+            "unit": "℃/h",
+            "freq": "1",
+            "range": null,
+            "default": null,
+            "bind": null,
+            "show": "0",
+            "cover": "0",
+            "sort": 3,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "施加载荷",
+            "code": "F",
+            "key": "ysz_sjzh",
+            "type": "number",
+            "unit": "N",
+            "freq": "1",
+            "range": null,
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "0",
+            "sort": 4,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "起始温度",
+            "code": "",
+            "key": "ysz_qswd",
+            "type": "number",
+            "unit": "℃",
+            "freq": "1",
+            "range": null,
+            "default": null,
+            "bind": null,
+            "show": "0",
+            "cover": "0",
+            "sort": 2,
+            "subId": "0",
+            "subName": null
+          }
+        ]
+      },
+      "conclusionJudgment": {
+        "judType": "1",
+        "judLevel": "3",
+        "rules": [
+          {
+            "judgmentCriteria": "1",
+            "juType": false,
+            "params": {
+              "isStandardValue": "1",
+              "isShowDel": false,
+              "leftParams": {
+                "type": "2",
+                "paramType": "number",
+                "id": "0d0799ba-c3cc-4743-a063-1693dc4fdd3f",
+                "range": []
+              },
+              "rightParams": {
+                "type": "0",
+                "id": "28eebb07-b5ed-4c3f-b050-948e645a2a9c"
+              },
+              "fh": "符合"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "ds-k": {
+    "颜色外观检查": {
+      "tesId": "2e123e4a-95fa-478b-940f-900d179ec9db",
+      "tesName": "颜色外观检查",
+      "info": {
+        "tesCode": "ysywjc",
+        "tesType": "6,7",
+        "tesDevice": "0",
+        "quality": "B",
+        "req": "颜色：导管颜色应均匀一致，颜色由供需双方协商确定。\n外观：导管内外壁不应有气泡、裂口和明显的痕纹、凹陷、杂质、分解变色线及色泽不均等缺陷；导管内壁应光滑、平整；导管端面应切割平整并与轴线垂直。",
+        "proc": "试验方法为目测检查（DL/T 802.1—2023 第8.1节），内壁检查时可借助光源照射辅助观察。\n逐项对导管进行以下4项目视检查，每项记录合格/不合格：\n① 颜色均匀性检查： 目视观察导管整体颜色，确认颜色是否均匀一致，无明显色差或色泽不均。\n② 内外壁外观缺陷检查： 目视检查导管内外壁表面，确认是否存在气泡、裂口、痕纹、凹陷、杂质、分解变色线等缺陷。必要时对内壁使用光源照射辅助观察。\n③ 内壁光滑平整度检查： 目视及触感检查导管内壁，确认内壁是否光滑、平整，无粗糙感或不平整现象。\n④ 端面切割质量检查： 目视检查导管端面，确认切割是否平整，端面是否与导管轴线垂直，无斜切、毛刺等缺陷。",
+        "remark": null,
+        "isSubItem": false,
+        "isSamplePreparation": false,
+        "samplePreparationMethod": null,
+        "sampleNum": 1,
+        "subs": [],
+        "standards": [
+          {
+            "name": null,
+            "chapter": "第5.2节、第5.3节"
+          },
+          {
+            "name": null,
+            "chapter": "第8.1节"
+          }
+        ]
+      },
+      "byType": {
+        "nominal": [
+          {
+            "title": "颜色均匀性",
+            "code": "",
+            "key": "ysywjc_color",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "合格 |不合格",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": null,
+            "sort": 1,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "内外壁外观缺陷",
+            "code": "",
+            "key": "ysywjc_wall",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "合格 |不合格",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": null,
+            "sort": 2,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "内壁光滑平整度",
+            "code": "",
+            "key": "ysywjc_inner",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "合格 |不合格",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": null,
+            "sort": 3,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "端面切割质量",
+            "code": "",
+            "key": "ysywjc_end",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "合格 |不合格",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": null,
+            "sort": 4,
+            "subId": "0",
+            "subName": null
+          }
+        ],
+        "measure": [
+          {
+            "title": "颜色均匀性",
+            "code": "",
+            "key": "ysywjc_color",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "合格 |不合格",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 1,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "内外壁外观缺陷",
+            "code": "",
+            "key": "ysywjc_wall",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "合格 |不合格",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 2,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "端面切割质量",
+            "code": "",
+            "key": "ysywjc_end",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "合格 |不合格",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 4,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "内壁光滑平整度",
+            "code": "",
+            "key": "ysywjc_inner",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "合格 |不合格",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 3,
+            "subId": "0",
+            "subName": null
+          }
+        ],
+        "calc": [],
+        "judge": [
+          {
+            "title": "结论",
+            "code": "",
+            "key": "pdz_jl",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "合格|不合格",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 5,
+            "subId": "0",
+            "subName": null
+          }
+        ],
+        "control": []
+      },
+      "conclusionJudgment": {
+        "judType": "1",
+        "judLevel": "0",
+        "rules": [
+          {
+            "judgmentCriteria": "1",
+            "juType": false,
+            "params": {
+              "isStandardValue": "0",
+              "isShowDel": false,
+              "leftParams": {
+                "paramType": "select",
+                "id": "7a738bc3-a2f8-4c7b-b935-aec1f229fcb8",
+                "range": [
+                  "合格 ",
+                  "不合格"
+                ]
+              },
+              "rightParams": {
+                "type": "1",
+                "value": "合格 "
+              },
+              "fh": "in"
+            }
+          },
+          {
+            "judgmentCriteria": "1",
+            "juType": false,
+            "params": {
+              "isStandardValue": "0",
+              "isShowDel": false,
+              "leftParams": {
+                "paramType": "select",
+                "id": "fde53fd0-6422-4d06-9891-d5050eaf3aa2",
+                "range": [
+                  "合格 ",
+                  "不合格"
+                ]
+              },
+              "rightParams": {
+                "type": "1",
+                "value": "合格 "
+              },
+              "fh": "in"
+            }
+          },
+          {
+            "judgmentCriteria": "1",
+            "juType": false,
+            "params": {
+              "isStandardValue": "0",
+              "isShowDel": false,
+              "leftParams": {
+                "paramType": "select",
+                "id": "b1c41cec-a912-4046-8bbe-987c4db45639",
+                "range": [
+                  "合格 ",
+                  "不合格"
+                ]
+              },
+              "rightParams": {
+                "type": "1",
+                "value": "合格 "
+              },
+              "fh": "in"
+            }
+          },
+          {
+            "judgmentCriteria": "1",
+            "juType": false,
+            "params": {
+              "isStandardValue": "0",
+              "isShowDel": false,
+              "leftParams": {
+                "paramType": "select",
+                "id": "f494272c-54f0-4390-9cf8-f18ec0242b7a",
+                "range": [
+                  "合格 ",
+                  "不合格"
+                ]
+              },
+              "rightParams": {
+                "type": "1",
+                "value": "合格 "
+              },
+              "fh": "in"
+            }
+          }
+        ]
+      }
+    },
+    "尺寸检查": {
+      "tesId": "47459771-bfe2-4e1e-92b9-bd42523de5cc",
+      "tesName": "尺寸检查",
+      "info": {
+        "tesCode": "ccjc",
+        "tesType": "6,7",
+        "tesDevice": "YBKC-02",
+        "quality": "B",
+        "req": "长度：不应有负偏差；直管有效长度L₁=实测总长。\n平均内径：距端口≥25mm处用内径卡尺测4次取均值，偏差见DL/T 802.1—2023表3。\n壁厚：用精度≥0.02mm量具找最大/最小壁厚，最小壁厚≥eₙ，正偏差见DL/T 802.1—2023表4。\n不圆度：最大内径-最小内径，限值见DL/T 802.1—2023表3。\n弯曲度：取3根1m试样，弯曲度≤0.5%（DL/T 802.3—2023第5.4.3节）。",
+        "proc": "子项1：平均内径依据 DL/T 802.1—2023 第8.2.1节，按 GB/T 8806 规定：在导管管体段距端口 ≥25mm 处，用内径卡尺沿截面均匀方向测量 4次，记录每次实测内径 dᵢ，保留1位小数（mm）。\n子项2：壁厚依据 DL/T 802.1—2023 第8.2.2节，使用精度 ≥0.02mm 的量具：在导管管体截面上旋转量具，找出并分别记录：最小实测壁厚 e_min，保留2位小数（mm）；最大实测壁厚 e_max，保留2位小数（mm）。\n子项3：长度依据 DL/T 802.1—2023 第8.2.3节，使用精度 ≥1mm 的量具：测量导管实测总长 L_m（含承口段），保留整数（mm）。带承口有效长度 L₁ = L_m − L₀（实测总长 − 承口深度均值），由系统自动计算，用于实际使用长度参考。\n子项4：不圆度依据 DL/T 802.1—2023 第8.2.4节，按 GB/T 8806 规定：在导管管体段距端口 ≥25mm 处的同一截面上，分别测量：实测最大内径 d_max，保留1位小数（mm）；实测最小内径 d_min，保留1位小数（mm）。\n子项5：承口平均内径（带承口专有）依据 DL/T 802.1—2023 第8.2.5.1节，按 GB/T 8806 规定：在导管承口中部位置，用内径卡尺沿截面均匀方向测量 4次，记录每次实测承口内径 dsᵢ，保留1位小数（mm）。\n子项6：最小承口深度（带承口专有）依据 DL/T 802.1—2023 第8.2.5.2节，按 GB/T 8806 规定：在承口端沿圆周方向均匀间隔测量 4次，记录每次实测承口深度 L₀ᵢ，保留1位小数（mm）。\n子项7：弯曲度依据 DL/T 802.1—2023 第8.2.6节，按 QB/T 2803 方法：截取 3根长度为1m 的试样，将每根平放于平台，用塞尺或间隙量具测量管体与平台之间的最大间隙 Δ_m，记录每根试样的最大间隙值，保留1位小数（mm）。",
+        "remark": null,
+        "isSubItem": true,
+        "isSamplePreparation": false,
+        "samplePreparationMethod": null,
+        "sampleNum": 1,
+        "subs": [
+          {
+            "name": "平均内径",
+            "code": "pjnj",
+            "id": "96e429fe-7605-429a-86b5-df9401a71464"
+          },
+          {
+            "name": "壁厚",
+            "code": "hb",
+            "id": "aacb4ece-bff4-4cda-b190-df30869ffbef"
+          },
+          {
+            "name": "长度",
+            "code": "cd",
+            "id": "0c6b82ab-d1f9-4ecb-a48f-e2af7caa40a3"
+          },
+          {
+            "name": "不圆度",
+            "code": "byd",
+            "id": "e34bb142-58c1-4cb2-a556-c08015881c69"
+          },
+          {
+            "name": "弯曲度",
+            "code": "wqd",
+            "id": "ae734228-914c-4501-a5af-bee147de1cf8"
+          },
+          {
+            "name": "最小承口深度",
+            "code": "zxcksd",
+            "id": "ddf49c81-fb88-49bd-96e3-52e604009bee"
+          }
+        ],
+        "standards": [
+          {
+            "name": null,
+            "chapter": "第6.5节、第8.2.1节、第8.2.2节、第8.2.3节、第8.2.4节、第8.2.5节、第8.2.6节"
+          },
+          {
+            "name": null,
+            "chapter": "第5.4节、第5.4.3节、第5.4.4节、第6.3节"
+          }
+        ]
+      },
+      "byType": {
+        "nominal": [
+          {
+            "title": "平均内径公差",
+            "code": "",
+            "key": "bcz_pjnjgc",
+            "type": "number",
+            "unit": "mm",
+            "freq": "1",
+            "range": null,
+            "default": null,
+            "bind": "1",
+            "show": "1",
+            "cover": null,
+            "sort": 1,
+            "subId": null,
+            "subName": null,
+            "nominal": {
+              "valType": "1",
+              "valIsMapping": "1",
+              "params": {
+                "independentVariable": [
+                  {
+                    "id": "5825bd50-8898-4097-9cc5-6f7898e95b9e",
+                    "type": "5",
+                    "tesId": "0",
+                    "colType": "0"
+                  }
+                ],
+                "tableData": [
+                  {
+                    "id": 1778144012363,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "70",
+                    "value": "70",
+                    "fpc": "0",
+                    "zpc": "0.5"
+                  },
+                  {
+                    "id": 1778144052376,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "90",
+                    "value": "90",
+                    "fpc": "0",
+                    "zpc": "0.6"
+                  },
+                  {
+                    "id": 1778144074655,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "100",
+                    "value": "100",
+                    "fpc": "0",
+                    "zpc": "0.7"
+                  },
+                  {
+                    "id": 1778144089998,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "125",
+                    "value": "125",
+                    "fpc": "0",
+                    "zpc": "0.8"
+                  },
+                  {
+                    "id": 1778144090222,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "150",
+                    "value": "150",
+                    "fpc": "0",
+                    "zpc": "0.9"
+                  },
+                  {
+                    "id": 1778144101915,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "175",
+                    "value": "175",
+                    "fpc": "0",
+                    "zpc": "1.0"
+                  },
+                  {
+                    "id": 1778144148141,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "200",
+                    "value": "200",
+                    "fpc": "0",
+                    "zpc": "1.2"
+                  },
+                  {
+                    "id": 1778144148640,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "225",
+                    "value": "225",
+                    "fpc": "0",
+                    "zpc": "1.4"
+                  },
+                  {
+                    "id": 1778144148978,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "250",
+                    "value": "250",
+                    "fpc": "0",
+                    "zpc": "1.5"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "title": "壁厚公差",
+            "code": "",
+            "key": "bcz_bhgc",
+            "type": "number",
+            "unit": "mm",
+            "freq": "1",
+            "range": null,
+            "default": null,
+            "bind": "1",
+            "show": "1",
+            "cover": null,
+            "sort": 2,
+            "subId": null,
+            "subName": null,
+            "nominal": {
+              "valType": "1",
+              "valIsMapping": "1",
+              "params": {
+                "independentVariable": [
+                  {
+                    "id": "5825bd50-8898-4097-9cc5-6f7898e95b9e",
+                    "type": "5",
+                    "tesId": "0",
+                    "colType": "0"
+                  },
+                  {
+                    "id": "18e1a2d8-4b84-4362-b434-92bf927ec749",
+                    "type": "5",
+                    "tesId": "0",
+                    "colType": "0"
+                  }
+                ],
+                "tableData": [
+                  {
+                    "id": 1778201999620,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "70",
+                    "18e1a2d8-4b84-4362-b434-92bf927ec749": "SN8",
+                    "value": "3.5",
+                    "fpc": "0",
+                    "zpc": "0.5"
+                  },
+                  {
+                    "id": 1778202062043,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "70",
+                    "18e1a2d8-4b84-4362-b434-92bf927ec749": "SN12",
+                    "value": "4.0",
+                    "fpc": "0",
+                    "zpc": "0.7"
+                  },
+                  {
+                    "id": 1778202062460,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "70",
+                    "18e1a2d8-4b84-4362-b434-92bf927ec749": "SN16",
+                    "value": "4.5",
+                    "fpc": "0",
+                    "zpc": "0.7"
+                  },
+                  {
+                    "id": 1778202062700,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "90",
+                    "18e1a2d8-4b84-4362-b434-92bf927ec749": "SN8",
+                    "value": "4.0",
+                    "fpc": "0",
+                    "zpc": "0.7"
+                  },
+                  {
+                    "id": 1778202063179,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "90",
+                    "18e1a2d8-4b84-4362-b434-92bf927ec749": "SN12",
+                    "value": "4.5",
+                    "fpc": "0",
+                    "zpc": "0.7"
+                  },
+                  {
+                    "id": 1778202180170,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "90",
+                    "18e1a2d8-4b84-4362-b434-92bf927ec749": "SN16",
+                    "value": "5.0",
+                    "fpc": "0",
+                    "zpc": "0.7"
+                  },
+                  {
+                    "id": 1778202207618,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "100",
+                    "18e1a2d8-4b84-4362-b434-92bf927ec749": "SN8",
+                    "value": "4.0",
+                    "fpc": "0",
+                    "zpc": "0.7"
+                  },
+                  {
+                    "id": 1778240930779,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "100",
+                    "18e1a2d8-4b84-4362-b434-92bf927ec749": "SN12",
+                    "value": "5.0",
+                    "fpc": "0",
+                    "zpc": "0.7"
+                  },
+                  {
+                    "id": 1778241050328,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "100",
+                    "18e1a2d8-4b84-4362-b434-92bf927ec749": "SN16",
+                    "value": "6.0",
+                    "fpc": "0",
+                    "zpc": "0.9"
+                  },
+                  {
+                    "id": 1778241068680,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "125",
+                    "18e1a2d8-4b84-4362-b434-92bf927ec749": "SN8",
+                    "value": "5.0",
+                    "fpc": "0",
+                    "zpc": "0.7"
+                  },
+                  {
+                    "id": 1778241074747,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "125",
+                    "18e1a2d8-4b84-4362-b434-92bf927ec749": "SN12",
+                    "value": "6.5",
+                    "fpc": "0",
+                    "zpc": "0.9"
+                  },
+                  {
+                    "id": 1778241088880,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "125",
+                    "18e1a2d8-4b84-4362-b434-92bf927ec749": "SN16",
+                    "value": "8.0",
+                    "fpc": "0",
+                    "zpc": "1.2"
+                  },
+                  {
+                    "id": 1778241092432,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "150",
+                    "18e1a2d8-4b84-4362-b434-92bf927ec749": "SN8",
+                    "value": "6.5",
+                    "fpc": "0",
+                    "zpc": "0.9"
+                  },
+                  {
+                    "id": 1778552069860,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "150",
+                    "18e1a2d8-4b84-4362-b434-92bf927ec749": "SN12",
+                    "value": "8.0",
+                    "fpc": "0",
+                    "zpc": "1.2"
+                  },
+                  {
+                    "id": 1778552070240,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "150",
+                    "18e1a2d8-4b84-4362-b434-92bf927ec749": "SN16",
+                    "value": "9.5",
+                    "fpc": "0",
+                    "zpc": "1.2"
+                  },
+                  {
+                    "id": 1778552074464,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "175",
+                    "18e1a2d8-4b84-4362-b434-92bf927ec749": "SN8",
+                    "value": "8.0",
+                    "fpc": "0",
+                    "zpc": "1.2"
+                  },
+                  {
+                    "id": 1778552074773,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "175",
+                    "18e1a2d8-4b84-4362-b434-92bf927ec749": "SN12",
+                    "value": "9.5",
+                    "fpc": "0",
+                    "zpc": "1.2"
+                  },
+                  {
+                    "id": 1778552075121,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "175",
+                    "18e1a2d8-4b84-4362-b434-92bf927ec749": "SN16",
+                    "value": "11.0",
+                    "fpc": "0",
+                    "zpc": "1.4"
+                  },
+                  {
+                    "id": 1778552085971,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "200",
+                    "18e1a2d8-4b84-4362-b434-92bf927ec749": "SN8",
+                    "value": "9.0",
+                    "fpc": "0",
+                    "zpc": "1.2"
+                  },
+                  {
+                    "id": 1778552086362,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "200",
+                    "18e1a2d8-4b84-4362-b434-92bf927ec749": "SN12",
+                    "value": "11.0",
+                    "fpc": "0",
+                    "zpc": "1.4"
+                  },
+                  {
+                    "id": 1778552086777,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "200",
+                    "18e1a2d8-4b84-4362-b434-92bf927ec749": "SN16",
+                    "value": "13.0",
+                    "fpc": "0",
+                    "zpc": "1.6"
+                  },
+                  {
+                    "id": 1778552087741,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "225",
+                    "18e1a2d8-4b84-4362-b434-92bf927ec749": "SN8",
+                    "value": "10.0",
+                    "fpc": "0",
+                    "zpc": "1.4"
+                  },
+                  {
+                    "id": 1778552100895,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "225",
+                    "18e1a2d8-4b84-4362-b434-92bf927ec749": "SN12",
+                    "value": "12.0",
+                    "fpc": "0",
+                    "zpc": "1.6"
+                  },
+                  {
+                    "id": 1778552101208,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "225",
+                    "18e1a2d8-4b84-4362-b434-92bf927ec749": "SN16",
+                    "value": "14.0",
+                    "fpc": "0",
+                    "zpc": "1.8"
+                  },
+                  {
+                    "id": 1778552108252,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "250",
+                    "18e1a2d8-4b84-4362-b434-92bf927ec749": "SN8",
+                    "value": "11.0",
+                    "fpc": "0",
+                    "zpc": "1.4"
+                  },
+                  {
+                    "id": 1778552111468,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "250",
+                    "18e1a2d8-4b84-4362-b434-92bf927ec749": "SN12",
+                    "value": "13.0",
+                    "fpc": "0",
+                    "zpc": "1.6"
+                  },
+                  {
+                    "id": 1778552115658,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "250",
+                    "18e1a2d8-4b84-4362-b434-92bf927ec749": "SN16",
+                    "value": "15.0",
+                    "fpc": "0",
+                    "zpc": "1.8"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "title": "长度最小值",
+            "code": "",
+            "key": "bcz_zdzxz",
+            "type": "number",
+            "unit": "mm",
+            "freq": "1",
+            "range": null,
+            "default": null,
+            "bind": "1",
+            "show": "1",
+            "cover": null,
+            "sort": 3,
+            "subId": null,
+            "subName": null,
+            "nominal": {
+              "valType": "4",
+              "valIsMapping": "1",
+              "params": {
+                "independentVariable": [
+                  {
+                    "id": "a71dd096-217a-467d-9d96-abd1060ff964",
+                    "type": "5",
+                    "tesId": "0",
+                    "colType": "0"
+                  }
+                ],
+                "tableData": [
+                  {
+                    "id": 1778202337117,
+                    "a71dd096-217a-467d-9d96-abd1060ff964": "6000",
+                    "minFh": "≥",
+                    "minimumValue": "6000"
+                  },
+                  {
+                    "id": 1778202337436,
+                    "a71dd096-217a-467d-9d96-abd1060ff964": "9000",
+                    "minFh": "≥",
+                    "minimumValue": "9000"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "title": "不圆度上限",
+            "code": "",
+            "key": "bcz_bydsx",
+            "type": "number",
+            "unit": "mm",
+            "freq": "1",
+            "range": null,
+            "default": null,
+            "bind": "1",
+            "show": "1",
+            "cover": null,
+            "sort": 4,
+            "subId": null,
+            "subName": null,
+            "nominal": {
+              "valType": "3",
+              "valIsMapping": "1",
+              "params": {
+                "independentVariable": [
+                  {
+                    "id": "5825bd50-8898-4097-9cc5-6f7898e95b9e",
+                    "type": "5",
+                    "tesId": "0",
+                    "colType": "0"
+                  }
+                ],
+                "tableData": [
+                  {
+                    "id": 1778202504779,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "70",
+                    "maxFh": "≤",
+                    "maximumValue": "1.6"
+                  },
+                  {
+                    "id": 1778202505149,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "90",
+                    "maxFh": "≤",
+                    "maximumValue": "1.8"
+                  },
+                  {
+                    "id": 1778202540106,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "100",
+                    "maxFh": "≤",
+                    "maximumValue": "2.0"
+                  },
+                  {
+                    "id": 1778202540339,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "125",
+                    "maxFh": "≤",
+                    "maximumValue": "2.3"
+                  },
+                  {
+                    "id": 1778202540548,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "150",
+                    "maxFh": "≤",
+                    "maximumValue": "2.5"
+                  },
+                  {
+                    "id": 1778202580931,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "175",
+                    "maxFh": "≤",
+                    "maximumValue": "2.8"
+                  },
+                  {
+                    "id": 1778202581148,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "200",
+                    "maxFh": "≤",
+                    "maximumValue": "3.2"
+                  },
+                  {
+                    "id": 1778202598421,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "225",
+                    "maxFh": "≤",
+                    "maximumValue": "3.8"
+                  },
+                  {
+                    "id": 1778241278536,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "250",
+                    "maxFh": "≤",
+                    "maximumValue": "4.2"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "title": "弯曲度上限",
+            "code": "",
+            "key": "bcz_wqdsx",
+            "type": "number",
+            "unit": "%",
+            "freq": "1",
+            "range": null,
+            "default": null,
+            "bind": "1",
+            "show": "1",
+            "cover": null,
+            "sort": 5,
+            "subId": null,
+            "subName": null,
+            "nominal": {
+              "valType": "3",
+              "valIsMapping": "0",
+              "params": {
+                "maxFh": "≤",
+                "maximumValue": "0.5"
+              }
+            }
+          },
+          {
+            "title": "最小承口深度",
+            "code": "",
+            "key": "bcz_zxcksd",
+            "type": "number",
+            "unit": "mm",
+            "freq": "1",
+            "range": null,
+            "default": null,
+            "bind": "1",
+            "show": "1",
+            "cover": null,
+            "sort": 18,
+            "subId": null,
+            "subName": null,
+            "nominal": {
+              "valType": "4",
+              "valIsMapping": "1",
+              "params": {
+                "independentVariable": [
+                  {
+                    "id": "5825bd50-8898-4097-9cc5-6f7898e95b9e",
+                    "type": "5",
+                    "tesId": "0",
+                    "colType": "0"
+                  }
+                ],
+                "tableData": [
+                  {
+                    "id": 1778241513871,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "70",
+                    "minFh": "≥",
+                    "minimumValue": "70"
+                  },
+                  {
+                    "id": 1778241522648,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "90",
+                    "minFh": "≥",
+                    "minimumValue": "80"
+                  },
+                  {
+                    "id": 1778241528904,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "100",
+                    "minFh": "≥",
+                    "minimumValue": "80"
+                  },
+                  {
+                    "id": 1778241533660,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "125",
+                    "minFh": "≥",
+                    "minimumValue": "100"
+                  },
+                  {
+                    "id": 1778241542372,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "150",
+                    "minFh": "≥",
+                    "minimumValue": "100"
+                  },
+                  {
+                    "id": 1778241549573,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "175",
+                    "minFh": "≥",
+                    "minimumValue": "100"
+                  },
+                  {
+                    "id": 1778241555480,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "200",
+                    "minFh": "≥",
+                    "minimumValue": "120"
+                  },
+                  {
+                    "id": 1778241562545,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "225",
+                    "minFh": "≥",
+                    "minimumValue": "120"
+                  },
+                  {
+                    "id": 1778241572600,
+                    "5825bd50-8898-4097-9cc5-6f7898e95b9e": "250",
+                    "minFh": "≥",
+                    "minimumValue": "120"
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "measure": [
+          {
+            "title": "实测最小内径",
+            "code": "",
+            "key": "ccjc_d_min",
+            "type": "number",
+            "unit": "mm",
+            "freq": "1",
+            "range": "",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 12,
+            "subId": "e34bb142-58c1-4cb2-a556-c08015881c69",
+            "subName": null
+          },
+          {
+            "title": "实测承口深度",
+            "code": "",
+            "key": "ccjc_L0",
+            "type": "number",
+            "unit": "mm",
+            "freq": "4",
+            "range": "",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 19,
+            "subId": "ddf49c81-fb88-49bd-96e3-52e604009bee",
+            "subName": null
+          },
+          {
+            "title": "实测最大内径",
+            "code": "",
+            "key": "ccjc_d_max",
+            "type": "number",
+            "unit": "mm",
+            "freq": "1",
+            "range": "",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 13,
+            "subId": "e34bb142-58c1-4cb2-a556-c08015881c69",
+            "subName": null
+          },
+          {
+            "title": "实测最大间隙",
+            "code": "",
+            "key": "ccjc_gap",
+            "type": "number",
+            "unit": "mm",
+            "freq": "3",
+            "range": "",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 15,
+            "subId": "ae734228-914c-4501-a5af-bee147de1cf8",
+            "subName": null
+          },
+          {
+            "title": "实测内径",
+            "code": "dᵢ",
+            "key": "ccjc_d",
+            "type": "number",
+            "unit": "mm",
+            "freq": "4",
+            "range": "",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 6,
+            "subId": "96e429fe-7605-429a-86b5-df9401a71464",
+            "subName": null
+          },
+          {
+            "title": "实测总长",
+            "code": "",
+            "key": "ccjc_L",
+            "type": "number",
+            "unit": "mm",
+            "freq": "1",
+            "range": "",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 11,
+            "subId": "0c6b82ab-d1f9-4ecb-a48f-e2af7caa40a3",
+            "subName": null
+          },
+          {
+            "title": "实测壁厚",
+            "code": "e",
+            "key": "ccjc_e",
+            "type": "number",
+            "unit": "mm",
+            "freq": "6",
+            "range": "",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 8,
+            "subId": "aacb4ece-bff4-4cda-b190-df30869ffbef",
+            "subName": null
+          }
+        ],
+        "calc": [
+          {
+            "title": "最小实测壁厚",
+            "code": "",
+            "key": "ccjc_e_min",
+            "type": "number",
+            "unit": "mm",
+            "freq": "1",
+            "range": "",
+            "default": null,
+            "bind": "0",
+            "show": "1",
+            "cover": "1",
+            "sort": 10,
+            "subId": "aacb4ece-bff4-4cda-b190-df30869ffbef",
+            "subName": null
+          },
+          {
+            "title": "间隙最大值",
+            "code": "",
+            "key": "ccjc_gap_max",
+            "type": "number",
+            "unit": "mm",
+            "freq": "1",
+            "range": "",
+            "default": null,
+            "bind": "0",
+            "show": "1",
+            "cover": "1",
+            "sort": 16,
+            "subId": "ae734228-914c-4501-a5af-bee147de1cf8",
+            "subName": null
+          },
+          {
+            "title": "平均内径",
+            "code": "dₘ",
+            "key": "ccjc_dm",
+            "type": "number",
+            "unit": "mm",
+            "freq": "1",
+            "range": "",
+            "default": null,
+            "bind": "0",
+            "show": "1",
+            "cover": "0",
+            "sort": 7,
+            "subId": "96e429fe-7605-429a-86b5-df9401a71464",
+            "subName": null
+          },
+          {
+            "title": "弯曲度",
+            "code": "",
+            "key": "ccjc_bow",
+            "type": "number",
+            "unit": "%",
+            "freq": "1",
+            "range": "",
+            "default": null,
+            "bind": "0",
+            "show": "1",
+            "cover": "0",
+            "sort": 17,
+            "subId": "ae734228-914c-4501-a5af-bee147de1cf8",
+            "subName": null
+          },
+          {
+            "title": "承口深度均值",
+            "code": "",
+            "key": "ccjc_L0m",
+            "type": "number",
+            "unit": "mm",
+            "freq": "1",
+            "range": "",
+            "default": null,
+            "bind": "0",
+            "show": "1",
+            "cover": "0",
+            "sort": 20,
+            "subId": "ddf49c81-fb88-49bd-96e3-52e604009bee",
+            "subName": null
+          },
+          {
+            "title": "不圆度",
+            "code": "",
+            "key": "ccjc_ov",
+            "type": "number",
+            "unit": "mm",
+            "freq": "1",
+            "range": "",
+            "default": null,
+            "bind": "0",
+            "show": "1",
+            "cover": "0",
+            "sort": 14,
+            "subId": "e34bb142-58c1-4cb2-a556-c08015881c69",
+            "subName": null
+          },
+          {
+            "title": "最大实测壁厚",
+            "code": "",
+            "key": "ccjc_e_max",
+            "type": "number",
+            "unit": "mm",
+            "freq": "1",
+            "range": "",
+            "default": null,
+            "bind": "0",
+            "show": "1",
+            "cover": "1",
+            "sort": 9,
+            "subId": "aacb4ece-bff4-4cda-b190-df30869ffbef",
+            "subName": null
+          }
+        ],
+        "judge": [
+          {
+            "title": "结论",
+            "code": "",
+            "key": "pdz_jl1778204307",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "合格|不合格",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 20,
+            "subId": "e34bb142-58c1-4cb2-a556-c08015881c69",
+            "subName": null
+          },
+          {
+            "title": "结论",
+            "code": "",
+            "key": "pdz_jl1778204044",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "合格|不合格",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 18,
+            "subId": "aacb4ece-bff4-4cda-b190-df30869ffbef",
+            "subName": null
+          },
+          {
+            "title": "结论",
+            "code": "",
+            "key": "pdz_jl1778204201",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "合格|不合格",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 19,
+            "subId": "0c6b82ab-d1f9-4ecb-a48f-e2af7caa40a3",
+            "subName": null
+          },
+          {
+            "title": "结论",
+            "code": "",
+            "key": "pdz_jl1778204336",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "合格|不合格",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 21,
+            "subId": "ae734228-914c-4501-a5af-bee147de1cf8",
+            "subName": null
+          },
+          {
+            "title": "结论",
+            "code": "",
+            "key": "pdz_jl1778242093",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "合格|不合格",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 30,
+            "subId": "ddf49c81-fb88-49bd-96e3-52e604009bee",
+            "subName": null
+          },
+          {
+            "title": "结论",
+            "code": "",
+            "key": "pdz_jl",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "合格|不合格",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 16,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "结论",
+            "code": "",
+            "key": "pdz_jl1778203792",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "合格|不合格",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 17,
+            "subId": "96e429fe-7605-429a-86b5-df9401a71464",
+            "subName": null
+          }
+        ],
+        "control": []
+      },
+      "conclusionJudgment": {
+        "judType": "1",
+        "judLevel": "3",
+        "rules": [
+          {
+            "judgmentCriteria": "0",
+            "juType": false,
+            "params": {
+              "paramType": "select",
+              "range": [
+                "合格",
+                "不合格"
+              ],
+              "subId": "fb17f9ef-128b-46cd-9830-857c1884dde4",
+              "value": "合格",
+              "fh": "in"
+            }
+          },
+          {
+            "judgmentCriteria": "0",
+            "juType": false,
+            "params": {
+              "paramType": "select",
+              "range": [
+                "合格",
+                "不合格"
+              ],
+              "subId": "67cbc0fd-8540-4843-b474-11565756729d",
+              "value": "合格",
+              "fh": "in"
+            }
+          },
+          {
+            "judgmentCriteria": "0",
+            "juType": false,
+            "params": {
+              "paramType": "select",
+              "range": [
+                "合格",
+                "不合格"
+              ],
+              "subId": "68b8e065-c5a6-4672-9c2d-0f354a1c3ce7",
+              "value": "合格",
+              "fh": "in"
+            }
+          },
+          {
+            "judgmentCriteria": "0",
+            "juType": false,
+            "params": {
+              "paramType": "select",
+              "range": [
+                "合格",
+                "不合格"
+              ],
+              "subId": "031ca1ca-ace4-41e0-80a8-7aea4d44705a",
+              "value": "合格",
+              "fh": "in"
+            }
+          },
+          {
+            "judgmentCriteria": "0",
+            "juType": false,
+            "params": {
+              "paramType": "select",
+              "range": [
+                "合格",
+                "不合格"
+              ],
+              "subId": "031ec8f0-1483-4217-9a57-06f30df3e2fa",
+              "value": "合格",
+              "fh": "in"
+            }
+          },
+          {
+            "judgmentCriteria": "0",
+            "juType": false,
+            "params": {
+              "paramType": "select",
+              "range": [
+                "合格",
+                "不合格"
+              ],
+              "subId": "c9e3be4c-639d-4b51-b5a5-b468c858dc47",
+              "value": "合格",
+              "fh": "in"
+            }
+          }
+        ]
+      }
+    },
+    "密度测量": {
+      "tesId": "c472428e-7d31-4a4c-9be5-0ed41b6f7543",
+      "tesName": "密度测量",
+      "info": {
+        "tesCode": "mdcl",
+        "tesType": "6,7",
+        "tesDevice": "YH-04,3236",
+        "quality": "A",
+        "req": "PVC-C ≤ 1.60 g/cm³；PVC-U ≤ 1.55 g/cm³；PVC-M ≤ 1.46 g/cm³；PVC-H ≤ 1.42 g/cm³\n每个样品至少进行3次测定，取平均值，结果保留小数点后三位（GB/T 1033.1 第5.1.4.5节）",
+        "proc": "从导管管体上截取试样，制样要求（GB/T 1033.1—2008 第5.1.3节）：\n试样材料无气孔、尺寸适宜，能在容器中与器壁之间产生足够间隙、质量至少1g、表面光滑无凹陷，以减少气泡残留、共制备 3个试样，编号为试样1、2、3。\n浸渍液为蒸馏水，浸渍液密度低于试样密度（PVC-C 等导管材料密度均高于水）。\n测量过程：对 3个试样分别独立进行以下两步称量：\n第一步：空气中质量称量（m_S,A）：依据 GB/T 1033.1 第5.1.4.1节：用直径 ≤0.5mm 的细金属丝将试样悬挂，在空气中称量每个试样的质量 m_S,A，记录读数：质量 ≤10g：精确到 0.1mg；质量 >10g：精确到 1mg。保留4位小数（g）。\n第二步：浸渍液中表观质量称量（m_S,IL）：依据 GB/T 1033.1 第5.1.4.2节：将试样浸入 23±2℃ 的蒸馏水中，用细金属丝除去试样表面附着的气泡，在浸渍状态下称量每个试样的表观质量 m_S,IL，精确到 0.1mg，保留4位小数（g）。",
+        "remark": null,
+        "isSubItem": false,
+        "isSamplePreparation": true,
+        "samplePreparationMethod": null,
+        "sampleNum": 1,
+        "subs": [],
+        "standards": [
+          {
+            "name": null,
+            "chapter": "第5.1节、第5.1.4.4节"
+          },
+          {
+            "name": null,
+            "chapter": " 第5.5节、第6.4节"
+          },
+          {
+            "name": null,
+            "chapter": "第8.3.1节"
+          }
+        ]
+      },
+      "byType": {
+        "nominal": [
+          {
+            "title": "密度上限",
+            "code": "",
+            "key": "bcz_mdsx",
+            "type": "number",
+            "unit": "g/cm³",
+            "freq": "1",
+            "range": null,
+            "default": null,
+            "bind": "1",
+            "show": "1",
+            "cover": null,
+            "sort": 1,
+            "subId": null,
+            "subName": null,
+            "nominal": {
+              "valType": "3",
+              "valIsMapping": "0",
+              "params": {
+                "maxFh": "≤",
+                "maximumValue": "1.60"
+              }
+            }
+          }
+        ],
+        "measure": [
+          {
+            "title": "试样浸渍液中表观质量",
+            "code": "m_S,IL",
+            "key": "mdcl_mL",
+            "type": "number",
+            "unit": "g",
+            "freq": "1",
+            "range": "",
+            "default": "",
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 7,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "试样空气中质量",
+            "code": "m_S,A",
+            "key": "mdcl_mA",
+            "type": "number",
+            "unit": "g",
+            "freq": "1",
+            "range": "",
+            "default": "",
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 6,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "试样密度与浸渍液密度对比",
+            "code": "",
+            "key": "mdcl_compare",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "试样密度大于浸渍液密度|试样密度小于浸渍液密度",
+            "default": "试样密度大于浸渍液密度",
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 2,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "浸渍液温度",
+            "code": "",
+            "key": "mdcl_t",
+            "type": "select",
+            "unit": "℃",
+            "freq": "1",
+            "range": "23|27",
+            "default": "23",
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 4,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "试样加重锤在浸渍液中的表现质量",
+            "code": "m_S+K,IL",
+            "key": "mdcl_msk",
+            "type": "number",
+            "unit": "g",
+            "freq": "1",
+            "range": "",
+            "default": "",
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 9,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "重锤在浸渍液中的表现质量",
+            "code": "m_K,IL",
+            "key": "mdcl_mk",
+            "type": "number",
+            "unit": "g",
+            "freq": "1",
+            "range": "",
+            "default": "",
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 8,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "浸渍液类型",
+            "code": "",
+            "key": "mdcl_ρ",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "水|乙醇",
+            "default": "水",
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 3,
+            "subId": "0",
+            "subName": null
+          }
+        ],
+        "calc": [
+          {
+            "title": "试样密度（浸渍液密度大）",
+            "code": "ρs",
+            "key": "mdcl_rho_s1",
+            "type": "number",
+            "unit": "g/cm³",
+            "freq": "1",
+            "range": "",
+            "default": null,
+            "bind": "3",
+            "show": "1",
+            "cover": "1",
+            "sort": 12,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "密度平均值",
+            "code": "",
+            "key": "mdcl_rho_avg",
+            "type": "number",
+            "unit": "g/cm³",
+            "freq": "1",
+            "range": "",
+            "default": null,
+            "bind": "0",
+            "show": "1",
+            "cover": "0",
+            "sort": 11,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "试样密度",
+            "code": "ρ_s",
+            "key": "mdcl_rho_s",
+            "type": "number",
+            "unit": "g/cm³",
+            "freq": "1",
+            "range": "",
+            "default": null,
+            "bind": "3",
+            "show": "1",
+            "cover": "0",
+            "sort": 10,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "密度平均值（浸渍液密度大）",
+            "code": "",
+            "key": "mdcl_rho_avg1",
+            "type": "number",
+            "unit": "g/cm³",
+            "freq": "1",
+            "range": "",
+            "default": null,
+            "bind": "0",
+            "show": "1",
+            "cover": "1",
+            "sort": 13,
+            "subId": "0",
+            "subName": null
+          }
+        ],
+        "judge": [
+          {
+            "title": "结论",
+            "code": "",
+            "key": "pdz_jl",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "合格|不合格",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 8,
+            "subId": "0",
+            "subName": null
+          }
+        ],
+        "control": [
+          {
+            "title": "浸渍液密度",
+            "code": "ρ_w",
+            "key": "ysz_jzymd",
+            "type": "number",
+            "unit": "g/cm³",
+            "freq": "1",
+            "range": null,
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 5,
+            "subId": "0",
+            "subName": null
+          }
+        ]
+      },
+      "conclusionJudgment": {
+        "judType": "1",
+        "judLevel": "3",
+        "rules": [
+          {
+            "judgmentCriteria": "1",
+            "juType": true,
+            "config": [
+              {
+                "key": "0",
+                "type": "IF",
+                "ifParams": [
+                  {
+                    "type": "1",
+                    "paramType": "select",
+                    "range": [
+                      "试样密度大于浸渍液密度",
+                      "试样密度小于浸渍液密度"
+                    ],
+                    "isAnd": "",
+                    "id": "3facfd38-37f0-4dfc-8580-50ee370604cc",
+                    "value": "试样密度大于浸渍液密度",
+                    "fh": "in"
+                  }
+                ],
+                "thenParams": [
+                  {
+                    "isStandardValue": "1",
+                    "isShowDel": false,
+                    "leftParams": {
+                      "type": "2",
+                      "paramType": "number",
+                      "id": "ad9de4a2-896e-490e-9268-1c23b2be92df",
+                      "range": []
+                    },
+                    "rightParams": {
+                      "type": "0",
+                      "id": "72539d6a-9987-4878-8014-dbe26b5fa43a"
+                    },
+                    "fh": "符合"
+                  }
+                ]
+              },
+              {
+                "key": "1779784543121",
+                "type": "ELSE IF",
+                "ifParams": [
+                  {
+                    "type": "1",
+                    "paramType": "select",
+                    "range": [
+                      "试样密度大于浸渍液密度",
+                      "试样密度小于浸渍液密度"
+                    ],
+                    "isAnd": "",
+                    "id": "3facfd38-37f0-4dfc-8580-50ee370604cc",
+                    "value": "试样密度小于浸渍液密度",
+                    "fh": "in"
+                  }
+                ],
+                "thenParams": [
+                  {
+                    "isStandardValue": "1",
+                    "isShowDel": false,
+                    "leftParams": {
+                      "type": "2",
+                      "paramType": "number",
+                      "id": "d3d09d43-b2f3-4c63-82ab-d4c5ec3d829a",
+                      "range": []
+                    },
+                    "rightParams": {
+                      "type": "0",
+                      "id": "72539d6a-9987-4878-8014-dbe26b5fa43a"
+                    },
+                    "fh": "符合"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "环刚度": {
+      "tesId": "6350b4ea-986a-44e2-a5ac-643c4aaebef5",
+      "tesName": "环刚度",
+      "info": {
+        "tesCode": "hgd",
+        "tesType": "6,7",
+        "tesDevice": "2412030104,YBKC-03,2412060102",
+        "quality": "A",
+        "req": "PVC-C:SN8≥8,SN12≥12,SN16≥16（kN/m²）（80℃条件下环刚度要求与23℃相同等级值）注：DL/T802.3—2023表3要求\nPVC-C在80℃时环刚度≥对应SN值；附录B表B.1给出热压缩力对照参考值",
+        "proc": "依据 GB/T 9647—2015 第6章：在导管外表面沿轴向画一直线标记，截取 3根试样（a、b、c），端面垂直于轴线，试样平均长度 (300±10) mm。截取后至少陈化24h，试验前在 23±2℃ 环境下至少状态调节24h（GB/T 9647 第7章）。\n测量过程第一步：试样尺寸测量（试验前）：试样长度 Lₙ（3根各测量后录入1次）：按 GB/T 9647 第6.2.1节，每根试样沿圆周方向等分测量 3~6个长度值，取算术平均值后录入，精确到 1mm，保留整数。试样内径 dₙ（3根各测量后录入1次）：按 GB/T 9647 第6.3节，在试样长度中部截面处间隔45°依次测量 4次，取算术平均值后录入，精确到内径的0.5%，保留1位小数（mm）。\n第二步：80℃环境处理：将3根试样置于 (80±2)℃ 的烘箱中，保持 1小时。\n第三步：环刚度加载试验（取出后2min内完成）：依据 GB/T 9647—2015 第8章，从烘箱取出试样后，在2min内立即完成以下操作：\n① 施加预负荷 F₀：按 GB/T 9647 第8.4节公式(2)，先计算并施加预负荷：\n当 d_i ≤ 100mm 时：F₀ = 7.5 N；当 d_i > 100mm 时：F₀ = 250 × 10⁻⁶ × DN × Lₙ（N），圆整到1N。\n② 以恒定速率压缩至3%变形量，记录负荷：以恒定速率将试样压缩至垂直方向变形量 ΔY = d_i × 3%，记录此时的实测负荷 Fₙ，精确到试验负荷的2%，保留3位小数（kN）。对3根试样 a、b、c 各独立执行一次。",
+        "remark": null,
+        "isSubItem": false,
+        "isSamplePreparation": true,
+        "samplePreparationMethod": null,
+        "sampleNum": 3,
+        "subs": [],
+        "standards": [
+          {
+            "name": null,
+            "chapter": "第5.5节、第6.5.2节"
+          },
+          {
+            "name": null,
+            "chapter": "表B.1"
+          },
+          {
+            "name": null,
+            "chapter": "第8.3.2节"
+          }
+        ]
+      },
+      "byType": {
+        "nominal": [
+          {
+            "title": "环刚度下限",
+            "code": "",
+            "key": "bcz_hgdxx",
+            "type": "number",
+            "unit": "kN/m²",
+            "freq": "1",
+            "range": null,
+            "default": null,
+            "bind": "1",
+            "show": "1",
+            "cover": null,
+            "sort": 1,
+            "subId": null,
+            "subName": null,
+            "nominal": {
+              "valType": "4",
+              "valIsMapping": "1",
+              "params": {
+                "independentVariable": [
+                  {
+                    "id": "18e1a2d8-4b84-4362-b434-92bf927ec749",
+                    "type": "5",
+                    "tesId": "0",
+                    "colType": "0"
+                  }
+                ],
+                "tableData": [
+                  {
+                    "id": 1778292531164,
+                    "18e1a2d8-4b84-4362-b434-92bf927ec749": "SN8",
+                    "minFh": "≥",
+                    "minimumValue": "8"
+                  },
+                  {
+                    "id": 1778292681296,
+                    "18e1a2d8-4b84-4362-b434-92bf927ec749": "SN12",
+                    "minFh": "≥",
+                    "minimumValue": "12"
+                  },
+                  {
+                    "id": 1778292685701,
+                    "18e1a2d8-4b84-4362-b434-92bf927ec749": "SN16",
+                    "minFh": "≥",
+                    "minimumValue": "16"
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "measure": [
+          {
+            "title": "3%变形时实测负荷",
+            "code": "",
+            "key": "hgd80_F_m",
+            "type": "number",
+            "unit": "kN",
+            "freq": "1",
+            "range": "",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 9,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "试样实测内径",
+            "code": "",
+            "key": "hgd80_d_m",
+            "type": "number",
+            "unit": "mm",
+            "freq": "3",
+            "range": "",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 3,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "试样实测长度",
+            "code": "",
+            "key": "hgd80_L_m",
+            "type": "number",
+            "unit": "mm",
+            "freq": "3",
+            "range": "",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 6,
+            "subId": "0",
+            "subName": null
+          }
+        ],
+        "calc": [
+          {
+            "title": "变形量",
+            "code": "ΔY",
+            "key": "hgd80_y",
+            "type": "number",
+            "unit": "mm",
+            "freq": "1",
+            "range": "",
+            "default": null,
+            "bind": "0",
+            "show": "1",
+            "cover": "0",
+            "sort": 5,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "线荷载",
+            "code": "F",
+            "key": "hgd80_FL",
+            "type": "number",
+            "unit": "kN/m",
+            "freq": "1",
+            "range": "",
+            "default": null,
+            "bind": "3",
+            "show": "1",
+            "cover": "0",
+            "sort": 8,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "长度平均值",
+            "code": "",
+            "key": "hgd80_L_m_avg",
+            "type": "number",
+            "unit": "mm",
+            "freq": "1",
+            "range": "",
+            "default": null,
+            "bind": "3",
+            "show": "1",
+            "cover": "0",
+            "sort": 7,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "环刚度平均值",
+            "code": "S",
+            "key": "hgd80_S_avg",
+            "type": "number",
+            "unit": "kN/m²",
+            "freq": "1",
+            "range": "",
+            "default": null,
+            "bind": "0",
+            "show": "1",
+            "cover": "0",
+            "sort": 12,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "内径平均值",
+            "code": "d_i",
+            "key": "hgd80_di",
+            "type": "number",
+            "unit": "mm",
+            "freq": "1",
+            "range": "",
+            "default": null,
+            "bind": "0",
+            "show": "1",
+            "cover": "0",
+            "sort": 4,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "试样环刚度",
+            "code": "Sₙ",
+            "key": "hgd80_Sn",
+            "type": "number",
+            "unit": "kN/m²",
+            "freq": "1",
+            "range": "",
+            "default": null,
+            "bind": "3",
+            "show": "1",
+            "cover": "0",
+            "sort": 11,
+            "subId": "0",
+            "subName": null
+          }
+        ],
+        "judge": [
+          {
+            "title": "结论",
+            "code": "",
+            "key": "pdz_jl",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "合格|不合格",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 12,
+            "subId": "0",
+            "subName": null
+          }
+        ],
+        "control": [
+          {
+            "title": "烘箱温度",
+            "code": "",
+            "key": "ysz_hxwd",
+            "type": "number",
+            "unit": "℃",
+            "freq": "1",
+            "range": null,
+            "default": null,
+            "bind": null,
+            "show": "0",
+            "cover": "1",
+            "sort": 2,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "预负荷",
+            "code": "F₀",
+            "key": "ysz_yfh",
+            "type": "number",
+            "unit": "N",
+            "freq": "1",
+            "range": null,
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "0",
+            "sort": 10,
+            "subId": "0",
+            "subName": null
+          }
+        ]
+      },
+      "conclusionJudgment": {
+        "judType": "1",
+        "judLevel": "3",
+        "rules": [
+          {
+            "judgmentCriteria": "1",
+            "juType": false,
+            "params": {
+              "isStandardValue": "1",
+              "isShowDel": false,
+              "leftParams": {
+                "type": "2",
+                "paramType": "number",
+                "id": "a0902961-8e8a-4acd-8086-e1900dfb5174",
+                "range": []
+              },
+              "rightParams": {
+                "type": "0",
+                "id": "9000374a-cead-4da1-8c73-7c7bec1d27c0"
+              },
+              "fh": "符合"
+            }
+          }
+        ]
+      }
+    },
+    "30％压扁试验": {
+      "tesId": "5dff2eed-21a9-4ad6-a8ca-17177599e2db",
+      "tesName": "30％压扁试验",
+      "info": {
+        "tesCode": "pbsy",
+        "tesType": "6,7",
+        "tesDevice": "2412030104,YBKC-03",
+        "quality": "A",
+        "req": "加载至试样垂直方向变形量为原内径的30%时，记录压缩载荷和外观；试样内、外壁均无裂缝为合格。",
+        "proc": "参照 GB/T 9647—2015 第6章（与环刚度试验制样要求相同）：从导管上截取 3根试样，端面垂直于轴线，试样平均长度 (300±10) mm，截取后至少陈化24h，试验前在 23±2℃ 至少状态调节24h。\n对 3根试样分别独立操作，每根操作如下：\n第一步：安装试样：将试样水平放置于压力试验机的两平行压板之间，试样轴线与压板平行。\n第二步：计算目标变形量：根据试样实测内径，计算本次需压缩的目标垂直变形量：ΔYtarget=di×30%。\n第三步：施加压缩载荷：以 10±0.5 mm/min 的恒定速率匀速向下施加压缩载荷，持续压缩直至垂直方向变形量达到原内径的30%（即 ΔY_target）时，停止加载。\n第四步：记录压缩载荷 & 观察外观：在达到目标变形量时，同步进行两项记录：① 记录压缩载荷 F： 读取此时的压缩载荷值，保留3位小数（kN）。② 外观检查： 目视检查试样内壁和外壁，判断是否出现裂缝：合格：内壁和外壁均无裂缝；不合格：内壁或外壁出现任何裂缝。\n对3根试样逐一完成上述操作，分别记录各自的载荷和外观结论。",
+        "remark": null,
+        "isSubItem": false,
+        "isSamplePreparation": true,
+        "samplePreparationMethod": null,
+        "sampleNum": 3,
+        "subs": [],
+        "standards": [
+          {
+            "name": null,
+            "chapter": "第5.5节、第6.6节"
+          },
+          {
+            "name": null,
+            "chapter": "第8.3.3节"
+          },
+          {
+            "name": null,
+            "chapter": null
+          }
+        ]
+      },
+      "byType": {
+        "nominal": [
+          {
+            "title": "达到目标变形量时的试样状态",
+            "code": " ",
+            "key": "pbsy_F",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "有破裂|无破裂",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": null,
+            "sort": 3,
+            "subId": "0",
+            "subName": null,
+            "round": {
+              "rulId": "118da4d0-848f-41d2-85fb-0fa10a89c308",
+              "rulStatus": null,
+              "rulType": null,
+              "rulPrecision": null,
+              "rulCheck": null,
+              "rouType": null,
+              "rouRules": "{\"rulStatus\":\"0\",\"content\":\"四舍五入, 保留3位小数\",\"config\":{\"rulType\":\"0\",\"rulPrecision\":3,\"value\":\"\"}}",
+              "itemId": "92b3af54-4b43-4a55-aa7c-9b74725235d8",
+              "rulRemark": "四舍五入, 保留3位小数",
+              "createBy": null,
+              "createTime": null,
+              "updateBy": null,
+              "updateTime": null,
+              "isDeleted": null
+            }
+          }
+        ],
+        "measure": [
+          {
+            "title": "达到目标变形量时的试样状态",
+            "code": " ",
+            "key": "pbsy_F",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "有破裂|无破裂",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 3,
+            "subId": "0",
+            "subName": null
+          }
+        ],
+        "calc": [],
+        "judge": [
+          {
+            "title": "结论",
+            "code": "",
+            "key": "pdz_jl",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "合格|不合格",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 5,
+            "subId": "0",
+            "subName": null
+          }
+        ],
+        "control": [
+          {
+            "title": "试验速度",
+            "code": "",
+            "key": "ysz_sysd",
+            "type": "number",
+            "unit": "mm/min",
+            "freq": "1",
+            "range": null,
+            "default": null,
+            "bind": null,
+            "show": "0",
+            "cover": "0",
+            "sort": 1,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "目标变形量",
+            "code": "",
+            "key": "ysz_mbbxl",
+            "type": "number",
+            "unit": "%",
+            "freq": "1",
+            "range": null,
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "0",
+            "sort": 2,
+            "subId": "0",
+            "subName": null
+          }
+        ]
+      }
+    },
+    "落锤冲击": {
+      "tesId": "6417b6a0-ff71-4744-b458-26d7f4e39fb2",
+      "tesName": "落锤冲击",
+      "info": {
+        "tesCode": "lccj",
+        "tesType": "7",
+        "tesDevice": "YBKC-02,2412060102",
+        "quality": "A",
+        "req": "取10个试样，每个冲击一次，至少9个不破裂。\nPVC-C/PVC-U：d90锤头，预处理温度(23±2)℃≥4h，试样长(200±10)mm，高度(1.2±0.01)m。\nPVC-M/PVC-H：d25锤头，高度(2.0±0.01)m。",
+        "proc": "依据 DL/T 802.3—2023 第6.9节 / DL/T 802.1—2023 第8.3.6节 / GB/T 14152—2001：从导管上截取 10根试样，每根长度 (200±10) mm，端面垂直于轴线。预处理： 将10根试样在 (23±2)℃ 环境中放置 不少于4小时，然后立即进行冲击试验。\n采用 GB/T 14152—2001 时针旋转法，对10根试样逐根依次冲击，每根操作如下：\n第一步：安装试样：将试样水平放置于落锤冲击试验机的 V 形支架上，试样轴线水平，调整好支撑位置。\n第二步：调整落锤参数：安装 d90 锤头（冲头柱直径90mm），将落锤提升至 1.2±0.01 m 的冲击高度，选用与本次 DN 对应的冲锤质量（如 DN150 选 3.2kg）。\n第三步：冲击：按照时针旋转法，使落锤自由落下，对试样管顶部实施单次冲击。时针旋转法：每根试样冲击位置按等间距旋转，确保10根试样的冲击点均匀分布在圆周方向。\n第四步：观察记录结果：冲击后立即目视检查试样，判定结果：未破裂：试样管壁无贯穿性裂缝或破损；破裂：试样管壁出现贯穿性裂缝或碎裂。\n对10根试样依次完成，逐一记录每根的冲击结果（未破裂 / 破裂）。",
+        "remark": null,
+        "isSubItem": false,
+        "isSamplePreparation": true,
+        "samplePreparationMethod": null,
+        "sampleNum": 10,
+        "subs": [],
+        "standards": [
+          {
+            "name": null,
+            "chapter": "第8.3.6节"
+          },
+          {
+            "name": null,
+            "chapter": "第5.5节、第6.9节"
+          }
+        ]
+      },
+      "byType": {
+        "nominal": [
+          {
+            "title": "各试样冲击结果",
+            "code": " ",
+            "key": "lccj_ri",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "未破裂|破裂",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": null,
+            "sort": 2,
+            "subId": "0",
+            "subName": null
+          }
+        ],
+        "measure": [
+          {
+            "title": "各试样冲击结果",
+            "code": " ",
+            "key": "lccj_ri",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "未破裂|破裂",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 2,
+            "subId": "0",
+            "subName": null
+          }
+        ],
+        "calc": [],
+        "judge": [
+          {
+            "title": "结论",
+            "code": "",
+            "key": "pdz_jl",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "合格|不合格",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 5,
+            "subId": "0",
+            "subName": null
+          }
+        ],
+        "control": [
+          {
+            "title": "锤头型号d",
+            "code": "",
+            "key": "ysz_ctxhd",
+            "type": "number",
+            "unit": "",
+            "freq": "1",
+            "range": null,
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "0",
+            "sort": 1,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "冲锤质量",
+            "code": "",
+            "key": "ysz_cczl",
+            "type": "number",
+            "unit": "kg",
+            "freq": "1",
+            "range": null,
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "0",
+            "sort": 4,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "冲击高度",
+            "code": "",
+            "key": "ysz_cjgd",
+            "type": "number",
+            "unit": "m",
+            "freq": "1",
+            "range": null,
+            "default": null,
+            "bind": null,
+            "show": "0",
+            "cover": "0",
+            "sort": 3,
+            "subId": "0",
+            "subName": null
+          }
+        ]
+      },
+      "conclusionJudgment": {
+        "judType": "1",
+        "judLevel": "3",
+        "rules": [
+          {
+            "judgmentCriteria": "1",
+            "juType": false,
+            "params": {
+              "isStandardValue": "0",
+              "isShowDel": false,
+              "leftParams": {
+                "paramType": "select",
+                "id": "ff7357b8-0a82-4630-8313-2dd0158cff5a",
+                "range": [
+                  "未破裂",
+                  "破裂"
+                ]
+              },
+              "rightParams": {
+                "type": "1",
+                "value": "未破裂"
+              },
+              "fh": "in"
+            }
+          }
+        ]
+      }
+    },
+    "维卡软化温度": {
+      "tesId": "262ac3a9-ba24-41d8-abf0-de5cd9cb8e2d",
+      "tesName": "维卡软化温度",
+      "info": {
+        "tesCode": "wkrh",
+        "tesType": "6,7",
+        "tesDevice": "YH-03,YBKC-03",
+        "quality": "A",
+        "req": "PVC-C ≥ 93℃结果以至少2个试样的算术平均值表示（GB/T 1633 第7.6节）",
+        "proc": "依据 GB/T 8802—2001，从导管管体上截取平整试样：试样表面平整、平行，无飞边和毛刺；厚度 3~6.5 mm；共制备 2个试样，分别独立测定。\n试验过程：对 2个试样分别独立操作，每个操作如下：\n第一步：安装试样：将试样放置于维卡软化温度测定仪的加热浴（硅油或其他传热介质）中，确保试样水平放置，表面平整。\n第二步：安装压针：将压针头（截面积 1 mm² 的平顶压针）放置在试样表面中心位置，施加 10±0.2 N 的载荷于压针上。\n第三步：起始温度确认：确认加热浴温度处于 20~23℃（起始温度）。\n第四步：匀速升温：以 50±5 ℃/h 的速率（即每 6 min 升温 5±0.5℃）对加热浴匀速升温。\n第五步：记录软化温度：持续监测压针刺入深度，当压针头刺入试样表面 1 mm 深时，记录此刻的温度，即为该试样的维卡软化温度 T_V，保留1位小数（℃）。对2个试样各执行一次，分别记录 T_V₁、T_V₂。",
+        "remark": null,
+        "isSubItem": false,
+        "isSamplePreparation": true,
+        "samplePreparationMethod": null,
+        "sampleNum": 1,
+        "subs": [],
+        "standards": [
+          {
+            "name": null,
+            "chapter": "第8.4.1节"
+          },
+          {
+            "name": null,
+            "chapter": "第5.5节、第6.11节"
+          },
+          {
+            "name": null,
+            "chapter": null
+          }
+        ]
+      },
+      "byType": {
+        "nominal": [
+          {
+            "title": "维卡软化温度下限",
+            "code": "",
+            "key": "bcz_wkrhwdxx",
+            "type": "number",
+            "unit": "℃",
+            "freq": "1",
+            "range": null,
+            "default": null,
+            "bind": "1",
+            "show": "1",
+            "cover": null,
+            "sort": 1,
+            "subId": null,
+            "subName": null,
+            "nominal": {
+              "valType": "4",
+              "valIsMapping": "0",
+              "params": {
+                "minFh": "≥",
+                "minimumValue": "93"
+              }
+            }
+          }
+        ],
+        "measure": [
+          {
+            "title": "实测维卡软化温度",
+            "code": "",
+            "key": "wkrh_T",
+            "type": "number",
+            "unit": "℃",
+            "freq": "1",
+            "range": "",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 5,
+            "subId": "0",
+            "subName": null
+          }
+        ],
+        "calc": [
+          {
+            "title": "维卡软化温度平均值",
+            "code": "",
+            "key": "wkrh_T_avg",
+            "type": "number",
+            "unit": "℃",
+            "freq": "1",
+            "range": "",
+            "default": null,
+            "bind": "0",
+            "show": "1",
+            "cover": "0",
+            "sort": 6,
+            "subId": "0",
+            "subName": null
+          }
+        ],
+        "judge": [
+          {
+            "title": "结论",
+            "code": "",
+            "key": "pdz_jl",
+            "type": "select",
+            "unit": "",
+            "freq": "1",
+            "range": "合格|不合格",
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 7,
+            "subId": "0",
+            "subName": null
+          }
+        ],
+        "control": [
+          {
+            "title": "起始温度",
+            "code": "",
+            "key": "ysz_qswd",
+            "type": "number",
+            "unit": "℃",
+            "freq": "1",
+            "range": null,
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 2,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "升温速率",
+            "code": "",
+            "key": "ysz_swsl",
+            "type": "number",
+            "unit": "℃/h",
+            "freq": "1",
+            "range": null,
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 3,
+            "subId": "0",
+            "subName": null
+          },
+          {
+            "title": "施加载荷",
+            "code": "F",
+            "key": "ysz_sjzh",
+            "type": "number",
+            "unit": "N",
+            "freq": "1",
+            "range": null,
+            "default": null,
+            "bind": null,
+            "show": "1",
+            "cover": "1",
+            "sort": 4,
+            "subId": "0",
+            "subName": null
+          }
+        ]
+      },
+      "conclusionJudgment": {
+        "judType": "1",
+        "judLevel": "3",
+        "rules": [
+          {
+            "judgmentCriteria": "1",
+            "juType": false,
+            "params": {
+              "isStandardValue": "1",
+              "isShowDel": false,
+              "leftParams": {
+                "type": "2",
+                "paramType": "number",
+                "id": "198564fb-f6e2-49f0-8d01-9359de3b90ec",
+                "range": []
+              },
+              "rightParams": {
+                "type": "0",
+                "id": "9aef204d-bc0d-4f72-b8b5-ef6b6ca82f83"
+              },
+              "fh": "符合"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

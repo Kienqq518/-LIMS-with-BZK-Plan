@@ -124,13 +124,14 @@
     P1('断裂时标距长度', 'lhjx_ins_L', { symbol: 'Lu', unit: 'mm', times: 1, round: mkRound('四舍六入五成双', 1) })
   ] }];
   SEED_M['非金属护套老化前的机械性能试验'] = SEED_M['非金属护套老化前机械性能'];
-  /* 落锤冲击：对齐线上「各试样冲击结果」，供结果判定计数型统计 */
+  /* 落锤冲击：对齐线上「各试样冲击结果」（未破裂|破裂），供结果判定计数型统计 */
   SEED_M['落锤冲击'] = [{ sub: '', params: [
     P1('各试样冲击结果', 'lccj_ri', {
       type: '下拉选项',
-      options: ['无破裂', '破裂'],
-      defVal: '无破裂',
-      unit: ''
+      options: ['未破裂', '破裂'],
+      defVal: '未破裂',
+      unit: '',
+      times: 10
     })
   ] }];
   /** 铜带搭盖率：引用公式库 F-004，按节距 n 映射实测宽度/搭盖宽度 */
@@ -370,6 +371,8 @@
   var M = { in: '7.325', out: '', openSubs: {}, drag: -1 };
   M.render = renderInto;   // 控制/测量/计算三个子 Tab 的接管入口，params.js 让位时调它
   global.TIDM = M;
+  M.SEED_M = SEED_M;
+  M.SEED_C = SEED_C;
 
   function groups(kind) {
     var st = TID.state;

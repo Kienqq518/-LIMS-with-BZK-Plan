@@ -1,0 +1,48 @@
+{
+  "code": 200,
+  "data": [
+    {
+      "itemId": "7102f659-f714-4d11-aeae-8200ba7a490e",
+      "itemKey": "bcz_mdsx",
+      "itemTitle": "密度上限",
+      "itemCode": "",
+      "itemType": "number",
+      "itemRange": null,
+      "itemValue": null,
+      "itemDefaultValue": null,
+      "itemFrequency": "1",
+      "itemUnit": "g/cm³",
+      "itemBind": "1",
+      "type": null,
+      "tesId": "43c661cd-7b0d-413d-97ed-38fdf577b575",
+      "subId": null,
+      "isCover": null,
+      "isShow": "1",
+      "sort": 1,
+      "createBy": null,
+      "createTime": null,
+      "updateBy": null,
+      "updateTime": null,
+      "isDeleted": null,
+      "standardValue": {
+        "valId": "36c261fa-b1f8-4b4a-8f76-db27d6fcfff2",
+        "valType": "3",
+        "valModel": null,
+        "valSpecification": null,
+        "valIsMapping": "0",
+        "valParams": "{\"maxFh\":\"≤\",\"maximumValue\":\"1.60\"}",
+        "itemId": "7102f659-f714-4d11-aeae-8200ba7a490e",
+        "valRemark": "",
+        "createBy": null,
+        "createTime": null,
+        "updateBy": null,
+        "updateTime": null,
+        "isDeleted": null
+      },
+      "itemRoundingRules": null,
+      "itemFormulaConfiguration": null,
+      "itemJudgmentRules": null,
+      "itemPresetRules": null
+    }
+  ]
+}

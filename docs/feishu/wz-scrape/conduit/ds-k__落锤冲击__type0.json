@@ -1,0 +1,38 @@
+{
+  "code": 200,
+  "data": {
+    "isSubItem": false,
+    "testsSubList": null,
+    "testsItemList": [
+      {
+        "itemId": "ff7357b8-0a82-4630-8313-2dd0158cff5a",
+        "itemKey": "lccj_ri",
+        "itemTitle": "各试样冲击结果",
+        "itemCode": " ",
+        "itemType": "select",
+        "itemRange": "未破裂|破裂",
+        "itemValue": null,
+        "itemDefaultValue": null,
+        "itemFrequency": "1",
+        "itemUnit": null,
+        "itemBind": null,
+        "type": null,
+        "tesId": "6417b6a0-ff71-4744-b458-26d7f4e39fb2",
+        "subId": "0",
+        "isCover": null,
+        "isShow": "1",
+        "sort": 2,
+        "createBy": null,
+        "createTime": null,
+        "updateBy": null,
+        "updateTime": null,
+        "isDeleted": null,
+        "standardValue": null,
+        "itemRoundingRules": null,
+        "itemFormulaConfiguration": null,
+        "itemJudgmentRules": null,
+        "itemPresetRules": null
+      }
+    ]
+  }
+}

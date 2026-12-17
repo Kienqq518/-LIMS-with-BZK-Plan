@@ -1,0 +1,51 @@
+{
+  "msg": "操作成功",
+  "code": 200,
+  "data": {
+    "id": "02b0a31b-470f-4cf5-a286-3c34fd115c79",
+    "name": "落锤冲击",
+    "type": "0",
+    "subTitleDtos": null,
+    "testsItem": {
+      "itemId": "385c0315-2e16-475d-805b-7cdb27be0858",
+      "itemKey": "pdz_jl",
+      "itemTitle": "结论",
+      "itemCode": null,
+      "itemType": "select",
+      "itemRange": "合格|不合格",
+      "itemValue": null,
+      "itemDefaultValue": null,
+      "itemFrequency": "1",
+      "itemUnit": null,
+      "itemBind": null,
+      "type": "3",
+      "tesId": "02b0a31b-470f-4cf5-a286-3c34fd115c79",
+      "subId": "0",
+      "isCover": "1",
+      "isShow": "1",
+      "sort": 5,
+      "createBy": 1,
+      "createTime": "2026-05-09T09:58:21",
+      "updateBy": 1,
+      "updateTime": "2026-05-21T21:26:37",
+      "isDeleted": false,
+      "standardValue": null,
+      "itemRoundingRules": null,
+      "itemFormulaConfiguration": null,
+      "itemJudgmentRules": {
+        "judId": "ccb46932-9a6e-40e7-ab99-f6aca94bcabe",
+        "judType": "0",
+        "judLevel": null,
+        "judRules": "",
+        "judConclusion": "",
+        "itemId": "385c0315-2e16-475d-805b-7cdb27be0858",
+        "createBy": 1,
+        "createTime": "2026-05-09T09:58:21",
+        "updateBy": 1,
+        "updateTime": "2026-05-21T21:26:37",
+        "isDeleted": false
+      },
+      "itemPresetRules": null
+    }
+  }
+}
