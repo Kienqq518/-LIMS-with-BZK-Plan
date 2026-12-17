@@ -49,6 +49,21 @@
     .rpt-link:hover { text-decoration: underline; }
     .rpt-act { white-space: nowrap; }
     .rpt-act > * + * { margin-left: 10px; }
+    .rpt-link.is-danger { color: #dc2626; }
+    .rpt-link.is-danger:hover { color: #b91c1c; }
+    .rpt-link.is-muted { color: #cbd5e1; pointer-events: none; cursor: not-allowed; text-decoration: none; }
+    .rpt-batch-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 10px; padding: 8px 12px; border: 1px solid #e2e8f0; border-radius: 8px; background: #f8fafc; }
+    .rpt-batch-hint { font-size: 13px; color: #64748b; }
+    .rpt-batch-hint .count-strong { font-weight: 600; color: #1e293b; }
+    .rpt-batch-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .rpt-batch-actions .btn { border-radius: 6px; padding: 6px 14px; font-size: 13px; line-height: 1.4; border: 1px solid transparent; }
+    .rpt-batch-actions .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .rpt-batch-actions .btn-danger { color: #b91c1c; background: #fff; border-color: #fecaca; }
+    .rpt-batch-actions .btn-danger:not(:disabled):hover { background: #fef2f2; }
+    .rpt-batch-actions .btn-primary { color: #fff; background: #2563eb; border-color: #2563eb; }
+    .rpt-batch-actions .btn-primary:not(:disabled):hover { background: #1d4ed8; }
+    .rpt-check { width: 14px; height: 14px; accent-color: #2563eb; }
+    tr.rpt-row-locked td { color: #64748b; }
 
     /* 汇总条 */
     .wb-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; font-size: 13px; color: #475569; }
@@ -156,10 +171,24 @@
         <div class="text-sm font-medium text-slate-700">报告文件</div>
         <div id="reportSummary" class="wb-summary text-xs"></div>
       </div>
+      <div class="rpt-batch-bar" data-annotate="report-batch-bar">
+        <div id="reportSelectHint" class="rpt-batch-hint">已选 <span class="count-strong">0</span> 份报告（仅「报告编制」节点可勾选）</div>
+        <div class="rpt-batch-actions">
+          <button type="button" id="btnBatchDelete" class="btn btn-danger" disabled data-annotate="batch-delete" onclick="openBatchDelete()">
+            <i class="fa fa-trash-o"></i> 批量删除
+          </button>
+          <button type="button" id="btnBatchCompile" class="btn btn-primary" disabled data-annotate="batch-compile" onclick="openBatchCompile()">
+            <i class="fa fa-check"></i> 批量编制
+          </button>
+        </div>
+      </div>
       <div class="overflow-x-auto">
         <table class="w-full min-w-[1000px] border-collapse text-left text-sm">
           <thead>
             <tr class="bg-slate-100 text-slate-600">
+              <th class="whitespace-nowrap border border-slate-200 px-3 py-2 font-medium w-10 text-center">
+                <input type="checkbox" id="reportCheckAll" class="rpt-check" data-annotate="report-check-all" onchange="toggleReportCheckAll(this.checked)" title="全选可操作报告" />
+              </th>
               <th class="whitespace-nowrap border border-slate-200 px-3 py-2 font-medium w-12">序号</th>
               <th class="border border-slate-200 px-3 py-2 font-medium">报告编号</th>
               <th class="border border-slate-200 px-3 py-2 font-medium">试样编号</th>
@@ -394,11 +423,11 @@
     </div>
   </div>
 
-  <!-- 编制完成二次确认 -->
+  <!-- 编制完成二次确认（单份 / 批量共用） -->
   <div id="finishCompileModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 p-4">
     <div class="w-[480px] max-w-full rounded-lg bg-white shadow-xl" data-annotate="finish-compile">
       <div class="flex items-center justify-between border-b border-slate-100 px-6 py-3">
-        <h3 class="text-base font-medium text-slate-800">编制完成确认</h3>
+        <h3 id="finishCompileTitle" class="text-base font-medium text-slate-800">编制完成确认</h3>
         <button type="button" onclick="closeFinishCompile()" class="text-slate-400 hover:text-slate-600" aria-label="关闭"><i class="fa fa-times"></i></button>
       </div>
       <div class="px-6 py-4 text-sm text-slate-600">
@@ -407,6 +436,23 @@
       <div class="flex items-center justify-end gap-2 border-t border-slate-100 px-6 py-3">
         <button type="button" onclick="closeFinishCompile()" class="rounded border border-slate-300 px-5 py-1.5 text-sm text-slate-600">取消</button>
         <button type="button" onclick="confirmFinishCompile()" class="rounded bg-blue-600 px-6 py-1.5 text-sm text-white">确认提交</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 删除报告二次确认（单份 / 批量共用） -->
+  <div id="deleteReportModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 p-4">
+    <div class="w-[480px] max-w-full rounded-lg bg-white shadow-xl" data-annotate="delete-report">
+      <div class="flex items-center justify-between border-b border-slate-100 px-6 py-3">
+        <h3 id="deleteReportTitle" class="text-base font-medium text-slate-800">删除报告确认</h3>
+        <button type="button" onclick="closeDeleteReport()" class="text-slate-400 hover:text-slate-600" aria-label="关闭"><i class="fa fa-times"></i></button>
+      </div>
+      <div class="px-6 py-4 text-sm text-slate-600">
+        <p id="deleteReportText">确认删除所选报告？删除后对应试样可重新勾选生成。</p>
+      </div>
+      <div class="flex items-center justify-end gap-2 border-t border-slate-100 px-6 py-3">
+        <button type="button" onclick="closeDeleteReport()" class="rounded border border-slate-300 px-5 py-1.5 text-sm text-slate-600">取消</button>
+        <button type="button" onclick="confirmDeleteReport()" class="rounded bg-red-600 px-6 py-1.5 text-sm text-white">确认删除</button>
       </div>
     </div>
   </div>
@@ -823,26 +869,102 @@
     }
 
     function canEditReport(row) {
-      return row.node === '报告编制';
+      return row && row.node === '报告编制';
+    }
+
+    /** 未编制完成，或仍停在「报告编制」未进入下一流程节点的报告可删。 */
+    function canDeleteReport(row) {
+      return canEditReport(row);
+    }
+
+    var selectedReportIds = {};
+
+    function selectableReports() {
+      return reportFiles.filter(canDeleteReport);
+    }
+
+    function selectedReports() {
+      return reportFiles.filter(function (r) { return selectedReportIds[r.id] && canDeleteReport(r); });
+    }
+
+    function syncReportSelectionUi() {
+      var selected = selectedReports();
+      var n = selected.length;
+      var hint = document.getElementById('reportSelectHint');
+      if (hint) {
+        hint.innerHTML = '已选 <span class="count-strong">' + n + '</span> 份报告（仅「报告编制」节点可勾选）';
+      }
+      var delBtn = document.getElementById('btnBatchDelete');
+      var cmpBtn = document.getElementById('btnBatchCompile');
+      if (delBtn) delBtn.disabled = !n;
+      if (cmpBtn) cmpBtn.disabled = !n;
+
+      var selectable = selectableReports();
+      var allBox = document.getElementById('reportCheckAll');
+      if (allBox) {
+        var allSelected = selectable.length > 0 && selectable.every(function (r) { return !!selectedReportIds[r.id]; });
+        var someSelected = selectable.some(function (r) { return !!selectedReportIds[r.id]; });
+        allBox.checked = allSelected;
+        allBox.indeterminate = someSelected && !allSelected;
+        allBox.disabled = !selectable.length;
+      }
+    }
+
+    function onReportCheckChange(id, checked) {
+      var row = reportFiles.filter(function (r) { return r.id === id; })[0];
+      if (!canDeleteReport(row)) return;
+      if (checked) selectedReportIds[id] = true;
+      else delete selectedReportIds[id];
+      syncReportSelectionUi();
+    }
+
+    function toggleReportCheckAll(checked) {
+      selectableReports().forEach(function (r) {
+        if (checked) selectedReportIds[r.id] = true;
+        else delete selectedReportIds[r.id];
+      });
+      document.querySelectorAll('.rpt-row-check').forEach(function (el) {
+        el.checked = !!checked;
+      });
+      syncReportSelectionUi();
+    }
+
+    function pruneSelection() {
+      Object.keys(selectedReportIds).forEach(function (id) {
+        var num = Number(id);
+        var row = reportFiles.filter(function (r) { return r.id === num; })[0];
+        if (!canDeleteReport(row)) delete selectedReportIds[num];
+      });
     }
 
     function renderReportFiles() {
       var tbody = document.getElementById('reportFileBody');
+      pruneSelection();
       renderReportSummary();
       if (!reportFiles.length) {
-        tbody.innerHTML = '<tr><td colspan="9" class="border border-slate-200 px-3 py-6 text-center text-slate-400">暂无报告，请勾选剩余试样后生成</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="10" class="border border-slate-200 px-3 py-6 text-center text-slate-400">暂无报告，请勾选剩余试样后生成</td></tr>';
+        syncReportSelectionUi();
         return;
       }
       tbody.innerHTML = reportFiles.map(function (row, i) {
         var spec = row.specimenIds.length > 1 ? row.specimenIds.join('、') : (row.specimenIds[0] || '—');
         var editable = canEditReport(row);
+        var deletable = canDeleteReport(row);
+        var checked = deletable && !!selectedReportIds[row.id];
+        var checkCell = deletable
+          ? '<input type="checkbox" class="rpt-check rpt-row-check" data-id="' + row.id + '" ' + (checked ? 'checked' : '') + ' onchange="onReportCheckChange(' + row.id + ', this.checked)" />'
+          : '<input type="checkbox" class="rpt-check" disabled title="已进入后续节点，不可勾选" />';
         var editLink = editable
           ? '<a href="#" class="rpt-link" onclick="editReport(' + row.id + ');return false;"><i class="fa fa-pencil-square-o"></i> 编辑报告</a>'
-          : '<span class="text-slate-300" title="报告已提交审核，当前节点不可编辑"><i class="fa fa-pencil-square-o"></i> 编辑报告</span>';
+          : '<span class="text-slate-300" title="报告已进入后续节点，当前不可编辑"><i class="fa fa-pencil-square-o"></i> 编辑报告</span>';
         var finishLink = editable
           ? '<a href="#" class="rpt-link" onclick="openFinishCompile(' + row.id + ');return false;"><i class="fa fa-check"></i> 编制完成</a>'
-          : '<span class="text-slate-300" title="报告已提交审核"><i class="fa fa-check"></i> 编制完成</span>';
-        return '<tr class="hover:bg-slate-50" data-report-id="' + row.id + '">' +
+          : '<span class="text-slate-300" title="报告已进入后续节点"><i class="fa fa-check"></i> 编制完成</span>';
+        var deleteLink = deletable
+          ? '<a href="#" class="rpt-link is-danger" data-annotate="row-delete" onclick="openDeleteReport(' + row.id + ');return false;"><i class="fa fa-trash-o"></i> 删除</a>'
+          : '<span class="text-slate-300" title="已进入后续节点，不可删除"><i class="fa fa-trash-o"></i> 删除</span>';
+        return '<tr class="hover:bg-slate-50' + (editable ? '' : ' rpt-row-locked') + '" data-report-id="' + row.id + '">' +
+          '<td class="border border-slate-200 px-3 py-2 text-center">' + checkCell + '</td>' +
           '<td class="border border-slate-200 px-3 py-2">' + (i + 1) + '</td>' +
           '<td class="border border-slate-200 px-3 py-2 whitespace-nowrap"><span class="ret-code-stack">' + escapeHtml(row.reportNo) + reportReturnTag(row) + '</span></td>' +
           '<td class="border border-slate-200 px-3 py-2">' + escapeHtml(spec) + '</td>' +
@@ -856,8 +978,10 @@
           '<td class="border border-slate-200 px-3 py-2 rpt-act">' +
           editLink +
           finishLink +
+          deleteLink +
           '</td></tr>';
       }).join('');
+      syncReportSelectionUi();
     }
 
     function allSpecimens() {
@@ -905,7 +1029,8 @@
       alert('打开 Word 在线编辑报告（原型演示）：' + (row ? row.fileName : ''));
     }
 
-    var finishCompileId = null;
+    var finishCompileIds = [];
+    var deleteReportIds = [];
 
     function nowStamp() {
       var now = new Date();
@@ -913,49 +1038,131 @@
         String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0') + ':' + String(now.getSeconds()).padStart(2, '0');
     }
 
+    function submitCompileRows(rows) {
+      if (!rows || !rows.length) return 0;
+      var ts = nowStamp();
+      rows.forEach(function (row) {
+        if (!canEditReport(row)) return;
+        row.node = '报告审核';
+        row.statusLabel = '报告审核';
+        row.statusTone = 'other';
+        row.returnFrom = '';
+        row.returnKind = '';
+        row.returnReason = '';
+        row.modifiedAt = ts.slice(0, 16);
+        var timeline = row.timeline || [];
+        if (timeline.length && timeline[timeline.length - 1].pending) timeline.pop();
+        timeline.push({
+          time: ts, node: '报告编制', actor: 'admin', status: '提交至报告审核',
+          tone: 'pass', statusTone: 'muted', icon: 'fa-pencil-square-o'
+        });
+        timeline.push({
+          time: '', node: '报告审核', actor: '', status: '审批中',
+          tone: 'pending', statusTone: 'pending', icon: 'fa-clock-o', pending: true
+        });
+        row.timeline = timeline;
+        delete selectedReportIds[row.id];
+      });
+      return rows.length;
+    }
+
     function openFinishCompile(id) {
       var row = reportFiles.filter(function (r) { return r.id === id; })[0];
       if (!row) return;
-      if (!canEditReport(row)) { alert('报告已提交审核'); return; }
-      finishCompileId = id;
+      if (!canEditReport(row)) { alert('报告已进入后续节点'); return; }
+      finishCompileIds = [id];
+      document.getElementById('finishCompileTitle').textContent = '编制完成确认';
       document.getElementById('finishCompileText').textContent =
         '确认将「' + row.reportNo + '」编制完成并提交至「报告审核」？提交后当前节点不可再编辑。';
       var modal = document.getElementById('finishCompileModal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
+      if (window.PrototypeAnnotation && PrototypeAnnotation.refresh) PrototypeAnnotation.refresh();
+    }
+
+    function openBatchCompile() {
+      var rows = selectedReports();
+      if (!rows.length) { alert('请先勾选仍在「报告编制」节点的报告'); return; }
+      finishCompileIds = rows.map(function (r) { return r.id; });
+      var names = rows.map(function (r) { return r.reportNo; }).join('、');
+      document.getElementById('finishCompileTitle').textContent = '批量编制确认';
+      document.getElementById('finishCompileText').textContent =
+        '确认将已选 ' + rows.length + ' 份报告（' + names + '）编制完成并提交至「报告审核」？提交后这些报告不可再在本节点编辑。';
+      var modal = document.getElementById('finishCompileModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (window.PrototypeAnnotation && PrototypeAnnotation.refresh) PrototypeAnnotation.refresh();
     }
 
     function closeFinishCompile() {
-      finishCompileId = null;
+      finishCompileIds = [];
       var modal = document.getElementById('finishCompileModal');
       modal.classList.add('hidden');
       modal.classList.remove('flex');
+      if (window.PrototypeAnnotation && PrototypeAnnotation.refresh) PrototypeAnnotation.refresh();
     }
 
     function confirmFinishCompile() {
-      var row = reportFiles.filter(function (r) { return r.id === finishCompileId; })[0];
-      if (!row) { closeFinishCompile(); return; }
-      var ts = nowStamp();
-      row.node = '报告审核';
-      row.statusLabel = '报告审核';
-      row.statusTone = 'other';
-      row.returnFrom = '';
-      row.returnKind = '';
-      row.returnReason = '';
-      row.modifiedAt = ts.slice(0, 16);
-      var timeline = row.timeline || [];
-      if (timeline.length && timeline[timeline.length - 1].pending) timeline.pop();
-      timeline.push({
-        time: ts, node: '报告编制', actor: 'admin', status: '提交至报告审核',
-        tone: 'pass', statusTone: 'muted', icon: 'fa-pencil-square-o'
-      });
-      timeline.push({
-        time: '', node: '报告审核', actor: '', status: '审批中',
-        tone: 'pending', statusTone: 'pending', icon: 'fa-clock-o', pending: true
-      });
-      row.timeline = timeline;
+      var rows = reportFiles.filter(function (r) { return finishCompileIds.indexOf(r.id) !== -1 && canEditReport(r); });
+      submitCompileRows(rows);
       closeFinishCompile();
       renderReportFiles();
+      renderSampleGroups();
+    }
+
+    function openDeleteReport(id) {
+      var row = reportFiles.filter(function (r) { return r.id === id; })[0];
+      if (!row) return;
+      if (!canDeleteReport(row)) { alert('已进入后续节点的报告不可删除'); return; }
+      deleteReportIds = [id];
+      document.getElementById('deleteReportTitle').textContent = '删除报告确认';
+      document.getElementById('deleteReportText').textContent =
+        '确认删除「' + row.reportNo + '」？删除后对应试样可重新勾选生成报告。';
+      var modal = document.getElementById('deleteReportModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (window.PrototypeAnnotation && PrototypeAnnotation.refresh) PrototypeAnnotation.refresh();
+    }
+
+    function openBatchDelete() {
+      var rows = selectedReports();
+      if (!rows.length) { alert('请先勾选仍在「报告编制」节点的报告'); return; }
+      deleteReportIds = rows.map(function (r) { return r.id; });
+      var names = rows.map(function (r) { return r.reportNo; }).join('、');
+      document.getElementById('deleteReportTitle').textContent = '批量删除确认';
+      document.getElementById('deleteReportText').textContent =
+        '确认删除已选 ' + rows.length + ' 份报告（' + names + '）？删除后对应试样可重新勾选生成。';
+      var modal = document.getElementById('deleteReportModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (window.PrototypeAnnotation && PrototypeAnnotation.refresh) PrototypeAnnotation.refresh();
+    }
+
+    function closeDeleteReport() {
+      deleteReportIds = [];
+      var modal = document.getElementById('deleteReportModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      if (window.PrototypeAnnotation && PrototypeAnnotation.refresh) PrototypeAnnotation.refresh();
+    }
+
+    function confirmDeleteReport() {
+      if (!deleteReportIds.length) { closeDeleteReport(); return; }
+      var idSet = {};
+      deleteReportIds.forEach(function (id) { idSet[id] = true; });
+      var kept = [];
+      reportFiles.forEach(function (row) {
+        if (idSet[row.id] && canDeleteReport(row)) {
+          delete selectedReportIds[row.id];
+          return;
+        }
+        kept.push(row);
+      });
+      reportFiles.length = 0;
+      kept.forEach(function (r) { reportFiles.push(r); });
+      closeDeleteReport();
+      renderReportFiles();
+      renderSampleGroups();
     }
 
     function auditAvatarColor(name) {
@@ -1213,7 +1420,28 @@
             wide: true,
             content: '<strong>需求逻辑：</strong>把「这个委托有几份报告、各停在哪个节点、要不要我处理」集中到一张表。编制 / 审核 / 签发阶段报告文件只有 Word；正式 PDF 在签发通过后才生成。<br>' +
             '<strong>展示规则：</strong>文件名一律 .docx。右上角汇总共几份、已退回、编制中、后续节点、待生成试样。演示 SC2026/0238 四份报告：签发中 / 人工退回 / AI 自动退回 / 刚生成待编制。<br>' +
-            '<strong>交互逻辑：</strong>「编辑报告」改 Word（仅当前节点在报告编制时可点）；「编制完成」二次确认后提交到报告审核；「查看」打开该报告流转抽屉。已进入后续节点的行，编辑与编制完成置灰。',
+            '<strong>交互逻辑：</strong>仅「报告编制」节点可勾选；「编辑报告 / 编制完成 / 删除」仅该节点可点；「查看」打开流转抽屉。已进入后续节点的行勾选与操作置灰。',
+            tag: '编制工作台'
+          },
+          {
+            id: 'rc-batch-bar',
+            selector: '[data-annotate="report-batch-bar"]',
+            position: 'top',
+            title: '批量操作条',
+            wide: true,
+            content: '<strong>需求逻辑：</strong>同委托常有多份报告同批提交或作废重出，需要批量编制与批量删除。<br>' +
+            '<strong>展示规则：</strong>展示已选份数；说明仅「报告编制」节点可勾选。未勾选时「批量删除 / 批量编制」置灰。<br>' +
+            '<strong>交互逻辑：</strong>批量编制 = 多份一次提交至报告审核；批量删除后对应试样重新可勾选生成。均需二次确认。',
+            tag: '编制工作台'
+          },
+          {
+            id: 'rc-row-delete',
+            selector: '[data-annotate="row-delete"]',
+            position: 'left',
+            title: '删除报告',
+            content: '<strong>需求逻辑：</strong>未编制完成，或已编制完成但尚未流转到下一流程节点的报告，允许删除后重出。<br>' +
+            '<strong>展示规则：</strong>仅「报告编制」节点行显示可点的红色「删除」；已进入审核及之后节点置灰。<br>' +
+            '<strong>交互逻辑：</strong>二次确认后从表中移除，试样勾选表恢复可勾选。',
             tag: '编制工作台'
           },
           {
@@ -1242,9 +1470,19 @@
             selector: '[data-annotate="finish-compile"]',
             position: 'bottom',
             title: '编制完成确认',
-            content: '<strong>需求逻辑：</strong>编制完成是把这份报告从「报告编制」交到「报告审核」，动作不可撤销，要二次确认。<br>' +
-            '<strong>展示规则：</strong>弹窗写明报告编号和去向节点。<br>' +
-            '<strong>交互逻辑：</strong>确认后状态变为审批中，编辑与编制完成置灰，时间轴末尾补「审批中」空心黄点。',
+            content: '<strong>需求逻辑：</strong>编制完成是把这份报告从「报告编制」交到「报告审核」，动作不可撤销，要二次确认；批量编制共用此弹窗。<br>' +
+            '<strong>展示规则：</strong>弹窗写明报告编号（批量时列已选编号）和去向节点。<br>' +
+            '<strong>交互逻辑：</strong>确认后状态变为审批中，编辑 / 编制完成 / 删除置灰，时间轴末尾补「审批中」空心黄点。',
+            tag: '编制工作台'
+          },
+          {
+            id: 'rc-delete-report',
+            selector: '[data-annotate="delete-report"]',
+            position: 'bottom',
+            title: '删除报告确认',
+            content: '<strong>需求逻辑：</strong>删除会释放试样占用，允许重出报告，不可误点，要二次确认；单份与批量共用。<br>' +
+            '<strong>展示规则：</strong>写明将删除的报告编号。<br>' +
+            '<strong>交互逻辑：</strong>确认后从表移除，上方试样勾选表对应行恢复可勾选。',
             tag: '编制工作台'
           },
           {
