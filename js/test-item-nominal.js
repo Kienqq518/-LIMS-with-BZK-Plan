@@ -9,6 +9,8 @@
 
   var NOM_TYPES = ['单值', '公差', '范围', '最大值', '最小值', '公式'];
   var MIN_OPS = ['>', '≥'], MAX_OPS = ['<', '≤'];
+  /* 区间自变量两侧开闭：a ≤ X ≤ b / a < X ≤ b 等，对齐线上 LIMS */
+  var IV_OPS = ['<', '≤'];
   var CMP_OPS_NUM = ['=', '!=', '<', '≤', '>', '≥'];
   var CMP_CONFORM = '满足';
   /* ── 符号区口径（只有一条规则）──────────────────────────────────
@@ -514,16 +516,32 @@
     return norm().filter(function (s) { return !subJudgeConfigured(s); });
   }
 
-  /* 区间形态的自变量按国标写法渲染：25≤S≤35，中间取该规格的符号（取名称里最后一段拉丁字母） */
+  /* 区间形态的自变量按国标写法渲染：25≤S≤35 / 30<D_A≤70，中间取该规格的符号（取名称里最后一段拉丁字母） */
   /* 自变量形态只有 fixed / interval 两个值（与种子、入库契约一致）；
      兼容历史数据里出现过的中文写法，避免弹窗按形态分支走错导致整列值渲染为空 */
   function isIV(v) { return v && (v.mode === 'interval' || v.mode === '区间'); }
   function varSymbol(v) {
-    var m = String((v && v.label) || '').match(/([A-Za-z]+)(?:\(|（|$)/);
+    var m = String((v && v.label) || '').match(/([A-Za-zΑ-Ωα-ω]+)(?:\(|（|$)/);
+    if (m) return m[1];
+    m = String((v && v.label) || '').match(/([A-Za-z][A-Za-z0-9_]*)/);
     return m ? m[1] : 'X';
   }
+  function ivCell(c) {
+    if (c && typeof c === 'object') {
+      return {
+        a: c.a == null ? '' : String(c.a),
+        b: c.b == null ? '' : String(c.b),
+        opL: c.opL || '≤',
+        opR: c.opR || '≤'
+      };
+    }
+    return { a: c == null || c === '' ? '' : String(c), b: '', opL: '≤', opR: '≤' };
+  }
   function cellText(c, varDef) {
-    if (c && typeof c === 'object') return (c.a || '') + '≤' + varSymbol(varDef) + '≤' + (c.b || '');
+    if (c && typeof c === 'object') {
+      var x = ivCell(c);
+      return x.a + x.opL + varSymbol(varDef) + x.opR + x.b;
+    }
     return c == null ? '' : String(c);
   }
   /* 图1-图6：多行映射下因变量列随标称值类型变化
@@ -804,19 +822,41 @@
     });
     var head = d.vars.map(function (v, vi) {
       return '<th class="nv-vh"><i class="pm-grip"></i><span>' + esc(v.label) + '</span>' +
-        '<button class="nv-toggle' + (isIV(v) ? ' on' : '') + '" title="切换 固定值 / 区间" onclick="TIDN.varMode(' + vi +
-        ',\'' + (isIV(v) ? 'fixed' : 'interval') + '\')"><i class="fa fa-angle-double-down"></i></button></th>';
+        '<div class="nv-mode">' +
+          '<button type="button" class="nv-toggle' + (isIV(v) ? ' on' : '') + '" title="自变量类型" onclick="TIDN.toggleModeMenu(' + vi + ',event)">' +
+            '<i class="fa fa-angle-down"></i></button>' +
+          '<div class="nv-mode-menu" id="nvModeMenu' + vi + '" hidden onclick="event.stopPropagation()">' +
+            '<label class="nv-mode-opt"><input type="radio" name="nvMode' + vi + '"' + (!isIV(v) ? ' checked' : '') +
+              ' onchange="TIDN.varMode(' + vi + ',\'fixed\')" />固定值</label>' +
+            '<label class="nv-mode-opt"><input type="radio" name="nvMode' + vi + '"' + (isIV(v) ? ' checked' : '') +
+              ' onchange="TIDN.varMode(' + vi + ',\'interval\')" />区间</label>' +
+          '</div></div></th>';
     }).join('') + cols.map(function (c) { return '<th>' + (c.h ? esc(c.h) : '&nbsp;') + '</th>'; }).join('') +
       '<th class="ms-op">操作<span class="op-add" onclick="TIDN.addNRow()">＋</span></th>';
     var body = d.rows.map(function (r, ri) {
       var cells = d.vars.map(function (v, vi) {
         if (isIV(v)) {
-          var c = (r[vi] && typeof r[vi] === 'object') ? r[vi] : { a: '', b: '' };
-          return '<td><span class="nv-int"><input type="text" value="' + esc(c.a) + '" placeholder="下限" oninput="TIDN.setNRow(' + ri + ',' + vi + ',\'a\',this.value)" />' +
-            '<span>≤' + esc(varSymbol(v)) + '≤</span><input type="text" value="' + esc(c.b) + '" placeholder="上限" oninput="TIDN.setNRow(' + ri + ',' + vi + ',\'b\',this.value)" /></span></td>';
+          var c = ivCell(r[vi]);
+          var sym = esc(varSymbol(v));
+          return '<td><span class="nv-int">' +
+            '<input type="text" value="' + esc(c.a) + '" placeholder="下限" oninput="TIDN.setNRow(' + ri + ',' + vi + ',\'a\',this.value)" />' +
+            '<select class="nv-iop" title="下限开闭" onchange="TIDN.setNRow(' + ri + ',' + vi + ',\'opL\',this.value)">' +
+              IV_OPS.map(function (op) { return '<option' + (op === c.opL ? ' selected' : '') + '>' + op + '</option>'; }).join('') +
+            '</select>' +
+            '<span class="nv-isym">' + sym + '</span>' +
+            '<select class="nv-iop" title="上限开闭" onchange="TIDN.setNRow(' + ri + ',' + vi + ',\'opR\',this.value)">' +
+              IV_OPS.map(function (op) { return '<option' + (op === c.opR ? ' selected' : '') + '>' + op + '</option>'; }).join('') +
+            '</select>' +
+            '<input type="text" value="' + esc(c.b) + '" placeholder="上限" oninput="TIDN.setNRow(' + ri + ',' + vi + ',\'b\',this.value)" />' +
+            '</span></td>';
         }
-        return '<td><select onchange="TIDN.setNRow(' + ri + ',' + vi + ',\'v\',this.value)"><option value="">请选择</option>' +
-          colOpts[vi].map(function (o) { return '<option' + (o === r[vi] ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select></td>';
+        /* 固定值：规格参数有离散选项时用下拉；计算值/实测值等自由量用输入框（对齐线上） */
+        var fixedVal = (r[vi] == null || typeof r[vi] === 'object') ? '' : String(r[vi]);
+        if (colOpts[vi].length) {
+          return '<td><select onchange="TIDN.setNRow(' + ri + ',' + vi + ',\'v\',this.value)"><option value="">请选择</option>' +
+            colOpts[vi].map(function (o) { return '<option' + (o === fixedVal ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select></td>';
+        }
+        return '<td><input type="text" value="' + esc(fixedVal) + '" placeholder="请输入" oninput="TIDN.setNRow(' + ri + ',' + vi + ',\'v\',this.value)" /></td>';
       }).join('');
       cells += cols.map(function (c, ci) {
         var p = off + ci, o = depVal(c, r[off + ci]);
@@ -891,18 +931,35 @@
     else { var vi = -1; d.vars.forEach(function (x, i) { if (x.label === name) vi = i; }); delVar(d, vi); }
     nomModal();
   };
+  N.toggleModeMenu = function (vi, ev) {
+    if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+    var el = document.getElementById('nvModeMenu' + vi);
+    if (!el) return;
+    var open = el.hasAttribute('hidden');
+    document.querySelectorAll('.nv-mode-menu').forEach(function (m) { m.setAttribute('hidden', ''); });
+    if (open) el.removeAttribute('hidden');
+  };
+  if (!N._modeMenuBound) {
+    N._modeMenuBound = true;
+    document.addEventListener('click', function () {
+      document.querySelectorAll('.nv-mode-menu').forEach(function (m) { m.setAttribute('hidden', ''); });
+    });
+  }
   N.varMode = function (vi, m) {
     var d = ND.d; d.vars[vi].mode = m;
-    d.rows.forEach(function (r, ri) {
-      if (m === 'interval' || m === '区间') { if (typeof r[vi] !== 'object') r[vi] = { a: r[vi] || '', b: '' }; }
-      else if (typeof r[vi] === 'object') r[vi] = r[vi].a || '';
+    d.rows.forEach(function (r) {
+      if (m === 'interval' || m === '区间') {
+        r[vi] = ivCell(typeof r[vi] === 'object' ? r[vi] : { a: r[vi] || '', b: '' });
+      } else if (typeof r[vi] === 'object') {
+        r[vi] = r[vi].a || '';
+      }
     });
     nomModal();
   };
   N.addNRow = function (quiet) {
     var d = ND.d, cols = DEP_COLS[d.type] || [{ k: 'v', h: d.type }];
     d.rows.push(new Array(d.vars.length + cols.length).fill('').map(function (x, i) {
-      if (d.vars[i] && isIV(d.vars[i])) return { a: '', b: '' };
+      if (d.vars[i] && isIV(d.vars[i])) return { a: '', b: '', opL: '≤', opR: '≤' };
       if (i >= d.vars.length && cols[i - d.vars.length] && cols[i - d.vars.length].k === 'op') return { op: '', val: '' };
       return x;
     }));
@@ -911,8 +968,10 @@
   N.delNRow = function (ri) { ND.d.rows.splice(ri, 1); nomModal(); };
   N.setNRow = function (ri, ci, which, v) {
     var r = ND.d.rows[ri];
-    if (which === 'a' || which === 'b') { if (typeof r[ci] !== 'object') r[ci] = { a: '', b: '' }; r[ci][which] = v; }
-    else r[ci] = v;
+    if (which === 'a' || which === 'b' || which === 'opL' || which === 'opR') {
+      r[ci] = ivCell(r[ci]);
+      r[ci][which] = v;
+    } else r[ci] = v;
   };
   N.formula = function () {
     if (global.FormulaPicker) {
