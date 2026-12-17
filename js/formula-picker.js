@@ -64,6 +64,49 @@
       var re = new RegExp('(^|[^A-Za-z0-9_Α-Ωα-ω])' + escRe + '([^A-Za-z0-9_Α-Ωα-ω₀-₉]|$)');
       if (re.test(left)) out[key] = true;
     });
+    /* 规范式左侧 {含义|key} */
+    var pipeRe = /\{([^|{}]*)\|([^{}]+)\}/g;
+    var m;
+    while ((m = pipeRe.exec(left)) !== null) {
+      if (m[2]) out[m[2]] = true;
+    }
+    return out;
+  }
+
+  function normLabel(s) {
+    return String(s == null ? '' : s).replace(/\s+/g, '');
+  }
+
+  /**
+   * 综合识别结果符号：人可读左侧中文、规范式 {含义|key}、符号含义与左侧对齐
+   * 覆盖「铠装前假设直径 = …」+ 符号表 key=D_before_i 的常见 AI 转译形态
+   */
+  function detectResultKeys(ver, syms) {
+    ver = ver || {};
+    var out = {};
+    function merge(expr) {
+      var r = resultSymKeys(expr, syms);
+      Object.keys(r).forEach(function (k) { out[k] = true; });
+    }
+    merge(ver.humanExpr);
+    merge(ver.normalExpr);
+    merge(ver.sourceText);
+
+    var human = String(ver.humanExpr || '');
+    var eq = human.search(/[=＝]/);
+    if (eq > 0) {
+      var left = normLabel(human.slice(0, eq));
+      if (left && !/^[0-9.]+$/.test(left)) {
+        (syms || []).forEach(function (sym) {
+          if (!sym || !sym.key || out[sym.key]) return;
+          var meaning = normLabel(sym.meaning);
+          if (!meaning) return;
+          if (meaning === left || left.indexOf(meaning) >= 0 || meaning.indexOf(left) >= 0) {
+            out[sym.key] = true;
+          }
+        });
+      }
+    }
     return out;
   }
 
@@ -202,7 +245,7 @@
       item = global.FormulaStore.get(fId) || item;
       var ver = item.currentVer || {};
       var syms = ver.symbols || [];
-      var results = resultSymKeys(ver.humanExpr || ver.normalExpr || ver.sourceText, syms);
+      var results = detectResultKeys(ver, syms);
       var next = {};
       var oldMap = st.mapping || {};
       var usedOldKeys = {};
@@ -354,7 +397,7 @@
       var f = item.formula, v = item.currentVer || {}, syms = v.symbols || [];
       var tests = testList();
       var specs = specNames();
-      var results = resultSymKeys(v.humanExpr || v.normalExpr || v.sourceText, syms);
+      var results = detectResultKeys(v, syms);
 
       // 绑定层级由符号种类自动推导
       var hasArray = syms.some(isArraySym);
@@ -435,32 +478,43 @@
       }
 
       var rows = '';
-      // 等号左侧结果：即使符号表未收录，也补一行只读绑定，避免用户再去找映射
-      var exprLeft = String(v.humanExpr || v.normalExpr || v.sourceText || '');
-      var eqAt = exprLeft.search(/[=＝]/);
-      if (eqAt > 0) {
-        var leftTok = exprLeft.slice(0, eqAt).replace(/\s+/g, '');
-        var leftKey = Object.keys(results)[0] || leftTok;
-        if (leftKey) {
+      // 等号左侧结果：只读自动绑定，不要求再选参数
+      var resultKeys = Object.keys(results);
+      var renderedResult = {};
+      if (resultKeys.length) {
+        resultKeys.forEach(function (rk) {
           var leftSym = null;
           var leftIdx = -1;
           for (var si = 0; si < syms.length; si++) {
-            if (syms[si].key === leftKey) { leftSym = syms[si]; leftIdx = si; break; }
+            if (syms[si].key === rk) { leftSym = syms[si]; leftIdx = si; break; }
           }
           if (leftSym) {
             st.mapping[leftSym.key] = resultBind();
             rows += resultRowHtml(symEditors(leftIdx, leftSym));
-          } else if (leftTok && !/^[0-9.]+$/.test(leftTok)) {
-            st.mapping[leftKey] = resultBind();
-            rows += resultRowHtml(symEditors(-1, { key: leftKey, meaning: '公式结果' }));
+            renderedResult[rk] = true;
+          }
+        });
+      }
+      if (!resultKeys.length) {
+        var exprLeft = String(v.humanExpr || v.normalExpr || v.sourceText || '');
+        var eqAt = exprLeft.search(/[=＝]/);
+        if (eqAt > 0) {
+          var leftTok = normLabel(exprLeft.slice(0, eqAt));
+          if (leftTok && !/^[0-9.]+$/.test(leftTok) && !/[{|]/.test(leftTok)) {
+            st.mapping[leftTok] = resultBind();
+            rows += resultRowHtml(symEditors(-1, { key: leftTok, meaning: '公式结果' }));
           }
         }
       }
 
       rows += syms.map(function (sym, symIdx) {
-        if (results[sym.key]) return ''; // 已在上方结果行渲染
+        if (results[sym.key] || renderedResult[sym.key]) return ''; // 已在上方结果行渲染
         var ed = symEditors(symIdx, sym);
         var m = st.mapping[sym.key] || { targetTest: curTest, targetKind: '', targetName: '', status: '未映射' };
+        if (m.status === '公式结果') {
+          st.mapping[sym.key] = resultBind();
+          return resultRowHtml(ed);
+        }
         var asConst = isConstSym(sym) || m.status === '常量' || m.targetKind === '常量';
         if (asConst) {
           if (isConstSym(sym) && !(m.status === '常量' || m.targetKind === '常量')) {
@@ -702,8 +756,9 @@
         var btn = rootEl().querySelector('button[onclick*="_commitMap"]');
         var tip = rootEl().querySelector('[data-unmap-tip]');
         var item = global.FormulaStore.get(st.selectedId);
-        var syms = ((item && item.currentVer) || {}).symbols || [];
-        var results = resultSymKeys(((item && item.currentVer) || {}).humanExpr || '', syms);
+        var verQ = (item && item.currentVer) || {};
+        var syms = verQ.symbols || [];
+        var results = detectResultKeys(verQ, syms);
         var left = 0;
         syms.forEach(function (sym) {
           if (!sym || !sym.key || results[sym.key]) return;
@@ -750,7 +805,7 @@
       item = global.FormulaStore.get(f.id) || item;
       v = item.currentVer || v;
       var syms = (v && v.symbols) || [];
-      var results = resultSymKeys(v.humanExpr || v.normalExpr || v.sourceText, syms);
+      var results = detectResultKeys(v, syms);
       function normK(k) { return String(k || '').replace(/_/g, '').toLowerCase(); }
       function findOld(key) {
         if (st.mapping[key]) return st.mapping[key];
