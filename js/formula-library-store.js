@@ -559,7 +559,10 @@
 
     function scrubConst(sym, meaning) {
       if (!sym) return sym;
-      if ((sym.kind === '常量' || sym.defaultType === '常量') && !isMathConstKey(sym.key)) {
+      /* 仅清洗「误标常量且无固定数值」的符号；保留 t_Lb=1.5 这类具名常量 */
+      var cv = String(sym.constValue == null ? '' : sym.constValue).trim();
+      var hasNumConst = /^[0-9]+(\.[0-9]+)?$/.test(cv);
+      if ((sym.kind === '常量' || sym.defaultType === '常量') && !isMathConstKey(sym.key) && !hasNumConst) {
         sym.kind = sym.key.indexOf('_') >= 0 ? '下标变量' : '参数变量';
         sym.defaultType = /系数/.test(meaning || sym.meaning || '') ? '预设值'
           : (sym.defaultType === '常量' ? '计算值' : (sym.defaultType || '计算值'));

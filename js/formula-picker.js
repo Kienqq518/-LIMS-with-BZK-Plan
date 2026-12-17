@@ -112,9 +112,27 @@
     return 1;
   }
 
+  function isNumericConst(v) {
+    return /^[0-9]+(\.[0-9]+)?$/.test(String(v == null ? '' : v).trim());
+  }
+
+  /** 国标结构尺寸里常见的具名厚度常量（线上公式直接写死 1.5） */
+  function suggestNamedConst(sym) {
+    var meaning = String(sym.meaning || '').replace(/\s+/g, '');
+    var key = String(sym.key || '').replace(/_/g, '').toLowerCase();
+    if (/包带垫层厚度/.test(meaning) || key === 'tlb') return '1.5';
+    if (isNumericConst(sym.constValue)) return String(sym.constValue).trim();
+    if (isNumericConst(sym.key)) return String(sym.key).trim();
+    return '';
+  }
+
   function autoMatch(sym, curTest) {
     if (isConstSym(sym)) {
       return { targetTest: '', targetKind: '常量', targetName: sym.constValue || sym.key, status: '常量' };
+    }
+    var named = suggestNamedConst(sym);
+    if (named) {
+      return { targetTest: '', targetKind: '常量', targetName: named, status: '常量' };
     }
     var opts = paramOptionsForTest(curTest);
     var meaning = String(sym.meaning || '').replace(/\s+/g, '');
@@ -195,8 +213,9 @@
         }
         var keep = oldMap[sym.key];
         if (keep && keep.targetName && keep.status !== '公式结果') {
-          /* 符号已纠正为变量时，丢弃错误的「常量」旧映射 */
-          if (!(keep.status === '常量' && !isConstSym(sym))) {
+          /* 误标常量且无数值时才丢弃；具名常量（t_Lb=1.5）一律保留 */
+          var keepOk = !(keep.status === '常量' && !isConstSym(sym) && !isNumericConst(keep.targetName));
+          if (keepOk) {
             next[sym.key] = keep;
             usedOldKeys[sym.key] = true;
             return;
@@ -208,7 +227,7 @@
           if (migrated || usedOldKeys[ok]) return;
           var row = oldMap[ok];
           if (!row || !row.targetName || row.status === '公式结果') return;
-          if (row.status === '常量' && !isConstSym(sym)) return;
+          if (row.status === '常量' && !isConstSym(sym) && !isNumericConst(row.targetName)) return;
           var prefix = sym.key.indexOf(ok) === 0 && sym.key.length > ok.length && sym.key.charAt(ok.length) === '_';
           var sameBase = mapKeyBase(sym.key) === mapKeyBase(ok) && sym.key !== ok;
           if (prefix || sameBase) { migrated = row; migKey = ok; }
@@ -369,6 +388,9 @@
         var noms = pOpts.filter(function (o) { return o.kind === '标称值'; });
         var html = '<select onchange="FormulaPicker._mapParam(\'' + esc(symKey) + '\',this.value)" style="' + sel + '">' +
           '<option value="">选择参数…</option>' +
+          '<optgroup label="固定值">' +
+            '<option value="CONST|"' + (valKey === 'CONST|' || (m && (m.status === '常量' || m.targetKind === '常量')) ? ' selected' : '') + '>设为常量…</option>' +
+          '</optgroup>' +
           '<optgroup label="试验项参数">' +
             trial.map(function (o) {
               var vk = o.kind + '|' + o.name;
@@ -387,6 +409,19 @@
             return '<option value="' + esc(vk) + '"' + (vk === valKey ? ' selected' : '') + '>[规格] ' + esc(sp) + '</option>';
           }).join('') + '</optgroup></select>';
         return html;
+      }
+
+      function constMapHtml(symKey, m, sym) {
+        var val = (m && m.targetName) || suggestNamedConst(sym) || '';
+        return '<div style="display:flex;gap:8px;align-items:center;">' +
+          '<span style="font-size:12px;color:#64748b;flex-shrink:0;">常量</span>' +
+          '<input type="text" value="' + esc(val) + '" placeholder="如 1.5" title="固定数值" ' +
+            'onchange="FormulaPicker._mapConst(\'' + esc(symKey) + '\',this.value)" ' +
+            'oninput="FormulaPicker._mapConst(\'' + esc(symKey) + '\',this.value,true)" ' +
+            'style="' + sel + 'flex:0 0 96px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:600;" />' +
+          '<button type="button" style="border:none;background:none;color:#2563eb;font-size:12px;cursor:pointer;padding:0;flex-shrink:0;" ' +
+            'onclick="FormulaPicker._mapParam(\'' + esc(symKey) + '\',\'\')">改回参数映射</button>' +
+          '</div>';
       }
 
       function resultRowHtml(ed) {
@@ -426,11 +461,18 @@
         if (results[sym.key]) return ''; // 已在上方结果行渲染
         var ed = symEditors(symIdx, sym);
         var m = st.mapping[sym.key] || { targetTest: curTest, targetKind: '', targetName: '', status: '未映射' };
-        if (isConstSym(sym)) {
+        var asConst = isConstSym(sym) || m.status === '常量' || m.targetKind === '常量';
+        if (asConst) {
+          if (isConstSym(sym) && !(m.status === '常量' || m.targetKind === '常量')) {
+            m = { targetTest: '', targetKind: '常量', targetName: sym.constValue || suggestNamedConst(sym) || sym.key, status: '常量' };
+            st.mapping[sym.key] = m;
+          }
+          var constOk = isNumericConst(m.targetName) || (!!m.targetName && isConstSym(sym));
+          if (!constOk) unmappedCount++;
           return '<tr>' +
             '<td style="' + td + 'width:88px;padding-right:8px;">' + ed.keyHtml + '</td>' +
             '<td style="' + td + 'padding-right:16px;max-width:180px;">' + ed.meaningHtml + '</td>' +
-            '<td style="' + td + '"><span style="font-size:12px;color:#64748b;">常量 <b style="color:#334155;font-weight:600;">' + esc(sym.constValue || sym.key) + '</b></span></td></tr>';
+            '<td style="' + td + '">' + constMapHtml(sym.key, m, sym) + '</td></tr>';
         }
         var mapped = !!m.targetName;
         if (!mapped) unmappedCount++;
@@ -494,8 +536,8 @@
           '<button type="button" style="border:1px solid #e2e8f0;background:#fff;color:#475569;border-radius:4px;padding:6px 12px;cursor:pointer;font-size:12px;" onclick="FormulaPicker._goBack()">返回</button>' +
           '<div style="display:flex;align-items:center;gap:10px;">' +
             (unmappedCount > 0
-              ? '<span style="font-size:12px;color:#b45309;">还剩 ' + unmappedCount + ' 项未映射</span>'
-              : (v14Conflict ? '<span style="font-size:12px;color:#dc2626;">测量次数冲突，无法保存</span>' : '')) +
+              ? '<span data-unmap-tip style="font-size:12px;color:#b45309;">还剩 ' + unmappedCount + ' 项未映射</span>'
+              : (v14Conflict ? '<span style="font-size:12px;color:#dc2626;">测量次数冲突，无法保存</span>' : '<span data-unmap-tip style="font-size:12px;color:#059669;"></span>')) +
             '<button type="button" style="border:1px solid #e2e8f0;background:#fff;color:#475569;border-radius:4px;padding:6px 12px;cursor:pointer;font-size:12px;" onclick="FormulaPicker.close()">取消</button>' +
             '<button type="button" style="border:none;background:#2563eb;color:#fff;border-radius:4px;padding:6px 16px;cursor:pointer;font-size:12px;opacity:' + (canSave ? '1' : '.4') + ';" ' + (canSave ? '' : 'disabled') + ' onclick="FormulaPicker._commitMap(\'' + bindingMode + '\')">保存映射</button>' +
           '</div>' +
@@ -651,9 +693,48 @@
       st.mapping[symKey] = { targetTest: t, targetKind: '', targetName: '', status: '未映射' };
       paint();
     };
+    global.FormulaPicker._mapConst = function (symKey, val, quiet) {
+      var v = String(val == null ? '' : val).trim();
+      st.mapping[symKey] = { targetTest: '', targetKind: '常量', targetName: v, status: '常量' };
+      if (!quiet) paint();
+      else {
+        /* 输入过程中只更新未映射计数：重绘会抢焦点，改为轻量刷底部状态 */
+        var btn = rootEl().querySelector('button[onclick*="_commitMap"]');
+        var tip = rootEl().querySelector('[data-unmap-tip]');
+        var item = global.FormulaStore.get(st.selectedId);
+        var syms = ((item && item.currentVer) || {}).symbols || [];
+        var results = resultSymKeys(((item && item.currentVer) || {}).humanExpr || '', syms);
+        var left = 0;
+        syms.forEach(function (sym) {
+          if (!sym || !sym.key || results[sym.key]) return;
+          var m = st.mapping[sym.key];
+          if (isConstSym(sym) || (m && (m.status === '常量' || m.targetKind === '常量'))) {
+            if (!isNumericConst(m && m.targetName) && !(m && m.targetName && isConstSym(sym))) left++;
+            return;
+          }
+          if (!(m && m.targetName)) left++;
+        });
+        if (tip) tip.textContent = left > 0 ? ('还剩 ' + left + ' 项未映射') : '';
+        if (btn) {
+          btn.disabled = left > 0;
+          btn.style.opacity = left > 0 ? '.4' : '1';
+        }
+      }
+    };
     global.FormulaPicker._mapParam = function (symKey, vk) {
       var curT = (st.mapping[symKey] && st.mapping[symKey].targetTest) || curTest;
       if (!vk) { st.mapping[symKey] = { targetTest: curT, targetKind: '', targetName: '', status: '未映射' }; paint(); return; }
+      if (vk === 'CONST|' || vk.indexOf('CONST|') === 0) {
+        var item0 = global.FormulaStore.get(st.selectedId);
+        var sym0 = null;
+        ((((item0 && item0.currentVer) || {}).symbols) || []).forEach(function (s) {
+          if (s && s.key === symKey) sym0 = s;
+        });
+        var guess = (vk.length > 6 ? vk.slice(6) : '') || suggestNamedConst(sym0 || { key: symKey }) || '';
+        st.mapping[symKey] = { targetTest: '', targetKind: '常量', targetName: guess, status: '常量' };
+        paint();
+        return;
+      }
       var parts = vk.split('|');
       var kind = parts[0] === 'SPEC' ? '规格参数' : parts[0];
       var name = parts.slice(1).join('|');
@@ -680,20 +761,38 @@
         return hit;
       }
       var aligned = {};
-      syms.forEach(function (sym) {
+      var patchedSyms = JSON.parse(JSON.stringify(syms));
+      var needPatch = false;
+      patchedSyms.forEach(function (sym) {
         if (!sym || !sym.key) return;
         if (results[sym.key]) {
           aligned[sym.key] = resultBind();
+          return;
+        }
+        var old = findOld(sym.key);
+        if (old && (old.status === '常量' || old.targetKind === '常量') && isNumericConst(old.targetName)) {
+          aligned[sym.key] = { targetTest: '', targetKind: '常量', targetName: String(old.targetName).trim(), status: '常量' };
+          if (!isConstSym(sym) || String(sym.constValue || '') !== aligned[sym.key].targetName) {
+            sym.kind = '数值';
+            sym.defaultType = '常量';
+            sym.constValue = aligned[sym.key].targetName;
+            needPatch = true;
+          }
           return;
         }
         if (isConstSym(sym)) {
           aligned[sym.key] = { targetKind: '常量', targetName: sym.constValue || sym.key, status: '常量' };
           return;
         }
-        var old = findOld(sym.key);
         if (old && old.targetName && old.status !== '公式结果') aligned[sym.key] = old;
         else aligned[sym.key] = { targetTest: curTest, targetKind: '', targetName: '', status: '未映射' };
       });
+      if (needPatch && global.FormulaStore.patchSymbols) {
+        global.FormulaStore.patchSymbols(f.id, patchedSyms);
+        item = global.FormulaStore.get(f.id) || item;
+        v = item.currentVer || v;
+        syms = (v && v.symbols) || patchedSyms;
+      }
       /* 保留符号表外的结果 token（仅展示用） */
       Object.keys(st.mapping || {}).forEach(function (k) {
         if (!aligned[k] && st.mapping[k] && st.mapping[k].status === '公式结果') aligned[k] = st.mapping[k];
@@ -701,9 +800,12 @@
       st.mapping = aligned;
       var allMapped = syms.every(function (sym) {
         if (!sym || !sym.key) return true;
-        if (results[sym.key] || isConstSym(sym)) return true;
+        if (results[sym.key]) return true;
         var m = aligned[sym.key];
-        return !!(m && (m.status === '常量' || m.status === '公式结果' || m.targetName));
+        if (isConstSym(sym) || (m && (m.status === '常量' || m.targetKind === '常量'))) {
+          return !!(m && (isNumericConst(m.targetName) || m.targetName));
+        }
+        return !!(m && (m.status === '公式结果' || m.targetName));
       });
       /* 条件映射多条规则共用同一 targetName 时，必须带 ruleId，否则后写覆盖前写 → 引用数变 0 */
       var refKey = curSample + '|' + curTest + '|' + (opts.slot || '公式') + '|' + (opts.targetName || '未命名');
