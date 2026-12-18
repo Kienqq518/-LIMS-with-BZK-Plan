@@ -65,6 +65,22 @@
     if (!isParamVisible(p, valuesByName)) return false; /* 隐藏 → 一律不校验 */
     return !!p.required;
   }
+  /**
+   * 检测页展示契约（方案 B）：
+   * - 计算参数 show=false → 整列不出现
+   * - 条件不满足 → 列保留，单元格置灰显示「/」，不计算、不参与判定
+   * - 条件满足 → 正常计算展示
+   */
+  function entryParamState(p, valuesByName, kind) {
+    normalizeVisibility(p);
+    if (kind === 'c' && p && p.show === false) {
+      return { mode: 'omit', display: '', compute: false, judge: false, muted: false };
+    }
+    if (!isParamVisible(p, valuesByName)) {
+      return { mode: 'muted', display: '/', compute: false, judge: false, muted: true };
+    }
+    return { mode: 'active', display: null, compute: true, judge: true, muted: false };
+  }
   function findMeasureByName(name) {
     var hit = null;
     (TID.state && TID.state.measures || []).forEach(function (g) {
@@ -425,8 +441,10 @@
   function C1(name, code, o) {
     var r = { name: name, code: code, symbol: '', unit: '', bind: '试验', calcType: '汇总统计型',
       stat: { source: '', sources: [], kind: '算术平均值' }, expr: { binding: '计算参数层级', formula: '' },
-      round: mkRound('四舍六入五成双'), show: true };
+      round: mkRound('四舍六入五成双'), show: true,
+      visibility: 'always', when: null };
     if (o) Object.keys(o).forEach(function (k) { r[k] = o[k]; });
+    normalizeVisibility(r);
     return r;
   }
 
@@ -592,7 +610,7 @@
   function table(kind, g, gi) {
     var cols = kind === 'm'
       ? ['h', '*名称', '编码', '符号', '*类型', '可选项', '默认值', '单位', '*测量次数', '显示条件', '必填', '修约规则', 'op']
-      : ['h', '*名称', '编码', '符号', '单位', '*绑定层级', '*计算方式', '*修约规则', '试验检测显示', 'op'];
+      : ['h', '*名称', '编码', '符号', '单位', '*绑定层级', '*计算方式', '*修约规则', '显示条件', '试验检测显示', 'op'];
     var th = cols.map(function (c) {
       if (c === 'h') return '<th class="ms-h"></th>';
       if (c === 'op') return '<th class="ms-op">操作<span class="op-add" onclick="TIDM.addRow(\'' + kind + '\',' + gi + ')">＋</span></th>';
@@ -666,7 +684,7 @@
         '<td class="ms-def">' + (isEnum ? dd(kind, 'defVal', gi, pi, p.defVal, p.options.length ? p.options : ['（先加可选项）']) : '') + '</td>' +
         '<td class="ms-unit">' + inp(kind, 'unit', gi, pi, p.unit) + '</td>' +
         '<td>' + inp(kind, 'times', gi, pi, p.times, '1', '54px') + '</td>' +
-        '<td class="ms-vis">' + visCell(gi, pi, p) + '</td>' +
+        '<td class="ms-vis">' + visCell(gi, pi, p, 'm') + '</td>' +
         '<td class="ms-req"><label class="toggle" title="隐藏时不校验；显示时按此开关">' +
           '<input type="checkbox" ' + (p.required !== false ? 'checked' : '') +
           ' onchange="TIDM.set(\'m\',\'required\',' + gi + ',' + pi + ',this.checked)" /><span class="toggle-slider"></span></label></td>' +
@@ -679,7 +697,9 @@
         '<td class="ms-bind">' + dd(kind, 'bind', gi, pi, p.bind, bindOptions()) + '</td>' +
         '<td class="ms-calc">' + calcCell(gi, pi, p) + '</td>' +
         '<td class="ms-round">' + roundCell('c', gi, pi, p) + '</td>' +
-        '<td><label class="toggle"><input type="checkbox" ' + (p.show ? 'checked' : '') +
+        '<td class="ms-vis">' + visCell(gi, pi, p, 'c') + '</td>' +
+        '<td><label class="toggle" title="总开关：关闭则检测页永不出现该列">' +
+          '<input type="checkbox" ' + (p.show ? 'checked' : '') +
           ' onchange="TIDM.set(\'c\',\'show\',' + gi + ',' + pi + ',this.checked)" /><span class="toggle-slider"></span></label></td>';
     }
     return '<tr>' + grip + cells + '<td class="ms-op"><span class="op-del" onclick="TIDM.delRow(\'' + kind + '\',' + gi + ',' + pi + ')">−</span></td></tr>';
@@ -689,18 +709,20 @@
       return '<span class="tid-tag"><span>' + esc(o) + '</span><i class="fa fa-times" onclick="TIDM.delOpt(' + gi + ',' + pi + ',' + oi + ',event)"></i></span>';
     }).join('') + '<input type="text" class="ms-opt-add" placeholder="回车添加" onkeydown="TIDM.addOpt(event,' + gi + ',' + pi + ')" /></div>';
   }
-  function visCell(gi, pi, p) {
+  function visCell(gi, pi, p, kind) {
+    kind = kind === 'c' ? 'c' : 'm';
     return '<input type="text" value="' + esc(visSummary(p)) + '" disabled title="' + esc(visSummary(p)) + '" />' +
-      '<a class="link ms-ed" onclick="TIDM.openVis(' + gi + ',' + pi + ')"><i class="fa fa-pencil"></i></a>';
+      '<a class="link ms-ed" onclick="TIDM.openVis(' + gi + ',' + pi + ',\'' + kind + '\')"><i class="fa fa-pencil"></i></a>';
   }
-  M.openVis = function (gi, pi) {
-    var p = groups('m')[gi].params[pi];
+  M.openVis = function (gi, pi, kind) {
+    kind = kind === 'c' ? 'c' : 'm';
+    var p = groups(kind)[gi].params[pi];
     normalizeVisibility(p);
-    M._vis = { gi: gi, pi: pi, draft: clone({ visibility: p.visibility, when: p.when }) };
+    M._vis = { kind: kind, gi: gi, pi: pi, draft: clone({ visibility: p.visibility, when: p.when }) };
     renderVisModal();
   };
   function renderVisModal() {
-    var d = M._vis.draft, enums = enumMeasureOptions();
+    var d = M._vis.draft, enums = enumMeasureOptions(), isCalc = M._vis.kind === 'c';
     var srcOpts = ['<option value="">请选择</option>'].concat(enums.map(function (q) {
       return '<option value="' + esc(q.name) + '"' + (d.when && d.when.source === q.name ? ' selected' : '') + '>' + esc(q.name) + '</option>';
     }));
@@ -723,6 +745,9 @@
         '<span class="pm-vis-field pm-vis-target"><span class="pm-lab req">目标值</span>' + valSelect + '</span>' +
       '</div>'
     ) : '';
+    var tip = isCalc
+      ? '条件不满足时：检测页该列保留并置灰显示「/」，本分支不计算、不参与判定。关闭「试验检测显示」则整列不出现。'
+      : '条件不满足时：检测页隐藏该实测项且不校验必填；切换条件时清空已填值。必填开关请在参数表「必填」列配置。';
     var inner =
       '<div class="pm-grid">' +
       '<div class="pm-fi pm-wide"><span class="pm-lab">显示方式：</span><span class="pm-ctl">' +
@@ -731,7 +756,7 @@
       '<option value="when"' + (d.visibility === 'when' ? ' selected' : '') + '>按条件显示</option></select></span></div>' +
       condRow +
       '</div>' +
-      '<p style="margin:10px 0 0;font-size:12px;color:#64748b;line-height:1.6">首版仅支持本试验项内「下拉选项」实测值作为自变量。隐藏参数在录入侧不校验必填、切换条件时清空已填值。必填开关请在参数表「必填」列配置。</p>';
+      '<p style="margin:10px 0 0;font-size:12px;color:#64748b;line-height:1.6">首版仅支持本试验项内「下拉选项」实测值作为自变量。' + tip + '</p>';
     U.modalShell('编辑显示条件', inner, 'TIDM.visOk()', '确 定', 0, 'pm-narrow pm-vis-modal');
   }
   M.visSet = function (k, v) {
@@ -757,7 +782,8 @@
       if (!d.when || !d.when.source) { U.toast('请选择自变量'); return false; }
       if (!d.when.values || !d.when.values.length) { U.toast('请选择目标值'); return false; }
     }
-    var p = groups('m')[M._vis.gi].params[M._vis.pi];
+    var kind = M._vis.kind === 'c' ? 'c' : 'm';
+    var p = groups(kind)[M._vis.gi].params[M._vis.pi];
     p.visibility = d.visibility;
     p.when = d.visibility === 'when' ? clone(d.when) : null;
     normalizeVisibility(p);
@@ -982,13 +1008,13 @@
       }
       if (kind === 'c' && p.calcType === '算术表达式型' && !p.expr.formula) miss.push('第 ' + (i + 1) + ' 行计算公式');
       if (kind === 'c' && p.calcType === '算术表达式型' && p.expr.formula && mappingState(p).needMap) miss.push('第 ' + (i + 1) + ' 行公式符号未完成参数映射');
+      normalizeVisibility(p);
+      if (p.visibility === 'when' && (!p.when || !p.when.source || !(p.when.values || []).length)) {
+        miss.push('第 ' + (i + 1) + ' 行显示条件');
+      }
       if (kind === 'm') {
         var tn = parseInt(p.times, 10);
         p.times = isNaN(tn) || tn < 1 ? 1 : tn;
-        normalizeVisibility(p);
-        if (p.visibility === 'when' && (!p.when || !p.when.source || !(p.when.values || []).length)) {
-          miss.push('第 ' + (i + 1) + ' 行显示条件');
-        }
       }
     });
     if (miss.length) { U.toast('缺少必填项：' + miss.join('、')); return false; }
@@ -1536,5 +1562,6 @@
   M.normalizeVisibility = normalizeVisibility;
   M.isParamVisible = isParamVisible;
   M.isParamRequired = isParamRequired;
+  M.entryParamState = entryParamState;
   M.visSummary = visSummary;
 })(typeof window !== 'undefined' ? window : globalThis);

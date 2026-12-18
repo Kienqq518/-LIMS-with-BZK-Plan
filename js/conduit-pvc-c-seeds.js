@@ -128,7 +128,7 @@
     { sub: '长度', params: [] }
   ];
   SEED_C['密度测量'] = [{ sub: '', params: [
-    C1('试样密度', 'mdcl_rho_s', { symbol: 'ρ_s', unit: 'g/cm³', bind: '试样', calcType: '算术表达式型',
+    C1('试样密度', 'mdcl_rho_s', Object.assign({ symbol: 'ρ_s', unit: 'g/cm³', bind: '试样', calcType: '算术表达式型',
       expr: {
         binding: '计算参数层级',
         formula: '[F-003 v1] 浸渍法试样密度（公式2）：ρ_s = (m_S,A × ρ_IL) / (m_S,A − m_S,IL)',
@@ -140,8 +140,8 @@
             'm_S,IL': { targetTest: '密度测量', targetKind: '实测值', targetName: '试样浸渍液中表观质量m_S,IL(g)', status: '已映射' }
           }
         }
-      }, round: mkRound('四舍六入五成双', 3) }),
-    C1('试样密度（浸渍液密度大）', 'mdcl_rho_s1', { symbol: 'ρs', unit: 'g/cm³', bind: '试样', calcType: '算术表达式型',
+      }, round: mkRound('四舍六入五成双', 3) }, VIS_GT)),
+    C1('试样密度（浸渍液密度大）', 'mdcl_rho_s1', Object.assign({ symbol: 'ρs', unit: 'g/cm³', bind: '试样', calcType: '算术表达式型',
       expr: {
         binding: '计算参数层级',
         formula: '[F-008 v1] 浸渍法试样密度（公式3·重锤）：ρ_s = (m_S,A × ρ_IL) / (m_S,A + m_K,IL − m_S+K,IL)',
@@ -154,11 +154,11 @@
             'm_S+K,IL': { targetTest: '密度测量', targetKind: '实测值', targetName: '试样加重锤在浸渍液中的表现质量m_S+K,IL(g)', status: '已映射' }
           }
         }
-      }, round: mkRound('四舍六入五成双', 3) }),
-    C1('密度平均值', 'mdcl_rho_avg', { unit: 'g/cm³', bind: '试验', calcType: '汇总统计型',
-      stat: { kind: '算术平均值', sources: ['试样密度ρ_s(g/cm³)'], source: '试样密度ρ_s(g/cm³)' }, round: mkRound('四舍六入五成双', 3) }),
-    C1('密度平均值（浸渍液密度大）', 'mdcl_rho_avg1', { unit: 'g/cm³', bind: '试验', calcType: '汇总统计型',
-      stat: { kind: '算术平均值', sources: ['试样密度（浸渍液密度大）ρs(g/cm³)'], source: '试样密度（浸渍液密度大）ρs(g/cm³)' }, round: mkRound('四舍六入五成双', 3) })
+      }, round: mkRound('四舍六入五成双', 3) }, VIS_LT)),
+    C1('密度平均值', 'mdcl_rho_avg', Object.assign({ unit: 'g/cm³', bind: '试验', calcType: '汇总统计型',
+      stat: { kind: '算术平均值', sources: ['试样密度ρ_s(g/cm³)'], source: '试样密度ρ_s(g/cm³)' }, round: mkRound('四舍六入五成双', 3) }, VIS_GT)),
+    C1('密度平均值（浸渍液密度大）', 'mdcl_rho_avg1', Object.assign({ unit: 'g/cm³', bind: '试验', calcType: '汇总统计型',
+      stat: { kind: '算术平均值', sources: ['试样密度（浸渍液密度大）ρs(g/cm³)'], source: '试样密度（浸渍液密度大）ρs(g/cm³)' }, round: mkRound('四舍六入五成双', 3) }, VIS_LT))
   ] }];
   SEED_C['环刚度'] = [{ sub: '', params: [
     C1('内径平均值', 'hgd80_di', { symbol: 'd_i', unit: 'mm', bind: '试验', calcType: '汇总统计型',
