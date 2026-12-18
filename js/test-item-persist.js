@@ -37,8 +37,8 @@
     'controls', 'measures', 'calcs', 'nominals', 'judges', 'collectCfg',
     '_seedPackRev'
   ];
-  /* 2026-12-17：计算参数显示条件（检测页置灰）后强制重灌 */
-  var SEED_PACK_REV = 18;
+  /* 2026-12-17：去掉试验检测显示列、显示条件含不显示后强制重灌 */
+  var SEED_PACK_REV = 19;
   var RESEED_TESTS = {
     '老化前绝缘的机械性能试验': 1,
     '老化前绝缘的机械性能': 1,
