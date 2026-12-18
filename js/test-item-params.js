@@ -795,11 +795,10 @@
     var per = 10, total = Math.max(1, Math.ceil(d.rows.length / per));
     if (P.mpage > total) P.mpage = total;
     var page = d.rows.slice((P.mpage - 1) * per, P.mpage * per);
-    var specFirst = varCols[0] && varCols[0].kind === '规格参数' ? specOptions(varCols[0].label) : null;
 
     function cell(v, ri, ci, opts) {
       var call = 'TIDP.setRow(' + ri + ',' + ci + ',this.value)';
-      if (opts) {
+      if (opts && opts.length) {
         return '<td><select onchange="' + call + '"><option value="">请选择</option>' +
           opts.map(function (o) { return '<option' + (String(o) === String(v) ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select></td>';
       }
@@ -811,7 +810,7 @@
         cells = cell(r[0], ri, 0) + cell(r[1], ri, 1) + cell(r[2], ri, 2);
       } else {
         var n = varCols.length;
-        for (var ci = 0; ci < n; ci++) cells += cell(r[ci], ri, ci, (ci === 0 && specFirst) ? specFirst : null);
+        for (var ci = 0; ci < n; ci++) cells += cell(r[ci], ri, ci, enumOptionsForVar(varCols[ci], d));
         cells += cell(r[n], ri, n);
       }
       return '<tr>' + cells + '<td class="pm-op"><span class="op-del" onclick="TIDP.delRow(' + ri + ')">\u2212</span></td></tr>';
@@ -833,6 +832,21 @@
   function specOptions(name) {
     var hit = specList().filter(function (s) { return s.name === name; })[0];
     return hit && hit.options.length ? hit.options : null;
+  }
+  /** 映射表自变量列：规格参数 / 下拉实测值 → 可选项；否则 null（自由输入） */
+  function enumOptionsForVar(v, d) {
+    if (!v) return null;
+    if (v.kind === '规格参数') {
+      var so = specOptions(v.label);
+      return so && so.length ? so : null;
+    }
+    if (v.kind === 'measured') {
+      var testName = (d && d.vars && d.vars.measured && d.vars.measured.test) ||
+        (TID.state && TID.state.name) || '';
+      var p = findMeasureParam(testName, v.label);
+      if (p && p.type === '下拉选项' && p.options && p.options.length) return p.options.slice();
+    }
+    return null;
   }
 
   /** 行间且/或：首条无 join；旧数据按全局 logic 回填 */

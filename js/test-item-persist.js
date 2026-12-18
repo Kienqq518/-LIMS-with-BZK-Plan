@@ -38,7 +38,7 @@
     '_seedPackRev'
   ];
   /* 2026-12-17：直管尺寸检查去掉承口子项后强制重灌 */
-  var SEED_PACK_REV = 14;
+  var SEED_PACK_REV = 15;
   var RESEED_TESTS = {
     '老化前绝缘的机械性能试验': 1,
     '老化前绝缘的机械性能': 1,

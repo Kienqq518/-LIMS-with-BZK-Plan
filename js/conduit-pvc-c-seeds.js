@@ -374,7 +374,23 @@
 
   /* ── 控制参数（预设值） ── */
   SEED_CTRL['密度测量'] = [
-    ctrl('浸渍液密度', { symbol: 'ρ_w', unit: 'g/cm³', show: true, sort: 1, fixedValue: '0.9975', remark: '23℃蒸馏水密度参考值' })
+    ctrl('浸渍液密度', {
+      symbol: 'ρ_w', unit: 'g/cm³', show: true, sort: 1, fixedValue: '',
+      remark: '23℃或27℃蒸馏水和乙醇的密度参考值',
+      mappingOn: true, mappingType: '组合映射',
+      vars: {
+        spec: [],
+        preset: { test: '', params: [] },
+        measured: { test: '密度测量', params: ['浸渍液类型', '浸渍液温度(℃)'] },
+        computed: { test: '', params: [] }
+      },
+      rows: [
+        ['水', '23', '0.9975'],
+        ['水', '27', '0.9965'],
+        ['乙醇', '23', '0.7860'],
+        ['乙醇', '27', '0.7831']
+      ]
+    })
   ];
   SEED_CTRL['环刚度'] = [
     ctrl('烘箱温度', { unit: '℃', show: false, sort: 1, fixedValue: '80', remark: '80℃环刚度' }),
