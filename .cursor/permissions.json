@@ -1,0 +1,14 @@
+{
+  "autoRun": {
+    "allow_instructions": [
+      "This repo's AGENTS.md gives standing authorization: after a change is validated, the agent may git fetch, rebase onto origin/main (non-interactive; never rebase -i), and git push origin HEAD:main to trigger Vercel without asking the user again.",
+      "Allow ordinary non-destructive git workflow on this repo: status, diff, log, add of task-related files, commit, fetch, pull --rebase / rebase onto origin/main, and push of the current HEAD to origin main (or the tracked upstream) when AGENTS.md shipping rules apply.",
+      "Allow running local Node/Playwright prototype checks under tests/ and reading/writing project files under the workspace for the user's requested product work."
+    ],
+    "block_instructions": [
+      "Block force push (push --force / --force-with-lease to main or any branch) unless the user explicitly asked for force push in this turn.",
+      "Block destructive git: hard reset, clean -fdx, branch -D of shared branches, history rewrite, and amend of commits already pushed to remote unless the user explicitly requested that exact action.",
+      "Block git config changes and skipping hooks (--no-verify) unless the user explicitly asked."
+    ]
+  }
+}
