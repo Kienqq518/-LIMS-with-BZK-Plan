@@ -23,9 +23,70 @@
     return { condOn: false, base: { mode: mode || '四舍六入五成双', digits: digits == null ? 2 : digits, interval: '0.01', direct: '' }, rules: [] };
   }
   function P1(name, code, o) {
-    var r = { name: name, code: code, symbol: '', type: '数值', options: [], defVal: '', unit: '', times: 1, round: mkRound('四舍六入五成双') };
+    var r = { name: name, code: code, symbol: '', type: '数值', options: [], defVal: '', unit: '', times: 1, round: mkRound('四舍六入五成双'),
+      visibility: 'always', when: null, required: 'auto' };
     Object.keys(o || {}).forEach(function (k) { r[k] = o[k]; });
+    normalizeVisibility(r);
     return r;
+  }
+  function normalizeVisibility(p) {
+    if (!p) return p;
+    if (p.visibility !== 'when' && p.visibility !== 'always') p.visibility = 'always';
+    if (p.required !== 'always' && p.required !== 'never' && p.required !== 'auto') p.required = 'auto';
+    if (p.visibility !== 'when') { p.when = null; return p; }
+    var w = p.when || {};
+    p.when = {
+      source: String(w.source || ''),
+      op: (w.op === '不符合' ? '不符合' : '符合'),
+      values: Array.isArray(w.values) ? w.values.map(function (x) { return String(x || '').trim(); }).filter(Boolean) : []
+    };
+    return p;
+  }
+  /** valuesByName: { 参数名: 当前录入值 }；缺省按 defVal 预览 */
+  function isParamVisible(p, valuesByName) {
+    normalizeVisibility(p);
+    if (!p || p.visibility !== 'when' || !p.when) return true;
+    var src = p.when.source;
+    if (!src) return true;
+    var cur = '';
+    if (valuesByName && valuesByName[src] != null && valuesByName[src] !== '') cur = String(valuesByName[src]);
+    else {
+      var hit = findMeasureByName(src);
+      cur = hit && hit.defVal != null ? String(hit.defVal) : '';
+    }
+    var hitVal = (p.when.values || []).indexOf(cur) >= 0;
+    return p.when.op === '不符合' ? !hitVal : hitVal;
+  }
+  function isParamRequired(p, valuesByName) {
+    normalizeVisibility(p);
+    if (!isParamVisible(p, valuesByName)) return false;
+    if (p.required === 'never') return false;
+    if (p.required === 'always') return true;
+    return true; /* auto: 可见则必填 */
+  }
+  function findMeasureByName(name) {
+    var hit = null;
+    (TID.state && TID.state.measures || []).forEach(function (g) {
+      (g.params || []).forEach(function (q) {
+        if (hit) return;
+        if (q.name === name) hit = q;
+      });
+    });
+    return hit;
+  }
+  function enumMeasureOptions() {
+    var out = [];
+    (TID.state && TID.state.measures || []).forEach(function (g) {
+      (g.params || []).forEach(function (q) {
+        if (q.type === '下拉选项' && q.name) out.push(q);
+      });
+    });
+    return out;
+  }
+  function visSummary(p) {
+    normalizeVisibility(p);
+    if (p.visibility !== 'when' || !p.when || !p.when.source) return '始终显示';
+    return p.when.source + ' ' + (p.when.op || '符合') + ' ' + (p.when.values || []).join('、');
   }
   var SEED_M = {
     '导体直流电阻': [{ sub: '', params: [
@@ -529,7 +590,7 @@
 
   function table(kind, g, gi) {
     var cols = kind === 'm'
-      ? ['h', '*名称', '编码', '符号', '*类型', '可选项', '默认值', '单位', '*测量次数', '修约规则', 'op']
+      ? ['h', '*名称', '编码', '符号', '*类型', '可选项', '默认值', '单位', '*测量次数', '显示条件', '修约规则', 'op']
       : ['h', '*名称', '编码', '符号', '单位', '*绑定层级', '*计算方式', '*修约规则', '试验检测显示', 'op'];
     var th = cols.map(function (c) {
       if (c === 'h') return '<th class="ms-h"></th>';
@@ -604,6 +665,7 @@
         '<td class="ms-def">' + (isEnum ? dd(kind, 'defVal', gi, pi, p.defVal, p.options.length ? p.options : ['（先加可选项）']) : '') + '</td>' +
         '<td class="ms-unit">' + inp(kind, 'unit', gi, pi, p.unit) + '</td>' +
         '<td>' + inp(kind, 'times', gi, pi, p.times, '1', '54px') + '</td>' +
+        '<td class="ms-vis">' + visCell(gi, pi, p) + '</td>' +
         '<td class="ms-round">' + roundCell('m', gi, pi, p) + '</td>';
     } else {
       cells = '<td>' + inp(kind, 'name', gi, pi, p.name) + '</td>' +
@@ -623,6 +685,99 @@
       return '<span class="tid-tag"><span>' + esc(o) + '</span><i class="fa fa-times" onclick="TIDM.delOpt(' + gi + ',' + pi + ',' + oi + ',event)"></i></span>';
     }).join('') + '<input type="text" class="ms-opt-add" placeholder="回车添加" onkeydown="TIDM.addOpt(event,' + gi + ',' + pi + ')" /></div>';
   }
+  function visCell(gi, pi, p) {
+    return '<input type="text" value="' + esc(visSummary(p)) + '" disabled title="' + esc(visSummary(p)) + '" />' +
+      '<a class="link ms-ed" onclick="TIDM.openVis(' + gi + ',' + pi + ')"><i class="fa fa-pencil"></i></a>';
+  }
+  M.openVis = function (gi, pi) {
+    var p = groups('m')[gi].params[pi];
+    normalizeVisibility(p);
+    M._vis = { gi: gi, pi: pi, draft: clone({ visibility: p.visibility, when: p.when, required: p.required }) };
+    renderVisModal();
+  };
+  function renderVisModal() {
+    var d = M._vis.draft, enums = enumMeasureOptions();
+    var srcOpts = ['<option value="">请选择本项下拉实测值</option>'].concat(enums.map(function (q) {
+      return '<option value="' + esc(q.name) + '"' + (d.when && d.when.source === q.name ? ' selected' : '') + '>' + esc(q.name) + '</option>';
+    }));
+    var srcHit = enums.filter(function (q) { return d.when && q.name === d.when.source; })[0];
+    var valOpts = (srcHit && srcHit.options) || [];
+    var selected = {};
+    ((d.when && d.when.values) || []).forEach(function (v) { selected[v] = true; });
+    var tags = ((d.when && d.when.values) || []).map(function (v, vi) {
+      return '<span class="tid-tag"><span>' + esc(v) + '</span><i class="fa fa-times" onclick="TIDM.visDelVal(' + vi + ')"></i></span>';
+    }).join('');
+    var pick = valOpts.map(function (o, oi) {
+      return '<label class="pm-ck" style="display:block;margin:2px 0"><input type="checkbox" ' + (selected[o] ? 'checked' : '') +
+        ' onchange="TIDM.visToggleVal(' + oi + ',this.checked)" />' + esc(o) + '</label>';
+    }).join('');
+    var inner =
+      '<div class="pm-grid">' +
+      '<div class="pm-fi pm-wide"><span class="pm-lab">显示方式：</span><span class="pm-ctl">' +
+      '<select onchange="TIDM.visSet(\'visibility\',this.value)">' +
+      '<option value="always"' + (d.visibility !== 'when' ? ' selected' : '') + '>始终显示</option>' +
+      '<option value="when"' + (d.visibility === 'when' ? ' selected' : '') + '>按条件显示</option></select></span></div>' +
+      (d.visibility === 'when' ? (
+        '<div class="pm-fi pm-wide"><span class="pm-lab req">自变量：</span><span class="pm-ctl"><select onchange="TIDM.visSet(\'source\',this.value)">' + srcOpts.join('') + '</select></span></div>' +
+        '<div class="pm-fi"><span class="pm-lab">对比：</span><span class="pm-ctl"><select onchange="TIDM.visSet(\'op\',this.value)">' +
+        '<option' + ((d.when && d.when.op) !== '不符合' ? ' selected' : '') + '>符合</option>' +
+        '<option' + ((d.when && d.when.op) === '不符合' ? ' selected' : '') + '>不符合</option></select></span></div>' +
+        '<div class="pm-fi pm-wide"><span class="pm-lab req">目标值：</span><span class="pm-ctl">' +
+        '<div class="ms-tagbox" style="min-height:32px">' + (tags || '<span class="ph" style="color:#94a3b8">请勾选</span>') + '</div>' +
+        '<div style="margin-top:6px;max-height:140px;overflow:auto;border:1px solid #e2e8f0;border-radius:6px;padding:6px">' + (pick || '<span style="color:#94a3b8">请先选自变量</span>') + '</div>' +
+        '</span></div>'
+      ) : '') +
+      '<div class="pm-fi"><span class="pm-lab">必填：</span><span class="pm-ctl"><select onchange="TIDM.visSet(\'required\',this.value)">' +
+      '<option value="auto"' + (d.required === 'auto' ? ' selected' : '') + '>可见则必填</option>' +
+      '<option value="always"' + (d.required === 'always' ? ' selected' : '') + '>始终必填</option>' +
+      '<option value="never"' + (d.required === 'never' ? ' selected' : '') + '>不必填</option></select></span></div>' +
+      '</div>' +
+      '<p style="margin:10px 0 0;font-size:12px;color:#64748b;line-height:1.6">首版仅支持本试验项内「下拉选项」实测值作为自变量。隐藏参数在录入侧不校验、切换条件时清空已填值。</p>';
+    U.modalShell('编辑显示条件', inner, 'TIDM.visOk()', '确 定', 0, 'pm-narrow');
+  }
+  M.visSet = function (k, v) {
+    var d = M._vis.draft;
+    if (k === 'visibility') {
+      d.visibility = v;
+      if (v === 'when' && !d.when) d.when = { source: '', op: '符合', values: [] };
+    } else if (k === 'required') d.required = v;
+    else if (k === 'source') { d.when = d.when || { source: '', op: '符合', values: [] }; d.when.source = v; d.when.values = []; }
+    else if (k === 'op') { d.when = d.when || { source: '', op: '符合', values: [] }; d.when.op = v; }
+    renderVisModal();
+  };
+  M.visToggleVal = function (oi, on) {
+    var d = M._vis.draft;
+    d.when = d.when || { source: '', op: '符合', values: [] };
+    var enums = enumMeasureOptions();
+    var srcHit = enums.filter(function (q) { return q.name === d.when.source; })[0];
+    var opt = srcHit && srcHit.options[oi];
+    if (!opt) return;
+    var i = d.when.values.indexOf(opt);
+    if (on && i < 0) d.when.values.push(opt);
+    if (!on && i >= 0) d.when.values.splice(i, 1);
+    renderVisModal();
+  };
+  M.visDelVal = function (vi) {
+    var d = M._vis.draft;
+    if (d.when && d.when.values) d.when.values.splice(vi, 1);
+    renderVisModal();
+  };
+  M.visOk = function () {
+    var d = M._vis.draft;
+    if (d.visibility === 'when') {
+      if (!d.when || !d.when.source) { U.toast('请选择自变量'); return false; }
+      if (!d.when.values || !d.when.values.length) { U.toast('请至少勾选一个目标值'); return false; }
+    }
+    var p = groups('m')[M._vis.gi].params[M._vis.pi];
+    p.visibility = d.visibility;
+    p.when = d.visibility === 'when' ? clone(d.when) : null;
+    p.required = d.required || 'auto';
+    normalizeVisibility(p);
+    if (U.dismissTop) U.dismissTop(); else { var h = U.host(); if (h && h.lastElementChild) h.removeChild(h.lastElementChild); }
+    reRender();
+    if (global.TIDPersist && typeof TIDPersist.touch === 'function') TIDPersist.touch();
+    return true;
+  };
   function roundCell(kind, gi, pi, p) {
     return '<input type="text" value="' + esc(roundSummary(p.round)) + '" disabled />' +
       '<a class="link ms-ed" onclick="TIDM.openRound(\'' + kind + '\',' + gi + ',' + pi + ')"><i class="fa fa-pencil"></i></a>';
@@ -842,6 +997,10 @@
       if (kind === 'm') {
         var tn = parseInt(p.times, 10);
         p.times = isNaN(tn) || tn < 1 ? 1 : tn;
+        normalizeVisibility(p);
+        if (p.visibility === 'when' && (!p.when || !p.when.source || !(p.when.values || []).length)) {
+          miss.push('第 ' + (i + 1) + ' 行显示条件');
+        }
       }
     });
     if (miss.length) { U.toast('缺少必填项：' + miss.join('、')); return false; }
@@ -1386,4 +1545,8 @@
     if (s === 'ctrl') { global.TIDP.sub = 'ctrl'; _setSub(s); return; }
     global.TIDP.sub = s; TID.state._lastKind = s === 'meas' ? 'm' : 'c'; renderInto(TID.state._lastKind);
   };
+  M.normalizeVisibility = normalizeVisibility;
+  M.isParamVisible = isParamVisible;
+  M.isParamRequired = isParamRequired;
+  M.visSummary = visSummary;
 })(typeof window !== 'undefined' ? window : globalThis);

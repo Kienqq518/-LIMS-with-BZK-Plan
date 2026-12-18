@@ -72,14 +72,16 @@
     { sub: '弯曲度', params: [ P1('实测最大间隙', 'ccjc_gap', { unit: 'mm', times: 3, round: mkRound('四舍六入五成双', 2) }) ] },
     { sub: '最小承口深度', params: [ P1('实测承口深度', 'ccjc_L0', { unit: 'mm', times: 4, round: mkRound('四舍六入五成双', 1) }) ] }
   ];
+  var VIS_GT = { visibility: 'when', when: { source: '试样密度与浸渍液密度对比', op: '符合', values: ['试样密度大于浸渍液密度'] }, required: 'auto' };
+  var VIS_LT = { visibility: 'when', when: { source: '试样密度与浸渍液密度对比', op: '符合', values: ['试样密度小于浸渍液密度'] }, required: 'auto' };
   SEED_M['密度测量'] = [{ sub: '', params: [
     P1('浸渍液类型', 'mdcl_ρ', { type: '下拉选项', options: ['水', '乙醇'], defVal: '水', unit: '' }),
     P1('浸渍液温度', 'mdcl_t', { type: '下拉选项', options: ['23', '27'], defVal: '23', unit: '℃' }),
     P1('试样密度与浸渍液密度对比', 'mdcl_compare', { type: '下拉选项', options: ['试样密度大于浸渍液密度', '试样密度小于浸渍液密度'], defVal: '试样密度大于浸渍液密度', unit: '' }),
     P1('试样空气中质量', 'mdcl_mA', { symbol: 'm_S,A', unit: 'g', round: mkRound('四舍六入五成双', 4) }),
-    P1('试样浸渍液中表观质量', 'mdcl_mL', { symbol: 'm_S,IL', unit: 'g', round: mkRound('四舍六入五成双', 4) }),
-    P1('重锤在浸渍液中的表现质量', 'mdcl_mk', { symbol: 'm_K,IL', unit: 'g', round: mkRound('四舍六入五成双', 4) }),
-    P1('试样加重锤在浸渍液中的表现质量', 'mdcl_msk', { symbol: 'm_S+K,IL', unit: 'g', round: mkRound('四舍六入五成双', 4) })
+    P1('试样浸渍液中表观质量', 'mdcl_mL', Object.assign({ symbol: 'm_S,IL', unit: 'g', round: mkRound('四舍六入五成双', 4) }, VIS_GT)),
+    P1('重锤在浸渍液中的表现质量', 'mdcl_mk', Object.assign({ symbol: 'm_K,IL', unit: 'g', round: mkRound('四舍六入五成双', 4) }, VIS_LT)),
+    P1('试样加重锤在浸渍液中的表现质量', 'mdcl_msk', Object.assign({ symbol: 'm_S+K,IL', unit: 'g', round: mkRound('四舍六入五成双', 4) }, VIS_LT))
   ] }];
   SEED_M['环刚度'] = [{ sub: '', params: [
     P1('试样实测内径', 'hgd80_d_m', { unit: 'mm', times: 3, round: mkRound('四舍六入五成双', 1) }),
@@ -127,9 +129,32 @@
   ];
   SEED_C['密度测量'] = [{ sub: '', params: [
     C1('试样密度', 'mdcl_rho_s', { symbol: 'ρ_s', unit: 'g/cm³', bind: '试样', calcType: '算术表达式型',
-      expr: { binding: '计算参数层级', formula: 'm_S,A(g)*ρ_w(g/cm³)/(m_S,A(g)-m_S,IL(g))' }, round: mkRound('四舍六入五成双', 3) }),
+      expr: {
+        binding: '计算参数层级',
+        formula: '[F-003 v1] 浸渍法试样密度（公式2）：ρ_s = (m_S,A × ρ_IL) / (m_S,A − m_S,IL)',
+        formulaRef: {
+          formulaId: 'F-003', version: 1, formulaName: '浸渍法试样密度（公式2）',
+          mapping: {
+            'm_S,A': { targetTest: '密度测量', targetKind: '实测值', targetName: '试样空气中质量m_S,A(g)', status: '已映射' },
+            'ρ_IL': { targetTest: '密度测量', targetKind: '预设值', targetName: '浸渍液密度ρ_w(g/cm³)', status: '已映射' },
+            'm_S,IL': { targetTest: '密度测量', targetKind: '实测值', targetName: '试样浸渍液中表观质量m_S,IL(g)', status: '已映射' }
+          }
+        }
+      }, round: mkRound('四舍六入五成双', 3) }),
     C1('试样密度（浸渍液密度大）', 'mdcl_rho_s1', { symbol: 'ρs', unit: 'g/cm³', bind: '试样', calcType: '算术表达式型',
-      expr: { binding: '计算参数层级', formula: 'm_S,A(g)*ρ_w(g/cm³)/(m_S+K,IL(g)-m_K,IL(g))' }, round: mkRound('四舍六入五成双', 3) }),
+      expr: {
+        binding: '计算参数层级',
+        formula: '[F-008 v1] 浸渍法试样密度（公式3·重锤）：ρ_s = (m_S,A × ρ_IL) / (m_S,A + m_K,IL − m_S+K,IL)',
+        formulaRef: {
+          formulaId: 'F-008', version: 1, formulaName: '浸渍法试样密度（公式3·重锤）',
+          mapping: {
+            'm_S,A': { targetTest: '密度测量', targetKind: '实测值', targetName: '试样空气中质量m_S,A(g)', status: '已映射' },
+            'ρ_IL': { targetTest: '密度测量', targetKind: '预设值', targetName: '浸渍液密度ρ_w(g/cm³)', status: '已映射' },
+            'm_K,IL': { targetTest: '密度测量', targetKind: '实测值', targetName: '重锤在浸渍液中的表现质量m_K,IL(g)', status: '已映射' },
+            'm_S+K,IL': { targetTest: '密度测量', targetKind: '实测值', targetName: '试样加重锤在浸渍液中的表现质量m_S+K,IL(g)', status: '已映射' }
+          }
+        }
+      }, round: mkRound('四舍六入五成双', 3) }),
     C1('密度平均值', 'mdcl_rho_avg', { unit: 'g/cm³', bind: '试验', calcType: '汇总统计型',
       stat: { kind: '算术平均值', sources: ['试样密度ρ_s(g/cm³)'], source: '试样密度ρ_s(g/cm³)' }, round: mkRound('四舍六入五成双', 3) }),
     C1('密度平均值（浸渍液密度大）', 'mdcl_rho_avg1', { unit: 'g/cm³', bind: '试验', calcType: '汇总统计型',

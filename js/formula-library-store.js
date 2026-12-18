@@ -10,8 +10,9 @@
 (function (global) {
   'use strict';
 
-  var STORAGE_KEY = 'lims_formula_library_v8';
+  var STORAGE_KEY = 'lims_formula_library_v9';
   var LEGACY_KEYS = [
+    'lims_formula_library_v8',
     'lims_formula_library_v6',
     'lims_formula_library_v5',
     'lims_formula_library_v4',
@@ -108,30 +109,30 @@
       },
       {
         id: 'F-003',
-        name: '浸渍法密度测定',
+        name: '浸渍法试样密度（公式2）',
         standardNo: 'GB/T 1033.1-2008',
-        clause: '§5.1',
-        note: '含下标与多次测量条件变量示例',
+        clause: '§5.1.5 式(2)',
+        note: '试样密度大于浸渍液密度：空气中质量与浸渍表观质量直接测定',
         status: '启用',
         currentVersion: 1,
         createdBy: '王工',
         createdAt: '2026-12-09 09:30',
-        updatedAt: '2026-12-09 09:30',
+        updatedAt: '2026-12-18 13:00',
         versions: [
           {
             version: 1,
             sourceMode: 'text',
-            sourceText: 'ρ = (m_S,A × ρ_w) / (m_S,A - m_S,IL)',
+            sourceText: 'ρ_s = (m_S,A × ρ_IL) / (m_S,A − m_S,IL)',
             sourceImage: '',
-            normalExpr: '({试样空气中质量|m_S,A} * {23℃水的密度|ρ_w}) / ({试样空气中质量|m_S,A} - {试样浸渍液中表观质量|m_S,IL})',
-            humanExpr: 'ρ = (m_S,A × ρ_w) / (m_S,A − m_S,IL)',
+            normalExpr: '({试样空气中质量|m_S,A} * {浸渍液密度|ρ_IL}) / ({试样空气中质量|m_S,A} - {试样浸渍液中表观质量|m_S,IL})',
+            humanExpr: 'ρ_s = (m_S,A × ρ_IL) / (m_S,A − m_S,IL)',
             uncertain: false,
             uncertainNote: '',
-            createdAt: '2026-12-09 09:30',
+            createdAt: '2026-12-18 13:00',
             symbols: [
-              { key: 'm_S,A', kind: '下标变量', meaning: '试样空气中质量', unit: 'g', defaultType: '实测值', constValue: '', bindLevel: '试样三次测量 [a]/[b]/[c]', confirmed: true },
-              { key: 'ρ_w', kind: '参数变量', meaning: '23℃水的密度', unit: 'g/cm³', defaultType: '预设值', constValue: '', bindLevel: '', confirmed: true },
-              { key: 'm_S,IL', kind: '下标变量', meaning: '试样浸渍液中表观质量', unit: 'g', defaultType: '实测值', constValue: '', bindLevel: '试样三次测量 [a]/[b]/[c]', confirmed: true }
+              { key: 'm_S,A', kind: '下标变量', meaning: '试样空气中质量', unit: 'g', defaultType: '实测值', constValue: '', bindLevel: '试样', confirmed: true },
+              { key: 'ρ_IL', kind: '参数变量', meaning: '浸渍液密度', unit: 'g/cm³', defaultType: '预设值', constValue: '', bindLevel: '', confirmed: true },
+              { key: 'm_S,IL', kind: '下标变量', meaning: '试样浸渍液中表观质量', unit: 'g', defaultType: '实测值', constValue: '', bindLevel: '试样', confirmed: true }
             ]
           }
         ]
@@ -255,6 +256,38 @@
           }
         ]
       },
+      {
+        id: 'F-008',
+        name: '浸渍法试样密度（公式3·重锤）',
+        standardNo: 'GB/T 1033.1-2008',
+        clause: '§5.1.5 式(3)',
+        note: '试样密度小于浸渍液密度：用重锤使试样浸没后测定',
+        sampleCat: 'dlwz',
+        status: '启用',
+        currentVersion: 1,
+        createdBy: '王工',
+        createdAt: '2026-12-18 13:00',
+        updatedAt: '2026-12-18 13:00',
+        versions: [
+          {
+            version: 1,
+            sourceMode: 'text',
+            sourceText: 'ρ_s = (m_S,A × ρ_IL) / (m_S,A + m_K,IL − m_S+K,IL)',
+            sourceImage: '',
+            normalExpr: '({试样空气中质量|m_S,A} * {浸渍液密度|ρ_IL}) / ({试样空气中质量|m_S,A} + {重锤在浸渍液中的表现质量|m_K,IL} - {试样加重锤在浸渍液中的表现质量|m_S+K,IL})',
+            humanExpr: 'ρ_s = (m_S,A × ρ_IL) / (m_S,A + m_K,IL − m_S+K,IL)',
+            uncertain: false,
+            uncertainNote: '',
+            createdAt: '2026-12-18 13:00',
+            symbols: [
+              { key: 'm_S,A', kind: '下标变量', meaning: '试样空气中质量', unit: 'g', defaultType: '实测值', constValue: '', bindLevel: '试样', confirmed: true },
+              { key: 'ρ_IL', kind: '参数变量', meaning: '浸渍液密度', unit: 'g/cm³', defaultType: '预设值', constValue: '', bindLevel: '', confirmed: true },
+              { key: 'm_K,IL', kind: '下标变量', meaning: '重锤在浸渍液中的表现质量', unit: 'g', defaultType: '实测值', constValue: '', bindLevel: '试样', confirmed: true },
+              { key: 'm_S+K,IL', kind: '下标变量', meaning: '试样加重锤在浸渍液中的表现质量', unit: 'g', defaultType: '实测值', constValue: '', bindLevel: '试样', confirmed: true }
+            ]
+          }
+        ]
+      },
     ],
     refs: [
       {
@@ -336,7 +369,57 @@
           '1.0': { targetKind: '常量', targetName: '1.0', status: '常量' }
         },
         updatedAt: '2026-12-10 14:22'
-      }
+      },
+      {
+        refKey: '实壁类塑料电缆导管_直管|密度测量|计算参数|试样密度',
+        formulaId: 'F-003', version: 1,
+        sampleName: '实壁类塑料电缆导管_直管', testItemName: '密度测量',
+        slot: '计算参数', targetName: '试样密度', status: '有效',
+        mapping: {
+          'm_S,A': { targetTest: '密度测量', targetKind: '实测值', targetName: '试样空气中质量m_S,A(g)', status: '已映射' },
+          'ρ_IL': { targetTest: '密度测量', targetKind: '预设值', targetName: '浸渍液密度ρ_w(g/cm³)', status: '已映射' },
+          'm_S,IL': { targetTest: '密度测量', targetKind: '实测值', targetName: '试样浸渍液中表观质量m_S,IL(g)', status: '已映射' }
+        },
+        updatedAt: '2026-12-18 13:00'
+      },
+      {
+        refKey: '实壁类塑料电缆导管_直管|密度测量|计算参数|试样密度（浸渍液密度大）',
+        formulaId: 'F-008', version: 1,
+        sampleName: '实壁类塑料电缆导管_直管', testItemName: '密度测量',
+        slot: '计算参数', targetName: '试样密度（浸渍液密度大）', status: '有效',
+        mapping: {
+          'm_S,A': { targetTest: '密度测量', targetKind: '实测值', targetName: '试样空气中质量m_S,A(g)', status: '已映射' },
+          'ρ_IL': { targetTest: '密度测量', targetKind: '预设值', targetName: '浸渍液密度ρ_w(g/cm³)', status: '已映射' },
+          'm_K,IL': { targetTest: '密度测量', targetKind: '实测值', targetName: '重锤在浸渍液中的表现质量m_K,IL(g)', status: '已映射' },
+          'm_S+K,IL': { targetTest: '密度测量', targetKind: '实测值', targetName: '试样加重锤在浸渍液中的表现质量m_S+K,IL(g)', status: '已映射' }
+        },
+        updatedAt: '2026-12-18 13:00'
+      },
+      {
+        refKey: '实壁类塑料电缆导管_带承口|密度测量|计算参数|试样密度',
+        formulaId: 'F-003', version: 1,
+        sampleName: '实壁类塑料电缆导管_带承口', testItemName: '密度测量',
+        slot: '计算参数', targetName: '试样密度', status: '有效',
+        mapping: {
+          'm_S,A': { targetTest: '密度测量', targetKind: '实测值', targetName: '试样空气中质量m_S,A(g)', status: '已映射' },
+          'ρ_IL': { targetTest: '密度测量', targetKind: '预设值', targetName: '浸渍液密度ρ_w(g/cm³)', status: '已映射' },
+          'm_S,IL': { targetTest: '密度测量', targetKind: '实测值', targetName: '试样浸渍液中表观质量m_S,IL(g)', status: '已映射' }
+        },
+        updatedAt: '2026-12-18 13:00'
+      },
+      {
+        refKey: '实壁类塑料电缆导管_带承口|密度测量|计算参数|试样密度（浸渍液密度大）',
+        formulaId: 'F-008', version: 1,
+        sampleName: '实壁类塑料电缆导管_带承口', testItemName: '密度测量',
+        slot: '计算参数', targetName: '试样密度（浸渍液密度大）', status: '有效',
+        mapping: {
+          'm_S,A': { targetTest: '密度测量', targetKind: '实测值', targetName: '试样空气中质量m_S,A(g)', status: '已映射' },
+          'ρ_IL': { targetTest: '密度测量', targetKind: '预设值', targetName: '浸渍液密度ρ_w(g/cm³)', status: '已映射' },
+          'm_K,IL': { targetTest: '密度测量', targetKind: '实测值', targetName: '重锤在浸渍液中的表现质量m_K,IL(g)', status: '已映射' },
+          'm_S+K,IL': { targetTest: '密度测量', targetKind: '实测值', targetName: '试样加重锤在浸渍液中的表现质量m_S+K,IL(g)', status: '已映射' }
+        },
+        updatedAt: '2026-12-18 13:00'
+      },
     ]
   };
 
@@ -386,6 +469,46 @@
     return db.refs.length !== before;
   }
 
+  var FORCE_REFRESH_FORMULA_IDS = { 'F-003': 1, 'F-008': 1 };
+  function mergeSeedFormulas(db) {
+    if (!db.formulas) db.formulas = [];
+    if (!db.refs) db.refs = [];
+    var byId = {};
+    db.formulas.forEach(function (f) { byId[f.id] = f; });
+    var changed = false;
+    SEED.formulas.forEach(function (sf) {
+      if (!byId[sf.id]) {
+        db.formulas.push(clone(sf));
+        byId[sf.id] = sf;
+        changed = true;
+      } else if (FORCE_REFRESH_FORMULA_IDS[sf.id]) {
+        var i;
+        for (i = 0; i < db.formulas.length; i++) {
+          if (db.formulas[i].id === sf.id) { db.formulas[i] = clone(sf); break; }
+        }
+        changed = true;
+      }
+    });
+    var refKeys = {};
+    db.refs.forEach(function (r) { refKeys[r.refKey] = 1; });
+    (SEED.refs || []).forEach(function (sr) {
+      if (!refKeys[sr.refKey]) {
+        db.refs.push(clone(sr));
+        refKeys[sr.refKey] = 1;
+        changed = true;
+      } else if (sr.formulaId === 'F-003' || sr.formulaId === 'F-008') {
+        var j;
+        for (j = 0; j < db.refs.length; j++) {
+          if (db.refs[j].refKey === sr.refKey) {
+            db.refs[j] = clone(sr);
+            changed = true;
+            break;
+          }
+        }
+      }
+    });
+    return changed;
+  }
   function load() {
     try {
       var raw = localStorage.getItem(STORAGE_KEY);
@@ -402,6 +525,7 @@
         });
         if (!Array.isArray(db.refs)) db.refs = [];
         scrubDirtyRefs(db);
+        mergeSeedFormulas(db);
         save(db);
         return db;
       }
