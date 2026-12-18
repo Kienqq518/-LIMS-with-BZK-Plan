@@ -37,6 +37,17 @@
     .timeline-item { position: relative; border-left: 2px solid #e2e8f0; padding-left: 20px; padding-bottom: 20px; }
     .timeline-item:last-child { padding-bottom: 0; }
     .timeline-item::before { content: ''; position: absolute; left: -6px; top: 4px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid #3b82f6; background: #fff; }
+    .log-result-pass { color: #15803d; font-weight: 500; }
+    .log-result-reject { color: #b91c1c; font-weight: 500; }
+    .log-result-done { color: #64748b; }
+    .ledger-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .ledger-chip { border: 1px solid #cbd5e1; background: #fff; color: #475569; padding: 2px 10px; border-radius: 999px; font-size: 12px; cursor: pointer; }
+    .ledger-chip.is-active { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+    .ledger-tag { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 11px; margin-right: 6px; vertical-align: middle; }
+    .ledger-meta { margin-top: 2px; font-size: 12px; color: #64748b; }
+    .ledger-detail { margin-top: 4px; font-size: 12px; color: #475569; }
+    .ledger-detail.is-collapsed { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .ledger-detail-toggle { margin-top: 2px; font-size: 12px; color: #2563eb; background: none; border: 0; padding: 0; cursor: pointer; }
     .notice-table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
     .notice-table th, .notice-table td { border: 1px solid #333; padding: 6px 8px; text-align: center; vertical-align: middle; word-break: break-word; overflow-wrap: anywhere; }
     .notice-table th { background: #f8fafc; font-weight: 500; }
@@ -615,27 +626,42 @@
 
   <!-- 系统操作日志弹窗 -->
   <div id="sysLogModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 p-4">
-    <div class="flex max-h-[86vh] w-[760px] max-w-full flex-col rounded-lg bg-white shadow-xl">
+    <div class="flex max-h-[86vh] w-[860px] max-w-full flex-col rounded-lg bg-white shadow-xl">
       <div class="flex items-center justify-between border-b border-slate-100 px-6 py-3">
         <h3 class="text-base font-medium text-slate-800">系统操作日志</h3>
-        <button onclick="closeModal('sysLogModal')" class="text-slate-400 hover:text-slate-600"><i class="fa fa-times"></i></button>
+        <div class="flex items-center gap-3">
+          <button type="button" id="sysLogExport" class="rounded border border-blue-300 px-3 py-1 text-sm text-blue-600 hover:bg-blue-50">导出</button>
+          <button onclick="closeModal('sysLogModal')" class="text-slate-400 hover:text-slate-600"><i class="fa fa-times"></i></button>
+        </div>
       </div>
       <div class="border-b border-slate-100 px-6 py-3">
         <div class="flex flex-wrap items-center gap-4 text-sm">
           <div class="flex items-center gap-2">
-            <label class="text-slate-600">时间：</label>
-            <input type="text" placeholder="开始日期" class="w-32 rounded border border-slate-300 px-2 py-1.5 text-sm outline-none focus:border-blue-500" />
+            <label class="text-slate-600" for="sysLogStart">时间：</label>
+            <input id="sysLogStart" type="date" class="w-36 rounded border border-slate-300 px-2 py-1.5 text-sm outline-none focus:border-blue-500" />
             <span class="text-slate-400">~</span>
-            <input type="text" placeholder="结束日期" class="w-32 rounded border border-slate-300 px-2 py-1.5 text-sm outline-none focus:border-blue-500" />
+            <input id="sysLogEnd" type="date" class="w-36 rounded border border-slate-300 px-2 py-1.5 text-sm outline-none focus:border-blue-500" />
           </div>
           <div class="flex items-center gap-2">
-            <label class="text-slate-600">关键字：</label>
-            <input type="text" placeholder="请输入关键字" class="w-44 rounded border border-slate-300 px-2 py-1.5 text-sm outline-none focus:border-blue-500" />
+            <label class="text-slate-600" for="sysLogKeyword">关键字：</label>
+            <input id="sysLogKeyword" type="text" placeholder="操作人 / 模块 / 动作" class="w-52 rounded border border-slate-300 px-2 py-1.5 text-sm outline-none focus:border-blue-500" />
           </div>
         </div>
       </div>
       <div class="flex-1 overflow-y-auto px-6 py-4">
-        <div id="sysLogTimeline" class="space-y-0" data-demo-group="ledger"></div>
+        <table class="data-table w-full">
+          <thead>
+            <tr>
+              <th>时间</th>
+              <th>操作人</th>
+              <th>模块/节点</th>
+              <th>动作</th>
+              <th>结果</th>
+            </tr>
+          </thead>
+          <tbody id="sysLogBody" data-demo-group="ledger"></tbody>
+        </table>
+        <p id="sysLogEmpty" class="mt-3 hidden text-sm text-slate-500">无匹配的操作日志</p>
       </div>
     </div>
   </div>
@@ -750,6 +776,7 @@
   <script src="js/image-viewer.js?v=2"></script>
   <script src="js/flow-stages.js"></script>
   <script src="js/entrust-mock.js"></script>
+  <script src="js/entrust-detail-modals.js"></script>
   <script>
     // 收样信息：一次收样可包含多类样品（一起勾选提交），每类样品有各自的规格取值与收样图片
     function rcvEsc(v) {
@@ -1050,8 +1077,15 @@
       };
       /* 台账 + 系统日志：整组一起取最早留痕，挪到受理日 */
       var logs = ledgerLogs.concat(sysLogs);
-      var dl = deltaTo(minOf(logs.map(function (o) { return o.time + '|' + o.text; })), TARGET.ledger);
-      if (dl) logs.forEach(function (o) { o.time = shiftBy(o.time, dl); o.text = shiftBy(o.text, dl); });
+      var dl = deltaTo(minOf(logs.map(function (o) {
+        return o.time + '|' + (o.text || o.action || o.detail || '');
+      })), TARGET.ledger);
+      if (dl) logs.forEach(function (o) {
+        o.time = shiftBy(o.time, dl);
+        if (o.text) o.text = shiftBy(o.text, dl);
+        if (o.action) o.action = shiftBy(o.action, dl);
+        if (o.detail) o.detail = shiftBy(o.detail, dl);
+      });
       /* 版本历史：最早一版挪到受理日 */
       Object.keys(DOC_VERSIONS).forEach(function (k) {
         var arr = DOC_VERSIONS[k] || [];
@@ -1146,13 +1180,16 @@
       { time: '2026-06-10 09:24:13', text: '收到了样品，收样日期为：2026-06-10，收样人为：admin，收样状态：完好，送样人为：null，送样方式为：送样，送样人电话为：null，备注为：/' }
     ];
 
+    var _R = (window.EntrustDetailModals && EntrustDetailModals.RESULT) || { PASS: '通过', REJECT: '驳回', DONE: '已执行' };
     var sysLogs = [
-      { time: '2026-06-10 14:40:52', text: 'admin 在 报告编制 将样品编号是SC2026/00730101生成报告' },
-      { time: '2026-06-10 14:38:20', text: 'admin 在 数据审核 数据审核全部通过' },
-      { time: '2026-06-10 14:35:10', text: 'admin 在 试验检测 完成检测项录入' },
-      { time: '2026-06-10 09:24:13', text: 'admin 在 样品收样 完成了样品收样操作' },
-      { time: '2026-06-10 09:20:05', text: 'admin 在 委托登记 创建了合同' }
+      { time: '2026-06-10 14:40:52', operator: 'admin', module: '报告编制', action: '生成报告', result: _R.DONE },
+      { time: '2026-06-10 14:38:20', operator: 'admin', module: '数据审核', action: '数据审核全部通过', result: _R.PASS },
+      { time: '2026-06-10 14:36:02', operator: '李四', module: '组内审核', action: '组内审核驳回', result: _R.REJECT },
+      { time: '2026-06-10 14:35:10', operator: '张三', module: '试验检测', action: '完成检测项录入', result: _R.DONE },
+      { time: '2026-06-10 09:24:13', operator: 'admin', module: '样品收样', action: '完成样品收样', result: _R.DONE },
+      { time: '2026-06-10 09:20:05', operator: 'admin', module: '委托登记', action: '创建合同', result: _R.DONE }
     ];
+    var _sysLogFiltered = [];
 
     /** 原型：各文件版本链（文件名列表不展示版本号） */
     var DOC_META = {
@@ -1228,6 +1265,83 @@
       }).join('');
     }
 
+    function escCell(v) {
+      return String(v == null ? '' : v)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function resultClass(result) {
+      if (result === _R.PASS) return 'log-result-pass';
+      if (result === _R.REJECT) return 'log-result-reject';
+      return 'log-result-done';
+    }
+
+    function sysLogFilterOpts() {
+      return {
+        start: (document.getElementById('sysLogStart') || {}).value || '',
+        end: (document.getElementById('sysLogEnd') || {}).value || '',
+        keyword: (document.getElementById('sysLogKeyword') || {}).value || ''
+      };
+    }
+
+    function renderSysLogTable() {
+      var M = window.EntrustDetailModals;
+      var rows = M
+        ? M.sortByTimeDesc(M.filterSysLogs(sysLogs, sysLogFilterOpts()))
+        : sysLogs.slice();
+      _sysLogFiltered = rows;
+      var body = document.getElementById('sysLogBody');
+      var empty = document.getElementById('sysLogEmpty');
+      if (!body) return;
+      if (!rows.length) {
+        body.innerHTML = '';
+        if (empty) empty.classList.remove('hidden');
+        return;
+      }
+      if (empty) empty.classList.add('hidden');
+      body.innerHTML = rows.map(function (log) {
+        return '<tr>' +
+          '<td class="whitespace-nowrap">' + escCell(log.time) + '</td>' +
+          '<td>' + escCell(log.operator) + '</td>' +
+          '<td>' + escCell(log.module) + '</td>' +
+          '<td>' + escCell(log.action) + '</td>' +
+          '<td class="' + resultClass(log.result) + '">' + escCell(log.result) + '</td>' +
+          '</tr>';
+      }).join('');
+    }
+
+    function downloadTextFile(filename, text, mime) {
+      var blob = new Blob([text], { type: mime || 'text/csv;charset=utf-8' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () {
+        URL.revokeObjectURL(a.href);
+        document.body.removeChild(a);
+      }, 0);
+    }
+
+    function exportSysLogs() {
+      var M = window.EntrustDetailModals;
+      if (!M) return;
+      var dataRows = _sysLogFiltered.map(function (log) {
+        return [log.time, log.operator, log.module, log.action, log.result];
+      });
+      if (!M.shouldExport(dataRows)) {
+        alert('无数据可导出');
+        return;
+      }
+      var csv = M.buildCsv(['时间', '操作人', '模块/节点', '动作', '结果'], dataRows);
+      var now = new Date();
+      function p(n) { return (n < 10 ? '0' : '') + n; }
+      var stamp = now.getFullYear() + '-' + p(now.getMonth() + 1) + '-' + p(now.getDate()) +
+        ' ' + p(now.getHours()) + ':' + p(now.getMinutes()) + ':' + p(now.getSeconds());
+      var name = M.csvFilename({ kind: 'syslog', code: PAGE_CODE, exportedAt: stamp });
+      downloadTextFile(name, csv);
+    }
+
     function toggleViewMore() {
       document.getElementById('viewMoreMenu').classList.toggle('hidden');
     }
@@ -1270,7 +1384,7 @@
 
     function openSysLogModal() {
       closeViewMoreMenu();
-      renderTimeline('sysLogTimeline', sysLogs);
+      renderSysLogTable();
       showModal('sysLogModal');
     }
 
@@ -1518,7 +1632,14 @@
     });
 
     renderTimeline('ledgerTimeline', ledgerLogs);
-    renderTimeline('sysLogTimeline', sysLogs);
+    renderSysLogTable();
+    ['sysLogStart', 'sysLogEnd', 'sysLogKeyword'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener(id === 'sysLogKeyword' ? 'input' : 'change', renderSysLogTable);
+    });
+    var sysExportBtn = document.getElementById('sysLogExport');
+    if (sysExportBtn) sysExportBtn.addEventListener('click', exportSysLogs);
     refreshRunModeChrome();
     if (window.OriginalRecordUI) OriginalRecordUI.mount();
     refreshSectionBatchButtons();
@@ -1612,13 +1733,13 @@
         },
         {
           id: 'detail-syslog',
-          selector: '#sysLogTimeline',
+          selector: '#sysLogBody',
           position: 'bottom-right',
           title: '系统操作日志',
           wide: true,
-          content: '<strong>需求逻辑：</strong>记录本委托在系统各功能模块里的操作痕迹（谁 在 哪个模块 做了什么），与「台账信息（样品实物去向）」分开维护、互不替代。<br>' +
-          '<strong>展示规则：</strong>竖向时间轴，每条为「时间 + admin 在 委托登记/样品收样/试验检测/数据审核/报告编制 完成了某操作」；顶部「时间 / 关键字」筛选控件在原型内为展示占位。<br>' +
-          '<strong>交互逻辑：</strong>由「查看更多」菜单打开；只读。',
+          content: '<strong>需求逻辑：</strong>记录本委托在系统各功能模块里的操作痕迹（谁 · 模块/节点 · 做了什么 · 结果），与「台账信息（样品实物去向）」分开维护、互不替代。<br>' +
+          '<strong>展示规则：</strong>结构化表格列：时间 / 操作人 / 模块·节点 / 动作 / 结果；审核类显示通过或驳回，其余显示已执行（绿/红/灰文字）。顶部时间范围与关键字已接过滤。<br>' +
+          '<strong>交互逻辑：</strong>由「查看更多」菜单打开；只读；「导出」按当前筛选范围下载 CSV，无匹配行时提示不下载。',
           tag: '委托详情'
         },
         {

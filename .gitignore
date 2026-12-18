@@ -1,6 +1,9 @@
 node_modules/
 node_modules/
 
+# 可视化头脑风暴会话产物
+.superpowers/
+
 .worktrees/
 .vercel
 .env*

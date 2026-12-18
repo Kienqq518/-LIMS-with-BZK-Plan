@@ -2025,6 +2025,16 @@
 
     var CONFIG_STR = '委托登记>样品收样>委托确认>费用审核>样品制备>样品发样>试样分发>试验检测>组内审核>数据审核>报告编制>报告审核>报告签发>报告处理>收费审批>报告发放>任务归档>任务完成';
 
+    (function applyPersistedHiddenFlow() {
+      var hidden = (window.FlowStages && FlowStages.readHidden) ? FlowStages.readHidden() : [];
+      if (!hidden.length) return;
+      FLOW_ROWS.forEach(function (row) {
+        row.forEach(function (node) {
+          if (node.type === 'config' && hidden.indexOf(node.name) !== -1) node.enabled = false;
+        });
+      });
+    })();
+
     var versionHistory = [
       { ver: 'V21', config: CONFIG_STR, user: 'admin', time: '2025-12-10 14:13:05' },
       { ver: 'V20', config: CONFIG_STR.replace('样品制备>', ''), user: 'admin', time: '2025-11-28 09:42:18' },
@@ -2072,7 +2082,21 @@
 
     function toggleNode(cb) { cb.closest('.flow-card').classList.toggle('off', !cb.checked); }
     function resetFlow() { if (confirm('确定重置为当前版本 V21 的配置？')) renderFlow(); }
-    function saveFlow() { alert('流程配置已保存，生成新版本 V22（原型演示）'); }
+    function collectHiddenFlowNodes() {
+      var hidden = [];
+      var root = document.getElementById('flowCanvas');
+      if (!root) return hidden;
+      [].forEach.call(root.querySelectorAll('.flow-card.config'), function (card) {
+        var name = (card.querySelector('.flow-label') || {}).textContent || '';
+        var on = card.querySelector('.flow-check');
+        if (name && on && !on.checked) hidden.push(name.trim());
+      });
+      return hidden;
+    }
+    function saveFlow() {
+      if (window.FlowStages && FlowStages.setHidden) FlowStages.setHidden(collectHiddenFlowNodes());
+      alert('流程配置已保存，生成新版本 V22（原型演示）');
+    }
 
     function renderVersionTable() {
       document.getElementById('versionTableBody').innerHTML = versionHistory.map(function (v) {

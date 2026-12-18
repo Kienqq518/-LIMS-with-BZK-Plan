@@ -19,6 +19,68 @@
     return POST_SIGN_STAGES.indexOf(s) === -1;
   });
 
+  /** 列表/历史别名 → 标准节点名（筛选用） */
+  var PROGRESS_ALIAS = {
+    '样品准备': '样品制备',
+    '样品入库': '样品发样',
+    '样品发放': '样品发样',
+    '检测检验': '试验检测'
+  };
+
+  var HIDDEN_KEY = 'lims.flow.hidden.v1';
+
+  function readHidden() {
+    try {
+      var store = global.localStorage;
+      var raw = store && store.getItem(HIDDEN_KEY);
+      var arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr.map(String) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  /** 写入被流程设置关掉的节点名（固定节点不应出现在此列表） */
+  function setHidden(names) {
+    var store = global.localStorage;
+    if (!store) return;
+    var list = (names || []).map(String).filter(function (n) {
+      return FLOW_ORDER.indexOf(n) !== -1;
+    });
+    store.setItem(HIDDEN_KEY, JSON.stringify(list));
+  }
+
+  function isHidden(name) {
+    return readHidden().indexOf(String(name || '')) !== -1;
+  }
+
+  /** 当前启用、可供筛选/展示的节点（隐藏结点不出现） */
+  function visibleOrder() {
+    return FLOW_ORDER.filter(function (n) { return !isHidden(n); });
+  }
+
+  function canonicalProgress(name) {
+    var n = String(name || '').trim();
+    if (!n) return '';
+    if (PROGRESS_ALIAS[n]) return PROGRESS_ALIAS[n];
+    return n;
+  }
+
+  function progressIndex(name) {
+    var canon = canonicalProgress(name);
+    var i = FLOW_ORDER.indexOf(canon);
+    return i;
+  }
+
+  /** 行上的进度文案是否等于下拉选中的标准节点（含别名） */
+  function progressMatches(rowProgress, selectedNode) {
+    if (!selectedNode) return true;
+    var a = progressIndex(rowProgress);
+    var b = progressIndex(selectedNode);
+    if (a < 0 || b < 0) return String(rowProgress || '') === String(selectedNode || '');
+    return a === b;
+  }
+
   function isPostReportSign(status) {
     return POST_SIGN_STAGES.indexOf(status) !== -1;
   }
@@ -42,6 +104,15 @@
     FLOW_ORDER: FLOW_ORDER,
     POST_SIGN_STAGES: POST_SIGN_STAGES,
     PRE_SIGN_STAGES: PRE_SIGN_STAGES,
+    PROGRESS_ALIAS: PROGRESS_ALIAS,
+    HIDDEN_KEY: HIDDEN_KEY,
+    readHidden: readHidden,
+    setHidden: setHidden,
+    isHidden: isHidden,
+    visibleOrder: visibleOrder,
+    canonicalProgress: canonicalProgress,
+    progressIndex: progressIndex,
+    progressMatches: progressMatches,
     isPostReportSign: isPostReportSign,
     isJudgmentPassed: isJudgmentPassed,
     canShowCert: canShowCert
