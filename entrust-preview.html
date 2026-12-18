@@ -13,6 +13,26 @@
     ::-webkit-scrollbar { width: 8px; height: 8px; }
     ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, .4); border-radius: 4px; }
     ::-webkit-scrollbar-track { background: #f1f5f9; }
+    .ms-dropdown { position: relative; flex: 1; min-width: 0; }
+    .ms-trigger {
+      display: flex; align-items: center; gap: 6px; width: 100%;
+      border: 1px solid #cbd5e1; border-radius: 0.25rem; background: #fff;
+      padding: 0.375rem 0.75rem; font-size: 0.875rem; color: #334155; text-align: left;
+    }
+    .ms-trigger:hover { border-color: #94a3b8; }
+    .ms-dropdown.open .ms-trigger { border-color: #3b82f6; }
+    .ms-trigger-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ms-trigger-text.is-placeholder { color: #94a3b8; }
+    .ms-caret { color: #94a3b8; font-size: 12px; }
+    .ms-panel {
+      display: none; position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 4px);
+      max-height: 240px; overflow: auto; border: 1px solid #e2e8f0; border-radius: 0.375rem;
+      background: #fff; box-shadow: 0 8px 24px rgba(15, 23, 42, .12); padding: 6px 0;
+    }
+    .ms-dropdown.open .ms-panel { display: block; }
+    .ms-option { display: flex; align-items: center; gap: 8px; padding: 6px 12px; font-size: 13px; color: #475569; cursor: pointer; }
+    .ms-option:hover { background: #f8fafc; }
+    .ms-option input { margin: 0; }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-700">
@@ -53,10 +73,6 @@
           <input type="text" placeholder="请输入委托单位" class="flex-1 rounded border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-blue-500" />
         </div>
         <div class="flex items-center gap-2">
-          <label class="w-24 flex-shrink-0 text-right text-sm text-slate-600">付款单位</label>
-          <input type="text" placeholder="请输入付款单位" class="flex-1 rounded border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-blue-500" />
-        </div>
-        <div class="flex items-center gap-2">
           <label class="w-24 flex-shrink-0 text-right text-sm text-slate-600">委托受理日期</label>
           <div class="relative flex-1">
             <input type="text" placeholder="开始日期 - 结束日期" class="w-full rounded border border-slate-300 px-3 py-1.5 pr-8 text-sm outline-none focus:border-blue-500" />
@@ -86,10 +102,14 @@
           <input id="qEditor" type="text" placeholder="请输入编制人关键词" class="flex-1 rounded border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-blue-500" />
         </div>
         <div class="flex items-center gap-2" data-annotate="pv-filter-progress">
-          <label class="w-24 flex-shrink-0 text-right text-sm text-slate-600" for="qProgress">委托进度</label>
-          <select id="qProgress" class="flex-1 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-500 outline-none focus:border-blue-500">
-            <option value="">请选择委托进度</option>
-          </select>
+          <label class="w-24 flex-shrink-0 text-right text-sm text-slate-600">委托进度</label>
+          <div class="ms-dropdown" id="qProgress">
+            <button type="button" class="ms-trigger" id="qProgressBtn">
+              <span class="ms-trigger-text is-placeholder" id="qProgressText">请选择委托进度</span>
+              <i class="fa fa-angle-down ms-caret"></i>
+            </button>
+            <div class="ms-panel" id="qProgressPanel"></div>
+          </div>
         </div>
         <!-- 查询 / 重置：占最后一格右对齐 -->
         <div class="flex items-center justify-end gap-2 xl:col-start-4">
@@ -304,34 +324,56 @@
     ];
 
     var filteredEntrust = entrustData.slice();
+    var selectedProgress = [];
+
+    function escOpt(v) {
+      return String(v == null ? '' : v)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function paintProgress() {
+      var text = document.getElementById('qProgressText');
+      if (!text) return;
+      if (!selectedProgress.length) {
+        text.textContent = '请选择委托进度';
+        text.classList.add('is-placeholder');
+      } else {
+        text.textContent = selectedProgress.join('、');
+        text.classList.remove('is-placeholder');
+      }
+      [].slice.call(document.querySelectorAll('#qProgressPanel input[type="checkbox"]')).forEach(function (box) {
+        box.checked = selectedProgress.indexOf(box.value) >= 0;
+      });
+    }
 
     function fillProgressOptions() {
-      var sel = document.getElementById('qProgress');
-      if (!sel) return;
-      var cur = sel.value;
+      var panel = document.getElementById('qProgressPanel');
+      if (!panel) return;
       var nodes = (window.FlowStages && FlowStages.visibleOrder)
         ? FlowStages.visibleOrder()
         : ((window.FlowStages && FlowStages.FLOW_ORDER) || []);
-      sel.innerHTML = '<option value="">请选择委托进度</option>' + nodes.map(function (n) {
-        return '<option value="' + n + '">' + n + '</option>';
+      selectedProgress = selectedProgress.filter(function (n) { return nodes.indexOf(n) !== -1; });
+      panel.innerHTML = nodes.map(function (n) {
+        return '<label class="ms-option"><input type="checkbox" value="' + escOpt(n) + '" /><span>' + escOpt(n) + '</span></label>';
       }).join('');
-      if (cur && nodes.indexOf(cur) !== -1) sel.value = cur;
+      paintProgress();
     }
 
     function applyEntrustFilters() {
       var editorKw = String((document.getElementById('qEditor') || {}).value || '').trim().toLowerCase();
-      var progress = String((document.getElementById('qProgress') || {}).value || '').trim();
       filteredEntrust = entrustData.filter(function (item) {
         if (editorKw) {
           var ed = String(item.editor || '').toLowerCase();
           if (ed.indexOf(editorKw) === -1) return false;
         }
-        if (progress) {
-          if (window.FlowStages && FlowStages.progressMatches) {
-            if (!FlowStages.progressMatches(item.progress, progress)) return false;
-          } else if (String(item.progress || '') !== progress) {
-            return false;
-          }
+        if (selectedProgress.length) {
+          var hit = selectedProgress.some(function (progress) {
+            if (window.FlowStages && FlowStages.progressMatches) {
+              return FlowStages.progressMatches(item.progress, progress);
+            }
+            return String(item.progress || '') === progress;
+          });
+          if (!hit) return false;
         }
         return true;
       });
@@ -340,9 +382,8 @@
 
     function resetEntrustFilters() {
       var ed = document.getElementById('qEditor');
-      var pg = document.getElementById('qProgress');
       if (ed) ed.value = '';
-      if (pg) pg.value = '';
+      selectedProgress = [];
       fillProgressOptions();
       filteredEntrust = entrustData.slice();
       renderTable();
@@ -398,6 +439,25 @@
     document.getElementById('qEditor').addEventListener('keydown', function (e) {
       if (e.key === 'Enter') applyEntrustFilters();
     });
+    (function bindProgressMulti() {
+      var drop = document.getElementById('qProgress');
+      var btn = document.getElementById('qProgressBtn');
+      var panel = document.getElementById('qProgressPanel');
+      if (!drop || !btn || !panel) return;
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        drop.classList.toggle('open');
+      });
+      panel.addEventListener('change', function () {
+        selectedProgress = [].slice.call(panel.querySelectorAll('input:checked')).map(function (box) {
+          return box.value;
+        });
+        paintProgress();
+      });
+      document.addEventListener('click', function (e) {
+        if (!drop.contains(e.target)) drop.classList.remove('open');
+      });
+    })();
 
     // 渲染日志时间轴：与报告记录抽屉同一套节点样式，末节点是当前节点
     (function renderLog() {
@@ -502,7 +562,7 @@
           wide: true,
           content: '<strong>需求逻辑：</strong>原「检测性质」一列口径含糊（历史值里混着「例行试验」这类检测类别，和登记字段对不上）。委托预览列表要一眼看出这一单属于哪类任务、走不走常规流程、急不急，因此取消「检测性质」，直接展示委托登记时已按字典维护的三项原值。<br>' +
             '<strong>展示规则：</strong>三列位于「业务员」与「编制人」之间，顺序为 <strong>任务类型 → 检测类型 → 优先等级</strong>。取值与委托登记同源字典：任务类型 = <code>lims_task_type</code>（电气（输配电类）/ 电气（低压电器类）/ 电气（电工电子产品类）/ 电气（抗震检测类）/ 材料（安全工器具类）/ 材料（电线电缆、金具、金属材料类））；检测类型 = <code>lims_detect_type</code>（常规 / 非常规，本次在字典里补齐「非常规」）；优先等级 = <code>lims_priority</code>（常规 / 加急）。<strong>没有值统一显示「/」</strong>，不留空单元格。<br>' +
-            '<strong>查询条件同步：</strong>查询区原「检测性质」文本框去掉，改为「检测类型」「优先等级」两个下拉（「任务类型」下拉原本就有），选项与字典一致；另增<strong>编制人</strong>（关键词文本）与<strong>委托进度</strong>（下拉，选项 = <code>FlowStages.visibleOrder()</code>，流程设置里关掉的结点不下发）。<br>' +
+            '<strong>查询条件同步：</strong>查询区原「检测性质」文本框去掉，改为「检测类型」「优先等级」两个下拉（「任务类型」下拉原本就有），选项与字典一致；另增<strong>编制人</strong>（关键词文本）与<strong>委托进度</strong>（多选下拉，选项 = <code>FlowStages.visibleOrder()</code>，流程设置里关掉的结点不下发）；已去掉「付款单位」筛选。<br>' +
             '<strong>交互逻辑：</strong>三列都纳入本页「列配置」面板，可拖拽排序、可开关是否展示；横向滚动时前两列（序号、委托编号）与最后一列（操作）保持冻结；列数增加后表格最小宽度相应加宽，避免列被压扁。<br>' +
             '<strong>报告 / 操作：</strong>「报告」列为独立列（有报告显示按钮，无报告为「-」）；「操作」列仅「手机签署链接」。「样品名称」后固定「样品大类」列（纳入列配置），查询区同步提供「样品大类」筛选；查询条件按页记忆（切走再回来仍回填）。',
           tag: '列表列'
@@ -521,10 +581,10 @@
           id: 'pv-filter-progress',
           selector: '[data-annotate="pv-filter-progress"]',
           position: 'bottom-left',
-          title: '委托进度筛选',
-          content: '<strong>需求逻辑：</strong>按当前停靠节点筛委托；流程设置关掉的结点不能出现在筛选项里。<br>' +
-            '<strong>展示规则：</strong>下拉选项来自 <code>FlowStages.visibleOrder()</code>（完整 18 步去掉隐藏结点）；空选项表示不限。<br>' +
-            '<strong>交互逻辑：</strong>点「查询」按标准节点匹配（含历史别名如「样品发放」→「样品发样」）；隐藏结点变更后刷新本页下拉即更新。',
+          title: '委托进度筛选（多选）',
+          content: '<strong>需求逻辑：</strong>按当前停靠节点筛委托，可一次勾多个进度；流程设置关掉的结点不能出现在筛选项里。<br>' +
+            '<strong>展示规则：</strong>勾选下拉，选项来自 <code>FlowStages.visibleOrder()</code>；未选表示不限；触发器展示已选节点名（顿号拼接）。<br>' +
+            '<strong>交互逻辑：</strong>点「查询」时命中任一已选节点即保留（含历史别名匹配）；「重置」清空勾选。',
           tag: '委托预览'
         },
         {
