@@ -64,6 +64,7 @@
     </section>
   </div>
   <script src="js/tab-bar.js"></script>
+  <script src="js/entrust-field-config.js"></script>
   <script src="js/sample-data-store.js"></script>
   <script src="js/sample-spec-ui.js"></script>
   <script src="js/flow-stages.js"></script>
@@ -170,6 +171,9 @@
       ['样品检测总价(元)', M.totalPrice], ['实际费用(元)', M.actualFee], ['折扣率(%)', M.discount],
       ['付款方式', M.payMethod], ['付款单位', M.payer], ['业务备注', M.feeRemark]
     ]);
+    if (window.EntrustFieldConfig && EntrustFieldConfig.applyDomVisibility) {
+      EntrustFieldConfig.applyDomVisibility();
+    }
   }
 
   /* ===== 收样信息：先看真实收样提交记录，缺记录时按本单样品补历史 mock ===== */

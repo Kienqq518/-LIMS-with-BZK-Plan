@@ -171,6 +171,7 @@
   </div>
 
   <script src="js/tab-bar.js"></script>
+  <script src="js/entrust-field-config.js"></script>
   <script src="js/prototype-annotation.js"></script>
   <script src="js/sample-data-store.js"></script>
   <script src="js/sample-spec-ui.js"></script>
@@ -388,6 +389,9 @@
       ]);
       var fd = di('entrustFileDate');
       if (fd) fd.textContent = r.acceptDate;   // 委托书生成时间 = 委托受理日期
+      if (window.EntrustFieldConfig && EntrustFieldConfig.applyDomVisibility) {
+        EntrustFieldConfig.applyDomVisibility();
+      }
     }
 
     /** 试验信息：把本单各样品的试验项汇成一张表，备注写所属样品；确认环节尚未分发，状态统一未领样 */

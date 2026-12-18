@@ -62,8 +62,56 @@
   var table = null, cols = [], order = [], hidden = {}, panel = null, applying = false;
   var tbodyObs = null, docObs = null, listenersBound = false, rebindTimer = null;
   var quietUntil = 0;
+  /** 因「业务流程配置」未启用而强制藏起的列 key（与用户手动关列区分） */
+  var fieldBlockedKeys = {};
   function hush(ms) { quietUntil = Date.now() + (ms || 200); }
   function isQuiet() { return applying || Date.now() < quietUntil; }
+
+  function disabledTableLabels() {
+    if (global.EntrustFieldConfig && typeof global.EntrustFieldConfig.disabledTableLabels === 'function') {
+      return global.EntrustFieldConfig.disabledTableLabels() || {};
+    }
+    // 未引入 entrust-field-config 时：读同一 localStorage；默认业务负责人未启用
+    var labels = { '业务员': true, '业务负责人': true };
+    try {
+      var raw = global.localStorage && global.localStorage.getItem('lims.fieldConfig');
+      if (!raw) return labels;
+      var sections = JSON.parse(raw);
+      var salesman = null;
+      (sections || []).forEach(function (sec) {
+        (sec.fields || []).forEach(function (f) {
+          if (f && f.id === 'salesman') salesman = f;
+        });
+      });
+      if (salesman && salesman.checked) return {};
+      if (salesman) {
+        if (salesman.label) labels[String(salesman.label)] = true;
+        if (salesman.placeholder) labels[String(salesman.placeholder)] = true;
+      }
+      return labels;
+    } catch (e) {
+      return labels;
+    }
+  }
+
+  function enforceFieldConfigHides() {
+    var blocked = disabledTableLabels();
+    var next = {};
+    cols.forEach(function (c) {
+      if (c && c.label && blocked[c.label]) {
+        next[c.key] = true;
+        hidden[c.key] = true;
+      }
+    });
+    Object.keys(fieldBlockedKeys).forEach(function (k) {
+      if (!next[k]) delete hidden[k];
+    });
+    fieldBlockedKeys = next;
+  }
+
+  function isFieldConfigBlockedKey(k) {
+    return !!fieldBlockedKeys[k];
+  }
 
   /* ===== 固定列（横向滚动不动、列配置里不可隐藏 / 不可调序） =====
    * 按列名认，不按位置认：以前是「可见列的头两列 + 末列」，
@@ -255,6 +303,8 @@
       var k = keyOfLabel(lb);
       if (k) delete hidden[k];
     });
+    // 业务流程配置未启用的字段（如业务负责人）强制藏列，且不出现在列配置面板
+    enforceFieldConfigHides();
     order = enforcePins(order);
     // 先按内容量宽再隐藏：display:none + width:100% 时 Chrome 会把余量灌进「操作」，
     // 其它列被挤成 0，名单上只剩「去签发」（报告签发隐藏合同编号即如此）。
@@ -530,7 +580,9 @@
   function renderList(kw) {
     var host = panel.querySelector('#cc-list');
     var q = (kw || '').trim().toLowerCase();
+    enforceFieldConfigHides();
     var html = order.filter(function (k) {
+      if (isFieldConfigBlockedKey(k)) return false;
       var c = colOf(k);
       return !q || (c && c.label.toLowerCase().indexOf(q) >= 0);
     }).map(function (k) {

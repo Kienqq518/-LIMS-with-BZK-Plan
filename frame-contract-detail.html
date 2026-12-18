@@ -95,6 +95,7 @@
   </div>
 
   <script src="js/tab-bar.js"></script>
+  <script src="js/entrust-field-config.js"></script>
   <script src="js/sample-data-store.js"></script>
   <script src="js/sample-spec-ui.js"></script>
   <script src="js/flow-stages.js"></script>
@@ -131,6 +132,9 @@
           '<td>' + item.invoice + '</td><td>' + item.payment + '</td><td>' + item.salesman + '</td>' +
           '<td>' + report + '</td></tr>';
       }).join('');
+      if (window.EntrustFieldConfig && EntrustFieldConfig.applyDomVisibility) {
+        EntrustFieldConfig.applyDomVisibility();
+      }
     })();
   </script>
   <script src="js/current-user.js?v=3" defer></script>

@@ -229,6 +229,81 @@
     return getBoundFieldByDictType(sections, dictType, null);
   }
 
+  /** 字段是否启用（勾选）。缺省取默认配置。 */
+  function isEnabled(id) {
+    var f = findField(load(), id);
+    return !!(f && f.checked);
+  }
+
+  /**
+   * 未启用字段在列表/列配置里应对应隐藏的表头文案。
+   * 业务负责人默认关闭；开启后返回空对象。
+   */
+  function disabledTableLabels() {
+    var labels = {};
+    var salesman = findField(load(), 'salesman');
+    if (!salesman || !salesman.checked) {
+      labels['业务员'] = true;
+      labels['业务负责人'] = true;
+      if (salesman) {
+        if (salesman.label) labels[String(salesman.label)] = true;
+        if (salesman.placeholder) labels[String(salesman.placeholder)] = true;
+      }
+    }
+    return labels;
+  }
+
+  function labelText(el) {
+    return String((el && el.textContent) || '').replace(/\*/g, '').replace(/\s+/g, ' ').trim();
+  }
+
+  /** 表单 / 详情表：按未启用字段藏掉对应表单项或「标签+值」格 */
+  function applyDomVisibility(root) {
+    root = root || global.document;
+    if (!root || !root.querySelectorAll) return;
+    var blocked = disabledTableLabels();
+    var keys = Object.keys(blocked);
+    if (!keys.length) return;
+
+    [].forEach.call(root.querySelectorAll('.form-item'), function (item) {
+      var t = labelText(item.querySelector('label'));
+      if (t && blocked[t]) item.style.display = 'none';
+    });
+
+    [].forEach.call(root.querySelectorAll('td.lbl'), function (el) {
+      var t = labelText(el);
+      if (!t || !blocked[t]) return;
+      el.style.display = 'none';
+      if (el.nextElementSibling) el.nextElementSibling.style.display = 'none';
+    });
+
+    [].forEach.call(root.querySelectorAll('th'), function (el) {
+      var t = labelText(el);
+      if (!t || !blocked[t]) return;
+      var table = el.closest && el.closest('table');
+      var idx = el.cellIndex;
+      if (!table || idx < 0) {
+        el.style.display = 'none';
+        return;
+      }
+      [].forEach.call(table.querySelectorAll('tr'), function (tr) {
+        if (tr.cells[idx]) tr.cells[idx].style.display = 'none';
+      });
+    });
+  }
+
+  function bootDomVisibility() {
+    applyDomVisibility(global.document);
+  }
+
+  if (global.document) {
+    if (global.document.readyState === 'loading') {
+      global.document.addEventListener('DOMContentLoaded', bootDomVisibility);
+    } else {
+      global.setTimeout(bootDomVisibility, 0);
+    }
+  }
+
   global.EntrustFieldConfig = {
     STORAGE_KEY: STORAGE_KEY,
     syncWithDefaults: syncWithDefaults,
@@ -239,6 +314,9 @@
     save: save,
     reset: reset,
     findField: findField,
+    isEnabled: isEnabled,
+    disabledTableLabels: disabledTableLabels,
+    applyDomVisibility: applyDomVisibility,
     getBoundFieldByDictType: getBoundFieldByDictType,
     getFieldByDictType: getFieldByDictType,
     syncBoundDictNames: syncBoundDictNames,
