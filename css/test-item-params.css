@@ -116,7 +116,8 @@
    （与 .pm-mapsw 的 margin-bottom 折叠取大值，不会叠加） */
 .pm-grid + .pm-grid { margin-top: 16px; }
 .pm-fi { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.pm-fi.pm-wide { grid-column: 1 / -1; }
+.pm-fi.pm-wide,
+.pm-vis-inline.pm-wide { grid-column: 1 / -1; }
 .pm-lab { flex: 0 0 auto; font-size: 13px; color: #475569; text-align: right; white-space: nowrap; }
 .pm-lab.req::before { content: '*'; color: #ef4444; margin-right: 2px; }
 .pm-ctl { flex: 1 1 auto; min-width: 0; }
@@ -603,20 +604,27 @@
 /* 显示条件：自变量 / 对比 / 目标值 同一行 */
 .pm-vis-modal .pm-vis-inline {
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: 10px;
   flex-wrap: wrap;
+  /* 覆盖 .pm-fi 横向 label+ctl 布局，本行每项自带上下 title/控件 */
+  flex-direction: row;
 }
 .pm-vis-modal .pm-vis-field {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 4px;
   min-width: 0;
+  flex: 0 0 auto;
 }
 .pm-vis-modal .pm-vis-field > .pm-lab {
   font-size: 12px;
   color: #64748b;
   white-space: nowrap;
+  text-align: left; /* 覆盖全局 .pm-lab 右对齐 */
+  width: auto;
+  align-self: flex-start;
 }
 .pm-vis-modal .pm-vis-field > select {
   min-width: 120px;

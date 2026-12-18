@@ -713,7 +713,7 @@
         return '<option value="' + esc(o) + '"' + (o === curVal ? ' selected' : '') + '>' + esc(o) + '</option>';
       }).join('') + '</select>';
     var condRow = d.visibility === 'when' ? (
-      '<div class="pm-fi pm-wide pm-vis-inline">' +
+      '<div class="pm-wide pm-vis-inline">' +
         '<span class="pm-vis-field"><span class="pm-lab req">自变量</span>' +
           '<select onchange="TIDM.visSet(\'source\',this.value)">' + srcOpts.join('') + '</select></span>' +
         '<span class="pm-vis-field"><span class="pm-lab">对比</span>' +
