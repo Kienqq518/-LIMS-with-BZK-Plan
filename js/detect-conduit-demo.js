@@ -346,8 +346,11 @@
     if (st.mode === 'omit') return '';
     var val = row[p.key] != null ? row[p.key] : (p.defVal || '');
     var refreshKeys = { compare: 1, fluid: 1, temp: 1 };
+    var reqMark = (p.required !== false && isParamVisible(p, values))
+      ? '<span class="dens-req">*</span> '
+      : '';
     var html = '<div class="dens-field" data-key="' + esc(p.key) + '">';
-    html += '<label class="dens-field-lab">' + esc(fieldLabel(p)) + '：</label>';
+    html += '<label class="dens-field-lab">' + reqMark + esc(fieldLabel(p)) + '：</label>';
     if (p.type === '下拉选项') {
       html += '<select class="dens-ctl" data-dens-field="' + esc(p.key) + '"' +
         (refreshKeys[p.key] ? ' onchange="DetectConduitDemo.refreshEditForm(this)"' : '') + '>';
