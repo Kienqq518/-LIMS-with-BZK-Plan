@@ -243,6 +243,19 @@
       hasSubItems: false, subItems: [],
       makeSample: true, sampleSegments: 1, segFlag: true, specimenQty: 1, specimenCode: '',
       coreMode: '整缆'
+    },
+    /* 第一种配法：试样数量=端数 → 检测页多行；测量参数只配一套 */
+    '线缆成组直流电阻试验': {
+      code: 'jdxcz', fee: '120', quality: '',
+      categories: ['例行试验'],
+      basis: [{ std: 'DLT 1476-2023 电力安全工器具预防性试验规程', clause: '5.2.3.3 / 5.1.9.3.1 表16' }],
+      deviceMode: '设备', devices: [],
+      process: '采用电流—电压表法（直流电压降法），试验电流≥30A。环境 5℃~35℃、电缆温平衡后：每次取两个接线鼻，拉直测长度与直流电阻，算每米电阻；按端换行逐对测完。\n第一种配置：试样数量=端数（常见 3：接地端－A/B/C），检测页一行一端。',
+      req: '各端每米直流电阻均小于表16对应截面限值（试验电流≥30A）',
+      remark: '第一种：试样数量驱动多行；第二种才是试样数量=1、一行塞齐多端参数',
+      hasSubItems: false, subItems: [],
+      makeSample: true, sampleSegments: 1, segFlag: true, specimenQty: 3, specimenCode: '',
+      coreMode: ''
     }
   };
   /* 线上偶发无空格写法，别名到同一份种子 */
@@ -278,7 +291,9 @@
     '热变形试验': 'rbx', '压扁试验': 'yb', '落锤冲击': 'lc', '密度测量': 'mdcl',
     '颜色外观检查': 'yswg', '尺寸检查': 'cc', '维卡软化温度': 'wkrh',
     '密度比表面积': 'mdbmj', '标准稠度用水量': 'bzcdysl', '凝结时间': 'njsj',
-    '安定性': 'adx', '胶砂强度': 'jsq'
+    '安定性': 'adx', '胶砂强度': 'jsq',
+    '线缆成组直流电阻试验': 'jdxcz', '外观检查': 'wgjc',
+    '接地操作杆工频耐压试验': 'jdcgzgy', '接地操作杆直流耐压试验': 'jdcgzzl'
   };
   function genTestCode(name, taken) {
     var base = CODE_BY_NAME[String(name || '').trim()];
@@ -370,6 +385,11 @@
       if (!hit || !base.basis.length) base.basis = [{ std: t.basis || '', clause: '' }];
       if (!hit && t.req) base.req = t.req;
       if (t.price != null) base.fee = String(t.price);
+      /* 列表种子 qty ↔ 试验信息「试样数量」：第一种多行配法靠这里驱动检测页行数 */
+      if (t.qty != null && t.qty !== '') {
+        var q = parseInt(t.qty, 10);
+        if (!isNaN(q) && q >= 1) base.specimenQty = q;
+      }
       base.enabled = t.on !== false;
     } else {
       base.enabled = true;

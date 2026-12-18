@@ -117,6 +117,13 @@
       preset: ['导体假设直径d_L(mm)', '线缆成缆系数K', '屏蔽总厚度t_s_total(mm)', '金属屏蔽层直径增量Δd_S(mm)',
         '绝缘标称厚度t_in(mm)', '内衬层厚度系数t_B(mm)', '附加垫层直径增量ΔD_pad(mm)'],
       nominal: ['钢带铠装标称厚度t_b(mm)', '钢带铠装最大允许间隙率(%)', '外护套标称厚度t_os(mm)']
+    },
+    /* DL/T 1476 成组直流电阻·第一种：一套测量参数；多端靠试样数量展开行 */
+    '线缆成组直流电阻试验': {
+      measured: ['线鼻对', '电缆长度L(m)', '直流电阻R(mΩ)'],
+      computed: ['每米电阻r(mΩ/m)'],
+      preset: ['试验电流I(A)'],
+      nominal: ['每米直流电阻限值r_lim(mΩ/m)']
     }
   };
   PARAM_POOL['非金属护套老化前的机械性能试验'] = PARAM_POOL['非金属护套老化前机械性能'];
@@ -311,6 +318,12 @@
         mappingOn: false, fixedValue: '', rows: [] },
       { name: '锤头型号d', symbol: '', unit: '', show: true, sort: 3, remark: '',
         mappingOn: false, fixedValue: '', rows: [] }
+    ],
+    /* DL/T 1476 表16：试验电流 ≥30A */
+    '线缆成组直流电阻试验': [
+      { name: '试验电流', symbol: 'I', unit: 'A', show: true, sort: 1,
+        remark: 'DL/T 1476 表16：试验电流 ≥30A；环境 5℃~35℃、电缆温平衡后测量',
+        mappingOn: false, fixedValue: '30', rows: [] }
     ],
     /* 线上 YJV「结构尺寸检查— 非金属护套」控制参数 */
     '结构尺寸检查— 非金属护套': [

@@ -225,6 +225,17 @@
       times: 10
     })
   ] }];
+  /* DL/T 1476 线缆成组直流电阻·第一种配法：测量参数只配一套；
+   * 多端靠试验信息「试样数量」展开检测行（每行换线鼻对），不要再配 线鼻对1..N */
+  SEED_M['线缆成组直流电阻试验'] = [{ sub: '', params: [
+    P1('线鼻对', 'jdx_pair', {
+      type: '下拉选项',
+      options: ['接地端－A', '接地端－B', '接地端－C', '接地端－汇流夹', 'A－B', 'B－C', 'A－C'],
+      defVal: '接地端－A', unit: ''
+    }),
+    P1('电缆长度', 'jdx_L', { symbol: 'L', unit: 'm', round: mkRound('四舍六入五成双', 2) }),
+    P1('直流电阻', 'jdx_R', { symbol: 'R', unit: 'mΩ', round: mkRound('四舍六入五成双', 2) })
+  ] }];
   /** 铜带搭盖率：引用公式库 F-004，按节距 n 映射实测宽度/搭盖宽度 */
   function overlapRateExpr(n, testName) {
     return {
@@ -450,6 +461,21 @@
       expr: { binding: '计算参数层级', formula: '(L(mm)-L₀(mm))/L₀(mm)*100' }, round: mkRound('四舍六入五成双', 1) }),
     C1('断裂伸长率中间值', 'lhjx_ins_eps_med', { symbol: 'ε_med', unit: '%', bind: '试验', calcType: '汇总统计型',
       stat: { kind: '中间值', sources: ['断裂伸长率ε(%)'], source: '断裂伸长率ε(%)' }, round: mkRound('四舍六入五成双', 1) })
+  ] }];
+  /* 每行试样各自算 r = R/L；判定绑试样级，各端一行一判 */
+  SEED_C['线缆成组直流电阻试验'] = [{ sub: '', params: [
+    C1('每米电阻', 'jdx_rm', {
+      symbol: 'r', unit: 'mΩ/m', bind: '试样', calcType: '算术表达式型',
+      expr: {
+        binding: '计算参数层级',
+        formula: 'R(mΩ)/L(m)',
+        mapping: {
+          R: { targetTest: '线缆成组直流电阻试验', targetKind: '实测值', targetName: '直流电阻(mΩ)', status: '已映射' },
+          L: { targetTest: '线缆成组直流电阻试验', targetKind: '实测值', targetName: '电缆长度(m)', status: '已映射' }
+        }
+      },
+      round: mkRound('四舍六入五成双', 2)
+    })
   ] }];
   function C1(name, code, o) {
     var r = { name: name, code: code, symbol: '', unit: '', bind: '试验', calcType: '汇总统计型',

@@ -3,7 +3,7 @@
  * STORAGE_KEY 升版本后浏览器才会吃到新种子。
  */
 (function (global) {
-  var STORAGE_KEY = 'lims-sample-ledger-v10';
+  var STORAGE_KEY = 'lims-sample-ledger-v12';
   var QUERY_KEY = 'lims-sample-ledger-query-v4';
 
   var TASK_STEPS = [
@@ -278,23 +278,31 @@
     },
     {
       sampleNo: 'SC2026/0399-01', code: 'SC2026/0399', name: '携带型短路接地线', alias: '接地线',
-      customer: '杭州数蚕智能科技有限公司', spec: '10kV', model: '携带型短路接地线', mark: '10kV',
-      status: '待收样', taskStep: 7, taskType: '材料（安全工具器类）',
+      customer: '杭州数蚕智能科技有限公司', spec: '10kV · 25mm²', model: '组合式', mark: '10kV',
+      leafId: 'groundwire', standard: 'DLT 1476-2023',
+      status: '在检', taskStep: 8, taskType: '材料（安全工器具类）',
       recheckAt: '', returnApplied: false, afterReturn: '',
       receiver: '赵工', receivedAt: '2026-11-26', orderDate: '2026-11-26', due: '2026-12-20',
-      qty: '2 组', category: '委托试验', plant: '杭工', plantAddr: '杭州市余杭区工一路 8 号',
+      qty: '1 组', category: '委托试验', plant: '杭工', plantAddr: '杭州市余杭区工一路 8 号',
       manufacturer: '杭工', manufacturerAddr: '杭州市余杭区工一路 8 号',
       place: '样品库 A-02', resultAt: '',
       sender: '林客户', senderPhone: '13800009900', sendWay: '送样', receiveStatus: '完好',
       contact: '林客户', phone: '13800009900',
       photos: ['外观正面'],
       reportNo: '', reportStatus: '',
-      tests: [tWait(RES, '王工'), tWait(APP, '王工')],
+      tests: [
+        tWait('外观检查', '王工', '已完成', 'SC2026/0399-01-01'),
+        tWait('线缆成组直流电阻试验', '王工', '检测中', 'SC2026/0399-01-01、-02、-03',
+          '第一种：试样数量=3（端数）→ 检测页 3 行'),
+        tWait('接地操作杆工频耐压试验', '王工', '未开始', 'SC2026/0399-01-04、-05、-06')
+      ],
       ledger: buildLedger([
         done('委托登记', '李工', '2026-11-26 09:20', '业务室', '委托已受理'),
         done('收样', '赵工', '2026-11-26 10:30', '收样台', '到样完好'),
         done('发样', '赵工', '2026-11-27 09:10', '样品库 A-02', '样品库发给实验室'),
-        doing('试样分发', '周主任', '2026-11-27 10:00', '试样分发台', '待分发给检测员')
+        done('试样分发', '周主任', '2026-11-27 10:00', '试样分发台', '成组电阻 + 操作杆耐压已分发'),
+        done('领样', '王工', '2026-11-28 08:40', '检测室 2', '领取成组电阻 3 个端试样', { specimen: 'SC2026/0399-01-01、-02、-03' }),
+        doing('检测', '王工', '2026-11-28 09:10', '检测室 2', '成组直流电阻：试样数量=3，一行一端录入中')
       ], '')
     }
   ];

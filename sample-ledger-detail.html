@@ -418,7 +418,8 @@
                 '<th>试验项</th><th>检测依据</th><th data-annotate="ledger-specimen">试样编码</th><th>检测员</th><th data-annotate="ledger-test-state">检测状态</th><th data-annotate="ledger-test-result">检测结论</th><th>完成时间</th>' +
               '</tr></thead><tbody>' +
               s.tests.map(function (t, ti) {
-                var std = /电缆/.test(s.name) ? 'GB/T 12706.2-2020' : 'DL/T 976-2017';
+                var std = s.standard || (/电缆/.test(s.name) ? 'GB/T 12706.2-2020'
+                  : (/接地线|保安线/.test(s.name) ? 'DL/T 1476-2023' : 'DL/T 976-2017'));
                 var spec = L.testSpecimen(s, t);
                 return '<tr data-tp-row="' + ti + '"><td>' + esc(t.name) + '</td><td>' + esc(std) + '</td>' +
                   '<td class="mono-num">' + esc(spec || '—') + '</td><td>' + esc(t.owner) + '</td><td>' + testState(t) + '</td>' +
