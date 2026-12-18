@@ -340,25 +340,11 @@
       html += '</div>';
     });
 
-    CALCS.forEach(function (p) {
-      var st = entryParamState(p, values, 'c');
-      if (st.mode === 'omit') return;
-      var val = st.mode === 'muted' ? '/' : (row[p.key] != null ? row[p.key] : (p.defVal || ''));
-      html += '<div class="flex items-center gap-3">';
-      html += '<label class="w-40 flex-shrink-0 text-right text-slate-500">' + esc(colLabel(p)) + '</label>';
-      if (st.mode === 'muted') {
-        html += '<div class="flex-1 rounded border border-slate-200 bg-slate-100 px-3 py-1.5 text-slate-400 density-muted">/</div>';
-      } else {
-        html += '<input class="flex-1 rounded border border-slate-300 px-3 py-1.5 bg-slate-50" value="' + esc(val) + '" readonly />';
-      }
-      html += '</div>';
-    });
-
+    /* 对齐真实系统：录入弹窗只展示测量值 + 结论，不展示计算值 */
     html += '<div class="flex items-center gap-3"><label class="w-40 flex-shrink-0 text-right text-slate-500">结论</label>' +
       '<select class="flex-1 rounded border border-slate-300 px-3 py-1.5" data-dens-field="concl">' +
       '<option' + (row.concl === '合格' ? ' selected' : '') + '>合格</option>' +
       '<option' + (row.concl === '不合格' ? ' selected' : '') + '>不合格</option></select></div>';
-    html += '<p class="mt-2 text-xs text-slate-500">切换「' + esc(COMPARE_KEY) + '」后，隐藏分支实测项不展示；对应计算列置灰「/」、不参与计算。</p>';
     return html;
   }
 
