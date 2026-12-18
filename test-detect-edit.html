@@ -242,7 +242,57 @@
       border-color: #3b82f6;
       box-shadow: 0 0 0 2px rgba(59, 130, 246, .15);
     }
-    #rowEditDialog.row-edit-wide { width: 640px; max-width: 96vw; }
+    #rowEditDialog.row-edit-wide { width: 780px; max-width: 96vw; }
+    .dens-form { display: flex; flex-direction: column; gap: 0; }
+    .dens-sec {
+      display: grid;
+      grid-template-columns: 72px 1fr;
+      gap: 12px;
+      padding: 14px 0;
+      border-bottom: 1px solid #eef2f6;
+    }
+    .dens-sec-last { border-bottom: 0; padding-bottom: 0; }
+    .dens-sec-lab {
+      font-size: 13px;
+      font-weight: 600;
+      color: #334155;
+      padding-top: 4px;
+      line-height: 1.4;
+    }
+    .dens-sec-body { min-width: 0; }
+    .dens-sample {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 10px 14px;
+    }
+    .dens-sample-row { display: flex; gap: 4px; font-size: 13px; line-height: 1.7; color: #334155; }
+    .dens-sample-row .dens-k { color: #64748b; flex-shrink: 0; }
+    .dens-sample-row.dens-muted-line { margin-top: 2px; color: #64748b; font-size: 12px; }
+    .dens-measure-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px 16px;
+    }
+    .dens-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .dens-field-wide { grid-column: 1 / -1; }
+    .dens-field-lab { font-size: 13px; color: #475569; }
+    .dens-ctl {
+      width: 100%;
+      border: 1px solid #d0d7de;
+      border-radius: 4px;
+      padding: 7px 10px;
+      font-size: 13px;
+      color: #1e293b;
+      background: #fff;
+      box-sizing: border-box;
+    }
+    .dens-ctl:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 2px rgba(59,130,246,.15); }
+    .dens-ctl-ro { background: #f1f5f9; color: #64748b; cursor: default; }
+    @media (max-width: 640px) {
+      .dens-sec { grid-template-columns: 1fr; gap: 8px; }
+      .dens-measure-grid { grid-template-columns: 1fr; }
+    }
 
     .status-done {
       display: inline-flex;
@@ -449,7 +499,7 @@
       <div class="space-y-3 px-5 py-4 text-sm max-h-[70vh] overflow-y-auto" id="rowEditBody"></div>
       <div class="flex justify-end gap-2 border-t border-slate-100 px-5 py-3">
         <button onclick="closeRowEdit()" class="rounded border border-slate-300 px-4 py-1.5 text-sm">取消</button>
-        <button onclick="saveRowEdit()" class="rounded bg-blue-600 px-4 py-1.5 text-sm text-white">保存</button>
+        <button onclick="saveRowEdit()" id="rowEditSaveBtn" class="rounded bg-blue-600 px-4 py-1.5 text-sm text-white">保存</button>
       </div>
     </div>
   </div>
@@ -869,15 +919,19 @@
 
     function openRowEdit(sampleName, groupTitle, rowIndex) {
       _rowEditCtx = { sampleName: sampleName, groupTitle: groupTitle, rowIndex: rowIndex == null ? 0 : rowIndex };
-      document.getElementById('rowEditTitle').textContent = '编辑 · ' + sampleName + ' / ' + groupTitle;
       var dialog = document.getElementById('rowEditDialog');
+      var saveBtn = document.getElementById('rowEditSaveBtn');
       var isDensity = groupTitle === '密度测量' && window.DetectConduitDemo;
       if (dialog) dialog.classList.toggle('row-edit-wide', !!isDensity);
+      if (saveBtn) saveBtn.textContent = isDensity ? '确定' : '保存';
       if (isDensity) {
         var g = DetectConduitDemo.findDensityGroup(pageData);
         var row = g && g.densityRows[_rowEditCtx.rowIndex];
+        document.getElementById('rowEditTitle').textContent =
+          '实壁类塑料电缆导管_直管 - 密度测量-' + entrustCode.replace('/', '');
         document.getElementById('rowEditBody').innerHTML = DetectConduitDemo.renderDensityEditForm(row || g.densityRows[0]);
       } else {
+        document.getElementById('rowEditTitle').textContent = '编辑 · ' + sampleName + ' / ' + groupTitle;
         document.getElementById('rowEditBody').innerHTML =
           '<div class="flex items-center gap-3"><label class="w-24 text-right text-slate-500">试样编号</label><input class="flex-1 rounded border border-slate-300 px-3 py-1.5" value="' + buildSpecimenId(entrustCode, '01', 1, 1) + '" readonly /></div>' +
           '<div class="flex items-center gap-3"><label class="w-24 text-right text-slate-500">试验值</label><input class="flex-1 rounded border border-slate-300 px-3 py-1.5" value="10" /></div>' +
@@ -1686,9 +1740,9 @@
           position: 'bottom-right',
           title: '编辑检测数据（单条试验记录）',
           wide: true,
-          content: '<strong>需求逻辑：</strong>批量录入之外，还要能只改某一条试样的数据（复测、笔误修正），改动要保留可追溯痕迹。<br>' +
-          '<strong>展示规则：</strong>标题为「编辑 · 样品名 / 试验项」；弹窗只录测量值与结论，<strong>不展示计算值</strong>（计算列仍在表格中按条件置灰「/」）。<br>' +
-          '<strong>交互逻辑：</strong>「保存」写回该条记录并刷新表格与判定；「取消」丢弃改动。',
+          content: '<strong>需求逻辑：</strong>批量录入之外，还要能只改某一条试样的数据（复测、笔误修正）。<br>' +
+          '<strong>展示规则：</strong>密度弹窗分区：样品信息 / 预设值 / 测量值 / 结论；<strong>不展示计算值</strong>。预设「浸渍液密度」随类型×温度组合映射回填。<br>' +
+          '<strong>交互逻辑：</strong>切换「对比」后仅刷新测量值区显隐；「确定」写回并刷新表格。',
           tag: '试验检测'
         },
         {
@@ -1698,7 +1752,7 @@
           title: '密度测量 · 显示条件交互',
           wide: true,
           content: '<strong>需求逻辑：</strong>GB/T 1033.1 浸渍法下，试样密度相对浸渍液不同时，录入参数与计算公式不同。<br>' +
-            '<strong>展示规则：</strong>表头列取两套分支并集；行内切换「对比」后：不满足的实测格「—」，不满足的计算格置灰「/」。行编辑弹窗只展示测量值 + 结论，不展示计算值。<br>' +
+            '<strong>展示规则：</strong>表格列取两套分支并集；切换「对比」后实测「—」、计算「/」。录入弹窗按真实系统分区，不含计算值。<br>' +
             '<strong>交互逻辑：</strong>与样品数据「显示条件」同契约（entryParamState：active / muted / omit）。',
           tag: '密度'
         },

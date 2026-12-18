@@ -74,11 +74,38 @@
   MEASURES.forEach(normVis);
   CALCS.forEach(normVis);
 
+  /* 浸渍液密度组合映射（对齐 SEED_CTRL 密度测量） */
+  var RHO_IL_MAP = {
+    '水|23': '0.9975',
+    '水|27': '0.9965',
+    '乙醇|23': '0.7860',
+    '乙醇|27': '0.7831'
+  };
+
+  var SAMPLE_INFO = {
+    name: '实壁类塑料电缆导管_直管',
+    model: 'PVC-C（氯化聚氯乙烯实壁导管）',
+    spec: 'SN8、6000mm、70mm、3.5mm'
+  };
+
   function colLabel(p) {
     var s = p.name;
     if (p.symbol) s += ' ' + p.symbol;
     if (p.unit) s += '/' + p.unit;
     return s;
+  }
+
+  function fieldLabel(p) {
+    var s = p.name;
+    if (p.unit) s += ' (' + p.unit + ')';
+    else if (p.symbol) s += ' (' + p.symbol + ')';
+    return s;
+  }
+
+  function resolveRhoIL(row) {
+    var fluid = row.fluid || '水';
+    var temp = String(row.temp != null ? row.temp : '23');
+    return RHO_IL_MAP[fluid + '|' + temp] || '/';
   }
 
   function valuesFromRow(row) {
@@ -314,54 +341,86 @@
     g.densityRows[rowIndex][key] = el.value;
   }
 
+  function measureControl(p, row, values) {
+    var st = entryParamState(p, values, 'm');
+    if (st.mode === 'omit') return '';
+    var val = row[p.key] != null ? row[p.key] : (p.defVal || '');
+    var refreshKeys = { compare: 1, fluid: 1, temp: 1 };
+    var html = '<div class="dens-field" data-key="' + esc(p.key) + '">';
+    html += '<label class="dens-field-lab">' + esc(fieldLabel(p)) + '：</label>';
+    if (p.type === '下拉选项') {
+      html += '<select class="dens-ctl" data-dens-field="' + esc(p.key) + '"' +
+        (refreshKeys[p.key] ? ' onchange="DetectConduitDemo.refreshEditForm(this)"' : '') + '>';
+      (p.options || []).forEach(function (o) {
+        html += '<option value="' + esc(o) + '"' + (o === val ? ' selected' : '') + '>' + esc(o) + '</option>';
+      });
+      html += '</select>';
+    } else {
+      html += '<input class="dens-ctl" data-dens-field="' + esc(p.key) + '" value="' + esc(val) + '" placeholder="请输入数字" />';
+    }
+    html += '</div>';
+    return html;
+  }
+
+  /** 对齐真实系统分区：样品信息 / 预设值 / 测量值 / 结论（不展示计算值） */
   function renderDensityEditForm(row) {
     var values = valuesFromRow(row);
-    var html = '';
-    html += '<div class="flex items-center gap-3"><label class="w-40 flex-shrink-0 text-right text-slate-500">试样编号</label>' +
-      '<input class="flex-1 rounded border border-slate-300 px-3 py-1.5 bg-slate-50" value="' + esc(row.specimen) + '" readonly /></div>';
+    var rhoIL = resolveRhoIL(row);
+    var html = '<div class="dens-form">';
 
-    MEASURES.forEach(function (p) {
-      var st = entryParamState(p, values, 'm');
-      if (st.mode === 'omit') return;
-      var val = row[p.key] != null ? row[p.key] : (p.defVal || '');
-      var req = p.required ? '<span class="text-red-500">*</span> ' : '';
-      html += '<div class="flex items-center gap-3 dens-edit-row" data-key="' + esc(p.key) + '">';
-      html += '<label class="w-40 flex-shrink-0 text-right text-slate-500">' + req + esc(colLabel(p)) + '</label>';
-      if (p.type === '下拉选项') {
-        html += '<select class="flex-1 rounded border border-slate-300 px-3 py-1.5" data-dens-field="' + esc(p.key) + '"' +
-          (p.key === 'compare' ? ' onchange="DetectConduitDemo.refreshEditForm(this)"' : '') + '>';
-        (p.options || []).forEach(function (o) {
-          html += '<option value="' + esc(o) + '"' + (o === val ? ' selected' : '') + '>' + esc(o) + '</option>';
-        });
-        html += '</select>';
-      } else {
-        html += '<input class="flex-1 rounded border border-slate-300 px-3 py-1.5" data-dens-field="' + esc(p.key) + '" value="' + esc(val) + '" />';
-      }
-      html += '</div>';
-    });
+    html += '<div class="dens-sec">';
+    html += '<div class="dens-sec-lab">样品信息</div>';
+    html += '<div class="dens-sec-body dens-sample">';
+    html += '<div class="dens-sample-row"><span class="dens-k">样品名称：</span><span class="dens-v">' + esc(SAMPLE_INFO.name) + '</span></div>';
+    html += '<div class="dens-sample-row"><span class="dens-k">型号：</span><span class="dens-v">' + esc(SAMPLE_INFO.model) + '</span></div>';
+    html += '<div class="dens-sample-row"><span class="dens-k">规格：</span><span class="dens-v">' + esc(SAMPLE_INFO.spec) + '</span></div>';
+    html += '<div class="dens-sample-row dens-muted-line"><span class="dens-k">试样编号：</span><span class="dens-v">' + esc(row.specimen || '') + '</span></div>';
+    html += '</div></div>';
 
-    /* 对齐真实系统：录入弹窗只展示测量值 + 结论，不展示计算值 */
-    html += '<div class="flex items-center gap-3"><label class="w-40 flex-shrink-0 text-right text-slate-500">结论</label>' +
-      '<select class="flex-1 rounded border border-slate-300 px-3 py-1.5" data-dens-field="concl">' +
-      '<option' + (row.concl === '合格' ? ' selected' : '') + '>合格</option>' +
-      '<option' + (row.concl === '不合格' ? ' selected' : '') + '>不合格</option></select></div>';
+    html += '<div class="dens-sec">';
+    html += '<div class="dens-sec-lab">预设值</div>';
+    html += '<div class="dens-sec-body">';
+    html += '<div class="dens-field dens-field-wide">';
+    html += '<label class="dens-field-lab">浸渍液密度 (g/cm³)：</label>';
+    html += '<input class="dens-ctl dens-ctl-ro" value="' + esc(rhoIL) + '" readonly disabled />';
+    html += '</div></div></div>';
+
+    html += '<div class="dens-sec">';
+    html += '<div class="dens-sec-lab">测量值</div>';
+    html += '<div class="dens-sec-body dens-measure-grid">';
+    MEASURES.forEach(function (p) { html += measureControl(p, row, values); });
+    html += '</div></div>';
+
+    html += '<div class="dens-sec dens-sec-last">';
+    html += '<div class="dens-sec-lab">结论</div>';
+    html += '<div class="dens-sec-body">';
+    html += '<div class="dens-field dens-field-wide">';
+    html += '<label class="dens-field-lab">结论：</label>';
+    html += '<select class="dens-ctl" data-dens-field="concl">';
+    html += '<option value=""' + (!row.concl ? ' selected' : '') + '>请选择</option>';
+    html += '<option' + (row.concl === '合格' ? ' selected' : '') + '>合格</option>';
+    html += '<option' + (row.concl === '不合格' ? ' selected' : '') + '>不合格</option>';
+    html += '</select></div></div></div>';
+
+    html += '</div>';
     return html;
   }
 
   function refreshEditForm(sel) {
     var body = document.getElementById('rowEditBody');
     if (!body) return;
-    var draft = { specimen: '', concl: '合格' };
+    var draft = { specimen: '', concl: '' };
     MEASURES.forEach(function (p) { draft[p.key] = p.defVal; });
     CALCS.forEach(function (p) { draft[p.key] = p.defVal; });
     body.querySelectorAll('[data-dens-field]').forEach(function (el) {
       draft[el.getAttribute('data-dens-field')] = el.value;
     });
-    if (sel && sel.getAttribute('data-dens-field') === 'compare') {
-      draft.compare = sel.value;
+    if (sel) {
+      var fk = sel.getAttribute('data-dens-field');
+      if (fk) draft[fk] = sel.value;
     }
-    var specInput = body.querySelector('input[readonly]');
-    if (specInput) draft.specimen = specInput.value;
+    var specEl = body.querySelector('.dens-sample-row.dens-muted-line .dens-v');
+    if (specEl) draft.specimen = specEl.textContent;
     body.innerHTML = renderDensityEditForm(draft);
   }
 
