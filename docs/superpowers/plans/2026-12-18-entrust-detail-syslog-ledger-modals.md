@@ -147,32 +147,23 @@ EOF
 
 至少覆盖本单 **两件** 样品（用 `PAGE_CODE`/`sampleNoOf` 生成真实编号，或固定与默认委托两件样品一致的编号）。`detail` 可长（收样摘要）；UI 默认一行省略，点「展开」看全文。
 
-- [ ] **Step 1: 改 `#ledgerModal` 结构**
+- [x] **Step 1: 改 `#ledgerModal` 结构**
 
 Chip 行（全部 + 各样品）；时间/关键字；导出；保留「在样品台账中打开」。时间轴容器仍 `#ledgerTimeline`。
 
-- [ ] **Step 2: Chip + 轴渲染**
+- [x] **Step 2: Chip + 轴渲染**
 
 从当前 `ledgerLogs` 去重样品生成 Chip（缺 name 时用编号）。选中 Chip 写 `ledgerSampleNo` 再 `filterLedgerLogs` → 降序 → 每条 `timeline-item`：时间、Tag（色来自 `sampleTagColor`）、动作、办理人 · 地点、可展开 `detail`。只渲染已发生 mock（不造灰节点）。
 
-- [ ] **Step 3: 导出**
+- [x] **Step 3: 导出**
 
 范围=当前 Chip + 筛选；无行 toast 不下载；有行则 CSV 列：时间,样品编号,样品名称,动作,办理人,地点,说明；filename 带 `sampleNo`（若非全部）。
 
-- [ ] **Step 4: 手测**
+- [x] **Step 4: 手测**
 
 全单轴上两色 Tag 可辨；切单样品只剩该样品；展开长 detail；导出文件名含样品号。
 
-- [ ] **Step 5: Commit**
-
-```bash
-git add entrust-detail.html
-git commit -m "$(cat <<'EOF'
-feat: entrust sample ledger modal with chips, tags, and CSV export
-
-EOF
-)"
-```
+- [x] **Step 5: Commit**（与 Task 4 一并提交）
 
 ---
 
@@ -185,34 +176,25 @@ EOF
 - Consumes: Task 1–3 的数据结构
 - Produces: 批注与 UI 一致；demo 日期仍可 rebase
 
-- [ ] **Step 1: 在弹窗逻辑前引入** `js/entrust-detail-modals.js`
+- [x] **Step 1: 在弹窗逻辑前引入** `js/entrust-detail-modals.js`
 
-- [ ] **Step 2: 修 `rebaseDemoDates`**
+- [x] **Step 2: 修 `rebaseDemoDates`**
 
 对 `ledgerLogs`/`sysLogs` 用 `time` 取最早；`shiftBy` 写回 `time`；对 ledger 的 `detail`、syslog 的 `action` 若含日期则同样 `shiftBy`（不再依赖已删除的 `text`）。
 
-- [ ] **Step 3: 更新批注**
+- [x] **Step 3: 更新批注**
 
 `detail-syslog`：表列 + 结果规则 + 筛选已接 + 按筛选导出 CSV。  
 `detail-ledger`：Chip/Tag、只已发生、筛选已接、按 Chip+筛选导出 CSV。  
 selector 仍可用 `#sysLogBody` / `#ledgerTimeline`（或随 DOM 调整并同步 selector）。
 
-- [ ] **Step 4: 回归** `node tests/entrust-detail-modals/check.mjs` + 浏览器开两弹窗各走一遍筛选/Chip/导出/关闭。
+- [x] **Step 4: 回归** `node tests/entrust-detail-modals/check.mjs` + 浏览器开两弹窗各走一遍筛选/Chip/导出/关闭。
 
-- [ ] **Step 5: Commit**
-
-```bash
-git add entrust-detail.html docs/superpowers/specs/2026-12-18-entrust-detail-syslog-ledger-modals-design.md docs/superpowers/plans/2026-12-18-entrust-detail-syslog-ledger-modals.md
-git commit -m "$(cat <<'EOF'
-docs: sync entrust log/ledger modal annotations with design
-
-EOF
-)"
-```
+- [x] **Step 5: Commit**
 
 ---
 
 ### Task 5: Verify + ship
 
-- [ ] **Step 1:** 确认 `git status` 无无关 excalidraw/feishu 脏文件被误加。
-- [ ] **Step 2:** `git fetch` 后 rebase `origin/main`，`git push origin HEAD:main`（按 AGENTS.md）。
+- [x] **Step 1:** 确认 `git status` 无无关 excalidraw/feishu 脏文件被误加。
+- [x] **Step 2:** `git fetch` 后 rebase `origin/main`，`git push origin HEAD:main`（按 AGENTS.md）。
