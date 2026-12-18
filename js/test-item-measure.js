@@ -39,6 +39,8 @@
     if (p.required === 'never' || p.required === false) p.required = false;
     else if (p.required === 'always' || p.required === 'auto' || p.required == null) p.required = true;
     else p.required = !!p.required;
+    /* 不显示 → 必填强制关（隐藏项不校验，开关也不可再开） */
+    if (p.visibility === 'never') p.required = false;
     /* 与历史「试验检测显示」字段同步，供采集配置等旧逻辑读取 */
     p.show = p.visibility !== 'never';
     if (p.visibility !== 'when') { p.when = null; return p; }
@@ -699,9 +701,7 @@
         '<td class="ms-unit">' + inp(kind, 'unit', gi, pi, p.unit) + '</td>' +
         '<td>' + inp(kind, 'times', gi, pi, p.times, '1', '54px') + '</td>' +
         '<td class="ms-vis">' + visCell(gi, pi, p, 'm') + '</td>' +
-        '<td class="ms-req"><label class="toggle" title="隐藏时不校验；显示时按此开关">' +
-          '<input type="checkbox" ' + (p.required !== false ? 'checked' : '') +
-          ' onchange="TIDM.set(\'m\',\'required\',' + gi + ',' + pi + ',this.checked)" /><span class="toggle-slider"></span></label></td>' +
+        '<td class="ms-req">' + reqToggle(gi, pi, p) + '</td>' +
         '<td class="ms-round">' + roundCell('m', gi, pi, p) + '</td>';
     } else {
       cells = '<td>' + inp(kind, 'name', gi, pi, p.name) + '</td>' +
@@ -719,6 +719,18 @@
     return '<div class="ms-tagbox">' + p.options.map(function (o, oi) {
       return '<span class="tid-tag"><span>' + esc(o) + '</span><i class="fa fa-times" onclick="TIDM.delOpt(' + gi + ',' + pi + ',' + oi + ',event)"></i></span>';
     }).join('') + '<input type="text" class="ms-opt-add" placeholder="回车添加" onkeydown="TIDM.addOpt(event,' + gi + ',' + pi + ')" /></div>';
+  }
+  function reqToggle(gi, pi, p) {
+    normalizeVisibility(p);
+    var locked = p.visibility === 'never';
+    var on = !locked && p.required !== false;
+    var title = locked
+      ? '显示条件为「不显示」时必填自动关闭且不可编辑'
+      : '隐藏时不校验；显示时按此开关';
+    return '<label class="toggle' + (locked ? ' is-locked' : '') + '" title="' + esc(title) + '">' +
+      '<input type="checkbox"' + (on ? ' checked' : '') + (locked ? ' disabled' : '') +
+      ' onchange="TIDM.set(\'m\',\'required\',' + gi + ',' + pi + ',this.checked)" />' +
+      '<span class="toggle-slider"></span></label>';
   }
   function visCell(gi, pi, p, kind) {
     kind = kind === 'c' ? 'c' : 'm';
@@ -760,7 +772,7 @@
     ) : '';
     var tip = isCalc
       ? '「不显示」= 检测页整列不出现。「按条件」不满足时列保留并置灰「/」，本分支不计算、不参与判定。'
-      : '「不显示」= 检测页不出现该实测项。「按条件」不满足时隐藏且不校验必填；切换条件时清空已填值。';
+      : '「不显示」= 检测页不出现该实测项，必填开关自动关闭且不可编辑。「按条件」不满足时隐藏且不校验必填；切换条件时清空已填值。';
     var inner =
       '<div class="pm-grid">' +
       '<div class="pm-fi pm-wide"><span class="pm-lab">显示方式：</span><span class="pm-ctl">' +
@@ -800,6 +812,7 @@
     var p = groups(kind)[M._vis.gi].params[M._vis.pi];
     p.visibility = d.visibility;
     p.when = d.visibility === 'when' ? clone(d.when) : null;
+    if (d.visibility === 'never') p.required = false;
     normalizeVisibility(p);
     if (U.dismissTop) U.dismissTop(); else { var h = U.host(); if (h && h.lastElementChild) h.removeChild(h.lastElementChild); }
     reRender();
@@ -974,7 +987,15 @@
       else { p.options = []; p.defVal = ''; p.unit = p.unit || ''; }
       reRender();
     }
-    if (k === 'show' || k === 'bind' || k === 'required') {
+    if (k === 'required') {
+      normalizeVisibility(p);
+      if (p.visibility === 'never') p.required = false;
+      else p.required = !!v;
+      if (global.TIDPersist && typeof TIDPersist.touch === 'function') TIDPersist.touch();
+      reRender();
+      return;
+    }
+    if (k === 'show' || k === 'bind') {
       if (global.TIDPersist && typeof TIDPersist.touch === 'function') TIDPersist.touch();
       return;
     }

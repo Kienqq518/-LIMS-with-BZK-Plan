@@ -333,6 +333,14 @@
   font-size: 12px; color: #475569; text-align: left;
 }
 .ms-req { width: 56px; text-align: center; }
+.tid-drawer .toggle { position: relative; display: inline-block; width: 40px; height: 22px; vertical-align: middle; }
+.tid-drawer .toggle input { opacity: 0; width: 0; height: 0; }
+.tid-drawer .toggle-slider { position: absolute; inset: 0; background: #cbd5e1; border-radius: 11px; cursor: pointer; transition: .2s; }
+.tid-drawer .toggle-slider::before { content: ''; position: absolute; width: 18px; height: 18px; left: 2px; top: 2px; background: #fff; border-radius: 50%; transition: .2s; box-shadow: 0 1px 2px rgba(0,0,0,.15); }
+.tid-drawer .toggle input:checked + .toggle-slider { background: #2563eb; }
+.tid-drawer .toggle input:checked + .toggle-slider::before { transform: translateX(18px); }
+.tid-drawer .toggle input:disabled + .toggle-slider { opacity: .55; cursor: not-allowed; background: #e2e8f0; }
+.tid-drawer .toggle.is-locked { opacity: .75; cursor: not-allowed; }
 .ms-panel-b { overflow-x: auto; }
 .ms-save { display: flex; justify-content: flex-end; margin-top: 12px; clear: both; }
 .ms-fbox, .ms-frow { display: flex; gap: 8px; align-items: center; }

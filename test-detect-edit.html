@@ -218,6 +218,32 @@
     }
     .equip-chip:hover { background: #dbeafe; }
 
+    .density-muted {
+      display: inline-block;
+      min-width: 1.5em;
+      color: #94a3b8;
+      background: #f1f5f9;
+      border-radius: 3px;
+      padding: 2px 8px;
+      font-weight: 600;
+    }
+    .density-omit { color: #cbd5e1; }
+    .density-select, .density-input {
+      max-width: 11rem;
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      padding: 3px 6px;
+      font-size: 12px;
+      background: #fff;
+    }
+    .density-select:focus, .density-input:focus {
+      outline: none;
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, .15);
+    }
+    #rowEditDialog.row-edit-wide { width: 640px; max-width: 96vw; }
+
     .status-done {
       display: inline-flex;
       align-items: center;
@@ -415,15 +441,15 @@
 
   <!-- 行编辑弹窗（原型） -->
   <div id="rowEditModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 p-4">
-    <div class="w-[560px] max-w-full rounded-lg bg-white shadow-xl">
+    <div class="w-[560px] max-w-full rounded-lg bg-white shadow-xl" id="rowEditDialog">
       <div class="flex items-center justify-between border-b border-slate-100 px-5 py-3">
         <h3 class="text-base font-medium text-slate-800" id="rowEditTitle">编辑检测数据</h3>
         <button onclick="closeRowEdit()" class="text-slate-400 hover:text-slate-600"><i class="fa fa-times"></i></button>
       </div>
-      <div class="space-y-3 px-5 py-4 text-sm" id="rowEditBody"></div>
+      <div class="space-y-3 px-5 py-4 text-sm max-h-[70vh] overflow-y-auto" id="rowEditBody"></div>
       <div class="flex justify-end gap-2 border-t border-slate-100 px-5 py-3">
         <button onclick="closeRowEdit()" class="rounded border border-slate-300 px-4 py-1.5 text-sm">取消</button>
-        <button onclick="alert('保存成功（原型演示）');closeRowEdit()" class="rounded bg-blue-600 px-4 py-1.5 text-sm text-white">保存</button>
+        <button onclick="saveRowEdit()" class="rounded bg-blue-600 px-4 py-1.5 text-sm text-white">保存</button>
       </div>
     </div>
   </div>
@@ -524,10 +550,12 @@
   <script src="js/record-export.js"></script>
   <script src="js/original-record-version.js"></script>
   <script src="js/prototype-annotation.js"></script>
+  <script src="js/detect-conduit-demo.js"></script>
   <script>
     var params = new URLSearchParams(location.search);
     var entrustCode = params.get('code') || 'SC2026/0052';
     var customer = params.get('customer') || '杭州数蚕智能科技有限公司';
+    var _rowEditCtx = null;
 
     function paintSampleMeta() {
       var sample = null;
@@ -547,8 +575,11 @@
       return list;
     }
 
-    var pageData = {
-      samples: [
+    var pageData = { samples: [] };
+    if (window.DetectConduitDemo && DetectConduitDemo.isConduitEntrust(entrustCode)) {
+      pageData.samples = [DetectConduitDemo.buildConduitSample(entrustCode)];
+    } else {
+      pageData.samples = [
         {
           id: 'rod',
           name: '绝缘操作杆',
@@ -683,8 +714,9 @@
             }
           ]
         }
-      ]
-    };
+      ];
+    }
+    window.__detectPageData = pageData;
 
     var activeSample = entrustCode === 'SC2026/0062' ? 'ladder' : pageData.samples[0].id;
 
@@ -736,68 +768,94 @@
       pageData.samples.forEach(function (sample) {
         html += '<div class="space-y-0' + (sample.id === activeSample ? '' : ' panel-hidden') + '" id="panel-' + sample.id + '">';
         sample.groups.forEach(function (g) {
-          var specIdx0 = g.columns.indexOf('试样编号');
-          var phaseIdx0 = g.columns.indexOf('相别');
-          var statusIdx0 = g.columns.indexOf('状态');
-          var doneCount = g.rows.filter(function (r) {
-            var specimen0 = specIdx0 >= 0 ? r[specIdx0] : '';
-            var phase0 = phaseIdx0 >= 0 ? r[phaseIdx0] : '';
-            var returned = window.ReturnUI && ReturnUI.rowAffected(entrustCode, {
-              item: g.title, sample: sample.name, specimen: specimen0, phase: phase0
-            });
-            return !returned && statusIdx0 >= 0 && r[statusIdx0] === '已完成';
-          }).length;
-          html += '<section class="test-group">';
+          var isDensity = !!(g._density || g.key === 'density');
+          if (isDensity && window.DetectConduitDemo) DetectConduitDemo.syncDensityGroupColumns(g);
+
+          var densRows = isDensity ? (g.densityRows || []) : null;
+          var rowCount = densRows ? densRows.length : g.rows.length;
+          var doneCount;
+          if (densRows) {
+            doneCount = densRows.filter(function (r) { return r.status === '已完成'; }).length;
+          } else {
+            var specIdx0 = g.columns.indexOf('试样编号');
+            var phaseIdx0 = g.columns.indexOf('相别');
+            var statusIdx0 = g.columns.indexOf('状态');
+            doneCount = g.rows.filter(function (r) {
+              var specimen0 = specIdx0 >= 0 ? r[specIdx0] : '';
+              var phase0 = phaseIdx0 >= 0 ? r[phaseIdx0] : '';
+              var returned = window.ReturnUI && ReturnUI.rowAffected(entrustCode, {
+                item: g.title, sample: sample.name, specimen: specimen0, phase: phase0
+              });
+              return !returned && statusIdx0 >= 0 && r[statusIdx0] === '已完成';
+            }).length;
+          }
+
+          html += '<section class="test-group"' + (isDensity ? ' data-annotate="density-group"' : '') + '>';
           html += '<div class="test-group-header">';
           html += '<div class="group-title">';
           html += '<span class="sample-tag">' + sample.name + '</span>';
           html += '<span class="divider">/</span>';
           html += '<span>' + g.title + '</span>';
+          if (isDensity) {
+            html += '<span class="ml-2 text-xs font-normal text-slate-500">切换「对比」看实测显隐 / 计算列置灰「/」</span>';
+          }
           html += '</div>';
           html += '<div class="group-meta">' +
             (window.ReturnUI ? ReturnUI.testerMeta(entrustCode, g.title, g.tester, g.detectTime, sample.name) + '<span class="mx-2 text-slate-300">|</span>' : '') +
-            '已完成 ' + doneCount + ' / ' + g.rows.length + '</div>';
+            '已完成 ' + doneCount + ' / ' + rowCount + '</div>';
           html += '</div>';
           html += '<div class="test-group-body overflow-x-auto">';
           html += '<table class="detect-table min-w-full"><thead><tr>';
           g.columns.forEach(function (c) { html += '<th>' + c + '</th>'; });
           html += '</tr></thead><tbody>';
-          var specIdx = g.columns.indexOf('试样编号');
-          var phaseIdx = g.columns.indexOf('相别');
-          g.rows.forEach(function (row) {
-            var specimen = specIdx >= 0 ? row[specIdx] : '';
-            var phase = phaseIdx >= 0 ? row[phaseIdx] : '';
-            var hit = window.ReturnUI && ReturnUI.rowAffected(entrustCode, {
-              item: g.title, sample: sample.name, specimen: specimen, phase: phase
+
+          if (densRows) {
+            densRows.forEach(function (row, ri) {
+              html += '<tr>';
+              (g._colMeta || []).forEach(function (meta) {
+                html += '<td>' + DetectConduitDemo.renderDensityCell(meta, row, sample.name, g.title, ri) + '</td>';
+              });
+              html += '</tr>';
             });
-            html += '<tr' + (hit ? ' class="ret-row" data-annotate="ret-row"' : '') + '>';
-            g.columns.forEach(function (col, ci) {
-              var val = ci < row.length ? row[ci] : '';
-              if (col === '试样编号') {
-                html += '<td>' + val + '</td>';
-              } else if (col === '相别') {
-                html += '<td>' + (window.ReturnUI ? ReturnUI.phaseChip(val, hit) : val) + '</td>';
-              } else if (col === '状态') {
-                var shown = hit ? '已退回' : (val || '已完成');
-                var warn = hit && window.ReturnUI && ReturnUI.rowWarn ? ReturnUI.rowWarn(entrustCode, {
-                  item: g.title, sample: sample.name, specimen: specimen, phase: phase
-                }) : '';
-                html += '<td>' + (window.DetectStatus ? DetectStatus.statusTag(shown, warn) : shown) + '</td>';
-              } else {
-                html += '<td>' + cellHtml(col, val, sample.name, g.title) + '</td>';
-              }
+          } else {
+            var specIdx = g.columns.indexOf('试样编号');
+            var phaseIdx = g.columns.indexOf('相别');
+            g.rows.forEach(function (row) {
+              var specimen = specIdx >= 0 ? row[specIdx] : '';
+              var phase = phaseIdx >= 0 ? row[phaseIdx] : '';
+              var hit = window.ReturnUI && ReturnUI.rowAffected(entrustCode, {
+                item: g.title, sample: sample.name, specimen: specimen, phase: phase
+              });
+              html += '<tr' + (hit ? ' class="ret-row" data-annotate="ret-row"' : '') + '>';
+              g.columns.forEach(function (col, ci) {
+                var val = ci < row.length ? row[ci] : '';
+                if (col === '试样编号') {
+                  html += '<td>' + val + '</td>';
+                } else if (col === '相别') {
+                  html += '<td>' + (window.ReturnUI ? ReturnUI.phaseChip(val, hit) : val) + '</td>';
+                } else if (col === '状态') {
+                  var shown = hit ? '已退回' : (val || '已完成');
+                  var warn = hit && window.ReturnUI && ReturnUI.rowWarn ? ReturnUI.rowWarn(entrustCode, {
+                    item: g.title, sample: sample.name, specimen: specimen, phase: phase
+                  }) : '';
+                  html += '<td>' + (window.DetectStatus ? DetectStatus.statusTag(shown, warn) : shown) + '</td>';
+                } else {
+                  html += '<td>' + cellHtml(col, val, sample.name, g.title) + '</td>';
+                }
+              });
+              html += '</tr>';
             });
-            html += '</tr>';
-          });
+          }
           html += '</tbody></table>';
           html += '</div>';
-          html += pagerHtml(g.rows.length);
+          html += pagerHtml(rowCount);
           html += '</section>';
         });
         html += '</div>';
       });
       document.getElementById('panels').innerHTML = html;
     }
+    window.renderPanels = renderPanels;
 
     function switchSample(id) {
       activeSample = id;
@@ -811,23 +869,43 @@
       });
     }
 
-    function openRowEdit(sampleName, groupTitle) {
+    function openRowEdit(sampleName, groupTitle, rowIndex) {
+      _rowEditCtx = { sampleName: sampleName, groupTitle: groupTitle, rowIndex: rowIndex == null ? 0 : rowIndex };
       document.getElementById('rowEditTitle').textContent = '编辑 · ' + sampleName + ' / ' + groupTitle;
-      document.getElementById('rowEditBody').innerHTML =
-        '<div class="flex items-center gap-3"><label class="w-24 text-right text-slate-500">试样编号</label><input class="flex-1 rounded border border-slate-300 px-3 py-1.5" value="' + buildSpecimenId(entrustCode, '01', 1, 1) + '" readonly /></div>' +
-        '<div class="flex items-center gap-3"><label class="w-24 text-right text-slate-500">试验值</label><input class="flex-1 rounded border border-slate-300 px-3 py-1.5" value="10" /></div>' +
-        '<div class="flex items-center gap-3"><label class="w-24 text-right text-slate-500">状态描述</label><input class="flex-1 rounded border border-slate-300 px-3 py-1.5" value="无异常" /></div>' +
-        '<div class="flex items-center gap-3"><label class="w-24 text-right text-slate-500">结论</label><select class="flex-1 rounded border border-slate-300 px-3 py-1.5"><option>合格</option><option>不合格</option></select></div>' +
-        '<div class="flex items-center gap-3"><label class="w-24 text-right text-slate-500">备注</label><input class="flex-1 rounded border border-slate-300 px-3 py-1.5" placeholder="请输入备注" /></div>';
+      var dialog = document.getElementById('rowEditDialog');
+      var isDensity = groupTitle === '密度测量' && window.DetectConduitDemo;
+      if (dialog) dialog.classList.toggle('row-edit-wide', !!isDensity);
+      if (isDensity) {
+        var g = DetectConduitDemo.findDensityGroup(pageData);
+        var row = g && g.densityRows[_rowEditCtx.rowIndex];
+        document.getElementById('rowEditBody').innerHTML = DetectConduitDemo.renderDensityEditForm(row || g.densityRows[0]);
+      } else {
+        document.getElementById('rowEditBody').innerHTML =
+          '<div class="flex items-center gap-3"><label class="w-24 text-right text-slate-500">试样编号</label><input class="flex-1 rounded border border-slate-300 px-3 py-1.5" value="' + buildSpecimenId(entrustCode, '01', 1, 1) + '" readonly /></div>' +
+          '<div class="flex items-center gap-3"><label class="w-24 text-right text-slate-500">试验值</label><input class="flex-1 rounded border border-slate-300 px-3 py-1.5" value="10" /></div>' +
+          '<div class="flex items-center gap-3"><label class="w-24 text-right text-slate-500">状态描述</label><input class="flex-1 rounded border border-slate-300 px-3 py-1.5" value="无异常" /></div>' +
+          '<div class="flex items-center gap-3"><label class="w-24 text-right text-slate-500">结论</label><select class="flex-1 rounded border border-slate-300 px-3 py-1.5"><option>合格</option><option>不合格</option></select></div>' +
+          '<div class="flex items-center gap-3"><label class="w-24 text-right text-slate-500">备注</label><input class="flex-1 rounded border border-slate-300 px-3 py-1.5" placeholder="请输入备注" /></div>';
+      }
       var m = document.getElementById('rowEditModal');
       m.classList.remove('hidden');
       m.classList.add('flex');
+    }
+
+    function saveRowEdit() {
+      if (_rowEditCtx && _rowEditCtx.groupTitle === '密度测量' && window.DetectConduitDemo) {
+        DetectConduitDemo.applyEditFormToRow(_rowEditCtx.rowIndex);
+        renderPanels();
+      }
+      alert('保存成功（原型演示）');
+      closeRowEdit();
     }
 
     function closeRowEdit() {
       var m = document.getElementById('rowEditModal');
       m.classList.add('hidden');
       m.classList.remove('flex');
+      _rowEditCtx = null;
     }
 
     document.getElementById('rowEditModal').addEventListener('click', function (e) {
@@ -1387,6 +1465,12 @@
     renderTabs();
     renderPanels();
     paintSampleMeta();
+    if (window.DetectConduitDemo && DetectConduitDemo.isConduitEntrust(entrustCode)) {
+      setTimeout(function () {
+        var el = document.querySelector('[data-annotate="density-group"]');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 80);
+    }
 
     PrototypeAnnotation.init({
       annotations: [
@@ -1608,6 +1692,17 @@
           '<strong>展示规则：</strong>标题为「编辑 · 样品名 / 试验项」；字段为试样编号（按编号规则自动生成）、试验值、状态描述、结论（合格/不合格）、备注。<br>' +
           '<strong>交互逻辑：</strong>「保存」写回该条记录并刷新表格与判定；「取消」丢弃改动。',
           tag: '试验检测'
+        },
+        {
+          id: 'tde-density',
+          selector: '[data-annotate="density-group"]',
+          position: 'top-left',
+          title: '密度测量 · 显示条件交互',
+          wide: true,
+          content: '<strong>需求逻辑：</strong>GB/T 1033.1 浸渍法下，试样密度相对浸渍液不同时，录入参数与计算公式不同。<br>' +
+            '<strong>展示规则：</strong>表头列取两套分支并集；行内切换「试样密度与浸渍液密度对比」后：不满足的实测格显示「—」，不满足的计算格置灰「/」且不计算。<br>' +
+            '<strong>交互逻辑：</strong>与样品数据「显示条件」同契约（entryParamState：active / muted / omit）。第 2 行种子为「小于」分支，便于对照。',
+          tag: '密度'
         },
         {
           id: 'tde-tasksheet',
