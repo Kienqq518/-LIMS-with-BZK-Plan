@@ -759,7 +759,8 @@
 
     function renderTabs() {
       document.getElementById('sampleTabs').innerHTML = pageData.samples.map(function (s) {
-        return '<button type="button" class="sample-tab' + (s.id === activeSample ? ' active' : '') + '" data-id="' + s.id + '" onclick="switchSample(\'' + s.id + '\')">' + s.name + '</button>';
+        var label = s.model ? (s.name + ' / ' + s.model) : s.name;
+        return '<button type="button" class="sample-tab' + (s.id === activeSample ? ' active' : '') + '" data-id="' + s.id + '" onclick="switchSample(\'' + s.id + '\')">' + label + '</button>';
       }).join('');
     }
 
