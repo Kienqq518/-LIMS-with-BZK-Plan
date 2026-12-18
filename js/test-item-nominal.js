@@ -12,6 +12,8 @@
   /* 区间自变量两侧开闭：a ≤ X ≤ b / a < X ≤ b 等，对齐线上 LIMS */
   var IV_OPS = ['<', '≤'];
   var CMP_OPS_NUM = ['=', '!=', '<', '≤', '>', '≥'];
+  /* 实测值为下拉选项/文字时，非标称值对比用符合/不符合（对齐线上） */
+  var CMP_OPS_ENUM = ['符合', '不符合'];
   var CMP_CONFORM = '满足';
   /* ── 符号区口径（只有一条规则）──────────────────────────────────
    * 对比符号 = 被对比标称值「自带的上下限符号」，不让配置人员判断方向：
@@ -27,8 +29,45 @@
    *   （GB/T 12706.2 式(4) t_min ≥ 0.9t_n − 0.1，t_n 是表8 的标称厚度=单值）。
    *   最大/最小值 本身已是阈值，范围/公差 是阈值区间，再打折会造出标准里不存在的判据；
    *   真需要折减应新增一条标称值条目，保留名称与来源条款，可追溯。 */
-  function cmpSpec(nomName, side) {
-    if (side !== '标称值对比') return { kind: 'pick', ops: CMP_OPS_NUM };
+  function findMeasureParam(name) {
+    var k = nameKey(name), hit = null;
+    if (!k) return null;
+    try { if (global.TIDM && TIDM.groups) TIDM.groups('m'); } catch (e) {}
+    ((TID.state || {}).measures || []).forEach(function (g) {
+      (g.params || []).forEach(function (p) {
+        if (hit) return;
+        var label = U && U.fmtPoolName ? U.fmtPoolName(p) : (p.name + (p.unit ? '(' + p.unit + ')' : ''));
+        if (nameKey(p.name) === k || nameKey(label) === k) hit = p;
+      });
+    });
+    return hit;
+  }
+  function leftValueKind(leftType, leftName) {
+    if (leftType === '计算值') return 'num';
+    var p = findMeasureParam(leftName);
+    if (!p) return 'num';
+    if (p.type === '下拉选项') return 'enum';
+    if (p.type === '文字') return 'text';
+    return 'num';
+  }
+  function isEnumOrTextLeft(leftType, leftName) {
+    var k = leftValueKind(leftType, leftName);
+    return k === 'enum' || k === 'text';
+  }
+  /** 存量「包含/不包含/=」在枚举/文字对比里归一到「符合/不符合」 */
+  function normalizeEnumCmp(op) {
+    if (op === '包含' || op === 'in' || op === '=' || op === '==') return '符合';
+    if (op === '不包含' || op === 'not in' || op === '!=' || op === '≠') return '不符合';
+    return op;
+  }
+  function cmpSpec(nomName, side, leftCtx) {
+    leftCtx = leftCtx || {};
+    if (side !== '标称值对比') {
+      if (isEnumOrTextLeft(leftCtx.leftType || '实测值', leftCtx.left)) {
+        return { kind: 'pick', ops: CMP_OPS_ENUM };
+      }
+      return { kind: 'pick', ops: CMP_OPS_NUM };
+    }
     if (!nomName) return { kind: 'empty' };
     var it = nomItemOf(nomName);
     if (!it) return { kind: 'pick', ops: CMP_OPS_NUM };   // 跨项/历史引用，清单里查不到 → 退回人工选
@@ -56,7 +95,20 @@
     if (seen.length > 1) return { kind: 'mixed', ops: seen };
     return { kind: 'locked', op: seen[0] };
   }
-  function cmpForcedOp(nomName, side) { var sp = cmpSpec(nomName, side); return sp.kind === 'locked' ? sp.op : ''; }
+  function cmpForcedOp(nomName, side, leftCtx) {
+    var sp = cmpSpec(nomName, side, leftCtx);
+    return sp.kind === 'locked' ? sp.op : '';
+  }
+  /** 当前可选对比符号；枚举侧顺带把存量非法符号清掉 */
+  function syncCmpToSpec(m) {
+    if (!m) return;
+    var side = m.side || m._side || '标称值对比';
+    var sp = cmpSpec(m.right, side, m);
+    if (sp.kind === 'locked') { m.cmp = sp.op; return; }
+    if (sp.kind !== 'pick') return;
+    if (sp.ops === CMP_OPS_ENUM) m.cmp = normalizeEnumCmp(m.cmp);
+    if (m.cmp && sp.ops.indexOf(m.cmp) < 0) m.cmp = '';
+  }
   /* 修饰符门槛：只有单值/公式（以及还没选标称值时）渲染，选了收窄类型就整段不渲染 */
   function modAllowed(nomName, side) {
     if (side !== '标称值对比') return true;
@@ -66,11 +118,21 @@
   }
   /* 判定式自检：锁定态必须等于推导值，人工态不许出现「满足」 */
   function thenCmpErr(t) {
-    var sp = cmpSpec(t.right, t.side || '标称值对比');
+    var side = t.side || '标称值对比';
+    var sp = cmpSpec(t.right, side, t);
     if (sp.kind === 'mixed') return '被对比标称值各行符号（' + sp.ops.join('/') + '）不一致，请先在标称值里统一';
     if (sp.kind === 'unset') return '被对比标称值还没选' + sp.miss + '，请先到标称值里补上';
     if (sp.kind === 'locked' && t.cmp !== sp.op) return '对比符号由被对比标称值推导为「' + sp.op + '」，不可改成「' + (t.cmp || '空') + '」';
-    if (sp.kind === 'pick' && t.cmp === CMP_CONFORM) return '被对比标称值是单值/公式，对比符号请用 = != < ≤ > ≥，不可用「满足」';
+    if (sp.kind === 'pick' && t.cmp === CMP_CONFORM) {
+      return side === '标称值对比'
+        ? '被对比标称值是单值/公式，对比符号请用 = != < ≤ > ≥，不可用「满足」'
+        : '下拉/文字实测值请用「符合 / 不符合」，数值请用 = != < ≤ > ≥，不可用「满足」';
+    }
+    if (sp.kind === 'pick' && t.cmp && sp.ops.indexOf(t.cmp) < 0) {
+      return isEnumOrTextLeft(t.leftType || '实测值', t.left)
+        ? '下拉选项/文字实测值的对比符号请用「符合 / 不符合」'
+        : '数值参数的对比符号请用 = != < ≤ > ≥';
+    }
     return '';
   }
   TIDN_UTIL = { cmpSpec: cmpSpec, cmpForcedOp: cmpForcedOp, modAllowed: modAllowed, thenCmpErr: thenCmpErr,
@@ -1126,15 +1188,22 @@
     if (!c) return;
     if (c.branch) {
       (c.branches || []).forEach(function (b) {
+        (b.ifs || []).forEach(function (f) {
+          if (f && (f.type === '实测值' || f.type === '规格参数') && isEnumOrTextLeft(f.type === '计算值' ? '计算值' : '实测值', f.v)) {
+            f.op = normalizeEnumCmp(f.op) || f.op;
+          }
+        });
         (b.thens || []).forEach(function (t) {
           if (t.left) t.left = resolveLeftLabel(t.left, t.leftType || '计算值');
           if (t.right) t.right = resolveRightLabel(t.right, t.side || '标称值对比');
+          syncCmpToSpec(t);
         });
       });
       return;
     }
     if (c.left) c.left = resolveLeftLabel(c.left, c.leftType || '计算值');
     if (c.right) c.right = resolveRightLabel(c.right, c.side || '标称值对比');
+    syncCmpToSpec(c);
   }
   function normalizeJudgeLabels(j) {
     if (!j || !j.conditions) return j;
@@ -1212,20 +1281,20 @@
       '导体': {
         conditions: [
           { branch: true, _side: '标称值对比', branches: [
-            { kind: 'IF', ifs: [{ type: '实测值', v: '导体结构', op: '不包含', values: ['实心导体'], join: 'and' }],
+            { kind: 'IF', ifs: [{ type: '实测值', v: '导体结构', op: '不符合', values: ['实心导体'], join: 'and' }],
               thens: [{ side: '标称值对比', leftType: '实测值', left: '导体单丝根数(根)', cmp: '≥',
                         rightType: '最小值', right: '导体最少单线数量(根)', join: 'and' }] }
           ] },
           { branch: true, _side: '标称值对比', branches: [
-            { kind: 'IF', ifs: [{ type: '实测值', v: '导体结构', op: '包含', values: ['实心导体'], join: 'and' }],
+            { kind: 'IF', ifs: [{ type: '实测值', v: '导体结构', op: '符合', values: ['实心导体'], join: 'and' }],
               thens: [{ side: '标称值对比', leftType: '实测值', left: '导体直径(mm)', cmp: '≤',
                         rightType: '最大值', right: '导体最大直径（铜芯，实心/非紧压绞合）(mm)', join: 'and' },
                       { side: '标称值对比', leftType: '实测值', left: '导体直径(mm)', cmp: '≥',
                         rightType: '最小值', right: '导体最小直径（铜芯，实心）(mm)', join: 'and' }] },
-            { kind: 'ELSE IF', ifs: [{ type: '实测值', v: '导体结构', op: '包含', values: ['非紧压绞合圆形'], join: 'and' }],
+            { kind: 'ELSE IF', ifs: [{ type: '实测值', v: '导体结构', op: '符合', values: ['非紧压绞合圆形'], join: 'and' }],
               thens: [{ side: '标称值对比', leftType: '实测值', left: '导体直径(mm)', cmp: '≤',
                         rightType: '最大值', right: '导体最大直径（铜芯，实心/非紧压绞合）(mm)', join: 'and' }] },
-            { kind: 'ELSE IF', ifs: [{ type: '实测值', v: '导体结构', op: '包含', values: ['紧压绞合圆形'], join: 'and' }],
+            { kind: 'ELSE IF', ifs: [{ type: '实测值', v: '导体结构', op: '符合', values: ['紧压绞合圆形'], join: 'and' }],
               thens: [{ side: '标称值对比', leftType: '实测值', left: '导体直径(mm)', cmp: '满足',
                         rightType: '范围', right: '导体最大最小直径（紧压绞合圆型）(mm)', join: 'and' }] }
           ] }
@@ -1584,9 +1653,8 @@
       }).join('') + '</div>';
   }
   function isEnumVar(f) {
-    var hit = null;
-    (TID.state.measures || []).forEach(function (g) { g.params.forEach(function (p) { if (p.name === f.v) hit = p; }); });
-    return !!(hit && hit.type === '下拉选项');
+    var hit = findMeasureParam(f && f.v);
+    return !!(hit && (hit.type === '下拉选项' || hit.type === '文字'));
   }
   function condCard(c, i) {
     if (c.branch) return branchCard(c, i);
@@ -1596,8 +1664,8 @@
       : '<div class="jd-c"><div class="jd-bc"><b>' + esc(c.left) + esc(pctExpr(c.leftPct)) + '</b><span class="jd-btags">' +
           tag(c.leftType === '实测值' ? '实测参数' : '计算参数') + '</span></div>' +
         '<span class="jd-bop">' + cmpSym(c.cmp) + '</span>' +
-        '<div class="jd-bc"><b>' + esc(c.right || '') + esc(pctExpr(c.rightPct)) + '</b>' +
-          '<span class="jd-btags">' + tag(c.rightKind || '标称值') + '</span></div></div>';
+        '<div class="jd-bc"><b>' + esc(c.rightWhat === '自定义数值' ? (c.rightVal || '') : (c.right || '')) + esc(pctExpr(c.rightPct)) + '</b>' +
+          '<span class="jd-btags">' + tag(c.rightWhat === '自定义数值' ? '自定义数值' : (c.rightKind || (c.side === '非标称值对比' ? '参数' : '标称值'))) + '</span></div></div>';
     return '<div class="jd-cond"><div class="jd-chd"><b>条件' + (i + 1) + '</b>' +
       (c.source ? '' : '<span class="jd-side">' + esc(c.side || '标称值对比') + '</span>') +
       '<span class="nv-ops"><a class="link" onclick="TIDJ.editCond(' + i + ')"><i class="fa fa-pencil"></i> 编辑</a>' +
@@ -1729,8 +1797,8 @@
     if (side === '标称值对比') return !!nomItemOf(right);
     return pool.some(function (n) { return nameKey(n) === nameKey(right); });
   }
-  function sepHtml(side, rightName, cur, onSet) {
-    var sp = cmpSpec(rightName, side);
+  function sepHtml(side, rightName, cur, onSet, leftCtx) {
+    var sp = cmpSpec(rightName, side, leftCtx);
     if (sp.kind === 'empty') return '<div class="jd-derived is-off"><b>—</b><span>选定标称值后自动推导符号</span></div>';
     if (sp.kind === 'unset') return '<div class="jd-derived is-off"><b>—</b><span>该标称值未选' + esc(sp.miss) + '，请先去标称值里补</span></div>';
     if (sp.kind === 'mixed') return '<div class="jd-derived is-off"><b>—</b><span>该标称值各行' + esc(sp.ops.join('/')) + '不一致，请先在标称值里统一</span></div>';
@@ -1810,7 +1878,7 @@
       '<div class="jd-cg-cell"><div class="jd-type"><span class="pm-mut">参数：</span></div>' +
         '<div class="jd-type">' + typeSel(m.leftType, 'leftType') + '</div>' +
         '<div class="jd-row">' + leftRow + '</div></div>' +
-      '<div class="jd-sep">' + sepHtml(side, m.right, m.cmp, on('cmp')) + '</div>' +
+      '<div class="jd-sep">' + sepHtml(side, m.right, m.cmp, on('cmp'), m) + '</div>' +
       '<div class="jd-cg-cell"><div class="jd-type">' + rightTop + '</div>' +
         (rightTypeSlot ? '<div class="jd-type">' + rightTypeSlot + '</div>' : '') +
         '<div class="jd-row">' + rightRow + '</div></div>' +
@@ -1892,7 +1960,7 @@
     }); });
     return out.length ? out : U.poolFor(TID.state.name).measured;
   }
-  function newCond() { return { type: '实测值', v: '', op: '包含', values: [], join: 'and' }; }
+  function newCond() { return { type: '实测值', v: '', op: '符合', values: [], join: 'and' }; }
   function newThen() { return { side: '标称值对比', leftType: '实测值', left: '', leftPct: { pct: '', sign: '', val: '' },
     cmp: '', rightType: '', right: '', rightParamType: '实测值', rightPct: { pct: '', sign: '', val: '' }, join: 'and' }; }
   function blankBranch(kind) { return { kind: kind, ifs: [newCond()], thens: [newThen()] }; }
@@ -1933,7 +2001,8 @@
   }
   function ifBranchRow(f, i, n) {
     var pool = varPool(f.type);
-    var enumish = f.type === '规格参数' || /结构|类型/.test(f.v || '');
+    var enumish = f.type === '规格参数' || isEnumOrTextLeft(f.type === '计算值' ? '计算值' : '实测值', f.v) || /结构|类型/.test(f.v || '');
+    if (enumish) f.op = normalizeEnumCmp(f.op) || f.op;
     var valCell = enumish
       ? '<span class="ms-tagbox">' + (f.values || []).map(function (v, vi) {
           return '<span class="tid-tag"><span>' + esc(v) + '</span><i class="fa fa-times" onclick="TIDJ.delIfVal(' + i + ',' + vi + ')"></i></span>'; }).join('') +
@@ -1947,7 +2016,7 @@
       '<select onchange="TIDJ.setIf(' + i + ',\'v\',this.value)"><option value="">请选择</option>' +
       pool.map(function (x) { return '<option' + (x === f.v ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>' +
       '<select onchange="TIDJ.setIf(' + i + ',\'op\',this.value)">' +
-      (enumish ? ['包含', '不包含'] : ['=', '!=', '<', '≤', '>', '≥', 'in', 'not in', 'between', 'is null', 'is not null'])
+      (enumish ? CMP_OPS_ENUM : ['=', '!=', '<', '≤', '>', '≥', 'in', 'not in', 'between', 'is null', 'is not null'])
         .map(function (o) { return '<option' + (o === f.op ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select>' +
       valCell +
       '<span class="jd-delc">' + (n > 1 ? '<i class="fa fa-trash" title="删除本行" onclick="TIDJ.delIf2(' + i + ')"></i>' : '') + '</span>' +
@@ -1981,7 +2050,13 @@
   };
   J.setIf = function (i, k, v) {
     var f = CD.branches[CD._bi].ifs[i]; f[k] = v;
-    if (k === 'type' || k === 'v') { f.values = []; f.target = ''; }
+    if (k === 'type' || k === 'v') {
+      f.values = []; f.target = '';
+      var enumish = f.type === '规格参数' || isEnumOrTextLeft(f.type === '计算值' ? '计算值' : '实测值', f.v);
+      if (enumish) f.op = normalizeEnumCmp(f.op);
+      if (enumish && CMP_OPS_ENUM.indexOf(f.op) < 0) f.op = '符合';
+      if (!enumish && (f.op === '符合' || f.op === '不符合')) f.op = '=';
+    }
     branchCondRender();
   };
   J.addIf = function (j) { var n = newCond(); n.join = j; CD.branches[CD._bi].ifs.push(n); branchCondRender(); };
@@ -1994,14 +2069,12 @@
     if (k === 'leftType') t.left = '';
     if (k === 'rightParamType') t.right = '';
     if (k === 'rightWhat') t.right = t.rightWhat === '自定义数值' ? '' : t.right;
-    if (k === 'right' || k === 'side' || k === 'leftType' || k === '_side' || k === 'rightParamType') {
+    if (k === 'right' || k === 'side' || k === 'left' || k === 'leftType' || k === '_side' || k === 'rightParamType') {
       if (k === '_side') {
         t.side = v;
         if (!sideRightValid(v, t.right, varPool(t.rightParamType))) { t.right = ''; t.rightVal = ''; }
       }
-      var forced = cmpForcedOp(t.right, t.side);
-      if (forced) t.cmp = forced;
-      else if (t.cmp === CMP_CONFORM) t.cmp = '';
+      syncCmpToSpec(t);
     }
     branchCondRender();
   };
@@ -2024,20 +2097,18 @@
       }
       return;
     }
-    if (k === 'right' && CD._side === '标称值对比') {
-      var forced = cmpForcedOp(v, CD._side);
-      if (forced) CD.cmp = forced;
-      else if (CD.cmp === CMP_CONFORM) CD.cmp = '';
-    }
     if (k === 'leftType') CD.left = '';
     if (k === 'rightParamType') CD.right = '';
     if (k === 'rightWhat') CD.right = CD.rightWhat === '自定义数值' ? '' : CD.right;
-    if (k === 'leftType' || k === 'rightWhat' || k === 'right' || k === 'rightParamType') condRender();
+    if (k === 'left' || k === 'leftType' || k === 'rightWhat' || k === 'right' || k === 'rightParamType') {
+      syncCmpToSpec(CD);
+      condRender();
+    }
   };
   J.side = function (s) {
     CD._side = s; CD.side = s;
     if (!sideRightValid(s, CD.right, paramNames(CD.rightParamType))) { CD.right = ''; CD.rightVal = ''; }
-    CD.cmp = cmpForcedOp(CD.right, s) || (CD.cmp === CMP_CONFORM ? '' : CD.cmp);
+    syncCmpToSpec(CD);
     condRender();
   };
   J.addVal = function (v) { if (v && CD.values.indexOf(v) < 0) CD.values.push(v); condRender(); };

@@ -272,10 +272,10 @@
   SEED_J['颜色外观检查'] = {
     level: '试验', path: '条件判定',
     conditions: [
-      { side: '非标称值对比', leftType: '实测值', left: '端面切割质量', cmp: '包含', rightWhat: '自定义数值', rightVal: '合格' },
-      { side: '非标称值对比', leftType: '实测值', left: '颜色均匀性', cmp: '包含', rightWhat: '自定义数值', rightVal: '合格' },
-      { side: '非标称值对比', leftType: '实测值', left: '内外壁外观缺陷', cmp: '包含', rightWhat: '自定义数值', rightVal: '合格' },
-      { side: '非标称值对比', leftType: '实测值', left: '内壁光滑平整度', cmp: '包含', rightWhat: '自定义数值', rightVal: '合格' }
+      { side: '非标称值对比', leftType: '实测值', left: '端面切割质量', cmp: '符合', rightWhat: '自定义数值', rightVal: '合格' },
+      { side: '非标称值对比', leftType: '实测值', left: '颜色均匀性', cmp: '符合', rightWhat: '自定义数值', rightVal: '合格' },
+      { side: '非标称值对比', leftType: '实测值', left: '内外壁外观缺陷', cmp: '符合', rightWhat: '自定义数值', rightVal: '合格' },
+      { side: '非标称值对比', leftType: '实测值', left: '内壁光滑平整度', cmp: '符合', rightWhat: '自定义数值', rightVal: '合格' }
     ],
     conclusions: PASS.slice()
   };
@@ -328,10 +328,10 @@
     level: '试验', path: '条件判定',
     conditions: [
       { branch: true, _side: '标称值对比', branches: [
-        { kind: 'IF', ifs: [{ type: '实测值', v: '试样密度与浸渍液密度对比', op: '包含', values: ['试样密度大于浸渍液密度'], join: 'and' }],
+        { kind: 'IF', ifs: [{ type: '实测值', v: '试样密度与浸渍液密度对比', op: '符合', values: ['试样密度大于浸渍液密度'], join: 'and' }],
           thens: [{ side: '标称值对比', leftType: '计算值', left: '密度平均值(g/cm³)', cmp: '≤',
                     rightType: '最大值', right: '密度上限(g/cm³)', join: 'and' }] },
-        { kind: 'ELSE IF', ifs: [{ type: '实测值', v: '试样密度与浸渍液密度对比', op: '包含', values: ['试样密度小于浸渍液密度'], join: 'and' }],
+        { kind: 'ELSE IF', ifs: [{ type: '实测值', v: '试样密度与浸渍液密度对比', op: '符合', values: ['试样密度小于浸渍液密度'], join: 'and' }],
           thens: [{ side: '标称值对比', leftType: '计算值', left: '密度平均值（浸渍液密度大）(g/cm³)', cmp: '≤',
                     rightType: '最大值', right: '密度上限(g/cm³)', join: 'and' }] }
       ] }
@@ -349,7 +349,7 @@
   SEED_J['30%压扁试验'] = {
     level: '试验', path: '条件判定',
     conditions: [
-      { side: '非标称值对比', leftType: '实测值', left: '达到目标变形量时的试样状态', cmp: '包含', rightWhat: '自定义数值', rightVal: '无破裂' }
+      { side: '非标称值对比', leftType: '实测值', left: '达到目标变形量时的试样状态', cmp: '符合', rightWhat: '自定义数值', rightVal: '无破裂' }
     ],
     conclusions: PASS.slice()
   };

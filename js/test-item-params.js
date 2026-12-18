@@ -31,8 +31,9 @@
   };
   var INTERVALS = ['0.01', '0.02', '0.05', '0.1', '0.2', '0.5', '1', '5'];
   var OPS_NUM = ['=', '!=', '<', '≤', '>', '≥', 'in', 'not in', 'between', 'is null', 'is not null'];
-  var OPS_TEXT = ['包含', '不包含', '是', '不是'];
-  var OPS_ENUM = ['包含', '不包含'];
+  /* 文字/下拉实测值对比：对齐线上判定侧，用符合/不符合（不再用包含/不包含） */
+  var OPS_TEXT = ['符合', '不符合'];
+  var OPS_ENUM = ['符合', '不符合'];
   var VAR_KINDS = ['规格参数', '预设值', '实测值', '计算值', '标称值'];
   var JOIN_OPS = ['且', '或'];
   var LOGIC = ['当满足所有条件时', '当满足任一条件时', '按条件连接'];
@@ -241,7 +242,7 @@
       {
         logic: '当满足所有条件时',
         ifs: [{
-          test: wrap, kind: '实测值', varName: '金属屏蔽绕包方式', op: '包含',
+          test: wrap, kind: '实测值', varName: '金属屏蔽绕包方式', op: '符合',
           targets: ['单根金属带重叠绕包', '两层金属带间隙绕包'],
           target: '单根金属带重叠绕包、两层金属带间隙绕包'
         }],
@@ -251,7 +252,7 @@
         logic: '按条件连接',
         ifs: [
           {
-            test: wrap, kind: '实测值', varName: '金属屏蔽绕包方式', op: '包含',
+            test: wrap, kind: '实测值', varName: '金属屏蔽绕包方式', op: '符合',
             targets: ['金属带纵包'], target: '金属带纵包'
           },
           {
@@ -264,7 +265,7 @@
         logic: '按条件连接',
         ifs: [
           {
-            test: wrap, kind: '实测值', varName: '金属屏蔽绕包方式', op: '包含',
+            test: wrap, kind: '实测值', varName: '金属屏蔽绕包方式', op: '符合',
             targets: ['金属带纵包'], target: '金属带纵包'
           },
           {
@@ -393,7 +394,7 @@
             logic: '当满足所有条件时',
             ifs: [{
               test: '结构尺寸检查— 非金属护套&钢带铠装', kind: '实测值',
-              varName: '金属屏蔽层金属带包裹方式', op: '包含',
+              varName: '金属屏蔽层金属带包裹方式', op: '符合',
               targets: ['单根金属带重叠绕包', '双层金属带间隙绕包'],
               target: '单根金属带重叠绕包、双层金属带间隙绕包'
             }],
@@ -405,7 +406,7 @@
             ifs: [
               {
                 test: '结构尺寸检查— 非金属护套&钢带铠装', kind: '实测值',
-                varName: '金属屏蔽层金属带包裹方式', op: '包含',
+                varName: '金属屏蔽层金属带包裹方式', op: '符合',
                 targets: ['金属带纵包'], target: '金属带纵包'
               },
               {
@@ -421,7 +422,7 @@
             ifs: [
               {
                 test: '结构尺寸检查— 非金属护套&钢带铠装', kind: '实测值',
-                varName: '金属屏蔽层金属带包裹方式', op: '包含',
+                varName: '金属屏蔽层金属带包裹方式', op: '符合',
                 targets: ['金属带纵包'], target: '金属带纵包'
               },
               {
@@ -1086,7 +1087,7 @@
     return false;
   }
   function opsForIf(c) {
-    /* 仅下拉枚举用包含/不包含；数值类（计算值/预设值/标称值/普通实测/规格）用对比符号 */
+    /* 仅下拉枚举用符合/不符合；数值类（计算值/预设值/标称值/普通实测/规格）用对比符号 */
     if (ifVarIsEnum(c)) return OPS_ENUM;
     if (c.kind === '规格参数' || c.kind === '实测值' || c.kind === '预设值' ||
         c.kind === '计算值' || c.kind === '标称值') return OPS_NUM;

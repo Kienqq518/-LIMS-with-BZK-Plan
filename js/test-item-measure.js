@@ -1093,7 +1093,7 @@
   function ifRow(c, i) {
     var names = varPool(c.kind);
     var vt = varType(c.kind, c.varName);
-    var ops = vt === 'enum' ? OPS_ENUM : vt === 'text' ? OPS_TEXT : OPS_NUM;
+    var ops = (vt === 'enum' || vt === 'text') ? OPS_ENUM : OPS_NUM;
     if (c.op && ops.indexOf(c.op) < 0) c.op = '';
     var target = (c.op === 'is null' || c.op === 'is not null') ? '<span class="pm-none"></span>'
       : vt === 'enum' ? '<select onchange="TIDM._cb2(' + i + ',\'target\',this.value)"><option value="">请选择</option>' +
