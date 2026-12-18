@@ -444,7 +444,6 @@
         <h3 class="text-base font-medium text-slate-800">台账信息</h3>
         <div class="flex items-center gap-3">
           <button type="button" id="ledgerExport" class="rounded border border-blue-300 px-3 py-1 text-sm text-blue-600 hover:bg-blue-50">导出</button>
-          <a id="ledgerOpenFull" href="sample-ledger.html" class="text-sm text-blue-600 hover:underline">在样品台账中打开</a>
           <button onclick="closeModal('ledgerModal')" class="text-slate-400 hover:text-slate-600"><i class="fa fa-times"></i></button>
         </div>
       </div>
@@ -1533,10 +1532,6 @@
 
     function openLedgerModal() {
       closeViewMoreMenu();
-      var openFull = document.getElementById('ledgerOpenFull');
-      if (openFull) {
-        openFull.href = 'sample-ledger.html' + (PAGE_CODE ? ('?code=' + encodeURIComponent(PAGE_CODE)) : '');
-      }
       renderLedgerTimeline();
       showModal('ledgerModal');
     }
@@ -1893,7 +1888,7 @@
           wide: true,
           content: '<strong>需求逻辑：</strong>样品在实验室内部的每一次交接都要能按时间顺序还原，且本单多件样品要能区分；可切到单样品视图，并按当前范围导出。<br>' +
           '<strong>展示规则：</strong>顶栏样品 Chip（全部 | 各样品）；竖向时间轴只展示<strong>已发生</strong>记录；每条带样品 Tag（同号同色）、动作、办理人·地点；长说明默认一行，可展开。时间与关键字筛选已接。<br>' +
-          '<strong>交互逻辑：</strong>「查看更多」进入；切 Chip / 筛选项即时刷新；「导出」按当前 Chip+筛选下载 CSV（单样品文件名含样品号）；无匹配行提示不下载；保留「在样品台账中打开」。',
+          '<strong>交互逻辑：</strong>「查看更多」进入；切 Chip / 筛选项即时刷新；「导出」按当前 Chip+筛选下载 CSV（单样品文件名含样品号）；无匹配行提示不下载。',
           tag: '委托详情'
         },
         {
