@@ -616,4 +616,115 @@
     TID.CODE_BY_NAME['落锤冲击'] = 'lccj';
     TID.CODE_BY_NAME['维卡软化温度'] = 'wkrh';
   }
+
+  /* ── 尺寸检查：直管无承口 / 带承口才有承口子项 ── */
+  var SIZE_SOCK_SUB = '最小承口深度';
+  function cloneJson(o) { return JSON.parse(JSON.stringify(o)); }
+  function dropSockGroups(list) {
+    return (list || []).filter(function (g) { return g.sub !== SIZE_SOCK_SUB; });
+  }
+  function dropSockPool(arr) {
+    return (arr || []).filter(function (x) { return String(x).indexOf('承口') < 0; });
+  }
+  function dropSockCollect(cfg) {
+    var out = {}, k;
+    for (k in cfg) {
+      if (!Object.prototype.hasOwnProperty.call(cfg, k)) continue;
+      if (k === '_rev') { out[k] = cfg[k]; continue; }
+      if (String(k).indexOf('承口') >= 0) continue;
+      out[k] = cfg[k];
+    }
+    return out;
+  }
+  function dropSockJudge(j) {
+    var out = cloneJson(j), k;
+    delete out[SIZE_SOCK_SUB];
+    if (out.__item__ && out.__item__.conditions) {
+      out.__item__.conditions = out.__item__.conditions.filter(function (c) {
+        return String(c.source || '').indexOf('承口') < 0;
+      });
+    }
+    return out;
+  }
+  var SIZE_FULL = {
+    M: cloneJson(SEED_M['尺寸检查']),
+    C: cloneJson(SEED_C['尺寸检查']),
+    N: cloneJson(SEED_N['尺寸检查']),
+    J: cloneJson(SEED_J['尺寸检查']),
+    COLLECT: cloneJson(SEED_COLLECT['尺寸检查']),
+    POOL: cloneJson(PARAM_POOL['尺寸检查']),
+    PRESET: cloneJson(PRESET['尺寸检查'])
+  };
+  var SIZE_STRAIGHT_PROC =
+    '子项1：平均内径：\n依据 DL/T 802.1—2023 第8.2.1节，按 GB/T 8806 规定量具操作：在导管距端口 ≥25mm 处，用内径卡尺沿截面均匀方向测量 4次，记录每次实测内径 dᵢ，保留1位小数（mm）。\n' +
+    '子项2：壁厚：依据 DL/T 802.1—2023 第8.2.2节，使用精度 ≥0.02mm 的量具，在导管截面上旋转量具，找出并记录：最小实测壁厚 e_min，保留2位小数（mm）；最大实测壁厚 e_max，保留2位小数（mm）。\n' +
+    '子项3：长度：依据 DL/T 802.1—2023 第8.2.3节，使用精度 ≥1mm 的量具：沿导管轴向测量实测总长 L_m，保留整数（mm）。直管有效长度 L₁ = 实测总长 L_m（无承口，不需减去承口深度）。\n' +
+    '子项4：不圆度：依据 DL/T 802.1—2023 第8.2.4节，按 GB/T 8806 规定：在导管距端口 ≥25mm 处的同一截面上，测量：实测最大内径 d_max，保留1位小数（mm）；实测最小内径 d_min，保留1位小数（mm）。\n' +
+    '子项5：弯曲度：依据 DL/T 802.1—2023 第8.2.6节，按 QB/T 2803 方法：截取 3根长度为1m 的试样，将每根试样平放于平台，用塞尺或间隙量具测量管体与平台之间的最大间隙 Δ_m，记录每根试样的最大间隙值，保留1位小数（mm）。';
+  var SIZE_STRAIGHT = {
+    M: dropSockGroups(SIZE_FULL.M),
+    C: dropSockGroups(SIZE_FULL.C),
+    N: dropSockGroups(SIZE_FULL.N),
+    J: dropSockJudge(SIZE_FULL.J),
+    COLLECT: dropSockCollect(SIZE_FULL.COLLECT),
+    POOL: {
+      measured: dropSockPool(SIZE_FULL.POOL.measured),
+      computed: dropSockPool(SIZE_FULL.POOL.computed),
+      preset: (SIZE_FULL.POOL.preset || []).slice(),
+      nominal: dropSockPool(SIZE_FULL.POOL.nominal)
+    },
+    PRESET: (function () {
+      var p = cloneJson(SIZE_FULL.PRESET);
+      p.process = SIZE_STRAIGHT_PROC;
+      p.req = '长度：不应有负偏差；直管有效长度L₁=实测总长。\n平均内径：距端口≥25mm处用内径卡尺测4次取均值，偏差见DL/T 802.1—2023表3。\n壁厚：用精度≥0.02mm量具找最大/最小壁厚，最小壁厚≥eₙ，正偏差见DL/T 802.1—2023表4。\n不圆度：最大内径-最小内径，限值见DL/T 802.1—2023表3。\n弯曲度：取3根1m试样，弯曲度≤0.5%（DL/T 802.3—2023第5.4.3节）。';
+      p.subItems = (p.subItems || []).filter(function (s) { return s.name !== SIZE_SOCK_SUB; });
+      return p;
+    })()
+  };
+  function isSpigotSample(ctx) {
+    ctx = ctx || TID.ctx || {};
+    var id = String(ctx.sampleId || '');
+    if (id === 'ds-k') return true;
+    if (id === 'ds-s') return false;
+    var name = String(ctx.sampleName || (ctx.sample && ctx.sample.name) || '');
+    if (/带承口/.test(name)) return true;
+    if (/直管/.test(name)) return false;
+    return false;
+  }
+  function applySizeCheckSeeds(ctx) {
+    var pack = isSpigotSample(ctx) ? SIZE_FULL : SIZE_STRAIGHT;
+    SEED_M['尺寸检查'] = cloneJson(pack.M);
+    SEED_C['尺寸检查'] = cloneJson(pack.C);
+    SEED_N['尺寸检查'] = cloneJson(pack.N);
+    SEED_J['尺寸检查'] = cloneJson(pack.J);
+    SEED_COLLECT['尺寸检查'] = cloneJson(pack.COLLECT);
+    PARAM_POOL['尺寸检查'] = cloneJson(pack.POOL);
+    PRESET['尺寸检查'] = cloneJson(pack.PRESET);
+  }
+  /* 默认先按直管（无承口）装载；打开抽屉时再按样品切换 */
+  applySizeCheckSeeds({ sampleId: 'ds-s' });
+  var _open = TID.open;
+  TID.open = function (idx) {
+    /* context() 在原 open 内赋值；先取一次再同步种子，保证 loadState 用到正确 PRESET */
+    ensureOpenSeed(idx);
+    return _open.call(TID, idx);
+  };
+  function ensureOpenSeed(idx) {
+    try {
+      var ctx = typeof TID.ctx === 'object' && TID.ctx ? TID.ctx : null;
+      if (!ctx && typeof global !== 'undefined') {
+        /* 轻量预读：与 drawer.context 同口径 */
+        var sample = global.currentSample && global.currentSample();
+        var pageState = global.state;
+        ctx = {
+          sample: sample,
+          sampleId: pageState && pageState.selectedId ? String(pageState.selectedId) : '',
+          sampleName: sample && sample.name ? sample.name : ''
+        };
+      }
+      applySizeCheckSeeds(ctx);
+    } catch (e) { /* ignore */ }
+  }
+  TID.applyConduitSizeSeeds = applySizeCheckSeeds;
+
 })(typeof window !== 'undefined' ? window : this);

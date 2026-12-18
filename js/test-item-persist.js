@@ -37,8 +37,8 @@
     'controls', 'measures', 'calcs', 'nominals', 'judges', 'collectCfg',
     '_seedPackRev'
   ];
-  /* 2026-12-17：补全电缆保护管 PVC-C 七项试验种子后强制重灌 */
-  var SEED_PACK_REV = 13;
+  /* 2026-12-17：直管尺寸检查去掉承口子项后强制重灌 */
+  var SEED_PACK_REV = 14;
   var RESEED_TESTS = {
     '老化前绝缘的机械性能试验': 1,
     '老化前绝缘的机械性能': 1,
@@ -59,7 +59,8 @@
   };
   var RESEED_SLICES = [
     'code', 'fee', 'quality', 'categories', 'basis', 'deviceMode', 'devices',
-    'process', 'req', 'remark', 'makeSample', 'sampleSegments', 'segFlag',
+    'process', 'req', 'remark', 'hasSubItems', 'subItems',
+    'makeSample', 'sampleSegments', 'segFlag',
     'specimenQty', 'specimenCode', 'coreMode', 'wholeCable',
     'controls', 'measures', 'calcs', 'nominals', 'judges', 'collectCfg'
   ];
