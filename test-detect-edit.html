@@ -797,9 +797,6 @@
           html += '<span class="sample-tag">' + sample.name + '</span>';
           html += '<span class="divider">/</span>';
           html += '<span>' + g.title + '</span>';
-          if (isDensity) {
-            html += '<span class="ml-2 text-xs font-normal text-slate-500">切换「对比」看实测显隐 / 计算列置灰「/」</span>';
-          }
           html += '</div>';
           html += '<div class="group-meta">' +
             (window.ReturnUI ? ReturnUI.testerMeta(entrustCode, g.title, g.tester, g.detectTime, sample.name) + '<span class="mx-2 text-slate-300">|</span>' : '') +
