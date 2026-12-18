@@ -1,0 +1,66 @@
+{
+  "msg": "操作成功",
+  "code": 200,
+  "data": {
+    "id": "16b8467c-33a3-4d3e-b73d-0bcd796b231e",
+    "name": "结构尺寸检查—非金属护套&钢带铠装",
+    "type": "0",
+    "subTitleDtos": [
+      {
+        "id": "6e96634c-34a2-4600-891c-16a0687e2344",
+        "name": "金属铠装",
+        "type": "1",
+        "subTitleDtos": null,
+        "testsItem": null
+      },
+      {
+        "id": "a0b67ea5-00cf-4598-94eb-ae3643b13ffe",
+        "name": "非金属护套厚度测量",
+        "type": "1",
+        "subTitleDtos": null,
+        "testsItem": null
+      }
+    ],
+    "testsItem": {
+      "itemId": "676d016d-16a6-46a6-bb64-1bebb0d08d79",
+      "itemKey": "pdz_jl1778154008",
+      "itemTitle": "结论",
+      "itemCode": null,
+      "itemType": "select",
+      "itemRange": "合格|不合格",
+      "itemValue": null,
+      "itemDefaultValue": null,
+      "itemFrequency": "1",
+      "itemUnit": null,
+      "itemBind": null,
+      "type": "3",
+      "tesId": "16b8467c-33a3-4d3e-b73d-0bcd796b231e",
+      "subId": "0",
+      "isCover": "1",
+      "isShow": "1",
+      "sort": 27,
+      "createBy": 1,
+      "createTime": "2026-05-07T19:40:08",
+      "updateBy": 1,
+      "updateTime": "2026-05-22T17:59:06",
+      "isDeleted": false,
+      "standardValue": null,
+      "itemRoundingRules": null,
+      "itemFormulaConfiguration": null,
+      "itemJudgmentRules": {
+        "judId": "0ed1bbdb-f868-46c2-940a-981dc64613a4",
+        "judType": "1",
+        "judLevel": "3",
+        "judRules": "[{\"judgmentCriteria\":\"0\",\"juType\":false,\"params\":{\"paramType\":\"select\",\"range\":[\"合格\",\"不合格\"],\"subId\":\"56797762-5ca7-464b-833a-f96f0151a5ff\",\"value\":\"合格\",\"fh\":\"in\"}},{\"judgmentCriteria\":\"0\",\"juType\":false,\"params\":{\"paramType\":\"select\",\"range\":[\"合格\",\"不合格\"],\"subId\":\"6afc9af5-319c-4a04-ab45-510d19135e68\",\"value\":\"合格\",\"fh\":\"in\"}}]",
+        "judConclusion": "[{\"value\":\"合格\",\"result\":\"0\"},{\"value\":\"不合格\",\"result\":\"2\"}]",
+        "itemId": "676d016d-16a6-46a6-bb64-1bebb0d08d79",
+        "createBy": 1,
+        "createTime": "2026-05-07T19:40:08",
+        "updateBy": 1,
+        "updateTime": "2026-05-22T17:59:06",
+        "isDeleted": false
+      },
+      "itemPresetRules": null
+    }
+  }
+}

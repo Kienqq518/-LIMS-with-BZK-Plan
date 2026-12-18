@@ -1,0 +1,89 @@
+{
+  "msg": "操作成功",
+  "code": 200,
+  "data": {
+    "tesId": "16b8467c-33a3-4d3e-b73d-0bcd796b231e",
+    "tesName": "结构尺寸检查—非金属护套&钢带铠装",
+    "tesCode": "jgcc3b",
+    "testingFee": 0,
+    "qualityCharacteristics": null,
+    "tesType": "7,1",
+    "tesDevice": "YBKC-02",
+    "standardRequirements": "子项1（金属铠装—钢带）：\n钢带铠装标称厚度依据 GB/T 12706.2—2020 表11，按铠装前假设直径 D_A 查取（≤30mm→0.2mm；>30mm~≤70mm→0.5mm；>70mm→0.8mm）。钢带平均厚度实测值 t_a_avg 不应小于标称厚度的 90%，即 t_a_avg ≥ t_b × 90%。出处：GB/T 12706.2—2020 第17.8节。\n子项2（非金属护套）：\n外护套标称厚度 t_os 按公式 t_os = 0.035 × D_os + 1.0（mm）计算，3芯电缆计算值小于1.8mm时取1.8mm。外护套厚度最小测量值 t_s,min 不应小于规定标称值的80%再减去0.2mm，即 t_s,min ≥ t_os × 80% - 0.2（mm）。出处：GB/T 12706.2—2020 第14.3节、第17.5.3节、附录A。",
+    "tesProcedure": "整缆截取约 100mm 试样，逐层剥开外护套，暴露钢带铠装层进行子项1测量；另制备截面用于外护套厚度测量（子项2）。检测对象为整缆，试样数量为 1个。\n金属铠装（钢带厚度）：\n使用具有两个直径 5mm 平测头、精度 ±0.01mm 的千分尺，沿圆周方向均匀选取 3处，逐处测量钢带厚度 t_a，保留 2位小数。\n对带宽 ≤40mm 的钢带，在宽度中央测量厚度；对更宽的带子，在距每一边缘 20mm 处测量，取平均值作为钢带厚度。（依据 GB/T 12706 第17.7.2节）\n非金属护套厚度：\n在制备好的整缆横截面上，沿圆周方向均匀选取 6个测量点，使用投影仪或显微测厚仪逐点测量外护套厚度 tₛᵢ（i=1~6），保留 2位小数。",
+    "remark": "铜芯：YJV22、YJV23；铝芯：YJLV22（钢带铠装代号22/23）",
+    "isSubItem": true,
+    "isSamplePreparation": true,
+    "samplePreparationMethod": "3",
+    "isSampleNum": true,
+    "sampleNum": 1,
+    "sampleQuantity": 1,
+    "sampleTypeCode": null,
+    "libId": "a830593c-adaa-4ead-a017-c77bcc4d8830",
+    "modId": "1e1131a9-07eb-4226-a281-d85f2e9665b1",
+    "sort": 14,
+    "createBy": 1,
+    "createTime": "2026-05-06T20:15:30",
+    "updateBy": 1,
+    "updateTime": "2026-12-14T09:14:56",
+    "isDeleted": false,
+    "testsStandardList": [
+      {
+        "id": "20468f96-ce53-42de-9599-ddd22617993c",
+        "tesId": "16b8467c-33a3-4d3e-b73d-0bcd796b231e",
+        "standardId": "2a086c74-730c-4845-8406-62b6b1d718b6",
+        "chapterTitle": "8.2",
+        "createBy": null,
+        "createTime": null,
+        "updateBy": null,
+        "updateTime": null,
+        "isDeleted": null,
+        "standardName": "GBT 2951.11-2008 电缆和光缆绝缘和护套材料通用试验方法 第11部分：通用试验方法——厚度和外形尺寸测量——机械性能试验"
+      },
+      {
+        "id": "89d03491-242d-452a-b306-3936cb21c376",
+        "tesId": "16b8467c-33a3-4d3e-b73d-0bcd796b231e",
+        "standardId": "c2e3d828-5784-4b19-bd37-521c4d694264",
+        "chapterTitle": "13,14.3,17.7-17.8,附录A",
+        "createBy": null,
+        "createTime": null,
+        "updateBy": null,
+        "updateTime": null,
+        "isDeleted": null,
+        "standardName": "GBT 12706.2-2020额定电压1kV(Um1.2kV)到35kV(Um40.5kV)挤包绝缘电力电缆及附件 第2部分：额定电压6kV(Um=7.2kV)到30kV(Um=36kV)电缆"
+      }
+    ],
+    "testsItemList": null,
+    "testsSubList": [
+      {
+        "subId": "6e96634c-34a2-4600-891c-16a0687e2344",
+        "subCode": "jgcc3b_kz",
+        "subName": "金属铠装",
+        "subStandardRequirements": null,
+        "tesId": "16b8467c-33a3-4d3e-b73d-0bcd796b231e",
+        "sort": 0,
+        "createBy": 1,
+        "createTime": "2026-05-06T20:15:30",
+        "updateBy": 1,
+        "updateTime": "2026-05-20T17:14:41",
+        "isDeleted": false,
+        "testsItemList": null
+      },
+      {
+        "subId": "a0b67ea5-00cf-4598-94eb-ae3643b13ffe",
+        "subCode": "jgcc3b_hthdcl",
+        "subName": "非金属护套厚度测量",
+        "subStandardRequirements": null,
+        "tesId": "16b8467c-33a3-4d3e-b73d-0bcd796b231e",
+        "sort": 1,
+        "createBy": 1,
+        "createTime": "2026-05-06T20:15:30",
+        "updateBy": 1,
+        "updateTime": "2026-05-20T17:14:41",
+        "isDeleted": false,
+        "testsItemList": null
+      }
+    ],
+    "status": 1
+  }
+}

@@ -1,0 +1,120 @@
+{
+  "msg": "操作成功",
+  "code": 200,
+  "data": [
+    {
+      "id": "c208b85f-cfe9-45e7-b033-49394f773698",
+      "judSchemeName": "规则判定方案-ABC质量特性分级判定",
+      "sort": 1,
+      "createBy": null,
+      "createTime": null,
+      "updateBy": null,
+      "updateTime": null,
+      "isDeleted": null,
+      "reportJudgmentRules": [
+        {
+          "rulId": "abe82762-01b7-4a55-b9e5-971c46b1dc55",
+          "judId": "c208b85f-cfe9-45e7-b033-49394f773698",
+          "rulPriority": 1,
+          "rulType": "A类不合格",
+          "rulConclusionDescription": "该样品经检测，存在 A 类不合格项：",
+          "rulFeature": true,
+          "rulCondition": "{\"type\":\"当满足所有条件时\",\"rulCondition\":[{\"relationship\":\"存在A类不合格项\"}]}",
+          "rulRemark": "若有A类不合格，直接判定为A类",
+          "createBy": 1,
+          "createTime": "2026-03-18T14:20:38",
+          "updateBy": 1,
+          "updateTime": "2026-05-25T09:21:58",
+          "isDeleted": false
+        },
+        {
+          "rulId": "00d9ea73-caa9-426b-b1d4-595c3b6f6cb8",
+          "judId": "c208b85f-cfe9-45e7-b033-49394f773698",
+          "rulPriority": 2,
+          "rulType": "B类不合格",
+          "rulConclusionDescription": "经检测，A 类试验项合格，检出 B 类不合格项：",
+          "rulFeature": true,
+          "rulCondition": "{\"type\":\"当满足所有条件时\",\"rulCondition\":[{\"relationship\":\"所有A类试验项均合格\"},{\"relationship\":\"存在B类不合格项\"}]}",
+          "rulRemark": "仅当无A类时才考虑B类",
+          "createBy": 1,
+          "createTime": "2026-03-18T14:23:06",
+          "updateBy": 1,
+          "updateTime": "2026-05-25T09:22:35",
+          "isDeleted": false
+        },
+        {
+          "rulId": "051b5e6a-98fe-4c6e-9495-6eb26d1c8a08",
+          "judId": "c208b85f-cfe9-45e7-b033-49394f773698",
+          "rulPriority": 3,
+          "rulType": "C类不合格",
+          "rulConclusionDescription": " 经检测，A、B 类试验项均合格，检出 C 类不合格项：",
+          "rulFeature": true,
+          "rulCondition": "{\"type\":\"当满足所有条件时\",\"rulCondition\":[{\"relationship\":\"所有A类试验项均合格\"},{\"relationship\":\"所有B类试验项均合格\"},{\"relationship\":\"存在C类不合格项\"}]}",
+          "rulRemark": "仅当无A/B 类时才考虑C 类",
+          "createBy": 1,
+          "createTime": "2026-04-21T19:47:34",
+          "updateBy": 1,
+          "updateTime": "2026-05-25T09:22:50",
+          "isDeleted": false
+        },
+        {
+          "rulId": "46006f2e-f89a-414b-81b8-3658fd483c46",
+          "judId": "c208b85f-cfe9-45e7-b033-49394f773698",
+          "rulPriority": 4,
+          "rulType": "合格",
+          "rulConclusionDescription": "经检测，所有规定试验项均符合要求，综合判定为合格。",
+          "rulFeature": false,
+          "rulCondition": "{\"type\":\"当满足所有条件时\",\"rulCondition\":[{\"relationship\":\"所有试验项均合格\"}]}",
+          "rulRemark": "所有试验项均合格，最后一条兜底，优先级最低。",
+          "createBy": 1,
+          "createTime": "2026-04-21T19:48:40",
+          "updateBy": 1,
+          "updateTime": "2026-05-25T09:20:12",
+          "isDeleted": false
+        }
+      ]
+    },
+    {
+      "id": "76e11e79-6119-416e-9e4b-f38f04a9e69a",
+      "judSchemeName": "规则判定方案-简单合格/不合格判定",
+      "sort": 2,
+      "createBy": null,
+      "createTime": null,
+      "updateBy": null,
+      "updateTime": null,
+      "isDeleted": null,
+      "reportJudgmentRules": [
+        {
+          "rulId": "3cbaaec5-a644-4ce7-b70f-01ba80458d1a",
+          "judId": "76e11e79-6119-416e-9e4b-f38f04a9e69a",
+          "rulPriority": 1,
+          "rulType": "不合格",
+          "rulConclusionDescription": "该样品所检项目试验数据不符合判定依据中相应条款要求。检测结果祥见“报告正文”。不符合的试验项目：",
+          "rulFeature": false,
+          "rulCondition": "{\"type\":\"当满足所有条件时\",\"rulCondition\":[{\"relationship\":\"存在任一试验项不合格\"}]}",
+          "rulRemark": "不区分质量特性，只要存在一个试验项不合格，那这个样品就不合格。",
+          "createBy": 1,
+          "createTime": "2026-04-21T19:50:17",
+          "updateBy": 1,
+          "updateTime": "2026-05-26T13:15:21",
+          "isDeleted": false
+        },
+        {
+          "rulId": "5cdcfc56-4a17-49ab-a164-57540fa2779f",
+          "judId": "76e11e79-6119-416e-9e4b-f38f04a9e69a",
+          "rulPriority": 2,
+          "rulType": "合格",
+          "rulConclusionDescription": "该样品所检项目试验数据符合判定依据中相应条款要求。检测结果祥见“报告正文”。",
+          "rulFeature": false,
+          "rulCondition": "{\"type\":\"当满足所有条件时\",\"rulCondition\":[{\"relationship\":\"所有试验项均合格\"}]}",
+          "rulRemark": "",
+          "createBy": 1,
+          "createTime": "2026-04-21T19:51:47",
+          "updateBy": null,
+          "updateTime": null,
+          "isDeleted": false
+        }
+      ]
+    }
+  ]
+}

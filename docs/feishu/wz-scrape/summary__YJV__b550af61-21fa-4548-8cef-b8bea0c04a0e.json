@@ -1,0 +1,332 @@
+{
+  "model": "YJV",
+  "tesName": "XLPE绝缘的收缩试验",
+  "tesId": "b550af61-21fa-4548-8cef-b8bea0c04a0e",
+  "info": {
+    "tesCode": "sssy",
+    "tesType": "7",
+    "tesDevice": "0",
+    "standardRequirements": "每端收缩量最大值 ≤ 4mm；出处：GB/T 12706.2—2020 第19.18.2节、表15 XLPE列",
+    "tesProcedure": null,
+    "remark": "",
+    "isSubItem": false,
+    "isSamplePreparation": true,
+    "samplePreparationMethod": "2",
+    "isSampleNum": true,
+    "sampleNum": 1,
+    "sampleQuantity": 1,
+    "sort": 19,
+    "standards": [
+      {
+        "name": "GBT 12706.2-2020额定电压1kV(Um1.2kV)到35kV(Um40.5kV)挤包绝缘电力电缆及附件 第2部分：额定电压6kV(Um=7.2kV)到30kV(Um=36kV)电缆",
+        "chapter": "19.18"
+      },
+      {
+        "name": "GBT 2951.13-2008电缆和光缆绝缘和护套材料通用试验方法 第13部分：通用试验方法-密度测定方法-吸水试验-收缩试验",
+        "chapter": "10"
+      }
+    ],
+    "status": 1
+  },
+  "nominal": [
+    {
+      "itemId": "64433896-e4c1-4140-ae25-43deb1723a8a",
+      "title": "最大允许收缩率上限",
+      "code": "DeltaL_max",
+      "key": "bcz_zdyxsslsx",
+      "itemType": "number",
+      "type": null,
+      "unit": "%",
+      "freq": "1",
+      "default": null,
+      "range": null,
+      "show": "1",
+      "cover": null,
+      "sort": 6,
+      "subId": null,
+      "bind": "1",
+      "round": null,
+      "roundRaw": null,
+      "formula": null,
+      "nominal": {
+        "valType": "3",
+        "valIsMapping": "0",
+        "params": {
+          "maxFh": "≤",
+          "maximumValue": "4"
+        },
+        "remark": "固定值：4（%）。依据GB/T 12706.2—2020 表13：XLPE绝缘收缩试验最大允许收缩率"
+      },
+      "preset": null,
+      "judge": null
+    }
+  ],
+  "measure": [
+    {
+      "itemId": "448aec8f-0729-4fe1-b535-fddc768165a1",
+      "title": "处理后标志间长",
+      "code": "L₁",
+      "key": "xls_L1",
+      "itemType": "number",
+      "type": "1",
+      "unit": "mm",
+      "freq": "1",
+      "default": null,
+      "range": "",
+      "show": "1",
+      "cover": "1",
+      "sort": 4,
+      "subId": "0",
+      "bind": null,
+      "round": null,
+      "roundRaw": null,
+      "formula": null,
+      "nominal": null,
+      "preset": null,
+      "judge": null
+    }
+  ],
+  "calc": [
+    {
+      "itemId": "c94db08b-a4fd-4508-b6bd-c6429c966b54",
+      "title": "绝缘收缩率",
+      "code": "DeltaL%",
+      "key": "xls_rate",
+      "itemType": "number",
+      "type": "2",
+      "unit": "%",
+      "freq": "1",
+      "default": null,
+      "range": "",
+      "show": "1",
+      "cover": "1",
+      "sort": 5,
+      "subId": "0",
+      "bind": "3",
+      "round": null,
+      "roundRaw": null,
+      "formula": null,
+      "nominal": null,
+      "preset": null,
+      "judge": null
+    }
+  ],
+  "judgeItem": [
+    {
+      "itemId": "3029e0e6-84ca-4da3-8f6e-2965fbb58e77",
+      "title": "结论",
+      "code": null,
+      "key": "pdz_jl",
+      "itemType": "select",
+      "type": "3",
+      "unit": null,
+      "freq": "1",
+      "default": null,
+      "range": "合格|不合格",
+      "show": "1",
+      "cover": "1",
+      "sort": 7,
+      "subId": "0",
+      "bind": null,
+      "round": null,
+      "roundRaw": null,
+      "formula": null,
+      "nominal": null,
+      "preset": null,
+      "judge": null
+    }
+  ],
+  "control": [
+    {
+      "itemId": "c95db589-f78e-488d-9e1f-27732a758065",
+      "title": "标志间长",
+      "code": "L₀",
+      "key": "ysz_bzjz",
+      "itemType": "number",
+      "type": "4",
+      "unit": "mm",
+      "freq": "1",
+      "default": null,
+      "range": null,
+      "show": "1",
+      "cover": "0",
+      "sort": 1,
+      "subId": "0",
+      "bind": null,
+      "round": null,
+      "roundRaw": null,
+      "formula": null,
+      "nominal": null,
+      "preset": null,
+      "judge": null
+    },
+    {
+      "itemId": "989c16a1-d71f-4a9c-a9e2-959b7c141650",
+      "title": "处理温度",
+      "code": "T",
+      "key": "ysz_clwd",
+      "itemType": "number",
+      "type": "4",
+      "unit": "℃",
+      "freq": "1",
+      "default": null,
+      "range": null,
+      "show": "1",
+      "cover": "0",
+      "sort": 2,
+      "subId": "0",
+      "bind": null,
+      "round": null,
+      "roundRaw": null,
+      "formula": null,
+      "nominal": null,
+      "preset": null,
+      "judge": null
+    },
+    {
+      "itemId": "87b58640-7fcb-4187-b33c-e695108e73ef",
+      "title": "处理时间",
+      "code": "t",
+      "key": "ysz_clsj",
+      "itemType": "number",
+      "type": "4",
+      "unit": "h",
+      "freq": "1",
+      "default": null,
+      "range": null,
+      "show": "1",
+      "cover": "0",
+      "sort": 3,
+      "subId": "0",
+      "bind": null,
+      "round": null,
+      "roundRaw": null,
+      "formula": null,
+      "nominal": null,
+      "preset": null,
+      "judge": null
+    }
+  ],
+  "titles": {
+    "id": "b550af61-21fa-4548-8cef-b8bea0c04a0e",
+    "name": "XLPE绝缘的收缩试验",
+    "type": "0",
+    "subTitleDtos": null,
+    "testsItem": {
+      "itemId": "3029e0e6-84ca-4da3-8f6e-2965fbb58e77",
+      "itemKey": "pdz_jl",
+      "itemTitle": "结论",
+      "itemCode": null,
+      "itemType": "select",
+      "itemRange": "合格|不合格",
+      "itemValue": null,
+      "itemDefaultValue": null,
+      "itemFrequency": "1",
+      "itemUnit": null,
+      "itemBind": null,
+      "type": "3",
+      "tesId": "b550af61-21fa-4548-8cef-b8bea0c04a0e",
+      "subId": "0",
+      "isCover": "1",
+      "isShow": "1",
+      "sort": 7,
+      "createBy": 1,
+      "createTime": "2026-05-06T17:16:54",
+      "updateBy": 1,
+      "updateTime": "2026-12-14T09:11:44",
+      "isDeleted": false,
+      "standardValue": null,
+      "itemRoundingRules": null,
+      "itemFormulaConfiguration": null,
+      "itemJudgmentRules": {
+        "judId": "57d2fbb8-b979-4487-b764-87201c5a74f5",
+        "judType": "1",
+        "judLevel": "2",
+        "judRules": "[{\"judgmentCriteria\":\"1\",\"juType\":false,\"params\":{\"isStandardValue\":\"1\",\"isShowDel\":false,\"leftParams\":{\"type\":\"2\",\"paramType\":\"number\",\"id\":\"c94db08b-a4fd-4508-b6bd-c6429c966b54\",\"range\":[]},\"rightParams\":{\"type\":\"0\",\"id\":\"64433896-e4c1-4140-ae25-43deb1723a8a\"},\"fh\":\"<=\"}}]",
+        "judConclusion": "[{\"value\":\"合格\",\"result\":\"0\"},{\"value\":\"不合格\",\"result\":\"2\"}]",
+        "itemId": "3029e0e6-84ca-4da3-8f6e-2965fbb58e77",
+        "createBy": 1,
+        "createTime": "2026-05-06T17:16:54",
+        "updateBy": 1,
+        "updateTime": "2026-12-14T09:11:44",
+        "isDeleted": false,
+        "judRulesParsed": [
+          {
+            "judgmentCriteria": "1",
+            "juType": false,
+            "params": {
+              "isStandardValue": "1",
+              "isShowDel": false,
+              "leftParams": {
+                "type": "2",
+                "paramType": "number",
+                "id": "c94db08b-a4fd-4508-b6bd-c6429c966b54",
+                "range": []
+              },
+              "rightParams": {
+                "type": "0",
+                "id": "64433896-e4c1-4140-ae25-43deb1723a8a"
+              },
+              "fh": "<="
+            }
+          }
+        ],
+        "judConclusionParsed": [
+          {
+            "value": "合格",
+            "result": "0"
+          },
+          {
+            "value": "不合格",
+            "result": "2"
+          }
+        ]
+      },
+      "itemPresetRules": null
+    }
+  },
+  "judgment": {
+    "judId": "57d2fbb8-b979-4487-b764-87201c5a74f5",
+    "judType": "1",
+    "judLevel": "2",
+    "judRules": "[{\"judgmentCriteria\":\"1\",\"juType\":false,\"params\":{\"isStandardValue\":\"1\",\"isShowDel\":false,\"leftParams\":{\"type\":\"2\",\"paramType\":\"number\",\"id\":\"c94db08b-a4fd-4508-b6bd-c6429c966b54\",\"range\":[]},\"rightParams\":{\"type\":\"0\",\"id\":\"64433896-e4c1-4140-ae25-43deb1723a8a\"},\"fh\":\"<=\"}}]",
+    "judConclusion": "[{\"value\":\"合格\",\"result\":\"0\"},{\"value\":\"不合格\",\"result\":\"2\"}]",
+    "itemId": "3029e0e6-84ca-4da3-8f6e-2965fbb58e77",
+    "createBy": 1,
+    "createTime": "2026-05-06T17:16:54",
+    "updateBy": 1,
+    "updateTime": "2026-12-14T09:11:44",
+    "isDeleted": false,
+    "judRulesParsed": [
+      {
+        "judgmentCriteria": "1",
+        "juType": false,
+        "params": {
+          "isStandardValue": "1",
+          "isShowDel": false,
+          "leftParams": {
+            "type": "2",
+            "paramType": "number",
+            "id": "c94db08b-a4fd-4508-b6bd-c6429c966b54",
+            "range": []
+          },
+          "rightParams": {
+            "type": "0",
+            "id": "64433896-e4c1-4140-ae25-43deb1723a8a"
+          },
+          "fh": "<="
+        }
+      }
+    ],
+    "judConclusionParsed": [
+      {
+        "value": "合格",
+        "result": "0"
+      },
+      {
+        "value": "不合格",
+        "result": "2"
+      }
+    ]
+  }
+}

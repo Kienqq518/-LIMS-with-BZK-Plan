@@ -1,0 +1,51 @@
+{
+  "msg": "操作成功",
+  "code": 200,
+  "data": {
+    "id": "050d8d23-b4a0-4a06-a943-81807a6fc191",
+    "name": "老化前绝缘的机械性能试验",
+    "type": "0",
+    "subTitleDtos": null,
+    "testsItem": {
+      "itemId": "8b303596-9f5a-4c9f-973c-319547ee270c",
+      "itemKey": "pdz_jl",
+      "itemTitle": "结论",
+      "itemCode": null,
+      "itemType": "select",
+      "itemRange": "合格|不合格",
+      "itemValue": null,
+      "itemDefaultValue": null,
+      "itemFrequency": "1",
+      "itemUnit": null,
+      "itemBind": null,
+      "type": "3",
+      "tesId": "050d8d23-b4a0-4a06-a943-81807a6fc191",
+      "subId": "0",
+      "isCover": "1",
+      "isShow": "1",
+      "sort": 16,
+      "createBy": 1,
+      "createTime": "2026-05-06T17:19:56",
+      "updateBy": 1,
+      "updateTime": "2026-05-22T19:50:30",
+      "isDeleted": false,
+      "standardValue": null,
+      "itemRoundingRules": null,
+      "itemFormulaConfiguration": null,
+      "itemJudgmentRules": {
+        "judId": "6b60936c-5a62-42b8-a436-2f87e7e0af8b",
+        "judType": "1",
+        "judLevel": "2",
+        "judRules": "[{\"judgmentCriteria\":\"1\",\"juType\":false,\"params\":{\"isStandardValue\":\"1\",\"isShowDel\":false,\"leftParams\":{\"type\":\"2\",\"paramType\":\"number\",\"id\":\"57e39353-1806-4f1f-a9d9-269cfb4a0ebd\",\"range\":[]},\"rightParams\":{\"type\":\"0\",\"id\":\"028c7ed6-840c-4eba-96ad-1d32a3c5cf1f\"},\"fh\":\"符合\"}},{\"judgmentCriteria\":\"1\",\"juType\":false,\"params\":{\"isStandardValue\":\"1\",\"isShowDel\":false,\"leftParams\":{\"type\":\"2\",\"paramType\":\"number\",\"id\":\"0eaacefc-6c54-4db8-9416-53f664a7d5df\",\"range\":[]},\"rightParams\":{\"type\":\"0\",\"id\":\"461e041c-9a5f-4e18-b85d-95ecbc5dd52a\"},\"fh\":\"符合\"}}]",
+        "judConclusion": "[{\"value\":\"合格\",\"result\":\"0\"},{\"value\":\"不合格\",\"result\":\"2\"}]",
+        "itemId": "8b303596-9f5a-4c9f-973c-319547ee270c",
+        "createBy": 1,
+        "createTime": "2026-05-06T17:19:56",
+        "updateBy": 1,
+        "updateTime": "2026-05-22T19:50:30",
+        "isDeleted": false
+      },
+      "itemPresetRules": null
+    }
+  }
+}

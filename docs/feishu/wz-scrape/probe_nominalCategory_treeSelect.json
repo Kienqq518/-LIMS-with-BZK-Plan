@@ -1,0 +1,85 @@
+{
+  "msg": "操作成功",
+  "code": 200,
+  "data": [
+    {
+      "key": 1,
+      "categoryParentId": 0,
+      "categorySort": 1,
+      "title": "01 全部种类",
+      "categoryId": 1,
+      "categoryName": "全部种类",
+      "categoryAncestors": "0",
+      "categoryCode": null,
+      "createBy": 1,
+      "updateBy": 1,
+      "sort": 1,
+      "categorySpeId": null,
+      "value": 1,
+      "children": [
+        {
+          "key": 69,
+          "categoryParentId": 1,
+          "categorySort": 1,
+          "title": "01 材料类",
+          "categoryId": 69,
+          "categoryName": "材料类",
+          "categoryAncestors": "1",
+          "categoryCode": null,
+          "createBy": 1,
+          "updateBy": 1,
+          "sort": 1,
+          "categorySpeId": null,
+          "value": 69,
+          "children": [
+            {
+              "key": 70,
+              "categoryParentId": 69,
+              "categorySort": 1,
+              "title": "01 钢结构用扭剪型高强度螺栓连接副",
+              "categoryId": 70,
+              "categoryName": "钢结构用扭剪型高强度螺栓连接副",
+              "categoryAncestors": "1,69",
+              "categoryCode": null,
+              "createBy": 1,
+              "updateBy": 1,
+              "sort": 1,
+              "categorySpeId": 1769,
+              "value": 70
+            },
+            {
+              "key": 71,
+              "categoryParentId": 69,
+              "categorySort": 1,
+              "title": "01 钢结构用高强度大六角螺栓、大六角螺母、垫圈",
+              "categoryId": 71,
+              "categoryName": "钢结构用高强度大六角螺栓、大六角螺母、垫圈",
+              "categoryAncestors": "1,69",
+              "categoryCode": null,
+              "createBy": 1,
+              "updateBy": 1,
+              "sort": 1,
+              "categorySpeId": 1771,
+              "value": 71
+            },
+            {
+              "key": 72,
+              "categoryParentId": 69,
+              "categorySort": 3,
+              "title": "03 高强度螺栓连接摩擦试板",
+              "categoryId": 72,
+              "categoryName": "高强度螺栓连接摩擦试板",
+              "categoryAncestors": "1,69",
+              "categoryCode": null,
+              "createBy": 1,
+              "updateBy": 1,
+              "sort": 3,
+              "categorySpeId": 1770,
+              "value": 72
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

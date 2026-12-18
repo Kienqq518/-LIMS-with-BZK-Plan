@@ -1,0 +1,585 @@
+{
+  "model": "YJV22",
+  "tesName": "非金属护套老化前的机械性能试验",
+  "tesId": "3b31c97c-9fd0-459a-a66b-c964fcaa55cd",
+  "info": {
+    "tesCode": "lhjx_sheath",
+    "tesType": "7",
+    "tesDevice": "LX-05",
+    "standardRequirements": "老化前：护套抗张强度和断裂伸长率中间值不低于表21规定（依据护套混合料类型：ST₁/ST₂/ST₃/ST₇/ST₈/SE₁分别对应不同限值）；出处：第19.6.4节、表21",
+    "tesProcedure": "取样对象为整缆，取 1个样段，从成品电缆外护套上截取。\n特别说明： 若同时需进行老化后护套机械性能试验，需老化处理的试件应取自紧靠未老化试件后面的一段，老化与未老化试件的拉力试验应连续进行。\n按 GB/T 2951.11—2008 第9.2节从外护套材料上裁制哑铃型试片（标距 L₀ = 20 mm，哑铃宽度约4mm）。\n预处理： 试片在 23±5℃ 环境下静置不少于 16小时，然后进行拉伸试验。\n试样数量： 每样段制备 5个 哑铃型试片，取中间值用于判定。\n测量过程第一步：尺寸测量：\n试样宽度 W（每组5片共测1次）：任意选取 3个试件分别测量宽度，取最小值作为该组哑铃试件的宽度，保留1位小数。\n试样厚度 H（5片各测3次）：在每个试件拉伸区域内测量3处厚度，取最小值作为该试件厚度，保留1位小数。\n第二步：拉伸试验：\n将哑铃试片夹持于拉力试验机，按对应护套材质的速度拉伸至断裂，逐片记录：断裂时最大力 F（N），保留1位小数；断裂时标距长度 L（mm），保留1位小数；",
+    "remark": "",
+    "isSubItem": false,
+    "isSamplePreparation": true,
+    "samplePreparationMethod": "3",
+    "isSampleNum": true,
+    "sampleNum": 1,
+    "sampleQuantity": 5,
+    "sort": 16,
+    "standards": [
+      {
+        "name": "GBT 2951.11-2008 电缆和光缆绝缘和护套材料通用试验方法 第11部分：通用试验方法——厚度和外形尺寸测量——机械性能试验",
+        "chapter": "9.2"
+      },
+      {
+        "name": "GBT 12706.2-2020额定电压1kV(Um1.2kV)到35kV(Um40.5kV)挤包绝缘电力电缆及附件 第2部分：额定电压6kV(Um=7.2kV)到30kV(Um=36kV)电缆",
+        "chapter": "19.6"
+      }
+    ],
+    "status": 1
+  },
+  "nominal": [
+    {
+      "itemId": "de9bfad5-f5d9-419a-93c1-7abfe7f34cf9",
+      "title": "护套抗张强度最小值（老化前）",
+      "code": "",
+      "key": "bcz_htkzqdzxzlhq",
+      "itemType": "number",
+      "type": null,
+      "unit": "N/mm²",
+      "freq": "1",
+      "default": null,
+      "range": null,
+      "show": "1",
+      "cover": null,
+      "sort": 1,
+      "subId": null,
+      "bind": "1",
+      "round": null,
+      "roundRaw": null,
+      "formula": null,
+      "nominal": {
+        "valType": "4",
+        "valIsMapping": "0",
+        "params": {
+          "minFh": "≥",
+          "minimumValue": "12.5"
+        },
+        "remark": ""
+      },
+      "preset": null,
+      "judge": null
+    },
+    {
+      "itemId": "0d50fc84-6500-41af-80ae-55a20222d83d",
+      "title": "护套断裂伸长率下限（老化前）",
+      "code": "",
+      "key": "bcz_htdlszlxxlhq",
+      "itemType": "number",
+      "type": null,
+      "unit": "%",
+      "freq": "1",
+      "default": null,
+      "range": null,
+      "show": "1",
+      "cover": null,
+      "sort": 2,
+      "subId": null,
+      "bind": "1",
+      "round": null,
+      "roundRaw": null,
+      "formula": null,
+      "nominal": {
+        "valType": "4",
+        "valIsMapping": "0",
+        "params": {
+          "minFh": "≥",
+          "minimumValue": "150"
+        },
+        "remark": ""
+      },
+      "preset": null,
+      "judge": null
+    }
+  ],
+  "measure": [
+    {
+      "itemId": "ef920b35-76d0-4367-b632-63a74f9abcdc",
+      "title": "试片原始标距",
+      "code": "L₀",
+      "key": "lhjx_sh_L0",
+      "itemType": "number",
+      "type": "1",
+      "unit": "mm",
+      "freq": "1",
+      "default": null,
+      "range": "",
+      "show": "1",
+      "cover": "1",
+      "sort": 3,
+      "subId": "0",
+      "bind": null,
+      "round": null,
+      "roundRaw": null,
+      "formula": null,
+      "nominal": null,
+      "preset": null,
+      "judge": null
+    },
+    {
+      "itemId": "822537ed-64e4-4af3-9422-893e34b2fb99",
+      "title": "试片宽度",
+      "code": "",
+      "key": "hjx_sh_W",
+      "itemType": "number",
+      "type": "1",
+      "unit": "mm",
+      "freq": "1",
+      "default": null,
+      "range": "",
+      "show": "1",
+      "cover": "1",
+      "sort": 6,
+      "subId": "0",
+      "bind": null,
+      "round": null,
+      "roundRaw": null,
+      "formula": null,
+      "nominal": null,
+      "preset": null,
+      "judge": null
+    },
+    {
+      "itemId": "05f2d893-9017-47d1-aa33-20b278f232ca",
+      "title": "试样厚度测量值",
+      "code": "",
+      "key": "lhjx_sh_H",
+      "itemType": "number",
+      "type": "1",
+      "unit": "mm",
+      "freq": "3",
+      "default": null,
+      "range": "",
+      "show": "1",
+      "cover": "1",
+      "sort": 7,
+      "subId": "0",
+      "bind": null,
+      "round": null,
+      "roundRaw": null,
+      "formula": null,
+      "nominal": null,
+      "preset": null,
+      "judge": null
+    },
+    {
+      "itemId": "b0473ef4-a3c3-40c2-97cf-5296ffe1613e",
+      "title": "断裂时最大力",
+      "code": "",
+      "key": "hjx_sh_",
+      "itemType": "number",
+      "type": "1",
+      "unit": "N",
+      "freq": "1",
+      "default": null,
+      "range": "",
+      "show": "1",
+      "cover": "1",
+      "sort": 10,
+      "subId": "0",
+      "bind": null,
+      "round": null,
+      "roundRaw": null,
+      "formula": null,
+      "nominal": null,
+      "preset": null,
+      "judge": null
+    },
+    {
+      "itemId": "d000a867-0df6-4619-9d9e-6e51b58ac19c",
+      "title": "断裂时标距长度",
+      "code": "Lu ",
+      "key": "lhjx_sh_L",
+      "itemType": "number",
+      "type": "1",
+      "unit": "mm",
+      "freq": "1",
+      "default": null,
+      "range": "",
+      "show": "1",
+      "cover": "1",
+      "sort": 11,
+      "subId": "0",
+      "bind": null,
+      "round": null,
+      "roundRaw": null,
+      "formula": null,
+      "nominal": null,
+      "preset": null,
+      "judge": null
+    }
+  ],
+  "calc": [
+    {
+      "itemId": "9e5b3de3-7acb-4abc-910d-e280e129d3f8",
+      "title": "试样最小厚度",
+      "code": "",
+      "key": "lhjx_sh_h_min",
+      "itemType": "number",
+      "type": "2",
+      "unit": "mm",
+      "freq": "1",
+      "default": "",
+      "range": "",
+      "show": "1",
+      "cover": "0",
+      "sort": 8,
+      "subId": "0",
+      "bind": "3",
+      "round": null,
+      "roundRaw": null,
+      "formula": null,
+      "nominal": null,
+      "preset": null,
+      "judge": null
+    },
+    {
+      "itemId": "028f3631-caf5-4084-90df-22407e664dcd",
+      "title": "试片截面积",
+      "code": "",
+      "key": "lhjx_sh_A",
+      "itemType": "number",
+      "type": "2",
+      "unit": "mm²",
+      "freq": "1",
+      "default": "",
+      "range": "",
+      "show": "1",
+      "cover": "0",
+      "sort": 9,
+      "subId": "0",
+      "bind": "3",
+      "round": null,
+      "roundRaw": null,
+      "formula": null,
+      "nominal": null,
+      "preset": null,
+      "judge": null
+    },
+    {
+      "itemId": "6585de32-e1e6-4ad5-ae2a-44f42572c878",
+      "title": "抗张强度",
+      "code": "",
+      "key": "lhjx_sh_ts",
+      "itemType": "number",
+      "type": "2",
+      "unit": "N/mm²",
+      "freq": "1",
+      "default": "",
+      "range": "",
+      "show": "1",
+      "cover": "0",
+      "sort": 12,
+      "subId": "0",
+      "bind": "3",
+      "round": null,
+      "roundRaw": null,
+      "formula": null,
+      "nominal": null,
+      "preset": null,
+      "judge": null
+    },
+    {
+      "itemId": "6b4abb56-7e38-425d-be8d-106e0276ed67",
+      "title": "抗张强度中间值",
+      "code": "",
+      "key": "hjx_sh_ts_med",
+      "itemType": "number",
+      "type": "2",
+      "unit": "N/mm²",
+      "freq": "1",
+      "default": "",
+      "range": "",
+      "show": "1",
+      "cover": "0",
+      "sort": 13,
+      "subId": "0",
+      "bind": "0",
+      "round": null,
+      "roundRaw": null,
+      "formula": null,
+      "nominal": null,
+      "preset": null,
+      "judge": null
+    },
+    {
+      "itemId": "ce56b95b-d64e-4dbf-9789-012bf51e85fd",
+      "title": "断裂伸长率",
+      "code": "",
+      "key": "hjx_sh_eln",
+      "itemType": "number",
+      "type": "2",
+      "unit": "%",
+      "freq": "1",
+      "default": "",
+      "range": "",
+      "show": "1",
+      "cover": "0",
+      "sort": 14,
+      "subId": "0",
+      "bind": "3",
+      "round": null,
+      "roundRaw": null,
+      "formula": null,
+      "nominal": null,
+      "preset": null,
+      "judge": null
+    },
+    {
+      "itemId": "30a2166a-e246-45bb-87c4-83f1694be258",
+      "title": "断裂伸长率中间值",
+      "code": "",
+      "key": "lhjx_sh_eln_med",
+      "itemType": "number",
+      "type": "2",
+      "unit": "%",
+      "freq": "1",
+      "default": "",
+      "range": "",
+      "show": "1",
+      "cover": "0",
+      "sort": 15,
+      "subId": "0",
+      "bind": "0",
+      "round": null,
+      "roundRaw": null,
+      "formula": null,
+      "nominal": null,
+      "preset": null,
+      "judge": null
+    }
+  ],
+  "judgeItem": [
+    {
+      "itemId": "d2c88034-aa7f-47f9-a2e6-d191d7b2c4fd",
+      "title": "结论",
+      "code": null,
+      "key": "pdz_jl",
+      "itemType": "select",
+      "type": "3",
+      "unit": null,
+      "freq": "1",
+      "default": null,
+      "range": "合格|不合格",
+      "show": "1",
+      "cover": "1",
+      "sort": 16,
+      "subId": "0",
+      "bind": null,
+      "round": null,
+      "roundRaw": null,
+      "formula": null,
+      "nominal": null,
+      "preset": null,
+      "judge": null
+    }
+  ],
+  "control": [
+    {
+      "itemId": "87285869-b9d8-4596-a147-82665cc209bc",
+      "title": "拉伸速度",
+      "code": "",
+      "key": "ysz_lssd",
+      "itemType": "number",
+      "type": "4",
+      "unit": "mm/min",
+      "freq": "1",
+      "default": null,
+      "range": null,
+      "show": "1",
+      "cover": "0",
+      "sort": 4,
+      "subId": "0",
+      "bind": null,
+      "round": null,
+      "roundRaw": null,
+      "formula": null,
+      "nominal": null,
+      "preset": null,
+      "judge": null
+    },
+    {
+      "itemId": "7a639bda-9b86-45f7-9313-b00ee8b6a575",
+      "title": "预处理温度",
+      "code": "",
+      "key": "ysz_yclwd",
+      "itemType": "number",
+      "type": "4",
+      "unit": "℃",
+      "freq": "1",
+      "default": null,
+      "range": null,
+      "show": "1",
+      "cover": "0",
+      "sort": 5,
+      "subId": "0",
+      "bind": null,
+      "round": null,
+      "roundRaw": null,
+      "formula": null,
+      "nominal": null,
+      "preset": null,
+      "judge": null
+    }
+  ],
+  "titles": {
+    "id": "3b31c97c-9fd0-459a-a66b-c964fcaa55cd",
+    "name": "非金属护套老化前的机械性能试验",
+    "type": "0",
+    "subTitleDtos": null,
+    "testsItem": {
+      "itemId": "d2c88034-aa7f-47f9-a2e6-d191d7b2c4fd",
+      "itemKey": "pdz_jl",
+      "itemTitle": "结论",
+      "itemCode": null,
+      "itemType": "select",
+      "itemRange": "合格|不合格",
+      "itemValue": null,
+      "itemDefaultValue": null,
+      "itemFrequency": "1",
+      "itemUnit": null,
+      "itemBind": null,
+      "type": "3",
+      "tesId": "3b31c97c-9fd0-459a-a66b-c964fcaa55cd",
+      "subId": "0",
+      "isCover": "1",
+      "isShow": "1",
+      "sort": 16,
+      "createBy": 1,
+      "createTime": "2026-05-06T17:19:56",
+      "updateBy": 1,
+      "updateTime": "2026-05-22T19:50:36",
+      "isDeleted": false,
+      "standardValue": null,
+      "itemRoundingRules": null,
+      "itemFormulaConfiguration": null,
+      "itemJudgmentRules": {
+        "judId": "8883c2fa-f564-448f-a3ff-ef8863951792",
+        "judType": "1",
+        "judLevel": "3",
+        "judRules": "[{\"judgmentCriteria\":\"1\",\"juType\":false,\"params\":{\"isStandardValue\":\"1\",\"isShowDel\":false,\"leftParams\":{\"type\":\"2\",\"paramType\":\"number\",\"id\":\"6b4abb56-7e38-425d-be8d-106e0276ed67\",\"range\":[]},\"rightParams\":{\"type\":\"0\",\"id\":\"de9bfad5-f5d9-419a-93c1-7abfe7f34cf9\"},\"fh\":\"符合\"}},{\"judgmentCriteria\":\"1\",\"juType\":false,\"params\":{\"isStandardValue\":\"1\",\"isShowDel\":false,\"leftParams\":{\"type\":\"2\",\"paramType\":\"number\",\"id\":\"30a2166a-e246-45bb-87c4-83f1694be258\",\"range\":[]},\"rightParams\":{\"type\":\"0\",\"id\":\"0d50fc84-6500-41af-80ae-55a20222d83d\"},\"fh\":\"符合\"}}]",
+        "judConclusion": "[{\"value\":\"合格\",\"result\":\"0\"},{\"value\":\"不合格\",\"result\":\"2\"}]",
+        "itemId": "d2c88034-aa7f-47f9-a2e6-d191d7b2c4fd",
+        "createBy": 1,
+        "createTime": "2026-05-06T17:19:56",
+        "updateBy": 1,
+        "updateTime": "2026-05-22T19:50:36",
+        "isDeleted": false,
+        "judRulesParsed": [
+          {
+            "judgmentCriteria": "1",
+            "juType": false,
+            "params": {
+              "isStandardValue": "1",
+              "isShowDel": false,
+              "leftParams": {
+                "type": "2",
+                "paramType": "number",
+                "id": "6b4abb56-7e38-425d-be8d-106e0276ed67",
+                "range": []
+              },
+              "rightParams": {
+                "type": "0",
+                "id": "de9bfad5-f5d9-419a-93c1-7abfe7f34cf9"
+              },
+              "fh": "符合"
+            }
+          },
+          {
+            "judgmentCriteria": "1",
+            "juType": false,
+            "params": {
+              "isStandardValue": "1",
+              "isShowDel": false,
+              "leftParams": {
+                "type": "2",
+                "paramType": "number",
+                "id": "30a2166a-e246-45bb-87c4-83f1694be258",
+                "range": []
+              },
+              "rightParams": {
+                "type": "0",
+                "id": "0d50fc84-6500-41af-80ae-55a20222d83d"
+              },
+              "fh": "符合"
+            }
+          }
+        ],
+        "judConclusionParsed": [
+          {
+            "value": "合格",
+            "result": "0"
+          },
+          {
+            "value": "不合格",
+            "result": "2"
+          }
+        ]
+      },
+      "itemPresetRules": null
+    }
+  },
+  "judgment": {
+    "judId": "8883c2fa-f564-448f-a3ff-ef8863951792",
+    "judType": "1",
+    "judLevel": "3",
+    "judRules": "[{\"judgmentCriteria\":\"1\",\"juType\":false,\"params\":{\"isStandardValue\":\"1\",\"isShowDel\":false,\"leftParams\":{\"type\":\"2\",\"paramType\":\"number\",\"id\":\"6b4abb56-7e38-425d-be8d-106e0276ed67\",\"range\":[]},\"rightParams\":{\"type\":\"0\",\"id\":\"de9bfad5-f5d9-419a-93c1-7abfe7f34cf9\"},\"fh\":\"符合\"}},{\"judgmentCriteria\":\"1\",\"juType\":false,\"params\":{\"isStandardValue\":\"1\",\"isShowDel\":false,\"leftParams\":{\"type\":\"2\",\"paramType\":\"number\",\"id\":\"30a2166a-e246-45bb-87c4-83f1694be258\",\"range\":[]},\"rightParams\":{\"type\":\"0\",\"id\":\"0d50fc84-6500-41af-80ae-55a20222d83d\"},\"fh\":\"符合\"}}]",
+    "judConclusion": "[{\"value\":\"合格\",\"result\":\"0\"},{\"value\":\"不合格\",\"result\":\"2\"}]",
+    "itemId": "d2c88034-aa7f-47f9-a2e6-d191d7b2c4fd",
+    "createBy": 1,
+    "createTime": "2026-05-06T17:19:56",
+    "updateBy": 1,
+    "updateTime": "2026-05-22T19:50:36",
+    "isDeleted": false,
+    "judRulesParsed": [
+      {
+        "judgmentCriteria": "1",
+        "juType": false,
+        "params": {
+          "isStandardValue": "1",
+          "isShowDel": false,
+          "leftParams": {
+            "type": "2",
+            "paramType": "number",
+            "id": "6b4abb56-7e38-425d-be8d-106e0276ed67",
+            "range": []
+          },
+          "rightParams": {
+            "type": "0",
+            "id": "de9bfad5-f5d9-419a-93c1-7abfe7f34cf9"
+          },
+          "fh": "符合"
+        }
+      },
+      {
+        "judgmentCriteria": "1",
+        "juType": false,
+        "params": {
+          "isStandardValue": "1",
+          "isShowDel": false,
+          "leftParams": {
+            "type": "2",
+            "paramType": "number",
+            "id": "30a2166a-e246-45bb-87c4-83f1694be258",
+            "range": []
+          },
+          "rightParams": {
+            "type": "0",
+            "id": "0d50fc84-6500-41af-80ae-55a20222d83d"
+          },
+          "fh": "符合"
+        }
+      }
+    ],
+    "judConclusionParsed": [
+      {
+        "value": "合格",
+        "result": "0"
+      },
+      {
+        "value": "不合格",
+        "result": "2"
+      }
+    ]
+  }
+}
