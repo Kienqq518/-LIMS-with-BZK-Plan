@@ -657,6 +657,19 @@
       return null;
     }
 
+    /** 找到叶节点路径上的祖先 id，用于 ?id= 深链时展开树 */
+    function findPathIds(nodes, id, trail) {
+      trail = trail || [];
+      for (var i = 0; i < (nodes || []).length; i++) {
+        var n = nodes[i];
+        var next = trail.concat(n.id);
+        if (n.id === id) return next;
+        var hit = findPathIds(n.children, id, next);
+        if (hit) return hit;
+      }
+      return null;
+    }
+
     function matchKw(node, kw) {
       if (!kw) return true;
       if ((node.label || '').toLowerCase().indexOf(kw) >= 0) return true;
@@ -1060,10 +1073,22 @@
     function init() {
       document.getElementById('catTitle').textContent = CAT_META[state.cat].name;
       collectOpenIds(TREES[state.cat] || []);
-      var first = findFirstLeaf(TREES[state.cat] || []);
-      if (first) {
-        state.selectedId = first;
+      var tree = TREES[state.cat] || [];
+      var deepId = params.get('id') || params.get('sample') || '';
+      var deepNode = deepId ? findNode(tree, deepId) : null;
+      if (deepNode && deepNode.leaf) {
+        state.selectedId = deepId;
         state.selectedIsLeaf = true;
+        var path = findPathIds(tree, deepId) || [];
+        path.forEach(function (pid) {
+          if (pid !== deepId) state.openIds[pid] = true;
+        });
+      } else {
+        var first = findFirstLeaf(tree);
+        if (first) {
+          state.selectedId = first;
+          state.selectedIsLeaf = true;
+        }
       }
       renderTree();
       renderWorkspace();
