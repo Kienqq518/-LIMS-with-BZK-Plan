@@ -40,14 +40,24 @@
     .log-result-pass { color: #15803d; font-weight: 500; }
     .log-result-reject { color: #b91c1c; font-weight: 500; }
     .log-result-done { color: #64748b; }
-    .ledger-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-    .ledger-chip { border: 1px solid #cbd5e1; background: #fff; color: #475569; padding: 2px 10px; border-radius: 999px; font-size: 12px; cursor: pointer; }
-    .ledger-chip.is-active { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
-    .ledger-tag { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 11px; margin-right: 6px; vertical-align: middle; }
-    .ledger-meta { margin-top: 2px; font-size: 12px; color: #64748b; }
-    .ledger-detail { margin-top: 4px; font-size: 12px; color: #475569; }
-    .ledger-detail.is-collapsed { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-    .ledger-detail-toggle { margin-top: 2px; font-size: 12px; color: #2563eb; background: none; border: 0; padding: 0; cursor: pointer; }
+    .ledger-chip {
+      display: inline-flex; align-items: center; gap: 4px; border: 1px solid #cbd5e1; background: #fff;
+      color: #475569; border-radius: 999px; padding: 3px 12px; font-size: 12px; cursor: pointer; line-height: 1.4;
+    }
+    .ledger-chip:hover { border-color: #93c5fd; color: #1d4ed8; }
+    .ledger-chip.is-active { border-color: #2563eb; background: #eff6ff; color: #1d4ed8; font-weight: 500; }
+    .ledger-sample-tag {
+      display: inline-flex; align-items: center; border-radius: 4px; padding: 1px 8px;
+      font-size: 12px; font-weight: 500; line-height: 1.5; vertical-align: middle;
+    }
+    .ledger-detail { margin-top: 4px; font-size: 13px; color: #64748b; }
+    .ledger-detail-text { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; word-break: break-all; }
+    .ledger-detail.is-open .ledger-detail-text { display: block; -webkit-line-clamp: unset; }
+    .ledger-detail-toggle {
+      margin-top: 2px; border: none; background: none; padding: 0; color: #2563eb;
+      font-size: 12px; cursor: pointer;
+    }
+    .ledger-detail-toggle:hover { text-decoration: underline; }
     .notice-table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
     .notice-table th, .notice-table td { border: 1px solid #333; padding: 6px 8px; text-align: center; vertical-align: middle; word-break: break-word; overflow-wrap: anywhere; }
     .notice-table th { background: #f8fafc; font-weight: 500; }
@@ -429,30 +439,33 @@
 
   <!-- 样品台账弹窗 -->
   <div id="ledgerModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 p-4">
-    <div class="flex max-h-[86vh] w-[720px] max-w-full flex-col rounded-lg bg-white shadow-xl">
+    <div class="flex max-h-[86vh] w-[760px] max-w-full flex-col rounded-lg bg-white shadow-xl">
       <div class="flex items-center justify-between border-b border-slate-100 px-6 py-3">
         <h3 class="text-base font-medium text-slate-800">台账信息</h3>
         <div class="flex items-center gap-3">
+          <button type="button" id="ledgerExport" class="rounded border border-blue-300 px-3 py-1 text-sm text-blue-600 hover:bg-blue-50">导出</button>
           <a id="ledgerOpenFull" href="sample-ledger.html" class="text-sm text-blue-600 hover:underline">在样品台账中打开</a>
           <button onclick="closeModal('ledgerModal')" class="text-slate-400 hover:text-slate-600"><i class="fa fa-times"></i></button>
         </div>
       </div>
-      <div class="border-b border-slate-100 px-6 py-3">
+      <div class="border-b border-slate-100 px-6 py-3 space-y-3">
+        <div id="ledgerSampleChips" class="flex flex-wrap items-center gap-2" data-annotate="detail-ledger-chips"></div>
         <div class="flex flex-wrap items-center gap-4 text-sm">
           <div class="flex items-center gap-2">
-            <label class="text-slate-600">时间范围：</label>
-            <input type="text" placeholder="开始日期" class="w-32 rounded border border-slate-300 px-2 py-1.5 text-sm outline-none focus:border-blue-500" />
+            <label class="text-slate-600" for="ledgerStart">时间：</label>
+            <input id="ledgerStart" type="date" class="w-36 rounded border border-slate-300 px-2 py-1.5 text-sm outline-none focus:border-blue-500" />
             <span class="text-slate-400">~</span>
-            <input type="text" placeholder="结束日期" class="w-32 rounded border border-slate-300 px-2 py-1.5 text-sm outline-none focus:border-blue-500" />
+            <input id="ledgerEnd" type="date" class="w-36 rounded border border-slate-300 px-2 py-1.5 text-sm outline-none focus:border-blue-500" />
           </div>
           <div class="flex items-center gap-2">
-            <label class="text-slate-600">关键字：</label>
-            <input type="text" placeholder="请输入关键字" class="w-44 rounded border border-slate-300 px-2 py-1.5 text-sm outline-none focus:border-blue-500" />
+            <label class="text-slate-600" for="ledgerKeyword">关键字：</label>
+            <input id="ledgerKeyword" type="text" placeholder="样品号 / 动作 / 办理人 / 说明" class="w-56 rounded border border-slate-300 px-2 py-1.5 text-sm outline-none focus:border-blue-500" />
           </div>
         </div>
       </div>
       <div class="flex-1 overflow-y-auto px-6 py-4">
-        <div id="ledgerTimeline" class="space-y-0" data-demo-group="ledger"></div>
+        <div id="ledgerTimeline" class="space-y-0" data-demo-group="ledger" data-annotate="detail-ledger"></div>
+        <p id="ledgerEmpty" class="mt-3 hidden text-sm text-slate-500">无匹配的台账记录</p>
       </div>
     </div>
   </div>
@@ -1174,11 +1187,51 @@
     document.addEventListener('DOMContentLoaded', renderReceiveInfo);
     if (document.readyState !== 'loading') renderReceiveInfo();
 
-    var ledgerLogs = [
-      { time: '2026-06-10 09:27:16', text: 'admin将绝缘操作杆[SC2026/00730101]申请归还样品库' },
-      { time: '2026-06-10 09:24:38', text: 'admin将样品发给admin' },
-      { time: '2026-06-10 09:24:13', text: '收到了样品，收样日期为：2026-06-10，收样人为：admin，收样状态：完好，送样人为：null，送样方式为：送样，送样人电话为：null，备注为：/' }
-    ];
+    /** 样品台账：至少覆盖两件样品（缺第二件时用演示名），仅已发生记录 */
+    function buildLedgerLogs() {
+      var list = (entrustRec && entrustRec.samples && entrustRec.samples.length)
+        ? entrustRec.samples
+        : [{ name: '绝缘操作杆' }];
+      var s0 = list[0] || { name: '绝缘操作杆' };
+      var s1 = list[1] || { name: '安全带' };
+      var n0 = sampleNoOf(1);
+      var n1 = sampleNoOf(2);
+      return [
+        {
+          time: '2026-06-10 09:27:16', sampleNo: n0, sampleName: s0.name || '绝缘操作杆',
+          action: '申请归还样品库', operator: 'admin', place: '样品库',
+          detail: ''
+        },
+        {
+          time: '2026-06-10 09:26:40', sampleNo: n1, sampleName: s1.name || '安全带',
+          action: '申请归还样品库', operator: 'admin', place: '样品库',
+          detail: ''
+        },
+        {
+          time: '2026-06-10 09:24:38', sampleNo: n0, sampleName: s0.name || '绝缘操作杆',
+          action: '发放样品', operator: 'admin', place: '试验室',
+          detail: '将样品发给检测员 admin'
+        },
+        {
+          time: '2026-06-10 09:24:30', sampleNo: n1, sampleName: s1.name || '安全带',
+          action: '发放样品', operator: 'admin', place: '试验室',
+          detail: '将样品发给检测员 李四'
+        },
+        {
+          time: '2026-06-10 09:24:13', sampleNo: n0, sampleName: s0.name || '绝缘操作杆',
+          action: '收样', operator: 'admin', place: '收样台',
+          detail: '收到了样品，收样日期为：2026-06-10，收样人为：admin，收样状态：完好，送样人为：null，送样方式为：送样，送样人电话为：null，备注为：/'
+        },
+        {
+          time: '2026-06-10 09:23:50', sampleNo: n1, sampleName: s1.name || '安全带',
+          action: '收样', operator: 'admin', place: '收样台',
+          detail: '收到了样品，收样日期为：2026-06-10，收样人为：admin，收样状态：完好，送样方式为：送样，备注为：/'
+        }
+      ];
+    }
+    var ledgerLogs = buildLedgerLogs();
+    var ledgerSampleNo = '';
+    var _ledgerFiltered = [];
 
     var _R = (window.EntrustDetailModals && EntrustDetailModals.RESULT) || { PASS: '通过', REJECT: '驳回', DONE: '已执行' };
     var sysLogs = [
@@ -1257,17 +1310,137 @@
 
     var _historyDocKey = null;
 
-    function renderTimeline(containerId, items) {
-      document.getElementById(containerId).innerHTML = items.map(function (item) {
-        return '<div class="timeline-item">' +
-          '<div class="text-sm text-slate-500">' + item.time + '</div>' +
-          '<div class="mt-1 text-sm text-slate-700">' + item.text + '</div></div>';
-      }).join('');
-    }
-
     function escCell(v) {
       return String(v == null ? '' : v)
         .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function uniqueLedgerSamples(logs) {
+      var seen = {};
+      var out = [];
+      (logs || []).forEach(function (log) {
+        var no = String(log.sampleNo || '');
+        if (!no || seen[no]) return;
+        seen[no] = true;
+        out.push({ sampleNo: no, sampleName: log.sampleName || no });
+      });
+      return out;
+    }
+
+    function renderLedgerChips() {
+      var host = document.getElementById('ledgerSampleChips');
+      if (!host) return;
+      var samples = uniqueLedgerSamples(ledgerLogs);
+      var html = '<button type="button" class="ledger-chip' + (!ledgerSampleNo ? ' is-active' : '') +
+        '" data-sample="">全部</button>';
+      samples.forEach(function (s) {
+        var active = ledgerSampleNo === s.sampleNo ? ' is-active' : '';
+        var label = s.sampleName ? (s.sampleName + ' · ' + s.sampleNo) : s.sampleNo;
+        html += '<button type="button" class="ledger-chip' + active + '" data-sample="' +
+          escCell(s.sampleNo) + '" title="' + escCell(s.sampleNo) + '">' + escCell(label) + '</button>';
+      });
+      host.innerHTML = html;
+      [].forEach.call(host.querySelectorAll('.ledger-chip'), function (btn) {
+        btn.addEventListener('click', function () {
+          ledgerSampleNo = btn.getAttribute('data-sample') || '';
+          renderLedgerTimeline();
+        });
+      });
+    }
+
+    function ledgerFilterOpts() {
+      return {
+        start: (document.getElementById('ledgerStart') || {}).value || '',
+        end: (document.getElementById('ledgerEnd') || {}).value || '',
+        keyword: (document.getElementById('ledgerKeyword') || {}).value || '',
+        sampleNo: ledgerSampleNo
+      };
+    }
+
+    function detailNeedsExpand(text) {
+      return String(text || '').trim().length > 36;
+    }
+
+    function renderLedgerTimeline() {
+      var M = window.EntrustDetailModals;
+      var rows = M
+        ? M.sortByTimeDesc(M.filterLedgerLogs(ledgerLogs, ledgerFilterOpts()))
+        : ledgerLogs.slice();
+      _ledgerFiltered = rows;
+      renderLedgerChips();
+      var host = document.getElementById('ledgerTimeline');
+      var empty = document.getElementById('ledgerEmpty');
+      if (!host) return;
+      if (!rows.length) {
+        host.innerHTML = '';
+        if (empty) empty.classList.remove('hidden');
+        return;
+      }
+      if (empty) empty.classList.add('hidden');
+      host.innerHTML = rows.map(function (log, i) {
+        var color = M ? M.sampleTagColor(log.sampleNo) : { bg: '#e0e7ff', fg: '#3730a3' };
+        var tagLabel = (log.sampleName || '') + (log.sampleNo ? ' [' + log.sampleNo + ']' : '');
+        var meta = [log.operator, log.place].filter(Boolean).join(' · ');
+        var detail = String(log.detail || '').trim();
+        var detailHtml = '';
+        if (detail) {
+          var canExpand = detailNeedsExpand(detail);
+          detailHtml = '<div class="ledger-detail" data-detail-idx="' + i + '">' +
+            '<div class="ledger-detail-text">' + escCell(detail) + '</div>' +
+            (canExpand
+              ? '<button type="button" class="ledger-detail-toggle" data-expand="' + i + '">展开</button>'
+              : '') +
+            '</div>';
+        }
+        return '<div class="timeline-item">' +
+          '<div class="text-sm text-slate-500">' + escCell(log.time) + '</div>' +
+          '<div class="mt-1.5 flex flex-wrap items-center gap-2">' +
+            '<span class="ledger-sample-tag" style="background:' + color.bg + ';color:' + color.fg + '">' +
+              escCell(tagLabel) + '</span>' +
+            '<span class="text-sm font-medium text-slate-800">' + escCell(log.action) + '</span>' +
+          '</div>' +
+          (meta ? '<div class="mt-1 text-xs text-slate-500">' + escCell(meta) + '</div>' : '') +
+          detailHtml +
+          '</div>';
+      }).join('');
+      [].forEach.call(host.querySelectorAll('.ledger-detail-toggle'), function (btn) {
+        btn.addEventListener('click', function () {
+          var box = btn.closest('.ledger-detail');
+          if (!box) return;
+          var open = box.classList.toggle('is-open');
+          btn.textContent = open ? '收起' : '展开';
+        });
+      });
+    }
+
+    function exportStampNow() {
+      var now = new Date();
+      function p(n) { return (n < 10 ? '0' : '') + n; }
+      return now.getFullYear() + '-' + p(now.getMonth() + 1) + '-' + p(now.getDate()) +
+        ' ' + p(now.getHours()) + ':' + p(now.getMinutes()) + ':' + p(now.getSeconds());
+    }
+
+    function exportLedgerLogs() {
+      var M = window.EntrustDetailModals;
+      if (!M) return;
+      var dataRows = _ledgerFiltered.map(function (log) {
+        return [log.time, log.sampleNo, log.sampleName, log.action, log.operator, log.place, log.detail];
+      });
+      if (!M.shouldExport(dataRows)) {
+        alert('无数据可导出');
+        return;
+      }
+      var csv = M.buildCsv(
+        ['时间', '样品编号', '样品名称', '动作', '办理人', '地点', '说明'],
+        dataRows
+      );
+      var name = M.csvFilename({
+        kind: 'ledger',
+        code: PAGE_CODE,
+        sampleNo: ledgerSampleNo || undefined,
+        exportedAt: exportStampNow()
+      });
+      downloadTextFile(name, csv);
     }
 
     function resultClass(result) {
@@ -1334,11 +1507,7 @@
         return;
       }
       var csv = M.buildCsv(['时间', '操作人', '模块/节点', '动作', '结果'], dataRows);
-      var now = new Date();
-      function p(n) { return (n < 10 ? '0' : '') + n; }
-      var stamp = now.getFullYear() + '-' + p(now.getMonth() + 1) + '-' + p(now.getDate()) +
-        ' ' + p(now.getHours()) + ':' + p(now.getMinutes()) + ':' + p(now.getSeconds());
-      var name = M.csvFilename({ kind: 'syslog', code: PAGE_CODE, exportedAt: stamp });
+      var name = M.csvFilename({ kind: 'syslog', code: PAGE_CODE, exportedAt: exportStampNow() });
       downloadTextFile(name, csv);
     }
 
@@ -1368,7 +1537,7 @@
       if (openFull) {
         openFull.href = 'sample-ledger.html' + (PAGE_CODE ? ('?code=' + encodeURIComponent(PAGE_CODE)) : '');
       }
-      renderTimeline('ledgerTimeline', ledgerLogs);
+      renderLedgerTimeline();
       showModal('ledgerModal');
     }
 
@@ -1631,15 +1800,22 @@
       if (e.key === 'lims_lab_run_mode_v1' || e.key === 'lims_history_role_v1') refreshRunModeChrome();
     });
 
-    renderTimeline('ledgerTimeline', ledgerLogs);
+    renderLedgerTimeline();
     renderSysLogTable();
     ['sysLogStart', 'sysLogEnd', 'sysLogKeyword'].forEach(function (id) {
       var el = document.getElementById(id);
       if (!el) return;
       el.addEventListener(id === 'sysLogKeyword' ? 'input' : 'change', renderSysLogTable);
     });
+    ['ledgerStart', 'ledgerEnd', 'ledgerKeyword'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener(id === 'ledgerKeyword' ? 'input' : 'change', renderLedgerTimeline);
+    });
     var sysExportBtn = document.getElementById('sysLogExport');
     if (sysExportBtn) sysExportBtn.addEventListener('click', exportSysLogs);
+    var ledgerExportBtn = document.getElementById('ledgerExport');
+    if (ledgerExportBtn) ledgerExportBtn.addEventListener('click', exportLedgerLogs);
     refreshRunModeChrome();
     if (window.OriginalRecordUI) OriginalRecordUI.mount();
     refreshSectionBatchButtons();
@@ -1711,13 +1887,13 @@
           { id: 'doc-history', selector: 'tr[data-doc="entrust_form"] [data-annotate="doc-history"]', position: 'top-right', title: '查看历史', wide: true, content: '<strong>需求逻辑：</strong>历史用于追溯，不用于回退，避免线上正在用的文件被旧版覆盖。<br>' + '<strong>展示规则：</strong>全员看到的历史条数一致，含全部系统主版本；来源为「系统更新 / 人工编辑」，系统更新的说明写流程节点。<br>' + '<strong>交互逻辑：</strong>历史版本仅在线查看，不提供下载与回滚；要改内容走「编辑」产生新的次版本。', tag: '版本' },
         {
           id: 'detail-ledger',
-          selector: '#ledgerTimeline',
+          selector: '[data-annotate="detail-ledger"]',
           position: 'bottom-right',
-          title: '台账信息（样品流转时间轴）',
+          title: '台账信息（样品 Chip / Tag 时间轴）',
           wide: true,
-          content: '<strong>需求逻辑：</strong>样品在实验室内部的每一次交接（入库、发放、接收、还样、退库）都要能按时间顺序还原，用于追查样品去向。<br>' +
-          '<strong>展示规则：</strong>竖向时间轴，每条为「时间 + 操作描述」，如 admin 将 绝缘操作杆[SC2026/00730101] 申请归还样品库；顶部提供「时间范围（开始~结束日期）」与「关键字」两个筛选控件——<strong>原型内为展示占位，未接过滤逻辑</strong>。<br>' +
-          '<strong>交互逻辑：</strong>由「查看更多」菜单进入；内容超出高度时弹窗内部滚动；点遮罩或 × 关闭。',
+          content: '<strong>需求逻辑：</strong>样品在实验室内部的每一次交接都要能按时间顺序还原，且本单多件样品要能区分；可切到单样品视图，并按当前范围导出。<br>' +
+          '<strong>展示规则：</strong>顶栏样品 Chip（全部 | 各样品）；竖向时间轴只展示<strong>已发生</strong>记录；每条带样品 Tag（同号同色）、动作、办理人·地点；长说明默认一行，可展开。时间与关键字筛选已接。<br>' +
+          '<strong>交互逻辑：</strong>「查看更多」进入；切 Chip / 筛选项即时刷新；「导出」按当前 Chip+筛选下载 CSV（单样品文件名含样品号）；无匹配行提示不下载；保留「在样品台账中打开」。',
           tag: '委托详情'
         },
         {
