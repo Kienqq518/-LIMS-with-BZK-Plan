@@ -37,8 +37,8 @@
     'controls', 'measures', 'calcs', 'nominals', 'judges', 'collectCfg',
     '_seedPackRev'
   ];
-  /* 2026-12-17：密度测量显隐条件与公式引用后强制重灌 */
-  var SEED_PACK_REV = 16;
+  /* 2026-12-17：测量参数必填开关与显示条件一行布局后强制重灌 */
+  var SEED_PACK_REV = 17;
   var RESEED_TESTS = {
     '老化前绝缘的机械性能试验': 1,
     '老化前绝缘的机械性能': 1,

@@ -72,13 +72,13 @@
     { sub: '弯曲度', params: [ P1('实测最大间隙', 'ccjc_gap', { unit: 'mm', times: 3, round: mkRound('四舍六入五成双', 2) }) ] },
     { sub: '最小承口深度', params: [ P1('实测承口深度', 'ccjc_L0', { unit: 'mm', times: 4, round: mkRound('四舍六入五成双', 1) }) ] }
   ];
-  var VIS_GT = { visibility: 'when', when: { source: '试样密度与浸渍液密度对比', op: '符合', values: ['试样密度大于浸渍液密度'] }, required: 'auto' };
-  var VIS_LT = { visibility: 'when', when: { source: '试样密度与浸渍液密度对比', op: '符合', values: ['试样密度小于浸渍液密度'] }, required: 'auto' };
+  var VIS_GT = { visibility: 'when', when: { source: '试样密度与浸渍液密度对比', op: '符合', values: ['试样密度大于浸渍液密度'] }, required: true };
+  var VIS_LT = { visibility: 'when', when: { source: '试样密度与浸渍液密度对比', op: '符合', values: ['试样密度小于浸渍液密度'] }, required: true };
   SEED_M['密度测量'] = [{ sub: '', params: [
     P1('浸渍液类型', 'mdcl_ρ', { type: '下拉选项', options: ['水', '乙醇'], defVal: '水', unit: '' }),
     P1('浸渍液温度', 'mdcl_t', { type: '下拉选项', options: ['23', '27'], defVal: '23', unit: '℃' }),
-    P1('试样密度与浸渍液密度对比', 'mdcl_compare', { type: '下拉选项', options: ['试样密度大于浸渍液密度', '试样密度小于浸渍液密度'], defVal: '试样密度大于浸渍液密度', unit: '' }),
-    P1('试样空气中质量', 'mdcl_mA', { symbol: 'm_S,A', unit: 'g', round: mkRound('四舍六入五成双', 4) }),
+    P1('试样密度与浸渍液密度对比', 'mdcl_compare', { type: '下拉选项', options: ['试样密度大于浸渍液密度', '试样密度小于浸渍液密度'], defVal: '试样密度大于浸渍液密度', unit: '', required: true }),
+    P1('试样空气中质量', 'mdcl_mA', { symbol: 'm_S,A', unit: 'g', round: mkRound('四舍六入五成双', 4), required: true }),
     P1('试样浸渍液中表观质量', 'mdcl_mL', Object.assign({ symbol: 'm_S,IL', unit: 'g', round: mkRound('四舍六入五成双', 4) }, VIS_GT)),
     P1('重锤在浸渍液中的表现质量', 'mdcl_mk', Object.assign({ symbol: 'm_K,IL', unit: 'g', round: mkRound('四舍六入五成双', 4) }, VIS_LT)),
     P1('试样加重锤在浸渍液中的表现质量', 'mdcl_msk', Object.assign({ symbol: 'm_S+K,IL', unit: 'g', round: mkRound('四舍六入五成双', 4) }, VIS_LT))

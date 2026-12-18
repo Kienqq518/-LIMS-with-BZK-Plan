@@ -24,7 +24,7 @@
   }
   function P1(name, code, o) {
     var r = { name: name, code: code, symbol: '', type: '数值', options: [], defVal: '', unit: '', times: 1, round: mkRound('四舍六入五成双'),
-      visibility: 'always', when: null, required: 'auto' };
+      visibility: 'always', when: null, required: true };
     Object.keys(o || {}).forEach(function (k) { r[k] = o[k]; });
     normalizeVisibility(r);
     return r;
@@ -32,7 +32,10 @@
   function normalizeVisibility(p) {
     if (!p) return p;
     if (p.visibility !== 'when' && p.visibility !== 'always') p.visibility = 'always';
-    if (p.required !== 'always' && p.required !== 'never' && p.required !== 'auto') p.required = 'auto';
+    /* 兼容旧枚举：auto/always → true，never → false；缺省必填 */
+    if (p.required === 'never' || p.required === false) p.required = false;
+    else if (p.required === 'always' || p.required === 'auto' || p.required == null) p.required = true;
+    else p.required = !!p.required;
     if (p.visibility !== 'when') { p.when = null; return p; }
     var w = p.when || {};
     p.when = {
@@ -59,10 +62,8 @@
   }
   function isParamRequired(p, valuesByName) {
     normalizeVisibility(p);
-    if (!isParamVisible(p, valuesByName)) return false;
-    if (p.required === 'never') return false;
-    if (p.required === 'always') return true;
-    return true; /* auto: 可见则必填 */
+    if (!isParamVisible(p, valuesByName)) return false; /* 隐藏 → 一律不校验 */
+    return !!p.required;
   }
   function findMeasureByName(name) {
     var hit = null;
@@ -590,7 +591,7 @@
 
   function table(kind, g, gi) {
     var cols = kind === 'm'
-      ? ['h', '*名称', '编码', '符号', '*类型', '可选项', '默认值', '单位', '*测量次数', '显示条件', '修约规则', 'op']
+      ? ['h', '*名称', '编码', '符号', '*类型', '可选项', '默认值', '单位', '*测量次数', '显示条件', '必填', '修约规则', 'op']
       : ['h', '*名称', '编码', '符号', '单位', '*绑定层级', '*计算方式', '*修约规则', '试验检测显示', 'op'];
     var th = cols.map(function (c) {
       if (c === 'h') return '<th class="ms-h"></th>';
@@ -666,6 +667,9 @@
         '<td class="ms-unit">' + inp(kind, 'unit', gi, pi, p.unit) + '</td>' +
         '<td>' + inp(kind, 'times', gi, pi, p.times, '1', '54px') + '</td>' +
         '<td class="ms-vis">' + visCell(gi, pi, p) + '</td>' +
+        '<td class="ms-req"><label class="toggle" title="隐藏时不校验；显示时按此开关">' +
+          '<input type="checkbox" ' + (p.required !== false ? 'checked' : '') +
+          ' onchange="TIDM.set(\'m\',\'required\',' + gi + ',' + pi + ',this.checked)" /><span class="toggle-slider"></span></label></td>' +
         '<td class="ms-round">' + roundCell('m', gi, pi, p) + '</td>';
     } else {
       cells = '<td>' + inp(kind, 'name', gi, pi, p.name) + '</td>' +
@@ -692,93 +696,77 @@
   M.openVis = function (gi, pi) {
     var p = groups('m')[gi].params[pi];
     normalizeVisibility(p);
-    M._vis = { gi: gi, pi: pi, draft: clone({ visibility: p.visibility, when: p.when, required: p.required }) };
+    M._vis = { gi: gi, pi: pi, draft: clone({ visibility: p.visibility, when: p.when }) };
     renderVisModal();
   };
   function renderVisModal() {
     var d = M._vis.draft, enums = enumMeasureOptions();
-    var srcOpts = ['<option value="">请选择本项下拉实测值</option>'].concat(enums.map(function (q) {
+    var srcOpts = ['<option value="">请选择</option>'].concat(enums.map(function (q) {
       return '<option value="' + esc(q.name) + '"' + (d.when && d.when.source === q.name ? ' selected' : '') + '>' + esc(q.name) + '</option>';
     }));
     var srcHit = enums.filter(function (q) { return d.when && q.name === d.when.source; })[0];
     var valOpts = (srcHit && srcHit.options) || [];
-    var selected = {};
-    ((d.when && d.when.values) || []).forEach(function (v) { selected[v] = true; });
-    var tags = ((d.when && d.when.values) || []).map(function (v, vi) {
-      return '<span class="tid-tag"><span>' + esc(v) + '</span><i class="fa fa-times" onclick="TIDM.visDelVal(' + vi + ')"></i></span>';
-    }).join('');
-    var pick = valOpts.map(function (o, oi) {
-      return '<label class="pm-ck" style="display:block;margin:2px 0"><input type="checkbox" ' + (selected[o] ? 'checked' : '') +
-        ' onchange="TIDM.visToggleVal(' + oi + ',this.checked)" />' + esc(o) + '</label>';
-    }).join('');
+    var curVal = (d.when && d.when.values && d.when.values[0]) || '';
+    var valSelect = '<select onchange="TIDM.visSet(\'value\',this.value)"' + (valOpts.length ? '' : ' disabled') + '>' +
+      '<option value="">请选择</option>' +
+      valOpts.map(function (o) {
+        return '<option value="' + esc(o) + '"' + (o === curVal ? ' selected' : '') + '>' + esc(o) + '</option>';
+      }).join('') + '</select>';
+    var condRow = d.visibility === 'when' ? (
+      '<div class="pm-fi pm-wide pm-vis-inline">' +
+        '<span class="pm-vis-field"><span class="pm-lab req">自变量</span>' +
+          '<select onchange="TIDM.visSet(\'source\',this.value)">' + srcOpts.join('') + '</select></span>' +
+        '<span class="pm-vis-field"><span class="pm-lab">对比</span>' +
+          '<select onchange="TIDM.visSet(\'op\',this.value)">' +
+          '<option' + ((d.when && d.when.op) !== '不符合' ? ' selected' : '') + '>符合</option>' +
+          '<option' + ((d.when && d.when.op) === '不符合' ? ' selected' : '') + '>不符合</option></select></span>' +
+        '<span class="pm-vis-field pm-vis-target"><span class="pm-lab req">目标值</span>' + valSelect + '</span>' +
+      '</div>'
+    ) : '';
     var inner =
       '<div class="pm-grid">' +
       '<div class="pm-fi pm-wide"><span class="pm-lab">显示方式：</span><span class="pm-ctl">' +
       '<select onchange="TIDM.visSet(\'visibility\',this.value)">' +
       '<option value="always"' + (d.visibility !== 'when' ? ' selected' : '') + '>始终显示</option>' +
       '<option value="when"' + (d.visibility === 'when' ? ' selected' : '') + '>按条件显示</option></select></span></div>' +
-      (d.visibility === 'when' ? (
-        '<div class="pm-fi pm-wide"><span class="pm-lab req">自变量：</span><span class="pm-ctl"><select onchange="TIDM.visSet(\'source\',this.value)">' + srcOpts.join('') + '</select></span></div>' +
-        '<div class="pm-fi"><span class="pm-lab">对比：</span><span class="pm-ctl"><select onchange="TIDM.visSet(\'op\',this.value)">' +
-        '<option' + ((d.when && d.when.op) !== '不符合' ? ' selected' : '') + '>符合</option>' +
-        '<option' + ((d.when && d.when.op) === '不符合' ? ' selected' : '') + '>不符合</option></select></span></div>' +
-        '<div class="pm-fi pm-wide"><span class="pm-lab req">目标值：</span><span class="pm-ctl">' +
-        '<div class="ms-tagbox" style="min-height:32px">' + (tags || '<span class="ph" style="color:#94a3b8">请勾选</span>') + '</div>' +
-        '<div style="margin-top:6px;max-height:140px;overflow:auto;border:1px solid #e2e8f0;border-radius:6px;padding:6px">' + (pick || '<span style="color:#94a3b8">请先选自变量</span>') + '</div>' +
-        '</span></div>'
-      ) : '') +
-      '<div class="pm-fi"><span class="pm-lab">必填：</span><span class="pm-ctl"><select onchange="TIDM.visSet(\'required\',this.value)">' +
-      '<option value="auto"' + (d.required === 'auto' ? ' selected' : '') + '>可见则必填</option>' +
-      '<option value="always"' + (d.required === 'always' ? ' selected' : '') + '>始终必填</option>' +
-      '<option value="never"' + (d.required === 'never' ? ' selected' : '') + '>不必填</option></select></span></div>' +
+      condRow +
       '</div>' +
-      '<p style="margin:10px 0 0;font-size:12px;color:#64748b;line-height:1.6">首版仅支持本试验项内「下拉选项」实测值作为自变量。隐藏参数在录入侧不校验、切换条件时清空已填值。</p>';
-    U.modalShell('编辑显示条件', inner, 'TIDM.visOk()', '确 定', 0, 'pm-narrow');
+      '<p style="margin:10px 0 0;font-size:12px;color:#64748b;line-height:1.6">首版仅支持本试验项内「下拉选项」实测值作为自变量。隐藏参数在录入侧不校验必填、切换条件时清空已填值。必填开关请在参数表「必填」列配置。</p>';
+    U.modalShell('编辑显示条件', inner, 'TIDM.visOk()', '确 定', 0, 'pm-narrow pm-vis-modal');
   }
   M.visSet = function (k, v) {
     var d = M._vis.draft;
     if (k === 'visibility') {
       d.visibility = v;
       if (v === 'when' && !d.when) d.when = { source: '', op: '符合', values: [] };
-    } else if (k === 'required') d.required = v;
-    else if (k === 'source') { d.when = d.when || { source: '', op: '符合', values: [] }; d.when.source = v; d.when.values = []; }
-    else if (k === 'op') { d.when = d.when || { source: '', op: '符合', values: [] }; d.when.op = v; }
-    renderVisModal();
-  };
-  M.visToggleVal = function (oi, on) {
-    var d = M._vis.draft;
-    d.when = d.when || { source: '', op: '符合', values: [] };
-    var enums = enumMeasureOptions();
-    var srcHit = enums.filter(function (q) { return q.name === d.when.source; })[0];
-    var opt = srcHit && srcHit.options[oi];
-    if (!opt) return;
-    var i = d.when.values.indexOf(opt);
-    if (on && i < 0) d.when.values.push(opt);
-    if (!on && i >= 0) d.when.values.splice(i, 1);
-    renderVisModal();
-  };
-  M.visDelVal = function (vi) {
-    var d = M._vis.draft;
-    if (d.when && d.when.values) d.when.values.splice(vi, 1);
+    } else if (k === 'source') {
+      d.when = d.when || { source: '', op: '符合', values: [] };
+      d.when.source = v; d.when.values = [];
+    } else if (k === 'op') {
+      d.when = d.when || { source: '', op: '符合', values: [] };
+      d.when.op = v;
+    } else if (k === 'value') {
+      d.when = d.when || { source: '', op: '符合', values: [] };
+      d.when.values = v ? [v] : [];
+    }
     renderVisModal();
   };
   M.visOk = function () {
     var d = M._vis.draft;
     if (d.visibility === 'when') {
       if (!d.when || !d.when.source) { U.toast('请选择自变量'); return false; }
-      if (!d.when.values || !d.when.values.length) { U.toast('请至少勾选一个目标值'); return false; }
+      if (!d.when.values || !d.when.values.length) { U.toast('请选择目标值'); return false; }
     }
     var p = groups('m')[M._vis.gi].params[M._vis.pi];
     p.visibility = d.visibility;
     p.when = d.visibility === 'when' ? clone(d.when) : null;
-    p.required = d.required || 'auto';
     normalizeVisibility(p);
     if (U.dismissTop) U.dismissTop(); else { var h = U.host(); if (h && h.lastElementChild) h.removeChild(h.lastElementChild); }
     reRender();
     if (global.TIDPersist && typeof TIDPersist.touch === 'function') TIDPersist.touch();
     return true;
   };
-  function roundCell(kind, gi, pi, p) {
+    function roundCell(kind, gi, pi, p) {
     return '<input type="text" value="' + esc(roundSummary(p.round)) + '" disabled />' +
       '<a class="link ms-ed" onclick="TIDM.openRound(\'' + kind + '\',' + gi + ',' + pi + ')"><i class="fa fa-pencil"></i></a>';
   }
@@ -946,7 +934,7 @@
       else { p.options = []; p.defVal = ''; p.unit = p.unit || ''; }
       reRender();
     }
-    if (k === 'show' || k === 'bind') {
+    if (k === 'show' || k === 'bind' || k === 'required') {
       if (global.TIDPersist && typeof TIDPersist.touch === 'function') TIDPersist.touch();
       return;
     }
