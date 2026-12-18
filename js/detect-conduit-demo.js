@@ -168,6 +168,7 @@
         rhoAvg: '1.451',
         rhoAvg1: '1.437',
         concl: '合格',
+        failReason: '',
         status: i === count ? '检测中' : '已完成'
       });
     }
@@ -396,17 +397,60 @@
 
     html += '<div class="dens-sec dens-sec-last">';
     html += '<div class="dens-sec-lab">结论</div>';
-    html += '<div class="dens-sec-body">';
+    html += '<div class="dens-sec-body dens-concl-body">';
     html += '<div class="dens-field dens-field-wide">';
     html += '<label class="dens-field-lab">结论：</label>';
-    html += '<select class="dens-ctl" data-dens-field="concl">';
+    html += '<select class="dens-ctl" data-dens-field="concl" onchange="DetectConduitDemo.onConclChange(this)">';
     html += '<option value=""' + (!row.concl ? ' selected' : '') + '>请选择</option>';
     html += '<option' + (row.concl === '合格' ? ' selected' : '') + '>合格</option>';
     html += '<option' + (row.concl === '不合格' ? ' selected' : '') + '>不合格</option>';
-    html += '</select></div></div></div>';
+    html += '</select></div>';
+    if (row.concl === '不合格') {
+      html += '<div class="dens-field dens-field-wide dens-fail-reason">';
+      html += '<label class="dens-field-lab"><span class="dens-req">*</span> 不合格原因：</label>';
+      html += '<input class="dens-ctl" data-dens-field="failReason" value="' + esc(row.failReason || '') + '" placeholder="请输入不合格原因" />';
+      html += '</div>';
+    }
+    html += '</div></div>';
 
     html += '</div>';
     return html;
+  }
+
+  function onConclChange(sel) {
+    var body = document.getElementById('rowEditBody');
+    if (!body) return;
+    var wrap = body.querySelector('.dens-concl-body');
+    if (!wrap) return;
+    var existing = wrap.querySelector('.dens-fail-reason');
+    if (sel.value === '不合格') {
+      if (!existing) {
+        var div = document.createElement('div');
+        div.className = 'dens-field dens-field-wide dens-fail-reason';
+        div.innerHTML = '<label class="dens-field-lab"><span class="dens-req">*</span> 不合格原因：</label>' +
+          '<input class="dens-ctl" data-dens-field="failReason" value="" placeholder="请输入不合格原因" />';
+        wrap.appendChild(div);
+        div.querySelector('input').focus();
+      }
+    } else if (existing) {
+      existing.parentNode.removeChild(existing);
+    }
+  }
+
+  function validateEditForm() {
+    var body = document.getElementById('rowEditBody');
+    if (!body) return true;
+    var conclEl = body.querySelector('[data-dens-field="concl"]');
+    if (conclEl && conclEl.value === '不合格') {
+      var reasonEl = body.querySelector('[data-dens-field="failReason"]');
+      var reason = reasonEl ? String(reasonEl.value || '').trim() : '';
+      if (!reason) {
+        alert('请填写不合格原因');
+        if (reasonEl) reasonEl.focus();
+        return false;
+      }
+    }
+    return true;
   }
 
   function refreshEditForm(sel) {
@@ -436,6 +480,7 @@
     body.querySelectorAll('[data-dens-field]').forEach(function (el) {
       row[el.getAttribute('data-dens-field')] = el.value;
     });
+    if (row.concl !== '不合格') row.failReason = '';
     syncDensityGroupColumns(g);
   }
 
@@ -451,6 +496,8 @@
     applyEditFormToRow: applyEditFormToRow,
     onCompareChange: onCompareChange,
     onFieldChange: onFieldChange,
+    onConclChange: onConclChange,
+    validateEditForm: validateEditForm,
     findDensityGroup: findDensityGroup,
     MEASURES: MEASURES,
     CALCS: CALCS,

@@ -947,6 +947,7 @@
 
     function saveRowEdit() {
       if (_rowEditCtx && _rowEditCtx.groupTitle === '密度测量' && window.DetectConduitDemo) {
+        if (!DetectConduitDemo.validateEditForm()) return;
         DetectConduitDemo.applyEditFormToRow(_rowEditCtx.rowIndex);
         renderPanels();
       }
