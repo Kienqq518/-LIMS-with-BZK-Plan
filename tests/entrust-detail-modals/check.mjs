@@ -14,9 +14,9 @@ const sysLogs = [
 ];
 
 const ledgerLogs = [
-  { time: '2026-06-10 09:27:16', sampleNo: 'SC2026/00730101', sampleName: '绝缘操作杆', action: '申请归还样品库', operator: 'admin', place: '样品库', detail: '' },
-  { time: '2026-06-10 09:24:38', sampleNo: 'SC2026/00730102', sampleName: '接地线', action: '发样', operator: '李四', place: '电气室', detail: '' },
-  { time: '2026-06-10 09:24:13', sampleNo: 'SC2026/00730101', sampleName: '绝缘操作杆', action: '收样', operator: 'admin', place: '收样台', detail: '收样状态：完好' },
+  { time: '2026-06-10 09:27:16', sampleNo: 'SC2026/00730101', sampleName: '绝缘操作杆', action: '申请归还样品库', operator: 'admin', dept: '事业发展部', detail: '' },
+  { time: '2026-06-10 09:24:38', sampleNo: 'SC2026/00730102', sampleName: '接地线', action: '发样', operator: '李四', dept: '检测部', detail: '' },
+  { time: '2026-06-10 09:24:13', sampleNo: 'SC2026/00730101', sampleName: '绝缘操作杆', action: '收样', operator: 'admin', dept: '事业发展部', detail: '收样状态：完好' },
 ];
 
 assert.equal(M.filterSysLogs(sysLogs, { start: '2026-06-10', end: '', keyword: '' }).length, 2);
@@ -25,6 +25,7 @@ assert.equal(M.filterSysLogs(sysLogs, { start: '', end: '', keyword: 'ADMIN' })[
 
 assert.equal(M.filterLedgerLogs(ledgerLogs, { start: '', end: '', keyword: '', sampleNo: 'SC2026/00730101' }).length, 2);
 assert.equal(M.filterLedgerLogs(ledgerLogs, { start: '', end: '', keyword: '接地', sampleNo: '' }).length, 1);
+assert.equal(M.filterLedgerLogs(ledgerLogs, { start: '', end: '', keyword: '检测部', sampleNo: '' }).length, 1);
 
 const sorted = M.sortByTimeDesc(sysLogs);
 assert.equal(sorted[0].time, '2026-06-10 14:40:52');

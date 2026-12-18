@@ -45,7 +45,7 @@
   - `filterSysLogs(logs, { start, end, keyword }) -> logs`  
     日期按 `YYYY-MM-DD` 闭区间比 `log.time` 前 10 位；keyword 对 `operator|module|action` 大小写不敏感包含；空条件不过滤。
   - `filterLedgerLogs(logs, { start, end, keyword, sampleNo }) -> logs`  
-    同上 + `sampleNo` 非空时 `log.sampleNo === sampleNo`；keyword 对 `sampleNo|sampleName|action|operator|place|detail`。
+    同上 + `sampleNo` 非空时 `log.sampleNo === sampleNo`；keyword 对 `sampleNo|sampleName|action|operator|dept|detail`。
   - `sortByTimeDesc(logs) -> logs`（拷贝后按 `time` 降序）
   - `sampleTagColor(sampleNo, paletteIndex) -> { bg, fg }`（固定 6 色轮转，同号同色）
   - `buildCsv(headers: string[], rows: string[][]) -> string`（UTF-8 BOM + CRLF；单元格含逗号/引号时按 RFC4180 转义）
@@ -142,7 +142,7 @@ EOF
 **Mock 形状：**
 
 ```js
-{ time, sampleNo, sampleName, action, operator, place, detail }
+{ time, sampleNo, sampleName, action, operator, dept, detail }
 ```
 
 至少覆盖本单 **两件** 样品（用 `PAGE_CODE`/`sampleNoOf` 生成真实编号，或固定与默认委托两件样品一致的编号）。`detail` 可长（收样摘要）；UI 默认一行省略，点「展开」看全文。
@@ -153,11 +153,11 @@ Chip 行（全部 + 各样品）；时间/关键字；导出。时间轴容器�
 
 - [x] **Step 2: Chip + 轴渲染**
 
-从当前 `ledgerLogs` 去重样品生成 Chip（缺 name 时用编号）。选中 Chip 写 `ledgerSampleNo` 再 `filterLedgerLogs` → 降序 → 每条 `timeline-item`：时间、Tag（色来自 `sampleTagColor`）、动作、办理人 · 地点、可展开 `detail`。只渲染已发生 mock（不造灰节点）。
+从当前 `ledgerLogs` 去重样品生成 Chip（缺 name 时用编号）。选中 Chip 写 `ledgerSampleNo` 再 `filterLedgerLogs` → 降序 → 每条 `timeline-item`：时间、Tag（色来自 `sampleTagColor`）、动作、办理人 · 部门（办理人所属部门）、可展开 `detail`。只渲染已发生 mock（不造灰节点）。
 
 - [x] **Step 3: 导出**
 
-范围=当前 Chip + 筛选；无行 toast 不下载；有行则 CSV 列：时间,样品编号,样品名称,动作,办理人,地点,说明；filename 带 `sampleNo`（若非全部）。
+范围=当前 Chip + 筛选；无行 toast 不下载；有行则 CSV 列：时间,样品编号,样品名称,动作,办理人,部门,说明；filename 带 `sampleNo`（若非全部）。
 
 - [x] **Step 4: 手测**
 

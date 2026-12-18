@@ -50,7 +50,7 @@
       if (sampleNo && String(log.sampleNo || '') !== sampleNo) return false;
       if (!inDateRange(log.time, opts.start, opts.end)) return false;
       return keywordHit([
-        log.sampleNo, log.sampleName, log.action, log.operator, log.place, log.detail
+        log.sampleNo, log.sampleName, log.action, log.operator, log.dept, log.detail
       ], opts.keyword);
     });
   }
