@@ -374,6 +374,19 @@
         '抗张强度中值': '86.2',
         '结论': '合格'
       }
+    }, {
+      specimen: '041001-02',
+      fields: {
+        '样品编号': 'DLWZ041001',
+        '试样编号': '041001-02',
+        '相别': '红',
+        '断裂时标距长度 / mm': '272',
+        '断裂时标距长度': '272',
+        '抗张强度 / N/mm²': '86.2',
+        '抗张强度': '86.2',
+        '抗张强度中值': '86.2',
+        '结论': '合格'
+      }
     }];
 
     function shortFieldLabel(col) {
@@ -419,6 +432,13 @@
       return ROUND2_SNAPSHOT;
     }
 
+    function persistSample(scope, sampleNo) {
+      if (window.AuditReturnScope && typeof AuditReturnScope.returnSampleKey === 'function') {
+        return AuditReturnScope.returnSampleKey(scope, sampleNo);
+      }
+      return scope === 'item' ? '' : (sampleNo || '');
+    }
+
     function classifyGroupDiff(g) {
       var empty = { fields: [], byKey: {}, byPhase: {}, strip: { active: [], passive: [], conclusions: [], orphans: [] } };
       var S = window.AuditReturnScope;
@@ -427,53 +447,56 @@
       (demoSnapshot() || []).forEach(function (s) {
         if (s && s.specimen) snapBySpec[s.specimen] = s.fields || {};
       });
-      var all = [];
+      var comparison = [];
       g.rows.forEach(function (row) {
         var snap = snapBySpec[row.specimen];
         if (!snap) return;
-        var cols = dataColumns(g);
-        var activeKeys = [];
-        cols.forEach(function (col) {
-          if (fieldKind(col) !== 'measured') return;
-          var before = snapLookup(snap, col);
-          var after = String(rowValue(g, row, col) == null ? '' : rowValue(g, row, col));
-          if (before !== after) activeKeys.push(shortFieldLabel(col));
-        });
-        var causeField = activeKeys[0] || '';
-        var causeBefore = causeField ? snapLookup(snap, causeField) : '';
-        var causeAfter = '';
-        if (causeField) {
-          cols.forEach(function (col) {
-            if (shortFieldLabel(col) === causeField) {
-              causeAfter = String(rowValue(g, row, col) == null ? '' : rowValue(g, row, col));
-            }
-          });
-        }
-        cols.forEach(function (col) {
+        dataColumns(g).forEach(function (col) {
           var kind = fieldKind(col);
           if (!kind) return;
-          var before = snapLookup(snap, col);
-          var after = String(rowValue(g, row, col) == null ? '' : rowValue(g, row, col));
-          var cls = S.classifyField({
-            key: col, kind: kind, before: before, after: after, activeKeys: activeKeys
-          });
-          var label = (kind === 'conclusion' && row.phase) ? (row.phase + '相结论') : shortFieldLabel(col);
-          all.push({
+          comparison.push({
+            specimen: row.specimen,
+            phase: row.phase || '',
             key: col,
             kind: kind,
-            label: label,
-            specimen: row.specimen,
-            causedBy: (cls.change === 'passive' || cls.change === 'orphan') ? activeKeys.slice() : [],
-            causeBefore: causeBefore,
-            causeAfter: causeAfter,
-            by: '潘哲宁',
-            time: '2026-12-21 10:05',
-            reason: '按退回意见复核标距',
-            change: cls.change,
-            before: cls.before,
-            after: cls.after
+            label: (kind === 'conclusion' && row.phase) ? (row.phase + '相结论') : shortFieldLabel(col),
+            before: snapLookup(snap, col),
+            after: String(rowValue(g, row, col) == null ? '' : rowValue(g, row, col))
           });
         });
+      });
+      var classified = typeof S.classifyComparison === 'function'
+        ? S.classifyComparison(comparison)
+        : comparison.map(function (f) {
+          return Object.assign({}, f, S.classifyField({
+            key: f.key, kind: f.kind, before: f.before, after: f.after, activeKeys: []
+          }), { causedBy: [] });
+        });
+      var causeField = '';
+      var causeBefore = '';
+      var causeAfter = '';
+      classified.forEach(function (f) {
+        if (causeField || f.kind !== 'measured' || f.change !== 'active') return;
+        causeField = f.label || f.key;
+        causeBefore = f.before;
+        causeAfter = f.after;
+      });
+      var all = classified.map(function (cls) {
+        return {
+          key: cls.key,
+          kind: cls.kind,
+          label: cls.label,
+          specimen: cls.specimen,
+          causedBy: cls.causedBy || [],
+          causeBefore: causeBefore,
+          causeAfter: causeAfter,
+          by: '潘哲宁',
+          time: '2026-12-21 10:05',
+          reason: '按退回意见复核标距',
+          change: cls.change,
+          before: cls.before,
+          after: cls.after
+        };
       });
       var byKey = {};
       all.forEach(function (f) {
@@ -629,7 +652,7 @@
         to: '试验检测',
         code: entrustCode,
         item: persistOnce ? firstG.title : '',
-        sample: opts.sample || collectSample(firstG.rows[0]),
+        sample: persistSample(scope, opts.sample || collectSample(firstG.rows[0])),
         scope: scope,
         rows: persistOnce ? firstHit : allHit,
         snapshot: persistOnce ? snapshotFor(firstG, rowsByHit(firstG.rows, firstHit)) : allSnap,
@@ -643,7 +666,7 @@
             if (!persistOnce && window.ReturnStore) {
               ReturnStore.push({
                 code: entrustCode, from: from, to: '试验检测', reason: reason, kind: '人工',
-                item: g.title, sample: sampleShort, scope: 'item',
+                item: g.title, sample: persistSample('item', sampleShort), scope: 'item',
                 rows: hit, snapshot: snapshotFor(g, rowsByHit(g.rows, hit))
               });
             }
@@ -683,7 +706,7 @@
       openReject({
         gi: groupIndex,
         scope: scope,
-        sample: sampleNo || sampleShort,
+        sample: sampleNo || collectSample(g.rows[0]),
         expand: expand
       });
     }
@@ -699,7 +722,7 @@
       openReject({
         gi: groupIndex,
         scope: 'item',
-        sample: sampleShort,
+        sample: collectSample(g.rows[0]),
         expand: { scope: 'item' }
       });
     }
@@ -718,7 +741,7 @@
         gi: 0,
         groupsToApply: groups.map(function (_, i) { return i; }),
         scope: 'item',
-        sample: sampleShort,
+        sample: collectSample(groups[0].rows[0]),
         expand: { scope: 'item' },
         after: function () {
           alert('全部不通过（原型演示）\n将返回「' + listTitle + '」列表。');

@@ -134,6 +134,27 @@ assert.equal(strip.passive[0].causedBy[0], 'gauge');
   assert.equal(orphanStrip.passive.length, 0);
 }
 
+{
+  // Finding 2 RED: sibling snapshot row with only computed/median change must follow
+  // the comparison-wide activeKeys (row 1 gauge), not be 异常.
+  const comparison = [
+    { specimen: '041001-01', key: 'gauge', kind: 'measured', label: '断裂时标距长度', before: '270', after: '268' },
+    { specimen: '041001-01', key: 'median', kind: 'computed', label: '抗张强度中值', before: '86.2', after: '85.9' },
+    { specimen: '041001-02', key: 'gauge', kind: 'measured', label: '断裂时标距长度', before: '272', after: '272' },
+    { specimen: '041001-02', key: 'median', kind: 'computed', label: '抗张强度中值', before: '86.2', after: '85.9' }
+  ];
+  assert.equal(typeof S.classifyComparison, 'function');
+  const classified = S.classifyComparison(comparison);
+  const row1gauge = classified.find(f => f.specimen === '041001-01' && f.key === 'gauge');
+  const row2median = classified.find(f => f.specimen === '041001-02' && f.key === 'median');
+  assert.equal(row1gauge.change, 'active');
+  assert.equal(row2median.change, 'passive');
+  assert.deepEqual(row2median.causedBy, ['断裂时标距长度']);
+  const sibStrip = S.buildChangeStrip(classified);
+  assert.equal(sibStrip.orphans.length, 0);
+  assert.ok(sibStrip.passive.some(f => f.specimen === '041001-02' && f.key === 'median'));
+}
+
 global.window = global;
 const mem = Object.create(null);
 global.localStorage = {
@@ -221,6 +242,48 @@ assert.equal(
 );
 assert.equal(RS.phaseRing('SC2026/0412', { item: '拉伸', sample: '样品B', phase: '红' }), false);
 assert.equal(RS.phaseRing('SC2026/0412', { item: '拉伸', sample: '样品A', phase: '红' }), true);
+
+{
+  // Finding 1 RED: 0410 整项/整单退回 must be findable by 样品编号, not product name.
+  const ITEM = '交联聚乙烯绝缘电缆—拉伸性能';
+  const groupRows = [
+    { specimen: '041001-01', sampleNo: 'DLWZ041001', phase: '红' },
+    { specimen: '041001-02', sampleNo: 'DLWZ041001', phase: '红' },
+    { specimen: '041001-03', sampleNo: 'DLWZ041001', phase: '黄' },
+    { specimen: '041002-01', sampleNo: 'DLWZ041002', phase: '红' },
+    { specimen: '041002-02', sampleNo: 'DLWZ041002', phase: '红' }
+  ];
+  assert.equal(typeof S.returnSampleKey, 'function');
+  assert.equal(S.returnSampleKey('item', '交联聚乙烯绝缘电缆'), '');
+  assert.equal(S.returnSampleKey('item', 'DLWZ041001'), '');
+  assert.equal(S.returnSampleKey('row', 'DLWZ041001'), 'DLWZ041001');
+  assert.equal(S.returnSampleKey('sample', 'DLWZ041002'), 'DLWZ041002');
+  const itemRows = S.expandRows(groupRows, { scope: 'item' });
+  assert.deepEqual(itemRows.map(r => r.specimen), [
+    '041001-01', '041001-02', '041001-03', '041002-01', '041002-02'
+  ]);
+  const rec = RS.push({
+    code: 'SC2026/0490',
+    item: ITEM,
+    sample: S.returnSampleKey('item', '交联聚乙烯绝缘电缆'),
+    scope: 'item',
+    rows: itemRows
+  });
+  assert.equal(rec.sample, '');
+  assert.equal(rec.rows.length, 5);
+  assert.equal(
+    RS.rowAffected('SC2026/0490', {
+      item: ITEM, sample: 'DLWZ041001', specimen: '041001-03', phase: '黄'
+    }),
+    true
+  );
+  assert.equal(
+    RS.rowAffected('SC2026/0490', {
+      item: ITEM, sample: 'DLWZ041002', specimen: '041002-01', phase: '红'
+    }),
+    true
+  );
+}
 
 const withSnap = RS.push({
   code: 'SC2026/0413',

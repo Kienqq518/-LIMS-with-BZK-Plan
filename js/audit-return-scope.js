@@ -105,6 +105,54 @@
     return { change: change, before: before, after: after };
   }
 
+  // Item/whole-order covers every sample. Leave sample empty so listByItem
+  // does not drop the record when the detect page queries by 样品编号.
+  function returnSampleKey(scope, sampleNo) {
+    if (scope === 'item') return '';
+    return sampleNo || '';
+  }
+
+  function collectActiveKeys(fields) {
+    var keys = [];
+    var i;
+    var f;
+    var k;
+    fields = Array.isArray(fields) ? fields : [];
+    for (i = 0; i < fields.length; i++) {
+      f = fields[i];
+      if (!f || f.kind !== 'measured') continue;
+      if (String(f.before) === String(f.after)) continue;
+      k = f.label || f.key;
+      if (!k || keys.indexOf(k) !== -1) continue;
+      keys.push(k);
+    }
+    return keys;
+  }
+
+  function classifyComparison(fields) {
+    fields = Array.isArray(fields) ? fields : [];
+    var activeKeys = collectActiveKeys(fields);
+    return fields.map(function (f) {
+      var cls = classifyField({
+        key: f.key,
+        kind: f.kind,
+        before: f.before,
+        after: f.after,
+        activeKeys: activeKeys
+      });
+      return {
+        key: f.key,
+        kind: f.kind,
+        label: f.label || f.key,
+        specimen: f.specimen || '',
+        causedBy: (cls.change === 'passive' || cls.change === 'orphan') ? activeKeys.slice() : [],
+        change: cls.change,
+        before: cls.before,
+        after: cls.after
+      };
+    });
+  }
+
   function buildChangeStrip(fields) {
     fields = Array.isArray(fields) ? fields : [];
     var active = [];
@@ -136,6 +184,9 @@
     showSampleActions: showSampleActions,
     showPhaseActions: showPhaseActions,
     classifyField: classifyField,
+    collectActiveKeys: collectActiveKeys,
+    classifyComparison: classifyComparison,
+    returnSampleKey: returnSampleKey,
     buildChangeStrip: buildChangeStrip
   };
 
