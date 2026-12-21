@@ -95,6 +95,43 @@
     .op-btn:hover { background: #eff6ff; }
     .op-btn.reject:hover { background: #fff7ed; }
 
+    .audit-table td.cell-stack {
+      white-space: normal;
+      vertical-align: middle;
+    }
+    .cell-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .scope-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+    .scope-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 6px;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      background: #fff;
+      color: #2563eb;
+      font-size: 11px;
+      line-height: 1.4;
+      white-space: nowrap;
+    }
+    .scope-btn.reject {
+      color: #ea580c;
+      border-color: #fed7aa;
+    }
+    .scope-btn:hover { background: #eff6ff; }
+    .scope-btn.reject:hover { background: #fff7ed; }
+
     .record-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     .record-table th, .record-table td {
       border: 1px solid #e2e8f0;
@@ -163,6 +200,7 @@
   </div>
 
   <script src="js/tab-bar.js"></script>
+  <script src="js/audit-return-scope.js"></script>
   <script src="js/return-store.js"></script>
   <script src="js/return-ui.js"></script>
   <script src="js/detect-status.js"></script>
@@ -242,6 +280,28 @@
       groups[0].rows[0].cells[5] = '不合格';
       groups[0].rows[0].status = baseStatus;
     }
+    if (entrustCode === 'SC2026/0410') {
+      if (!params.get('sample')) {
+        sampleName = '交联聚乙烯绝缘电缆';
+        sampleShort = sampleName;
+        document.getElementById('sampleTag').textContent = sampleShort;
+        if (window.DetectStatus) {
+          document.getElementById('sampleMeta').innerHTML = DetectStatus.metaInner(entrustCode, sampleShort);
+        }
+      }
+      groups = [{
+        title: '交联聚乙烯绝缘电缆—拉伸性能',
+        tester: defaultTester,
+        columns: ['样品编号', '试样编号', '相别', '断裂时标距长度 / mm', '抗张强度 / N/mm²', '抗张强度中值', '结论', '状态', '操作'],
+        rows: [
+          { sampleNo: 'DLWZ041001', specimen: '041001-01', phase: '红', status: '待审', cells: ['DLWZ041001', '041001-01', '红', '270', '86.2', '86.2', '合格'] },
+          { sampleNo: 'DLWZ041001', specimen: '041001-02', phase: '红', status: '待审', cells: ['DLWZ041001', '041001-02', '红', '272', '86.2', '86.2', '合格'] },
+          { sampleNo: 'DLWZ041001', specimen: '041001-03', phase: '黄', status: '待审', cells: ['DLWZ041001', '041001-03', '黄', '265', '84.1', '84.1', '合格'] },
+          { sampleNo: 'DLWZ041002', specimen: '041002-01', phase: '红', status: '待审', cells: ['DLWZ041002', '041002-01', '红', '271', '88.0', '87.5', '合格'] },
+          { sampleNo: 'DLWZ041002', specimen: '041002-02', phase: '红', status: '待审', cells: ['DLWZ041002', '041002-02', '红', '269', '87.0', '87.5', '合格'] }
+        ]
+      }];
+    }
 
     function recordFiles() {
       return groups.map(function (g, i) {
@@ -259,13 +319,109 @@
       });
     }
 
-    function statusHtml(status) {
+    function escAttr(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+        return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+      });
+    }
+
+    function auditFrom() {
+      return auditType === 'data' ? '数据审核' : '组内审核';
+    }
+
+    function dataColumns(g) {
+      return g.columns.filter(function (c) { return c !== '状态' && c !== '操作'; });
+    }
+
+    function rowValue(g, row, col) {
+      if (col === '样品编号' && row.sampleNo) return row.sampleNo;
+      if (col === '试样编号' && row.specimen) return row.specimen;
+      if (col === '相别' && row.phase) return row.phase;
+      var idx = dataColumns(g).indexOf(col);
+      if (idx >= 0 && row.cells) return row.cells[idx];
+      return '';
+    }
+
+    function snapshotFor(g, rows) {
+      return rows.map(function (row) {
+        var fields = {};
+        dataColumns(g).forEach(function (col) {
+          var v = rowValue(g, row, col);
+          fields[col] = v == null ? '' : String(v);
+        });
+        if (fields['断裂时标距长度 / mm'] != null) fields['断裂时标距长度'] = fields['断裂时标距长度 / mm'];
+        if (fields['抗张强度 / N/mm²'] != null) fields['抗张强度'] = fields['抗张强度 / N/mm²'];
+        return { specimen: row.specimen || '', fields: fields };
+      });
+    }
+
+    function expandHit(groupRows, opts) {
+      if (window.AuditReturnScope && typeof AuditReturnScope.expandRows === 'function') {
+        return AuditReturnScope.expandRows(groupRows, opts);
+      }
+      groupRows = Array.isArray(groupRows) ? groupRows : [];
+      return groupRows.filter(function (r) {
+        if (!r) return false;
+        if (opts.scope === 'row') return r.specimen === opts.specimen;
+        if (opts.scope === 'phase') return r.sampleNo === opts.sampleNo && r.phase === opts.phase;
+        if (opts.scope === 'sample') return r.sampleNo === opts.sampleNo;
+        return true;
+      }).map(function (r) { return { specimen: r.specimen, phase: r.phase || '' }; });
+    }
+
+    function rowsByHit(groupRows, hit) {
+      var set = {};
+      (hit || []).forEach(function (r) { if (r && r.specimen) set[r.specimen] = true; });
+      return (groupRows || []).filter(function (r) { return r && set[r.specimen]; });
+    }
+
+    function collectSample(row) {
+      return (row && row.sampleNo) || sampleShort;
+    }
+
+    function markRows(g, hit, pass) {
+      var set = {};
+      (hit || []).forEach(function (r) { if (r && r.specimen) set[r.specimen] = true; });
+      g.rows.forEach(function (row) {
+        if (!set[row.specimen]) return;
+        row.status = pass ? doneStatus : '已退回';
+        row.pass = !!pass;
+      });
+    }
+
+    function spanCounts(rows, keyFn) {
+      var spans = [];
+      var i = 0;
+      while (i < rows.length) {
+        var key = keyFn(rows[i]);
+        var j = i + 1;
+        while (j < rows.length && keyFn(rows[j]) === key) j++;
+        spans[i] = j - i;
+        var k;
+        for (k = i + 1; k < j; k++) spans[k] = 0;
+        i = j;
+      }
+      return spans;
+    }
+
+    function lookupReturn(g, row) {
+      if (!window.ReturnUI || !ReturnUI.rowRecord) return null;
+      var rec = ReturnUI.rowRecord(entrustCode, {
+        item: g.title, sample: collectSample(row), specimen: row.specimen, phase: row.phase || ''
+      });
+      if (rec) return rec;
+      return ReturnUI.rowRecord(entrustCode, {
+        item: g.title, sample: sampleShort, specimen: row.specimen, phase: row.phase || ''
+      });
+    }
+
+    function statusHtml(status, rec) {
       var text = status || baseStatus;
       var extra = '';
       if (text === '已退回' && window.ReturnUI) {
-        extra = ReturnUI.warnIcon('审核不通过', {
+        extra = ReturnUI.warnIcon((rec && rec.reason) || '审核不通过', rec || {
           reason: '审核不通过',
-          from: auditType === 'data' ? '数据审核' : '组内审核',
+          from: auditFrom(),
           kind: '人工'
         });
       }
@@ -288,36 +444,153 @@
       return value === '' || value == null ? '' : value;
     }
 
+    function openReject(opts) {
+      var scope = opts.scope;
+      var applyIdxs = opts.groupsToApply || [opts.gi];
+      var from = auditFrom();
+      var firstG = groups[applyIdxs[0]];
+      var expandOpts = opts.expand || { scope: scope };
+      function hitOf(g) {
+        if (applyIdxs.length === 1) return expandHit(g.rows, expandOpts);
+        return expandHit(g.rows, { scope: 'item' });
+      }
+      var firstHit = hitOf(firstG);
+      if (!window.ReturnUI || typeof ReturnUI.openCollect !== 'function') {
+        applyIdxs.forEach(function (idx) { markRows(groups[idx], hitOf(groups[idx]), false); });
+        renderGroups();
+        if (opts.after) opts.after();
+        return;
+      }
+      var persistOnce = applyIdxs.length === 1;
+      var allHit = [];
+      var allSnap = [];
+      applyIdxs.forEach(function (idx) {
+        var g = groups[idx];
+        var hit = hitOf(g);
+        allHit = allHit.concat(hit);
+        allSnap = allSnap.concat(snapshotFor(g, rowsByHit(g.rows, hit)));
+      });
+      ReturnUI.openCollect({
+        from: from,
+        to: '试验检测',
+        code: entrustCode,
+        item: persistOnce ? firstG.title : '',
+        sample: opts.sample || collectSample(firstG.rows[0]),
+        scope: scope,
+        rows: persistOnce ? firstHit : allHit,
+        snapshot: persistOnce ? snapshotFor(firstG, rowsByHit(firstG.rows, firstHit)) : allSnap,
+        specimen: (expandOpts.specimen) || '',
+        phase: (expandOpts.phase) || '',
+        persist: persistOnce,
+        onOk: function (rec, reason) {
+          applyIdxs.forEach(function (idx) {
+            var g = groups[idx];
+            var hit = hitOf(g);
+            if (!persistOnce && window.ReturnStore) {
+              ReturnStore.push({
+                code: entrustCode, from: from, to: '试验检测', reason: reason, kind: '人工',
+                item: g.title, sample: sampleShort, scope: 'item',
+                rows: hit, snapshot: snapshotFor(g, rowsByHit(g.rows, hit))
+              });
+            }
+            markRows(g, hit, false);
+          });
+          renderGroups();
+          if (opts.after) opts.after();
+        }
+      });
+    }
+
     function setRowStatus(groupIndex, rowIndex, pass) {
-      groups[groupIndex].rows[rowIndex].status = pass ? doneStatus : '已退回';
-      groups[groupIndex].rows[rowIndex].pass = pass;
-      renderGroups();
+      var g = groups[groupIndex];
+      var row = g.rows[rowIndex];
+      if (pass) {
+        markRows(g, [{ specimen: row.specimen }], true);
+        renderGroups();
+        return;
+      }
+      openReject({
+        gi: groupIndex,
+        scope: 'row',
+        sample: collectSample(row),
+        expand: { scope: 'row', specimen: row.specimen }
+      });
+    }
+
+    function setScopeStatus(groupIndex, scope, pass, sampleNo, phase) {
+      var g = groups[groupIndex];
+      var expand = { scope: scope, sampleNo: sampleNo, phase: phase, specimen: '' };
+      var hit = expandHit(g.rows, expand);
+      if (pass) {
+        markRows(g, hit, true);
+        renderGroups();
+        return;
+      }
+      openReject({
+        gi: groupIndex,
+        scope: scope,
+        sample: sampleNo || sampleShort,
+        expand: expand
+      });
     }
 
     function batchGroup(groupIndex, pass) {
-      groups[groupIndex].rows.forEach(function (row) {
-        row.status = pass ? doneStatus : '已退回';
-        row.pass = pass;
+      var g = groups[groupIndex];
+      if (pass) {
+        markRows(g, expandHit(g.rows, { scope: 'item' }), true);
+        renderGroups();
+        alert('本表全部通过（原型演示）');
+        return;
+      }
+      openReject({
+        gi: groupIndex,
+        scope: 'item',
+        sample: sampleShort,
+        expand: { scope: 'item' }
       });
-      renderGroups();
-      alert((pass ? '本表全部通过' : '本表全部不通过') + '（原型演示）');
     }
 
     function auditAll(pass) {
-      groups.forEach(function (g) {
-        g.rows.forEach(function (row) {
-          row.status = pass ? doneStatus : '已退回';
-          row.pass = pass;
+      if (pass) {
+        groups.forEach(function (g) {
+          markRows(g, expandHit(g.rows, { scope: 'item' }), true);
         });
+        renderGroups();
+        alert('全部通过（原型演示）\n将返回「' + listTitle + '」列表。');
+        setTimeout(function () { location.href = listPage; }, 300);
+        return;
+      }
+      openReject({
+        gi: 0,
+        groupsToApply: groups.map(function (_, i) { return i; }),
+        scope: 'item',
+        sample: sampleShort,
+        expand: { scope: 'item' },
+        after: function () {
+          alert('全部不通过（原型演示）\n将返回「' + listTitle + '」列表。');
+          setTimeout(function () { location.href = listPage; }, 300);
+        }
       });
-      renderGroups();
-      alert((pass ? '全部通过' : '全部不通过') + '（原型演示）\n将返回「' + listTitle + '」列表。');
-      setTimeout(function () { location.href = listPage; }, 300);
+    }
+
+    function scopeBtn(gi, scope, pass, label, extra) {
+      return '<button type="button" class="scope-btn' + (pass ? '' : ' reject') + '" title="' + label + '" aria-label="' + label + '"' +
+        ' data-audit-act="' + (pass ? 'pass' : 'reject') + '" data-audit-scope="' + scope + '" data-gi="' + gi + '"' + extra + '>' +
+        label + '</button>';
     }
 
     function renderGroups() {
       var html = '';
+      var S = window.AuditReturnScope;
       groups.forEach(function (g, gi) {
+        var showSample = S && S.showSampleActions(g.rows);
+        var showPhase = S && S.showPhaseActions(g.columns);
+        var sampleSpans = g.columns.indexOf('样品编号') >= 0
+          ? spanCounts(g.rows, function (r) { return r.sampleNo || ''; })
+          : null;
+        var phaseSpans = g.columns.indexOf('相别') >= 0
+          ? spanCounts(g.rows, function (r) { return (r.sampleNo || '') + '\0' + (r.phase || ''); })
+          : null;
         html += '<section class="test-group">';
         html += '<div class="test-group-header">';
         html += '<div class="group-title">' + g.title + '</div>';
@@ -332,32 +605,75 @@
         g.columns.forEach(function (c) { html += '<th>' + c + '</th>'; });
         html += '</tr></thead><tbody>';
         g.rows.forEach(function (row, ri) {
-          html += '<tr>';
+          var rec = lookupReturn(g, row);
+          var ring = !!(window.ReturnStore && ReturnStore.phaseRing && row.phase && ReturnStore.phaseRing(entrustCode, {
+            item: g.title, sample: collectSample(row), phase: row.phase
+          }));
+          html += '<tr data-specimen="' + escAttr(row.specimen || '') + '" data-sample-no="' + escAttr(row.sampleNo || '') + '" data-phase="' + escAttr(row.phase || '') + '">';
           g.columns.forEach(function (col) {
             if (col === '状态') {
-              html += '<td>' + statusHtml(row.status) + '</td>';
+              html += '<td class="audit-status">' + statusHtml(row.status, rec) + '</td>';
             } else if (col === '操作') {
               html += '<td class="whitespace-nowrap">' +
-                '<button class="op-btn" title="通过" onclick="setRowStatus(' + gi + ',' + ri + ',true)"><i class="fa fa-check"></i></button>' +
-                '<button class="op-btn reject" title="不通过" onclick="setRowStatus(' + gi + ',' + ri + ',false)"><i class="fa fa-times"></i></button>' +
+                '<button type="button" class="op-btn" title="通过本行" aria-label="通过本行" data-audit-act="pass" data-audit-scope="row" data-gi="' + gi + '" data-ri="' + ri + '"><i class="fa fa-check"></i></button>' +
+                '<button type="button" class="op-btn reject" title="不通过本行" aria-label="不通过本行" data-audit-act="reject" data-audit-scope="row" data-gi="' + gi + '" data-ri="' + ri + '"><i class="fa fa-times"></i></button>' +
                 '</td>';
+            } else if (col === '样品编号') {
+              if (sampleSpans && sampleSpans[ri] === 0) return;
+              var sampleExtra = ' data-sample-no="' + escAttr(row.sampleNo || '') + '"';
+              var sampleInner = escAttr(row.sampleNo || rowValue(g, row, col) || '');
+              if (showSample) {
+                sampleInner = '<div class="cell-stack"><div>' + sampleInner + '</div><div class="scope-actions">' +
+                  scopeBtn(gi, 'sample', true, '整样通过', sampleExtra) +
+                  scopeBtn(gi, 'sample', false, '整样不通过', sampleExtra) +
+                  '</div></div>';
+              }
+              html += '<td class="cell-stack"' + (sampleSpans && sampleSpans[ri] > 1 ? ' rowspan="' + sampleSpans[ri] + '"' : '') + '>' + sampleInner + '</td>';
+            } else if (col === '相别') {
+              if (phaseSpans && phaseSpans[ri] === 0) return;
+              var phaseVal = row.phase || rowValue(g, row, col) || '';
+              var phaseExtra = ' data-sample-no="' + escAttr(row.sampleNo || '') + '" data-phase="' + escAttr(phaseVal) + '"';
+              var phaseInner = cellHtml(col, phaseVal, ring);
+              if (showPhase) {
+                phaseInner = '<div class="cell-stack"><div>' + phaseInner + '</div><div class="scope-actions">' +
+                  scopeBtn(gi, 'phase', true, '整相通过', phaseExtra) +
+                  scopeBtn(gi, 'phase', false, '整相不通过', phaseExtra) +
+                  '</div></div>';
+              }
+              html += '<td class="cell-stack"' + (phaseSpans && phaseSpans[ri] > 1 ? ' rowspan="' + phaseSpans[ri] + '"' : '') + '>' + phaseInner + '</td>';
             } else {
-              var dataCols = g.columns.filter(function (c) { return c !== '状态' && c !== '操作'; });
-              var dataIdx = dataCols.indexOf(col);
-              html += '<td>' + cellHtml(col, row.cells[dataIdx]) + '</td>';
+              html += '<td>' + cellHtml(col, rowValue(g, row, col)) + '</td>';
             }
           });
           html += '</tr>';
         });
         html += '<tr class="batch-row"><td colspan="' + g.columns.length + '">' +
           '批量审核：' +
-          '<button onclick="batchGroup(' + gi + ',false)" class="ml-3 text-blue-600 hover:underline"><i class="fa fa-times"></i> 全部不通过</button>' +
-          '<button onclick="batchGroup(' + gi + ',true)" class="ml-4 text-blue-600 hover:underline"><i class="fa fa-check"></i> 全部通过</button>' +
+          '<button type="button" data-audit-act="reject" data-audit-scope="item" data-gi="' + gi + '" class="ml-3 text-blue-600 hover:underline"><i class="fa fa-times"></i> 全部不通过</button>' +
+          '<button type="button" data-audit-act="pass" data-audit-scope="item" data-gi="' + gi + '" class="ml-4 text-blue-600 hover:underline"><i class="fa fa-check"></i> 全部通过</button>' +
           '</td></tr>';
         html += '</tbody></table></div></section>';
       });
       document.getElementById('groups').innerHTML = html;
     }
+
+    document.getElementById('groups').addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-audit-act]');
+      if (!btn) return;
+      var act = btn.getAttribute('data-audit-act');
+      var scope = btn.getAttribute('data-audit-scope');
+      var gi = Number(btn.getAttribute('data-gi'));
+      var pass = act === 'pass';
+      if (scope === 'row') {
+        setRowStatus(gi, Number(btn.getAttribute('data-ri')), pass);
+        return;
+      }
+      if (scope === 'item') {
+        batchGroup(gi, pass);
+        return;
+      }
+      setScopeStatus(gi, scope, pass, btn.getAttribute('data-sample-no') || '', btn.getAttribute('data-phase') || '');
+    });
 
     function renderRecords() {
       if (window.OriginalRecordUI && OriginalRecordUI.paintStatic) {
