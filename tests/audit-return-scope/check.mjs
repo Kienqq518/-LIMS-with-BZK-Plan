@@ -73,10 +73,66 @@ const strip = S.buildChangeStrip([
   { key: 'verdict2', kind: 'conclusion', label: '结论2', specimen: 'A-1', change: 'none', before: '合格', after: '合格', causedBy: [] }
 ]);
 assert.deepEqual(strip.active.map(f => f.key), ['gauge']);
-assert.deepEqual(strip.passive.map(f => f.key), ['strength', 'verdict']);
+assert.deepEqual(strip.passive.map(f => f.key), ['strength']);
 assert.deepEqual(strip.orphans.map(f => f.key), ['mid']);
 assert.deepEqual(strip.conclusions.map(f => f.key), ['verdict']);
 assert.equal(strip.passive[0].causedBy[0], 'gauge');
+
+{
+  const activeKeys = ['断裂时标距长度'];
+  function pack(meta, opts) {
+    return Object.assign({
+      key: meta.key,
+      kind: meta.kind,
+      label: meta.label,
+      specimen: meta.specimen || '041001-01',
+      causedBy: meta.causedBy || []
+    }, S.classifyField(opts));
+  }
+  const four = [
+    pack(
+      { key: 'gauge', kind: 'measured', label: '断裂时标距长度' },
+      { key: 'gauge', kind: 'measured', before: '270', after: '268', activeKeys }
+    ),
+    pack(
+      { key: 'strength', kind: 'computed', label: '抗张强度', causedBy: activeKeys },
+      { key: 'strength', kind: 'computed', before: '86.2', after: '85.9', activeKeys }
+    ),
+    pack(
+      { key: 'median', kind: 'computed', label: '抗张强度中值', causedBy: activeKeys },
+      { key: 'median', kind: 'computed', before: '86.2', after: '85.9', activeKeys }
+    ),
+    pack(
+      { key: 'verdict', kind: 'conclusion', label: '红相结论', causedBy: activeKeys },
+      { key: 'verdict', kind: 'conclusion', before: '合格', after: '不合格', activeKeys }
+    )
+  ];
+  assert.equal(four[0].change, 'active');
+  assert.equal(four[1].change, 'passive');
+  assert.equal(four[2].change, 'passive');
+  assert.equal(four[3].change, 'passive');
+  const round2 = S.buildChangeStrip(four);
+  assert.equal(round2.active.length, 1);
+  assert.equal(round2.passive.length, 2);
+  assert.equal(round2.conclusions.length, 1);
+  assert.equal(round2.conclusions[0].after, '不合格');
+  assert.match(String(round2.conclusions[0].after), /不合格/);
+  assert.equal(round2.orphans.length, 0);
+  assert.deepEqual(round2.active.map(f => f.key), ['gauge']);
+  assert.deepEqual(round2.passive.map(f => f.key), ['strength', 'median']);
+  assert.deepEqual(round2.conclusions.map(f => f.key), ['verdict']);
+
+  const noActive = pack(
+    { key: 'strength', kind: 'computed', label: '抗张强度' },
+    { key: 'strength', kind: 'computed', before: '86.2', after: '85.9', activeKeys: [] }
+  );
+  assert.equal(noActive.change, 'orphan');
+  const orphanStrip = S.buildChangeStrip([noActive]);
+  assert.equal(orphanStrip.orphans.length, 1);
+  assert.equal(orphanStrip.orphans[0].key, 'strength');
+  assert.equal(orphanStrip.active.length, 0);
+  assert.equal(orphanStrip.passive.length, 0);
+}
 
 global.window = global;
 const mem = Object.create(null);
@@ -257,5 +313,32 @@ assert.ok(UI.phaseChip('红', true).includes('is-back'));
 assert.ok(UI.phaseChip('红', true).includes('该相别已整相退回'));
 assert.ok(!UI.phaseChip('红', false).includes('is-back'));
 assert.equal(UI.phaseChip('', true), '');
+
+assert.match(UI.diffCellHtml({ change: 'orphan', before: '86.2', after: '85.9' }), /异常/);
+assert.match(UI.diffCellHtml({ change: 'orphan', before: '86.2', after: '85.9' }), /计算值已变，但未见对应实测改动/);
+assert.doesNotMatch(UI.diffCellHtml({ change: 'orphan', before: '86.2', after: '85.9' }), />改</);
+assert.match(UI.diffCellHtml({ change: 'active', before: '270', after: '268' }), />改</);
+assert.match(UI.diffCellHtml({ change: 'passive', before: '86.2', after: '85.9' }), />算</);
+assert.doesNotMatch(UI.diffCellHtml({ change: 'passive', before: '86.2', after: '85.9' }), />改</);
+assert.doesNotMatch(
+  UI.diffCellHtml({ change: 'passive', kind: 'conclusion', before: '合格', after: '不合格' }),
+  /改|算|异常/
+);
+{
+  const stripHtml = UI.diffStripHtml({
+    active: [{ specimen: '041001-01', label: '断裂时标距长度', before: '270', after: '268' }],
+    passive: [
+      { specimen: '041001-01', label: '抗张强度', before: '86.2', after: '85.9', causedBy: ['断裂时标距长度'] },
+      { specimen: '041001-01', label: '抗张强度中值', before: '86.2', after: '85.9', causedBy: ['断裂时标距长度'] }
+    ],
+    conclusions: [{ label: '红相结论', before: '合格', after: '不合格' }],
+    orphans: []
+  });
+  assert.match(stripHtml, /本轮变更/);
+  assert.match(stripHtml, /041001-01 · 断裂时标距长度 · 270 → 268/);
+  assert.match(stripHtml, /因断裂时标距长度重算/);
+  assert.match(stripHtml, /红相结论 合格 → 不合格/);
+  assert.doesNotMatch(stripHtml, /异常/);
+}
 
 console.log('✅ audit-return-scope check passed');

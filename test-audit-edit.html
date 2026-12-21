@@ -214,6 +214,7 @@
     var sampleName = params.get('sample') || '绝缘硬梯';
     var customer = params.get('customer') || '杭州数蚕智能科技有限公司';
     var defaultTester = params.get('tester') || '潘哲宁';
+    var isReReview = params.get('round') === '2';
 
     var listPage = auditType === 'data' ? 'data-audit.html' : 'group-audit.html';
     var listTitle = auditType === 'data' ? '数据审核' : '组内审核';
@@ -301,6 +302,11 @@
           { sampleNo: 'DLWZ041002', specimen: '041002-02', phase: '红', status: '待审', cells: ['DLWZ041002', '041002-02', '红', '269', '87.0', '87.5', '合格'] }
         ]
       }];
+      if (isReReview) {
+        groups[0].rows[0].cells = ['DLWZ041001', '041001-01', '红', '268', '85.9', '85.9', '不合格'];
+        groups[0].rows[1].cells[5] = '85.9';
+        groups[0].rows[1].cells[6] = '不合格';
+      }
     }
 
     function recordFiles() {
@@ -353,6 +359,120 @@
         if (fields['抗张强度 / N/mm²'] != null) fields['抗张强度'] = fields['抗张强度 / N/mm²'];
         return { specimen: row.specimen || '', fields: fields };
       });
+    }
+
+    var ROUND2_SNAPSHOT = [{
+      specimen: '041001-01',
+      fields: {
+        '样品编号': 'DLWZ041001',
+        '试样编号': '041001-01',
+        '相别': '红',
+        '断裂时标距长度 / mm': '270',
+        '断裂时标距长度': '270',
+        '抗张强度 / N/mm²': '86.2',
+        '抗张强度': '86.2',
+        '抗张强度中值': '86.2',
+        '结论': '合格'
+      }
+    }];
+
+    function shortFieldLabel(col) {
+      if (String(col).indexOf('断裂时标距') >= 0) return '断裂时标距长度';
+      if (String(col).indexOf('抗张强度中值') >= 0) return '抗张强度中值';
+      if (String(col).indexOf('抗张强度') >= 0) return '抗张强度';
+      return col;
+    }
+
+    function fieldKind(col) {
+      if (String(col).indexOf('断裂时标距') >= 0) return 'measured';
+      if (String(col).indexOf('抗张强度中值') >= 0) return 'computed';
+      if (String(col).indexOf('抗张强度') >= 0) return 'computed';
+      if (col === '结论') return 'conclusion';
+      return '';
+    }
+
+    function snapLookup(fields, col) {
+      fields = fields || {};
+      if (fields[col] != null && fields[col] !== '') return String(fields[col]);
+      var short = shortFieldLabel(col);
+      if (short !== col && fields[short] != null) return String(fields[short]);
+      return fields[col] != null ? String(fields[col]) : '';
+    }
+
+    function demoSnapshot() {
+      if (!(isReReview && entrustCode === 'SC2026/0410')) return [];
+      if (window.ReturnStore && typeof ReturnStore.listByItem === 'function') {
+        var recs = ReturnStore.listByItem(entrustCode, '交联聚乙烯绝缘电缆—拉伸性能', 'DLWZ041001') || [];
+        var i;
+        for (i = 0; i < recs.length; i++) {
+          if (recs[i] && recs[i].snapshot && recs[i].snapshot.length) return recs[i].snapshot;
+        }
+      }
+      return ROUND2_SNAPSHOT;
+    }
+
+    function classifyGroupDiff(g) {
+      var empty = { fields: [], byKey: {}, strip: { active: [], passive: [], conclusions: [], orphans: [] } };
+      var S = window.AuditReturnScope;
+      if (!S || !isReReview) return empty;
+      var snapBySpec = {};
+      (demoSnapshot() || []).forEach(function (s) {
+        if (s && s.specimen) snapBySpec[s.specimen] = s.fields || {};
+      });
+      var all = [];
+      g.rows.forEach(function (row) {
+        var snap = snapBySpec[row.specimen];
+        if (!snap) return;
+        var cols = dataColumns(g);
+        var activeKeys = [];
+        cols.forEach(function (col) {
+          if (fieldKind(col) !== 'measured') return;
+          var before = snapLookup(snap, col);
+          var after = String(rowValue(g, row, col) == null ? '' : rowValue(g, row, col));
+          if (before !== after) activeKeys.push(shortFieldLabel(col));
+        });
+        var causeField = activeKeys[0] || '';
+        var causeBefore = causeField ? snapLookup(snap, causeField) : '';
+        var causeAfter = '';
+        if (causeField) {
+          cols.forEach(function (col) {
+            if (shortFieldLabel(col) === causeField) {
+              causeAfter = String(rowValue(g, row, col) == null ? '' : rowValue(g, row, col));
+            }
+          });
+        }
+        cols.forEach(function (col) {
+          var kind = fieldKind(col);
+          if (!kind) return;
+          var before = snapLookup(snap, col);
+          var after = String(rowValue(g, row, col) == null ? '' : rowValue(g, row, col));
+          var cls = S.classifyField({
+            key: col, kind: kind, before: before, after: after, activeKeys: activeKeys
+          });
+          var label = (kind === 'conclusion' && row.phase) ? (row.phase + '相结论') : shortFieldLabel(col);
+          all.push({
+            key: col,
+            kind: kind,
+            label: label,
+            specimen: row.specimen,
+            causedBy: (cls.change === 'passive' || cls.change === 'orphan') ? activeKeys.slice() : [],
+            causeBefore: causeBefore,
+            causeAfter: causeAfter,
+            by: '潘哲宁',
+            time: '2026-12-21 10:05',
+            reason: '按退回意见复核标距',
+            change: cls.change,
+            before: cls.before,
+            after: cls.after
+          });
+        });
+      });
+      var byKey = {};
+      all.forEach(function (f) {
+        if (f.change === 'none') return;
+        byKey[f.specimen + '\0' + f.key] = f;
+      });
+      return { fields: all, byKey: byKey, strip: S.buildChangeStrip(all) };
     }
 
     function expandHit(groupRows, opts) {
@@ -600,6 +720,10 @@
             : ('检测员：<strong>' + (g.tester || defaultTester || '—') + '</strong>')) +
           '</div>';
         html += '</div>';
+        var diff = classifyGroupDiff(g);
+        if (window.ReturnUI && typeof ReturnUI.diffStripHtml === 'function') {
+          html += ReturnUI.diffStripHtml(diff.strip) || '';
+        }
         html += '<div class="overflow-x-auto">';
         html += '<table class="audit-table min-w-full"><thead><tr>';
         g.columns.forEach(function (c) { html += '<th>' + c + '</th>'; });
@@ -642,7 +766,18 @@
               }
               html += '<td class="cell-stack"' + (phaseSpans && phaseSpans[ri] > 1 ? ' rowspan="' + phaseSpans[ri] + '"' : '') + '>' + phaseInner + '</td>';
             } else {
-              html += '<td>' + cellHtml(col, rowValue(g, row, col)) + '</td>';
+              var val = rowValue(g, row, col);
+              var df = diff.byKey[row.specimen + '\0' + col];
+              var mark = df && df.kind === 'conclusion' ? 'conclusion' : (df && df.change);
+              var tdClass = (df && mark && mark !== 'none' && mark !== 'conclusion' && window.ReturnUI && ReturnUI.diffTdClass)
+                ? ReturnUI.diffTdClass(df.change)
+                : '';
+              var inner = (df && df.change !== 'none' && window.ReturnUI && ReturnUI.diffCellHtml)
+                ? ReturnUI.diffCellHtml(df)
+                : cellHtml(col, val);
+              html += '<td' + (tdClass ? ' class="' + tdClass + '"' : '') +
+                (df && df.change !== 'none' ? ' data-diff-change="' + escAttr(mark) + '"' : '') +
+                '>' + inner + '</td>';
             }
           });
           html += '</tr>';

@@ -116,10 +116,13 @@
     for (i = 0; i < fields.length; i++) {
       f = fields[i];
       if (!f) continue;
+      if (f.kind === 'conclusion' && f.change !== 'none') {
+        conclusions.push(f);
+        continue;
+      }
       if (f.change === 'active') active.push(f);
       if (f.change === 'passive') passive.push(f);
       if (f.change === 'orphan') orphans.push(f);
-      if (f.kind === 'conclusion' && f.change !== 'none') conclusions.push(f);
     }
     return { active: active, passive: passive, conclusions: conclusions, orphans: orphans };
   }

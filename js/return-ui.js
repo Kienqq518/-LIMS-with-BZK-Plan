@@ -60,7 +60,21 @@
     '.ret-log-reason{margin-top:4px;padding:6px 8px;border-radius:6px;background:#fef2f2;color:#991b1b;font-size:12px;line-height:1.5}',
     '#ret-modal.ret-mask{position:fixed;inset:0;z-index:70;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:16px}',
     '#ret-modal.hidden{display:none}',
-    '#ret-modal .ret-panel{width:560px;max-width:100%;max-height:90vh;overflow:auto;background:#fff;border-radius:10px;box-shadow:0 20px 50px rgba(15,23,42,.2)}'
+    '#ret-modal .ret-panel{width:560px;max-width:100%;max-height:90vh;overflow:auto;background:#fff;border-radius:10px;box-shadow:0 20px 50px rgba(15,23,42,.2)}',
+    '.diff-strip{margin:0;padding:10px 14px 12px;border-bottom:1px solid #fde68a;background:#fffbeb;font-size:12px;line-height:1.55;color:#78350f;text-align:left}',
+    '.diff-strip-head{font-size:13px;font-weight:700;color:#9a3412;margin-bottom:6px}',
+    '.diff-strip-line+.diff-strip-line{margin-top:2px}',
+    '.diff-strip-line.is-conclusion{margin-top:6px;padding-top:6px;border-top:1px dashed #fde68a;font-weight:600}',
+    '.audit-table td.diff-td-active,.audit-table tbody tr:hover td.diff-td-active,.audit-table tbody tr.ret-row td.diff-td-active{background:#fff7ed;position:relative}',
+    '.audit-table td.diff-td-passive,.audit-table tbody tr:hover td.diff-td-passive,.audit-table tbody tr.ret-row td.diff-td-passive{background:#f0f9ff;position:relative}',
+    '.audit-table td.diff-td-orphan,.audit-table tbody tr:hover td.diff-td-orphan,.audit-table tbody tr.ret-row td.diff-td-orphan{background:#fefce8;position:relative}',
+    '.diff-cell{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 14px 2px;min-width:4.5rem}',
+    '.diff-old{text-decoration:line-through;color:#94a3b8;font-weight:400}',
+    '.diff-new{font-weight:700;color:#0f172a}',
+    '.diff-badge{position:absolute;top:0;right:0;padding:0 5px;border-radius:0 0 0 4px;font-size:10px;font-weight:700;line-height:1.5;color:#fff}',
+    '.diff-badge-active{background:#ea580c}',
+    '.diff-badge-passive{background:#0284c7}',
+    '.diff-badge-orphan{background:#ca8a04}'
   ].join('\n');
 
   function esc(s) {
@@ -530,6 +544,77 @@
       '<span class="whitespace-nowrap">检测时间 ' + esc(time) + '</span>';
   }
 
+  function diffTdClass(change) {
+    if (change === 'active') return 'diff-td-active';
+    if (change === 'passive') return 'diff-td-passive';
+    if (change === 'orphan') return 'diff-td-orphan';
+    return '';
+  }
+  function diffBadge(change, kind) {
+    if (kind === 'conclusion') return '';
+    if (change === 'active') return '<span class="diff-badge diff-badge-active">改</span>';
+    if (change === 'passive') return '<span class="diff-badge diff-badge-passive">算</span>';
+    if (change === 'orphan') return '<span class="diff-badge diff-badge-orphan">异常</span>';
+    return '';
+  }
+  function diffTip(field) {
+    field = field || {};
+    if (field.tip) return field.tip;
+    if (field.change === 'orphan') return '计算值已变，但未见对应实测改动';
+    if (field.change === 'passive') {
+      var cause = (field.causedBy && field.causedBy[0]) || '';
+      if (field.causeBefore != null && field.causeAfter != null && cause) {
+        return '因' + cause + '由 ' + field.causeBefore + ' 改为 ' + field.causeAfter + ' 重算';
+      }
+      return cause ? ('因' + cause + '重算') : '';
+    }
+    if (field.change === 'active') {
+      var bits = [];
+      if (field.by) bits.push('检测员' + field.by);
+      if (field.time) bits.push(field.time);
+      if (field.reason) bits.push(field.reason);
+      return bits.join(' · ');
+    }
+    return '';
+  }
+  function diffCellHtml(field) {
+    if (!field || field.change === 'none') return '';
+    var title = diffTip(field);
+    return '<div class="diff-cell" title="' + esc(title) + '">' +
+      diffBadge(field.change, field.kind) +
+      '<span class="diff-old">' + esc(field.before) + '</span>' +
+      '<strong class="diff-new">' + esc(field.after) + '</strong></div>';
+  }
+  function diffStripHtml(strip) {
+    strip = strip || {};
+    var lines = [];
+    (strip.active || []).forEach(function (f) {
+      lines.push('<div class="diff-strip-line is-active">' +
+        esc(f.specimen || '') + ' · ' + esc(f.label || '') + ' · ' +
+        esc(f.before) + ' → ' + esc(f.after) + '</div>');
+    });
+    (strip.passive || []).forEach(function (f) {
+      var cause = (f.causedBy && f.causedBy[0]) || '';
+      lines.push('<div class="diff-strip-line is-passive">' +
+        esc(f.specimen || '') + ' · ' + esc(f.label || '') + ' · ' +
+        esc(f.before) + ' → ' + esc(f.after) +
+        (cause ? '（因' + esc(cause) + '重算）' : '') + '</div>');
+    });
+    (strip.orphans || []).forEach(function (f) {
+      lines.push('<div class="diff-strip-line is-orphan">' +
+        esc(f.specimen || '') + ' · ' + esc(f.label || '') + ' · ' +
+        esc(f.before) + ' → ' + esc(f.after) +
+        ' · 计算值已变，但未见对应实测改动</div>');
+    });
+    (strip.conclusions || []).forEach(function (f) {
+      lines.push('<div class="diff-strip-line is-conclusion">' +
+        esc(f.label || '结论') + ' ' + esc(f.before) + ' → ' + esc(f.after) + '</div>');
+    });
+    if (!lines.length) return '';
+    return '<div class="diff-strip" data-diff-strip="1">' +
+      '<div class="diff-strip-head">本轮变更</div>' + lines.join('') + '</div>';
+  }
+
   function logLine(log) {
     var isRet = log.tone === 'danger' || /退回/.test(log.text || '');
     var reason = log.reason || '';
@@ -574,6 +659,9 @@
     scopeLine: scopeLine,
     testerMeta: testerMeta,
     logLine: logLine,
+    diffTdClass: diffTdClass,
+    diffCellHtml: diffCellHtml,
+    diffStripHtml: diffStripHtml,
     latest: latest,
     list: list
   };
