@@ -165,6 +165,47 @@ assert.deepEqual(withSnap.snapshot, [{ specimen: 'A-1', fields: { gauge: '270' }
 assert.equal(RS.push({ code: 'SC2026/0414', item: '拉伸' }).snapshot, null);
 assert.equal(RS.push({ code: 'SC2026/0415', item: '拉伸', scope: 'nope' }).scope, '');
 
+{
+  const storePath = require.resolve(path.join(root, 'js/return-store.js'));
+  const savedScope = global.AuditReturnScope;
+  const savedRS = global.ReturnStore;
+  delete global.AuditReturnScope;
+  delete global.ReturnStore;
+  delete require.cache[storePath];
+  require(storePath);
+  const RSBare = global.ReturnStore;
+  try {
+    assert.equal(global.AuditReturnScope, undefined);
+    RSBare.push({
+      code: 'SC2026/0420',
+      item: '拉伸',
+      sample: '电缆',
+      scope: 'row',
+      rows: [{ specimen: 'A-1', phase: '红' }]
+    });
+    assert.equal(
+      RSBare.rowAffected('SC2026/0420', { item: '拉伸', sample: '电缆', specimen: 'A-2', phase: '红' }),
+      false
+    );
+    assert.equal(
+      RSBare.rowAffected('SC2026/0062', {
+        item: '交流耐压试验',
+        sample: '绝缘硬梯',
+        specimen: 'SC2026/0062-OTHER',
+        phase: '红'
+      }),
+      true
+    );
+    assert.equal(
+      RSBare.phaseRing('SC2026/0062', { item: '交流耐压试验', sample: '绝缘硬梯', phase: '红' }),
+      true
+    );
+  } finally {
+    global.AuditReturnScope = savedScope;
+    global.ReturnStore = savedRS;
+  }
+}
+
 function stubEl() {
   return {
     style: {},

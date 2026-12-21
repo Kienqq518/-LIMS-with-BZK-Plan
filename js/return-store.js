@@ -142,6 +142,46 @@
   function scopeApi() {
     return global.AuditReturnScope;
   }
+  // Same rules as AuditReturnScope when that helper is not loaded yet.
+  function fallbackRows(rec) {
+    return rec && Array.isArray(rec.rows) ? rec.rows : [];
+  }
+  function fallbackEffectiveScope(rec) {
+    if (!rec) return '';
+    if (rec.scope) return rec.scope;
+    var rows = fallbackRows(rec);
+    var i;
+    for (i = 0; i < rows.length; i++) {
+      if (rows[i] && rows[i].phase) return 'phase';
+    }
+    if (rec.rows) return 'row';
+    return '';
+  }
+  function fallbackRowHit(rec, query) {
+    query = query || {};
+    var rows = fallbackRows(rec);
+    if (!rows.length) return false;
+    var i;
+    if (fallbackEffectiveScope(rec) === 'phase') {
+      for (i = 0; i < rows.length; i++) {
+        if (rows[i] && rows[i].phase === query.phase) return true;
+      }
+      return false;
+    }
+    for (i = 0; i < rows.length; i++) {
+      if (rows[i] && rows[i].specimen === query.specimen) return true;
+    }
+    return false;
+  }
+  function fallbackPhaseRing(rec, phase) {
+    if (fallbackEffectiveScope(rec) !== 'phase') return false;
+    var rows = fallbackRows(rec);
+    var i;
+    for (i = 0; i < rows.length; i++) {
+      if (rows[i] && rows[i].phase === phase) return true;
+    }
+    return false;
+  }
   function normalize(entry) {
     if (!entry) return null;
     return {
@@ -201,22 +241,17 @@
   function rowAffected(code, opts) {
     opts = opts || {};
     var S = scopeApi();
+    var hit = S && typeof S.rowHit === 'function' ? S.rowHit : fallbackRowHit;
     return listByItem(code, opts.item || '', opts.sample || '').some(function (r) {
-      if (S && typeof S.rowHit === 'function') return S.rowHit(r, opts);
-      var rows = rowsOf(r);
-      if (!rows.length) return false;
-      return rows.some(function (row) {
-        if (row.phase) return !!opts.phase && row.phase === opts.phase;
-        return !!opts.specimen && row.specimen === opts.specimen;
-      });
+      return hit(r, opts);
     });
   }
   function phaseRing(code, opts) {
     opts = opts || {};
     var S = scopeApi();
-    if (!S || typeof S.phaseRing !== 'function') return false;
+    var ring = S && typeof S.phaseRing === 'function' ? S.phaseRing : fallbackPhaseRing;
     return listByItem(code, opts.item || '', opts.sample || '').some(function (r) {
-      return S.phaseRing(r, opts.phase);
+      return ring(r, opts.phase);
     });
   }
   function codesAt(to) {
