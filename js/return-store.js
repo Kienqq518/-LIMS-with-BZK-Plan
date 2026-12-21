@@ -3,7 +3,7 @@
  * { from, to, by, time, reason, kind }  kind = 人工 / AI / 系统
  */
 (function (global) {
-  var STORAGE_KEY = 'lims-returns-v15';
+  var STORAGE_KEY = 'lims-returns-v16';
 
   function pad(n) { return n < 10 ? '0' + n : '' + n; }
   function now() {
@@ -68,6 +68,15 @@
       item: '交流耐压试验', sample: '绝缘硬梯', tester: '潘哲宁', detectTime: '2026-11-11 09:10',
       rows: [
         { specimen: 'SC2026/00620202-02', phase: '红' }
+      ]
+    },
+    {
+      code: 'SC2026/0410', from: '数据审核', to: '试验检测', by: '李数据', time: '2026-12-21 09:10',
+      reason: '标距与原始记录不符', kind: '人工',
+      item: '交联聚乙烯绝缘电缆—拉伸性能', sample: 'DLWZ041001', tester: '潘哲宁', detectTime: '2026-12-21 08:40',
+      scope: 'row',
+      rows: [
+        { specimen: '041001-01', phase: '红' }
       ]
     },
     {

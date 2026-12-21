@@ -111,7 +111,7 @@ assert.equal(
   true
 );
 
-assert.equal(RS.STORAGE_KEY, 'lims-returns-v15');
+assert.equal(RS.STORAGE_KEY, 'lims-returns-v16');
 const seed62 = RS.all().find(r => r.code === 'SC2026/0062');
 assert.ok(seed62);
 assert.equal(seed62.scope, undefined);
@@ -119,6 +119,20 @@ assert.equal(seed62.snapshot, undefined);
 assert.equal(seed62.rows[0].phase, '红');
 assert.equal(RS.all().find(r => r.code === 'SC2026/0052' && r.from === '组内审核').scope, undefined);
 assert.equal(RS.all().find(r => r.code === 'SC2026/0060').scope, undefined);
+const seed0410 = RS.all().find(r => r.code === 'SC2026/0410' && r.sample === 'DLWZ041001');
+assert.ok(seed0410);
+assert.equal(seed0410.scope, 'row');
+assert.equal(seed0410.rows[0].specimen, '041001-01');
+assert.equal(seed0410.rows[0].phase, '红');
+assert.equal(
+  RS.rowAffected('SC2026/0410', { item: '拉伸', sample: 'DLWZ041001', specimen: '041001-01', phase: '红' }),
+  true
+);
+assert.equal(
+  RS.rowAffected('SC2026/0410', { item: '拉伸', sample: 'DLWZ041001', specimen: '041001-02', phase: '红' }),
+  false
+);
+assert.equal(RS.phaseRing('SC2026/0410', { item: '拉伸', sample: 'DLWZ041001', phase: '红' }), false);
 assert.equal(typeof RS.phaseRing, 'function');
 assert.equal(RS.rowAffected('SC2026/0410', { item: '拉伸', sample: '电缆', specimen: 'A-1', phase: '绿' }), true);
 assert.equal(RS.phaseRing('SC2026/0410', { item: '拉伸', sample: '电缆', phase: '红' }), false);

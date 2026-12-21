@@ -595,6 +595,7 @@
   </div>
 
   <script src="js/tab-bar.js"></script>
+  <script src="js/audit-return-scope.js"></script>
   <script src="js/return-store.js"></script>
   <script src="js/return-ui.js"></script>
   <script src="js/detect-status.js"></script>
@@ -632,6 +633,30 @@
       pageData.samples = [DetectConduitDemo.buildConduitSample(entrustCode)];
     } else if (window.DetectGroundwireDemo && DetectGroundwireDemo.isGroundwireEntrust(entrustCode)) {
       pageData.samples = [DetectGroundwireDemo.buildSample(entrustCode)];
+    } else if (entrustCode === 'SC2026/0410') {
+      pageData.samples = [
+        {
+          id: 'cable',
+          name: '交联聚乙烯绝缘电缆',
+          model: '',
+          category: '电网物资',
+          templateKey: 'cable',
+          groups: [
+            {
+              key: 'tensile',
+              title: '交联聚乙烯绝缘电缆—拉伸性能',
+              columns: ['样品编号', '试样编号', '相别', '断裂时标距长度 / mm', '抗张强度 / N/mm²', '抗张强度中值', '结论', '状态', '操作'],
+              rows: [
+                ['DLWZ041001', '041001-01', '红', '270', '86.2', '86.2', '合格', '已完成'],
+                ['DLWZ041001', '041001-02', '红', '272', '86.2', '86.2', '合格', '已完成'],
+                ['DLWZ041001', '041001-03', '黄', '265', '84.1', '84.1', '合格', '已完成'],
+                ['DLWZ041002', '041002-01', '红', '271', '88.0', '87.5', '合格', '已完成'],
+                ['DLWZ041002', '041002-02', '红', '269', '87.0', '87.5', '合格', '已完成']
+              ]
+            }
+          ]
+        }
+      ];
     } else {
       pageData.samples = [
         {
@@ -801,6 +826,18 @@
       return value === '' || value == null ? '' : value;
     }
 
+    function returnOpts(sample, g, row) {
+      var specIdx = g.columns.indexOf('试样编号');
+      var phaseIdx = g.columns.indexOf('相别');
+      var sampleNoIdx = g.columns.indexOf('样品编号');
+      return {
+        item: g.title,
+        sample: sampleNoIdx >= 0 ? (row[sampleNoIdx] || sample.name) : sample.name,
+        specimen: specIdx >= 0 ? row[specIdx] : '',
+        phase: phaseIdx >= 0 ? row[phaseIdx] : ''
+      };
+    }
+
     function pagerHtml(total) {
       return '<div class="pager">' +
         '<button disabled><i class="fa fa-angle-left"></i></button>' +
@@ -832,15 +869,9 @@
           if (densRows) {
             doneCount = densRows.filter(function (r) { return r.status === '已完成'; }).length;
           } else {
-            var specIdx0 = g.columns.indexOf('试样编号');
-            var phaseIdx0 = g.columns.indexOf('相别');
             var statusIdx0 = g.columns.indexOf('状态');
             doneCount = g.rows.filter(function (r) {
-              var specimen0 = specIdx0 >= 0 ? r[specIdx0] : '';
-              var phase0 = phaseIdx0 >= 0 ? r[phaseIdx0] : '';
-              var returned = window.ReturnUI && ReturnUI.rowAffected(entrustCode, {
-                item: g.title, sample: sample.name, specimen: specimen0, phase: phase0
-              });
+              var returned = window.ReturnUI && ReturnUI.rowAffected(entrustCode, returnOpts(sample, g, r));
               return !returned && statusIdx0 >= 0 && r[statusIdx0] === '已完成';
             }).length;
           }
@@ -873,26 +904,23 @@
               html += '</tr>';
             });
           } else {
-            var specIdx = g.columns.indexOf('试样编号');
-            var phaseIdx = g.columns.indexOf('相别');
             g.rows.forEach(function (row) {
-              var specimen = specIdx >= 0 ? row[specIdx] : '';
-              var phase = phaseIdx >= 0 ? row[phaseIdx] : '';
-              var hit = window.ReturnUI && ReturnUI.rowAffected(entrustCode, {
-                item: g.title, sample: sample.name, specimen: specimen, phase: phase
-              });
-              html += '<tr' + (hit ? ' class="ret-row" data-annotate="ret-row"' : '') + '>';
+              var opts = returnOpts(sample, g, row);
+              var hit = window.ReturnUI && ReturnUI.rowAffected(entrustCode, opts);
+              var ring = !!(window.ReturnStore && ReturnStore.phaseRing && ReturnStore.phaseRing(entrustCode, opts));
+              html += '<tr' + (hit ? ' class="ret-row" data-annotate="ret-row"' : '') +
+                ' data-specimen="' + (opts.specimen || '') + '"' +
+                ' data-sample-no="' + (opts.sample || '') + '"' +
+                ' data-phase="' + (opts.phase || '') + '">';
               g.columns.forEach(function (col, ci) {
                 var val = ci < row.length ? row[ci] : '';
                 if (col === '试样编号') {
                   html += '<td>' + val + '</td>';
                 } else if (col === '相别') {
-                  html += '<td>' + (window.ReturnUI ? ReturnUI.phaseChip(val, hit) : val) + '</td>';
+                  html += '<td>' + (window.ReturnUI ? ReturnUI.phaseChip(val, ring) : val) + '</td>';
                 } else if (col === '状态') {
                   var shown = hit ? '已退回' : (val || '已完成');
-                  var warn = hit && window.ReturnUI && ReturnUI.rowWarn ? ReturnUI.rowWarn(entrustCode, {
-                    item: g.title, sample: sample.name, specimen: specimen, phase: phase
-                  }) : '';
+                  var warn = hit && window.ReturnUI && ReturnUI.rowWarn ? ReturnUI.rowWarn(entrustCode, opts) : '';
                   html += '<td>' + (window.DetectStatus ? DetectStatus.statusTag(shown, warn) : shown) + '</td>';
                 } else {
                   html += '<td>' + cellHtml(col, val, sample.name, g.title) + '</td>';
@@ -1562,8 +1590,8 @@
           position: 'bottom',
           title: '整相退回',
           wide: true,
-          content: '<strong>需求逻辑：</strong>试验有相别时，同一样品编号下某一相只要有一条数据退回，整相都要退回，不能只改其中一条。<br>' +
-          '<strong>展示规则：</strong>相别列红 / 黄 / 绿胶囊；被整相退回的相别加红圈，该相全部试样行打退回。演示：0062 硬梯红相 4 条（数据审核）。绝缘操作杆没有相别，不按相退回。<br>' +
+          content: '<strong>需求逻辑：</strong>审核员点了整相不通过时，该相全部试样打退回，相别加红圈；只退其中一行时，同相其它行不打标。<br>' +
+          '<strong>展示规则：</strong>相别列红 / 黄 / 绿胶囊。仅当该次退回范围为整相时该相加红圈、全部试样行打退回。演示：0062 硬梯红相 4 条（数据审核，旧记录无 scope 仍整相）；0410 只退试样 041001-01 时，同相 041001-02 不打标、红相无整相红圈。绝缘操作杆没有相别，不按相退回。<br>' +
           '<strong>交互逻辑：</strong>切样品页签查看。黄相、绿相未退回，保持原状。',
           tag: '试验检测'
         },
