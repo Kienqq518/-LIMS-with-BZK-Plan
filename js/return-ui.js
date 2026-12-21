@@ -241,17 +241,44 @@
     return '<th class="border border-slate-200 px-3 py-2 font-medium whitespace-nowrap">退回详情</th>';
   }
 
+  function recScope(r) {
+    var S = global.AuditReturnScope;
+    if (S && typeof S.effectiveScope === 'function') return S.effectiveScope(r);
+    if (!r) return '';
+    if (r.scope) return r.scope;
+    var rows = r.rows || [];
+    var i;
+    for (i = 0; i < rows.length; i++) {
+      if (rows[i] && rows[i].phase) return 'phase';
+    }
+    if (r.rows) return 'row';
+    return '';
+  }
   function scopeLine(r) {
+    r = r || {};
     var st = store();
     var rows = st && st.rowsOf ? st.rowsOf(r) : (r.rows || []);
+    var scope = recScope(r);
+    var label = { row: '单行', phase: '整相', sample: '整样', item: '整项' }[scope] || '';
     var bits = [];
+    var seen = {};
     if (r.item) bits.push(r.item);
+    if (scope === 'sample' && r.sample) bits.push(r.sample);
     (rows || []).forEach(function (row) {
-      if (row.phase) bits.push('相别 ' + row.phase + '（整相）');
-      else if (row.specimen) bits.push(row.specimen);
+      if (!row) return;
+      if (scope === 'phase') {
+        if (!row.phase) return;
+        var ph = '相别 ' + row.phase;
+        if (!seen[ph]) { seen[ph] = true; bits.push(ph); }
+        return;
+      }
+      if (scope === 'item' || scope === 'sample') return;
+      if (row.specimen) bits.push(row.specimen);
     });
-    if (!bits.length) return '';
-    return '<div class="mt-0.5 text-xs leading-5 text-slate-600">范围 · ' + esc(bits.join('；')) + '</div>';
+    if (!label && !bits.length) return '';
+    var text = label ? ('范围 · ' + label) : '范围 ·';
+    if (bits.length) text += ' ' + bits.join('；');
+    return '<div class="mt-0.5 text-xs leading-5 text-slate-600">' + esc(text) + '</div>';
   }
   function expandTimeline(returns) {
     var out = [];
@@ -388,7 +415,8 @@
       var rec = {
         code: code, from: from, to: to, reason: reason, kind: opts.kind || '人工',
         testers: opts.testers, item: opts.item, tester: opts.tester, reportNo: opts.reportNo,
-        sample: opts.sample, rows: opts.rows, specimen: opts.specimen, phase: opts.phase
+        sample: opts.sample, rows: opts.rows, specimen: opts.specimen, phase: opts.phase,
+        scope: opts.scope, snapshot: opts.snapshot
       };
       if (opts.persist !== false && store()) rec = store().push(rec);
       closeModal();
@@ -483,14 +511,14 @@
     var r = latest || hit;
     return warnIcon(r.reason || '该条数据已退回', r);
   }
-  function phaseChip(phase, hit) {
+  function phaseChip(phase, ring) {
     if (!phase) return '';
     var cls = 'ret-phase';
     if (phase === '红') cls += ' is-red';
     else if (phase === '黄') cls += ' is-yellow';
     else if (phase === '绿') cls += ' is-green';
-    if (hit) cls += ' is-back';
-    return '<span class="' + cls + '"' + (hit ? ' title="该相别已整相退回"' : '') + '>' + esc(phase) + '</span>';
+    if (ring) cls += ' is-back';
+    return '<span class="' + cls + '"' + (ring ? ' title="该相别已整相退回"' : '') + '>' + esc(phase) + '</span>';
   }
   function testerMeta(code, item, fallbackTester, fallbackTime, sample) {
     var st = store();
@@ -543,6 +571,7 @@
     rowWarn: rowWarn,
     rowAffected: rowAffected,
     phaseChip: phaseChip,
+    scopeLine: scopeLine,
     testerMeta: testerMeta,
     logLine: logLine,
     latest: latest,

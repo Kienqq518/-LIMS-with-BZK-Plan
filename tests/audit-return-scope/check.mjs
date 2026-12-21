@@ -78,4 +78,129 @@ assert.deepEqual(strip.orphans.map(f => f.key), ['mid']);
 assert.deepEqual(strip.conclusions.map(f => f.key), ['verdict']);
 assert.equal(strip.passive[0].causedBy[0], 'gauge');
 
+global.window = global;
+const mem = Object.create(null);
+global.localStorage = {
+  getItem(k) { return Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : null; },
+  setItem(k, v) { mem[k] = String(v); },
+  removeItem(k) { delete mem[k]; }
+};
+require(path.join(root, 'js/return-store.js'));
+const RS = global.ReturnStore;
+
+RS.push({
+  code: 'SC2026/0410',
+  item: '拉伸',
+  sample: '电缆',
+  scope: 'row',
+  rows: [{ specimen: 'A-1', phase: '红' }]
+});
+assert.equal(
+  RS.rowAffected('SC2026/0410', { item: '拉伸', sample: '电缆', specimen: 'A-2', phase: '红' }),
+  false
+);
+
+RS.push({
+  code: 'SC2026/0411',
+  item: '拉伸',
+  sample: '电缆',
+  rows: [{ specimen: 'A-1', phase: '红' }]
+});
+assert.equal(
+  RS.rowAffected('SC2026/0411', { item: '拉伸', sample: '电缆', specimen: 'A-2', phase: '红' }),
+  true
+);
+
+assert.equal(RS.STORAGE_KEY, 'lims-returns-v15');
+const seed62 = RS.all().find(r => r.code === 'SC2026/0062');
+assert.ok(seed62);
+assert.equal(seed62.scope, undefined);
+assert.equal(seed62.snapshot, undefined);
+assert.equal(seed62.rows[0].phase, '红');
+assert.equal(RS.all().find(r => r.code === 'SC2026/0052' && r.from === '组内审核').scope, undefined);
+assert.equal(RS.all().find(r => r.code === 'SC2026/0060').scope, undefined);
+assert.equal(typeof RS.phaseRing, 'function');
+assert.equal(RS.rowAffected('SC2026/0410', { item: '拉伸', sample: '电缆', specimen: 'A-1', phase: '绿' }), true);
+assert.equal(RS.phaseRing('SC2026/0410', { item: '拉伸', sample: '电缆', phase: '红' }), false);
+assert.equal(RS.phaseRing('SC2026/0062', { item: '交流耐压试验', sample: '绝缘硬梯', phase: '红' }), true);
+assert.equal(RS.phaseRing('SC2026/0062', { item: '交流耐压试验', sample: '绝缘硬梯', phase: '绿' }), false);
+assert.equal(
+  RS.rowAffected('SC2026/0062', {
+    item: '交流耐压试验',
+    sample: '绝缘硬梯',
+    specimen: 'SC2026/0062-OTHER',
+    phase: '红'
+  }),
+  true
+);
+
+RS.push({
+  code: 'SC2026/0412',
+  item: '拉伸',
+  sample: '样品A',
+  scope: 'phase',
+  rows: [{ specimen: 'A-1', phase: '红' }]
+});
+assert.equal(
+  RS.rowAffected('SC2026/0412', { item: '拉伸', sample: '样品A', specimen: 'A-2', phase: '红' }),
+  true
+);
+assert.equal(
+  RS.rowAffected('SC2026/0412', { item: '拉伸', sample: '样品B', specimen: 'B-1', phase: '红' }),
+  false
+);
+assert.equal(RS.phaseRing('SC2026/0412', { item: '拉伸', sample: '样品B', phase: '红' }), false);
+assert.equal(RS.phaseRing('SC2026/0412', { item: '拉伸', sample: '样品A', phase: '红' }), true);
+
+const withSnap = RS.push({
+  code: 'SC2026/0413',
+  item: '拉伸',
+  sample: '电缆',
+  scope: 'row',
+  rows: [{ specimen: 'A-1', phase: '红' }],
+  snapshot: [{ specimen: 'A-1', fields: { gauge: '270' } }]
+});
+assert.equal(withSnap.scope, 'row');
+assert.deepEqual(withSnap.snapshot, [{ specimen: 'A-1', fields: { gauge: '270' } }]);
+assert.equal(RS.push({ code: 'SC2026/0414', item: '拉伸' }).snapshot, null);
+assert.equal(RS.push({ code: 'SC2026/0415', item: '拉伸', scope: 'nope' }).scope, '');
+
+function stubEl() {
+  return {
+    style: {},
+    classList: { add() {}, remove() {}, toggle() {} },
+    setAttribute() {},
+    getAttribute() { return ''; },
+    addEventListener() {},
+    appendChild() {},
+    innerHTML: '',
+    textContent: '',
+    id: '',
+    className: ''
+  };
+}
+global.document = {
+  getElementById() { return null; },
+  createElement() { return stubEl(); },
+  querySelector() { return null; },
+  addEventListener() {},
+  documentElement: { getAttribute() { return ''; }, setAttribute() {} },
+  head: { appendChild() {} },
+  body: { appendChild() {} }
+};
+global.addEventListener = function () {};
+require(path.join(root, 'js/return-ui.js'));
+const UI = global.ReturnUI;
+
+assert.match(UI.scopeLine({ scope: 'row', item: '拉伸', rows: [{ specimen: 'A-1', phase: '红' }] }), /范围 · 单行/);
+assert.match(UI.scopeLine({ item: '交流耐压试验', rows: [{ specimen: 'A-1', phase: '红' }] }), /范围 · 整相/);
+assert.doesNotMatch(UI.scopeLine({ item: '交流耐压试验', rows: [{ specimen: 'A-1', phase: '红' }] }), /整相）/);
+assert.match(UI.scopeLine({ scope: 'sample', item: '拉伸', sample: '电缆', rows: [{ specimen: 'A-1' }] }), /范围 · 整样/);
+assert.match(UI.scopeLine({ scope: 'item', item: '拉伸', rows: [{ specimen: 'A-1' }] }), /范围 · 整项/);
+assert.equal(UI.scopeLine({}), '');
+assert.ok(UI.phaseChip('红', true).includes('is-back'));
+assert.ok(UI.phaseChip('红', true).includes('该相别已整相退回'));
+assert.ok(!UI.phaseChip('红', false).includes('is-back'));
+assert.equal(UI.phaseChip('', true), '');
+
 console.log('✅ audit-return-scope check passed');

@@ -3,7 +3,7 @@
  * { from, to, by, time, reason, kind }  kind = 人工 / AI / 系统
  */
 (function (global) {
-  var STORAGE_KEY = 'lims-returns-v14';
+  var STORAGE_KEY = 'lims-returns-v15';
 
   function pad(n) { return n < 10 ? '0' + n : '' + n; }
   function now() {
@@ -116,11 +116,31 @@
       return { specimen: (row && row.specimen) || '', phase: (row && row.phase) || '' };
     });
   }
+  function normalizeScope(scope) {
+    if (scope === 'row' || scope === 'phase' || scope === 'sample' || scope === 'item') return scope;
+    return '';
+  }
+  function normalizeSnapshot(snapshot) {
+    if (!snapshot || !snapshot.length) return null;
+    return snapshot.map(function (s) {
+      var fields = {};
+      var src = s && s.fields;
+      if (src && typeof src === 'object' && !Array.isArray(src)) {
+        Object.keys(src).forEach(function (k) {
+          fields[k] = src[k] == null ? '' : String(src[k]);
+        });
+      }
+      return { specimen: (s && s.specimen) || '', fields: fields };
+    });
+  }
   function rowsOf(rec) {
     if (!rec) return [];
     if (rec.rows && rec.rows.length) return rec.rows;
     if (rec.specimen) return [{ specimen: rec.specimen, phase: rec.phase || '' }];
     return [];
+  }
+  function scopeApi() {
+    return global.AuditReturnScope;
   }
   function normalize(entry) {
     if (!entry) return null;
@@ -141,7 +161,9 @@
       reportNo: entry.reportNo || '',
       specimen: entry.specimen || '',
       phase: entry.phase || '',
-      rows: normalizeRows(entry.rows)
+      rows: normalizeRows(entry.rows),
+      scope: normalizeScope(entry.scope),
+      snapshot: normalizeSnapshot(entry.snapshot)
     };
   }
 
@@ -178,13 +200,23 @@
   }
   function rowAffected(code, opts) {
     opts = opts || {};
+    var S = scopeApi();
     return listByItem(code, opts.item || '', opts.sample || '').some(function (r) {
+      if (S && typeof S.rowHit === 'function') return S.rowHit(r, opts);
       var rows = rowsOf(r);
       if (!rows.length) return false;
       return rows.some(function (row) {
         if (row.phase) return !!opts.phase && row.phase === opts.phase;
         return !!opts.specimen && row.specimen === opts.specimen;
       });
+    });
+  }
+  function phaseRing(code, opts) {
+    opts = opts || {};
+    var S = scopeApi();
+    if (!S || typeof S.phaseRing !== 'function') return false;
+    return listByItem(code, opts.item || '', opts.sample || '').some(function (r) {
+      return S.phaseRing(r, opts.phase);
     });
   }
   function codesAt(to) {
@@ -205,6 +237,7 @@
     listByItem: listByItem,
     rowsOf: rowsOf,
     rowAffected: rowAffected,
+    phaseRing: phaseRing,
     codesAt: codesAt,
     all: function () { return items; },
     reset: function () { items = clone(SEED); save(items); return items; }
