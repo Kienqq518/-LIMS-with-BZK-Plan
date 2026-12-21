@@ -391,6 +391,14 @@
       return '';
     }
 
+    function isPhaseSummaryCol(col) {
+      return col === '结论' || String(col).indexOf('中值') >= 0;
+    }
+
+    function rowPhaseKey(row) {
+      return String((row && row.sampleNo) || '') + '\0' + String((row && row.phase) || '');
+    }
+
     function snapLookup(fields, col) {
       fields = fields || {};
       if (fields[col] != null && fields[col] !== '') return String(fields[col]);
@@ -412,7 +420,7 @@
     }
 
     function classifyGroupDiff(g) {
-      var empty = { fields: [], byKey: {}, strip: { active: [], passive: [], conclusions: [], orphans: [] } };
+      var empty = { fields: [], byKey: {}, byPhase: {}, strip: { active: [], passive: [], conclusions: [], orphans: [] } };
       var S = window.AuditReturnScope;
       if (!S || !isReReview) return empty;
       var snapBySpec = {};
@@ -472,7 +480,33 @@
         if (f.change === 'none') return;
         byKey[f.specimen + '\0' + f.key] = f;
       });
-      return { fields: all, byKey: byKey, strip: S.buildChangeStrip(all) };
+      var specToPhase = {};
+      g.rows.forEach(function (row) {
+        if (row && row.specimen) specToPhase[row.specimen] = rowPhaseKey(row);
+      });
+      var summaryByPhase = {};
+      all.forEach(function (f) {
+        if (f.change === 'none' || !isPhaseSummaryCol(f.key)) return;
+        var pk = specToPhase[f.specimen];
+        if (!pk) return;
+        if (!summaryByPhase[pk]) summaryByPhase[pk] = {};
+        summaryByPhase[pk][f.key] = f;
+      });
+      g.rows.forEach(function (row) {
+        var shared = summaryByPhase[rowPhaseKey(row)];
+        if (!shared) return;
+        Object.keys(shared).forEach(function (col) {
+          var cellKey = row.specimen + '\0' + col;
+          if (byKey[cellKey]) return;
+          byKey[cellKey] = Object.assign({}, shared[col], { specimen: row.specimen });
+        });
+      });
+      var byPhase = {};
+      Object.keys(summaryByPhase).forEach(function (pk) {
+        var concl = summaryByPhase[pk]['结论'];
+        if (concl) byPhase[pk] = concl;
+      });
+      return { fields: all, byKey: byKey, byPhase: byPhase, strip: S.buildChangeStrip(all) };
     }
 
     function expandHit(groupRows, opts) {
@@ -758,13 +792,23 @@
               var phaseVal = row.phase || rowValue(g, row, col) || '';
               var phaseExtra = ' data-sample-no="' + escAttr(row.sampleNo || '') + '" data-phase="' + escAttr(phaseVal) + '"';
               var phaseInner = cellHtml(col, phaseVal, ring);
+              var phaseDiff = diff.byPhase && diff.byPhase[rowPhaseKey(row)];
+              var phaseDiffHtml = (phaseDiff && phaseDiff.change !== 'none' && window.ReturnUI && ReturnUI.diffCellHtml)
+                ? ReturnUI.diffCellHtml(phaseDiff)
+                : '';
+              if (phaseDiffHtml) {
+                phaseInner = '<div class="cell-stack">' + phaseInner + phaseDiffHtml + '</div>';
+              }
               if (showPhase) {
                 phaseInner = '<div class="cell-stack"><div>' + phaseInner + '</div><div class="scope-actions">' +
                   scopeBtn(gi, 'phase', true, '整相通过', phaseExtra) +
                   scopeBtn(gi, 'phase', false, '整相不通过', phaseExtra) +
                   '</div></div>';
               }
-              html += '<td class="cell-stack"' + (phaseSpans && phaseSpans[ri] > 1 ? ' rowspan="' + phaseSpans[ri] + '"' : '') + '>' + phaseInner + '</td>';
+              html += '<td class="cell-stack"' +
+                (phaseSpans && phaseSpans[ri] > 1 ? ' rowspan="' + phaseSpans[ri] + '"' : '') +
+                (phaseDiffHtml ? ' data-diff-change="conclusion" data-diff-phase="1"' : '') +
+                '>' + phaseInner + '</td>';
             } else {
               var val = rowValue(g, row, col);
               var df = diff.byKey[row.specimen + '\0' + col];
