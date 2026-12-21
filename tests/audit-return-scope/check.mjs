@@ -1,0 +1,81 @@
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+
+const require = createRequire(import.meta.url);
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const S = require(path.join(root, 'js/audit-return-scope.js'));
+
+assert.equal(S.SCOPES.ROW, 'row');
+assert.equal(S.SCOPES.PHASE, 'phase');
+assert.equal(S.SCOPES.SAMPLE, 'sample');
+assert.equal(S.SCOPES.ITEM, 'item');
+
+assert.equal(S.effectiveScope({ rows: [{ specimen: 'A', phase: '红' }] }), 'phase');
+assert.equal(S.effectiveScope({ scope: 'row', rows: [{ specimen: 'A', phase: '红' }] }), 'row');
+assert.equal(S.effectiveScope({ rows: [{ specimen: 'A', phase: '' }] }), 'row');
+assert.equal(S.effectiveScope({}), '');
+assert.equal(S.effectiveScope({ scope: 'sample', rows: [{ specimen: 'A', phase: '红' }] }), 'sample');
+assert.equal(S.effectiveScope({ scope: 'item' }), 'item');
+
+assert.equal(S.rowHit({ scope: 'row', rows: [{ specimen: 'A-1', phase: '红' }] }, { specimen: 'A-2', phase: '红' }), false);
+assert.equal(S.rowHit({ rows: [{ specimen: 'A-1', phase: '红' }] }, { specimen: 'A-2', phase: '红' }), true);
+assert.equal(S.rowHit({ scope: 'row', rows: [{ specimen: 'A-1', phase: '红' }] }, { specimen: 'A-1', phase: '绿' }), true);
+assert.equal(S.rowHit({ rows: [{ specimen: 'A-1', phase: '红' }] }, { specimen: 'A-2', phase: '绿' }), false);
+assert.equal(S.rowHit({ scope: 'row', rows: [] }, { specimen: 'A-1', phase: '红' }), false);
+assert.equal(S.rowHit({ scope: 'phase', rows: [] }, { specimen: 'A-1', phase: '红' }), false);
+
+assert.equal(S.phaseRing({ scope: 'row', rows: [{ specimen: 'A-1', phase: '红' }] }, '红'), false);
+assert.equal(S.phaseRing({ rows: [{ specimen: 'A-1', phase: '红' }] }, '红'), true);
+assert.equal(S.phaseRing({ rows: [{ specimen: 'A-1', phase: '红' }] }, '绿'), false);
+assert.equal(S.phaseRing({ scope: 'phase', rows: [{ specimen: 'A-1', phase: '红' }] }, '红'), true);
+
+const rows = [
+  { specimen: 'A-1', sampleNo: 'SA', phase: '红' },
+  { specimen: 'A-2', sampleNo: 'SA', phase: '红' },
+  { specimen: 'B-1', sampleNo: 'SB', phase: '红' }
+];
+assert.deepEqual(S.expandRows(rows, { scope: 'phase', sampleNo: 'SA', phase: '红' }).map(r => r.specimen), ['A-1', 'A-2']);
+assert.deepEqual(
+  S.expandRows(rows, { scope: 'phase', sampleNo: 'SA', phase: '红' }),
+  [{ specimen: 'A-1', phase: '红' }, { specimen: 'A-2', phase: '红' }]
+);
+assert.deepEqual(S.expandRows(rows, { scope: 'row', specimen: 'A-1' }).map(r => r.specimen), ['A-1']);
+assert.deepEqual(S.expandRows(rows, { scope: 'sample', sampleNo: 'SA' }).map(r => r.specimen), ['A-1', 'A-2']);
+assert.deepEqual(S.expandRows(rows, { scope: 'item' }).map(r => r.specimen), ['A-1', 'A-2', 'B-1']);
+assert.deepEqual(S.expandRows(rows, { scope: 'phase', sampleNo: 'SB', phase: '红' }).map(r => r.specimen), ['B-1']);
+
+assert.equal(S.showSampleActions(rows), true);
+assert.equal(S.showSampleActions(rows.filter(r => r.sampleNo === 'SA')), false);
+assert.equal(S.showSampleActions([]), false);
+assert.equal(S.showPhaseActions(['试样编号', '相别', '结论']), true);
+assert.equal(S.showPhaseActions(['试样编号', '结论']), false);
+
+assert.equal(S.classifyField({ key: 'gauge', kind: 'measured', before: '270', after: '268', activeKeys: [] }).change, 'active');
+assert.equal(S.classifyField({ key: 'strength', kind: 'computed', before: '86.2', after: '85.9', activeKeys: ['gauge'] }).change, 'passive');
+assert.equal(S.classifyField({ key: 'strength', kind: 'computed', before: '86.2', after: '85.9', activeKeys: [] }).change, 'orphan');
+assert.equal(S.classifyField({ key: 'gauge', kind: 'measured', before: '270', after: '270', activeKeys: [] }).change, 'none');
+
+const classified = S.classifyField({ key: 'gauge', kind: 'measured', before: '270', after: '268', activeKeys: [] });
+assert.equal(classified.before, '270');
+assert.equal(classified.after, '268');
+assert.equal(S.classifyField({ key: 'verdict', kind: 'conclusion', before: '合格', after: '不合格', activeKeys: ['gauge'] }).change, 'passive');
+assert.equal(S.classifyField({ key: 'verdict', kind: 'conclusion', before: '合格', after: '不合格', activeKeys: [] }).change, 'orphan');
+assert.equal(S.classifyField({ key: 'verdict', kind: 'conclusion', before: '合格', after: '合格', activeKeys: ['gauge'] }).change, 'none');
+
+const strip = S.buildChangeStrip([
+  { key: 'gauge', kind: 'measured', label: '标距', specimen: 'A-1', change: 'active', before: '270', after: '268', causedBy: [] },
+  { key: 'strength', kind: 'computed', label: '抗张强度', specimen: 'A-1', change: 'passive', before: '86.2', after: '85.9', causedBy: ['gauge'] },
+  { key: 'verdict', kind: 'conclusion', label: '结论', specimen: 'A-1', change: 'passive', before: '合格', after: '不合格', causedBy: ['gauge'] },
+  { key: 'mid', kind: 'computed', label: '中值', specimen: 'A-1', change: 'orphan', before: '1', after: '2', causedBy: [] },
+  { key: 'same', kind: 'measured', label: '未变', specimen: 'A-1', change: 'none', before: '1', after: '1', causedBy: [] },
+  { key: 'verdict2', kind: 'conclusion', label: '结论2', specimen: 'A-1', change: 'none', before: '合格', after: '合格', causedBy: [] }
+]);
+assert.deepEqual(strip.active.map(f => f.key), ['gauge']);
+assert.deepEqual(strip.passive.map(f => f.key), ['strength', 'verdict']);
+assert.deepEqual(strip.orphans.map(f => f.key), ['mid']);
+assert.deepEqual(strip.conclusions.map(f => f.key), ['verdict']);
+assert.equal(strip.passive[0].causedBy[0], 'gauge');
+
+console.log('✅ audit-return-scope check passed');
