@@ -201,12 +201,12 @@
     host.innerHTML =
       '<div class="agri-card">' +
         '<h2>联苯菊酯演示：查表、内插与精密度判定</h2>' +
-        '<p class="agri-sub">对照原始记录 2026JDSC0009。体积取记录值。默认给出一组检出数据，用来看内插；「原始记录·双未检出」对应该页上的 ND。抽屉「编辑」里可查看已配的参数、附录 D 标称表、公式引用和判定条件。</p>' +
+        '<p class="agri-sub">对照原始记录 2026JDSC0009。体积取记录值。默认给出一组检出数据，用来看内插；「原始记录·双未检出」对应该页上的 ND。「配置方法参数」里可查看已配的参数、附录 D 标称表、公式引用和判定条件。</p>' +
         '<div class="agri-presets">' + Object.keys(PRESETS).map(function (k) {
           return '<button type="button" data-preset="' + k + '"' + (state.preset === k ? ' class="on"' : '') + '>' + PRESETS[k].label + '</button>';
         }).join('') + '</div>' +
         '<div class="agri-grid">' +
-          selectField('matrix', '基质类别', state.matrix, Object.keys(TABLE)) +
+          selectField('matrix', '方法基质', state.matrix, Object.keys(TABLE)) +
           selectField('nd1', '平行样1检出标记', state.nd1, ['检出', '未检出']) +
           selectField('nd2', '平行样2检出标记', state.nd2, ['检出', '未检出']) +
           field('f', '稀释倍数 f', state.f) +

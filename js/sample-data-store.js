@@ -76,9 +76,7 @@
     var TREE_HJJC = [];
     var TREE_NCPJC = [
       { id: 'ncp-veg', label: '蔬菜', open: true, children: [
-        { id: 'gb23200113', label: 'GB 23200.113-2018', open: true, children: [
-          { id: 'qincai', label: '芹菜', leaf: true }
-        ]}
+        { id: 'qincai', label: '芹菜', leaf: true }
       ]}
     ];
     var TREES = { dlwz: TREE_DLWZ, aqgqj: TREE_AQGQJ, hjjc: TREE_HJJC, gcjc: TREE_GCJC, ncpjc: TREE_NCPJC };
@@ -440,26 +438,91 @@
   cementSample('po', '普通硅酸盐水泥', 2, '17.0', '42.5');
   cementSample('pc', '复合硅酸盐水泥', 3, '15.0', '32.5');
 
-  /* 农产品检测演示样：芹菜 × GB 23200.113-2018，先配联苯菊酯一个组分 */
+  /* 农产品检测演示样：业务树只到芹菜。判定分类、方法基质、精密度表和限量库分开存放。 */
   SAMPLE_MOCK.qincai = {
     name: '芹菜', code: 'QC', sort: 1,
     category: '农产品检测 / 蔬菜',
-    standard: 'GB 23200.113-2018',
+    standard: '',
     fee: '', cycle: 5, diffModel: '否', unit: 'kg',
-    remark: '对照原始记录 2026JDSC0009。演示组分：联苯菊酯。基质按蔬菜水果食用菌取附录 D 的 a 列。',
+    remark: '样品主数据只保存身份和分类。方法、精密度表和限量库分开维护。',
     isCable: false, cableStruct: '', cores: '', coreColor: '', phases: [],
     sampleSpecs: [
       { name: '基质类别', symbol: '', unit: '', options: ['蔬菜水果食用菌', '谷物油料', '茶叶香辛料', '植物油'] }
     ],
-    markRule: '[样品信息.样品名称][空格][样品信息.标准号]',
+    markRule: '',
     models: [],
+    agri: true,
+    methodMatrix: '蔬菜水果食用菌',
+    portion: '整棵，去除根',
+    packageId: 'pkg-pesticide-gcms',
+    judgeClasses: [
+      { standard: 'GB 2763', version: '2026', foodClass: '叶菜类蔬菜 / 叶柄类', foodName: '芹菜', portion: '整棵，去除根' },
+      { standard: 'GB 2762', version: '2025', foodClass: '茎类蔬菜', foodName: '芹菜', portion: '可食用部分' }
+    ],
     tests: [
       { name: '气相色谱-质谱法测定农药残留', quality: '理化', category: '委托检测',
         basis: 'GB 23200.113-2018',
         req: '重复性条件下两次独立测定的绝对差值小于重复性限 r；再现性条件或复检时小于再现性限 R。结果以两次测定的算术平均值乘稀释倍数报出。',
         qty: 2, price: 180, on: true }
     ],
-    judges: [{ category: '委托检测', scheme: '规则判定方案-简单合格/不合格判定' }]
+    judges: [{ category: '委托检测', scheme: '农残判定：方法有效性 → 结果报出 → 限量比较' }]
+  };
+
+  var AGRI = {
+    packages: [
+      { id: 'pkg-pesticide-gcms', name: '农药残留气质联用套餐', methodId: 'm-gb23200113', analyteIds: ['bifenthrin'] }
+    ],
+    methods: [
+      {
+        id: 'm-gb23200113',
+        standard: 'GB 23200.113-2018',
+        name: '植物源性食品中农药及其代谢物残留量的测定 气相色谱-质谱联用法',
+        parallelQty: 2,
+        controls: [
+          { name: '提取液体积', symbol: 'V1', value: '10.0', unit: 'mL' },
+          { name: '分取体积', symbol: 'V2', value: '2.0', unit: 'mL' },
+          { name: '定容体积', symbol: 'V3', value: '1.0', unit: 'mL' }
+        ],
+        formulas: [
+          'ω = (ρ − ρ0) × V1 × V3 / (m × V2)',
+          'Δ = |ω1 − ω2|',
+          'r = r1 + (r2 − r1) × (ω̄ − c1) / (c2 − c1)',
+          'X = ω̄ × f'
+        ],
+        rules: [
+          '两次均未检出时，报出 ND，并跳过精密度判定。',
+          '一次检出、一次未检出时，进入复检。',
+          '两次均检出时，绝对差值小于本次重复性限后，报出平均值乘稀释倍数。',
+          '复检通过后，报出第一次检测数据和复检检测数据的均值。',
+          '精密度不合格时，重新测定。'
+        ]
+      }
+    ],
+    analytes: [
+      { id: 'bifenthrin', name: '联苯菊酯', unit: 'mg/kg' }
+    ],
+    precision: [
+      { analyteId: 'bifenthrin', matrix: '蔬菜水果食用菌', content: '0.01', loq: '0.01', r: '0.003', R: '0.0048' },
+      { analyteId: 'bifenthrin', matrix: '蔬菜水果食用菌', content: '0.1', loq: '0.01', r: '0.035', R: '0.046' },
+      { analyteId: 'bifenthrin', matrix: '蔬菜水果食用菌', content: '0.5', loq: '0.01', r: '0.12', R: '0.29' },
+      { analyteId: 'bifenthrin', matrix: '谷物油料', content: '0.02', loq: '0.02', r: '0.0049', R: '0.0088' },
+      { analyteId: 'bifenthrin', matrix: '谷物油料', content: '0.1', loq: '0.02', r: '0.035', R: '0.046' },
+      { analyteId: 'bifenthrin', matrix: '谷物油料', content: '0.5', loq: '0.02', r: '0.12', R: '0.29' },
+      { analyteId: 'bifenthrin', matrix: '茶叶香辛料', content: '0.05', loq: '0.05', r: '0.011', R: '0.026' },
+      { analyteId: 'bifenthrin', matrix: '茶叶香辛料', content: '0.1', loq: '0.05', r: '0.035', R: '0.046' },
+      { analyteId: 'bifenthrin', matrix: '茶叶香辛料', content: '0.5', loq: '0.05', r: '0.12', R: '0.29' },
+      { analyteId: 'bifenthrin', matrix: '植物油', content: '0.02', loq: '0.02', r: '0.0026', R: '0.0074' },
+      { analyteId: 'bifenthrin', matrix: '植物油', content: '0.1', loq: '0.02', r: '0.035', R: '0.046' },
+      { analyteId: 'bifenthrin', matrix: '植物油', content: '0.5', loq: '0.02', r: '0.12', R: '0.29' }
+    ],
+    limits: [],
+    limitLookups: [
+      {
+        standard: 'GB 2763', version: '2026', analyteId: 'bifenthrin', foodName: '芹菜',
+        status: '未配置',
+        note: 'GB 2763-2026 表 277 未列出芹菜或叶菜类蔬菜的联苯菊酯限量。本页不填写限量值。'
+      }
+    ]
   };
 
   /* 判定方案跟随样品：同一样品下所有型号共享同一套映射，早期 mock 把它写在型号层，
@@ -650,7 +713,7 @@
     catKeyOfName: catKeyOfName, catLabelOfNames: catLabelOfNames,
     isMarkEnabled: isMarkEnabled, setMarkEnabled: setMarkEnabled, markOf: markOf,
     MARK_FLAG_KEY: MARK_FLAG_KEY,
-    TREES: TREES, SAMPLE_MOCK: SAMPLE_MOCK, CAT_LABELS: CAT_LABELS,
+    TREES: TREES, SAMPLE_MOCK: SAMPLE_MOCK, AGRI: AGRI, CAT_LABELS: CAT_LABELS,
     getTree: getTree, getSample: getSample, findNode: findNode, leafLabel: leafLabel,
     modelsOf: modelsOf, modelOf: modelOf, testsOf: testsOf, sampleSpecsOf: sampleSpecsOf,
     buildMark: buildMark, removeSample: removeSample

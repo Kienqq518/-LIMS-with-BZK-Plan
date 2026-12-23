@@ -438,7 +438,9 @@
       '<div class="ttl"><i class="fa fa-info-circle"></i>基本信息</div>' +
       '<div><span class="kv">样品分类：<b>' + esc(c.path) + '</b></span>' +
       '<span class="kv">样品名称：<b>' + esc(c.sampleName) + '</b></span>' +
-      '<span class="kv">型号：<b>' + esc(c.modelName) + '</b></span></div>' +
+      ((c.sample && c.sample.agri)
+        ? '<span class="kv">方法基质：<b>' + esc(c.sample.methodMatrix || '—') + '</b></span></div>'
+        : '<span class="kv">型号：<b>' + esc(c.modelName) + '</b></span></div>') +
       '<div><span class="kv">试验项：<b>' + esc(TID.state.name || '新增试验') + '</b></span></div>';
   }
 
@@ -488,12 +490,18 @@
     if (popOpen) { $(id).classList.add('open'); $(id + '_pop').classList.add('open'); }
   }
 
+  function basisChoices() {
+    var sample = TID.ctx && TID.ctx.sample;
+    if (sample && sample.agri) return ['GB 23200.113-2018'];
+    return DICT.standards;
+  }
+
   function basisTable() {
     var rows = TID.state.basis.map(function (b, i) {
       return '<tr><td><select onchange="TID.editBasis(' + i + ',\'std\',this.value)">' +
         '<option value="">请选择标准文件</option>' +
-        DICT.standards.map(function (s) { return '<option value="' + esc(s) + '"' + (s === b.std ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('') +
-        (b.std && DICT.standards.indexOf(b.std) < 0 ? '<option value="' + esc(b.std) + '" selected>' + esc(b.std) + '</option>' : '') +
+        basisChoices().map(function (s) { return '<option value="' + esc(s) + '"' + (s === b.std ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('') +
+        (b.std && basisChoices().indexOf(b.std) < 0 ? '<option value="' + esc(b.std) + '" selected>' + esc(b.std) + '</option>' : '') +
         '</select></td>' +
         '<td style="width:22%"><input type="text" value="' + esc(b.clause) + '" placeholder="请输入" oninput="TID.editBasis(' + i + ',\'clause\',this.value)" /></td>' +
         '<td style="width:64px"><span class="op-del" title="移除" onclick="TID.delBasis(' + i + ')">−</span></td></tr>';

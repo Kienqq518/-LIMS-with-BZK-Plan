@@ -161,7 +161,8 @@
     .pager { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 10px; font-size: 12px; color: #64748b; }
     .pager .pg { min-width: 24px; height: 24px; border: 1px solid #e2e8f0; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; background: #fff; }
     .pager .pg.active { background: #2563eb; color: #fff; border-color: #2563eb; }
-    .cable-only.hidden, .model-only.hidden, .sample-spec-body.hidden, #sampleWorkspace.hidden, #emptyState.hidden { display: none !important; }
+    .cable-only.hidden, .model-only.hidden, .sample-spec-body.hidden, #sampleWorkspace.hidden, #emptyState.hidden, #agriSampleHost.hidden { display: none !important; }
+    #sampleWorkspace.agri-mode > .legacy-sample { display: none !important; }
     .empty-table { padding: 36px 16px; text-align: center; color: #94a3b8; font-size: 13px; }
     .empty-table i { display: block; font-size: 36px; margin-bottom: 8px; color: #cbd5e1; }
     .section-title-row { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
@@ -248,12 +249,13 @@
       <div class="main-empty" id="emptyState">
         <i class="fa fa-sitemap text-3xl text-slate-300"></i>
         <div>请选择具体样品</div>
-        <div class="text-xs text-slate-400">当前选中的是分类/标准节点，请在左侧选择样品叶节点后进行配置</div>
+        <div class="text-xs text-slate-400" id="emptyHint">当前选中的是分类/标准节点，请在左侧选择样品叶节点后进行配置</div>
       </div>
 
       <div id="sampleWorkspace" class="hidden p-4">
+        <div id="agriSampleHost" class="hidden"></div>
         <!-- 图1/3：样品信息 -->
-        <div class="section-card" data-annotate="sample-info">
+        <div class="section-card legacy-sample" data-annotate="sample-info">
           <div class="section-title">样品信息：</div>
           <div class="form-3col">
             <div class="form-item">
@@ -355,7 +357,7 @@
         </div>
 
         <!-- 样品级规格参数：区分型号=否且无参数时仅标题+加号（图2） -->
-        <div class="section-card" data-annotate="sample-specs">
+        <div class="section-card legacy-sample" data-annotate="sample-specs">
           <div class="section-title-row">
             <div class="section-title">规格参数：</div>
             <i class="fa fa-plus-circle icon-btn" title="新增" onclick="toast('新增规格参数（原型）')"></i>
@@ -387,7 +389,7 @@
         </div>
 
         <!-- 产品标记 / 试验项 / 样品判定 始终展示；型号专属区随「区分型号」显隐 -->
-        <div data-annotate="model-panel">
+        <div class="legacy-sample" data-annotate="model-panel">
           <div class="section-card" data-annotate="mark-switch">
             <div class="section-title flex items-center gap-3">产品标记：
               <label class="toggle"><input type="checkbox" id="markEnabledSwitch" onchange="onMarkEnabledChange(this.checked)" /><span class="toggle-slider"></span></label>
@@ -535,9 +537,7 @@
             </div>
           </div><!-- /型号面板：样品判定跟随样品，不属于型号 -->
 
-          <div id="agriDemoHost" class="hidden"></div>
-
-          <div class="section-card" data-annotate="sample-judge">
+          <div class="section-card legacy-sample" data-annotate="sample-judge">
             <div class="mb-3 flex items-center justify-between">
               <div class="section-title mb-0">样品判定：</div>
               <button class="btn-outline" type="button" onclick="goReportJudgment()">去设置</button>
@@ -557,6 +557,7 @@
             </div>
           </div>
         </div>
+        <div id="agriDemoHost" class="hidden"></div>
       </div>
     </div>
   </div>
@@ -575,6 +576,7 @@
   <script src="js/conduit-pvc-c-seeds.js"></script>
   <script src="js/agri-celery-seeds.js"></script>
   <script src="js/agri-precision-demo.js"></script>
+  <script src="js/agri-sample-panel.js"></script>
   <script src="js/test-item-persist.js"></script>
   <script>
     var CAT_META = {
@@ -1019,12 +1021,20 @@
       if (!state.selectedIsLeaf) {
         empty.classList.remove('hidden');
         ws.classList.add('hidden');
+        if (window.AgriSamplePanel) AgriSamplePanel.sync('', false);
+        if (window.AgriPrecisionDemo) AgriPrecisionDemo.sync('');
         return;
       }
       empty.classList.add('hidden');
       ws.classList.remove('hidden');
 
       var sample = currentSample();
+      var agriOn = state.cat === 'ncpjc' && !!sample.agri;
+      if (window.AgriSamplePanel) AgriSamplePanel.sync(state.selectedId, agriOn);
+      if (agriOn) {
+        renderSharedPanels(sample);
+        return;
+      }
       document.getElementById('b_name').value = sample.name || '';
       document.getElementById('b_code').value = sample.code || '';
       document.getElementById('b_sort').value = sample.sort || 1;
@@ -1078,6 +1088,12 @@
 
     function init() {
       document.getElementById('catTitle').textContent = CAT_META[state.cat].name;
+      var emptyHint = document.getElementById('emptyHint');
+      if (emptyHint) {
+        emptyHint.textContent = state.cat === 'ncpjc'
+          ? '当前选中的是分类节点，请在左侧选择样品叶节点后进行配置'
+          : '当前选中的是分类/标准节点，请在左侧选择样品叶节点后进行配置';
+      }
       collectOpenIds(TREES[state.cat] || []);
       var tree = TREES[state.cat] || [];
       var deepId = params.get('id') || params.get('sample') || '';
@@ -1100,8 +1116,7 @@
       renderWorkspace();
 
       if (window.PrototypeAnnotation) {
-        PrototypeAnnotation.init({
-          annotations: [
+        var pageAnnotations = [
             {
               id: 'sample-info',
               selector: '[data-annotate="sample-info"]',
@@ -1187,6 +1202,50 @@
               tag: '结果判定'
             },
             {
+              id: 'agri-structure',
+              selector: '[data-annotate="agri-identity"]',
+              position: 'top-right',
+              title: '农产品样品结构',
+              wide: true,
+              content: '<strong>需求逻辑：</strong>农产品样品主数据只保存食品身份和业务分类。判定分类、方法基质、检测方法和限量库分开维护。<br>' +
+            '<strong>展示规则：</strong>业务树为「蔬菜 › 芹菜」。同一食品按限量标准分别保存分类。方法基质只用于定量限和精密度查表。<br>' +
+            '<strong>交互逻辑：</strong>「配置方法参数」打开已有试验抽屉。限量库未录入时显示未配置，不在样品页填写限量值。',
+              tag: '结构'
+            },
+            {
+              id: 'agri-judge-class',
+              selector: '[data-annotate="agri-judge-class"]',
+              position: 'top-right',
+              title: '判定分类按标准分开',
+              wide: true,
+              content: '<strong>需求逻辑：</strong>芹菜在 GB 2763 中属于叶菜类蔬菜的叶柄类，在 GB 2762 中属于茎类蔬菜。两套分类不能互相套用。<br>' +
+            '<strong>展示规则：</strong>每条判定分类保存标准、版本、食品类别、食品名称和测定部位。<br>' +
+            '<strong>交互逻辑：</strong>查限量时按当前标准版本取对应分类。',
+              tag: '分类'
+            },
+            {
+              id: 'agri-limit',
+              selector: '[data-annotate="agri-limit"]',
+              position: 'top-right',
+              title: '限量库未配置',
+              wide: true,
+              content: '<strong>需求逻辑：</strong>限量按标准版本、食品分类和组分单独维护，不写在样品主数据里。<br>' +
+            '<strong>展示规则：</strong>GB 2763-2026 表 277 未列出芹菜或叶菜类蔬菜的联苯菊酯限量时，页面显示未配置，不填写限量值。<br>' +
+            '<strong>交互逻辑：</strong>限量未配置时，判定停在方法有效性和结果报出。',
+              tag: '限量'
+            },
+            {
+              id: 'agri-order',
+              selector: '[data-annotate="agri-order"]',
+              position: 'bottom-right',
+              title: '判定顺序',
+              wide: true,
+              content: '<strong>需求逻辑：</strong>先判断方法是否有效，再报出结果，最后才比较限量。ND 不按 0 参与限量比较。<br>' +
+            '<strong>展示规则：</strong>两次均未检出跳过精密度判定。一次检出、一次未检出进入复检。精密度不合格重新测定。复检通过后报出第一次检测数据和复检检测数据的均值。<br>' +
+            '<strong>交互逻辑：</strong>客户平行测定与批次空白、加标分开记录。',
+              tag: '判定'
+            },
+            {
               id: 'sample-judge',
               selector: '[data-annotate="sample-judge"]',
               position: 'bottom-right',
@@ -1196,7 +1255,12 @@
             '<strong>交互逻辑：</strong>「去设置」跳转「报告判定」页面继续配置规则判定方案；返回本页后摘要刷新。',
               tag: '判定'
             }
-          ]
+          ];
+        PrototypeAnnotation.init({
+          annotations: pageAnnotations.filter(function (item) {
+            var agri = String(item.id).indexOf('agri-') === 0;
+            return state.cat === 'ncpjc' ? agri : !agri;
+          })
         });
       }
     }
