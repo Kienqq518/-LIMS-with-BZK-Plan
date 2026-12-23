@@ -1672,9 +1672,9 @@
           (b.thens || []).map(function (t, ti) {
             return (ti > 0 ? '<div class="jd-bjoin">' + esc(t.join || 'and') + '</div>' : '') +
               '<div class="jd-bline">' +
-                '<div class="jd-bc"><b>' + esc(t.left) + esc(pctExpr(t.leftPct)) + '</b><span class="jd-btags">' + tag('标称值对比') + tag(t.leftType === '实测值' ? '实测参数' : '计算参数') + '</span></div>' +
+                '<div class="jd-bc"><b>' + esc(t.left) + esc(pctExpr(t.leftPct)) + '</b><span class="jd-btags">' + tag(t.side || '标称值对比') + tag(t.leftType === '实测值' ? '实测参数' : '计算参数') + '</span></div>' +
                 '<span class="jd-bop">' + cmpSym(t.cmp) + '</span>' +
-                '<div class="jd-bc"><b>' + esc(t.right) + esc(pctExpr(t.rightPct)) + '</b><span class="jd-btags">' + tag(t.rightType || '标称值') + '</span></div></div>';
+                '<div class="jd-bc"><b>' + esc(t.rightWhat === '自定义数值' ? (t.rightVal || '') : (t.right || '')) + esc(pctExpr(t.rightPct)) + '</b><span class="jd-btags">' + tag(t.rightWhat === '自定义数值' ? '自定义数值' : (t.rightType || (t.side === '非标称值对比' ? '参数' : '标称值'))) + '</span></div></div>';
           }).join('') + '</div>';
       }).join('') + '</div>';
   }

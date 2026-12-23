@@ -74,7 +74,14 @@
       ]}
     ];
     var TREE_HJJC = [];
-    var TREES = { dlwz: TREE_DLWZ, aqgqj: TREE_AQGQJ, hjjc: TREE_HJJC, gcjc: TREE_GCJC };
+    var TREE_NCPJC = [
+      { id: 'ncp-veg', label: '蔬菜', open: true, children: [
+        { id: 'gb23200113', label: 'GB 23200.113-2018', open: true, children: [
+          { id: 'qincai', label: '芹菜', leaf: true }
+        ]}
+      ]}
+    ];
+    var TREES = { dlwz: TREE_DLWZ, aqgqj: TREE_AQGQJ, hjjc: TREE_HJJC, gcjc: TREE_GCJC, ncpjc: TREE_NCPJC };
 
     var SAMPLE_MOCK = {
       'cu6-3c': {
@@ -433,6 +440,28 @@
   cementSample('po', '普通硅酸盐水泥', 2, '17.0', '42.5');
   cementSample('pc', '复合硅酸盐水泥', 3, '15.0', '32.5');
 
+  /* 农产品检测演示样：芹菜 × GB 23200.113-2018，先配联苯菊酯一个组分 */
+  SAMPLE_MOCK.qincai = {
+    name: '芹菜', code: 'QC', sort: 1,
+    category: '农产品检测 / 蔬菜',
+    standard: 'GB 23200.113-2018',
+    fee: '', cycle: 5, diffModel: '否', unit: 'kg',
+    remark: '对照原始记录 2026JDSC0009。演示组分：联苯菊酯。基质按蔬菜水果食用菌取附录 D 的 a 列。',
+    isCable: false, cableStruct: '', cores: '', coreColor: '', phases: [],
+    sampleSpecs: [
+      { name: '基质类别', symbol: '', unit: '', options: ['蔬菜水果食用菌', '谷物油料', '茶叶香辛料', '植物油'] }
+    ],
+    markRule: '[样品信息.样品名称][空格][样品信息.标准号]',
+    models: [],
+    tests: [
+      { name: '气相色谱-质谱法测定农药残留', quality: '理化', category: '委托检测',
+        basis: 'GB 23200.113-2018',
+        req: '重复性条件下两次独立测定的绝对差值小于重复性限 r；再现性条件或复检时小于再现性限 R。结果以两次测定的算术平均值乘稀释倍数报出。',
+        qty: 2, price: 180, on: true }
+    ],
+    judges: [{ category: '委托检测', scheme: '规则判定方案-简单合格/不合格判定' }]
+  };
+
   /* 判定方案跟随样品：同一样品下所有型号共享同一套映射，早期 mock 把它写在型号层，
    * 这里统一上提到样品层并从型号层删除，避免「样品层 / 型号层」两处真相。 */
   (function hoistJudgesToSampleLevel() {
@@ -451,7 +480,7 @@
     });
   })();
 
-  var CAT_LABELS = { dlwz: '电力物资类', aqgqj: '安全工器具类', hjjc: '环境检测', gcjc: '工程检测' };
+  var CAT_LABELS = { dlwz: '电力物资类', aqgqj: '安全工器具类', hjjc: '环境检测', gcjc: '工程检测', ncpjc: '农产品检测' };
 
   function walk(nodes, fn, parent) {
     (nodes || []).forEach(function (n) {
@@ -560,7 +589,8 @@
     ['aqgqj', ['绝缘', '安全', '遮蔽罩', '验电器', '斗臂车', '旁路', '接地线', '安全帽', '安全带', '绝缘服',
       '吊钩', '吊环', '吊带', '脚扣', '紧线器', '滑车', '梯', '绳索', '屏蔽衣']],
     ['hjjc', ['水质', '环境', '噪声', '土壤', '废气', '废水']],
-    ['gcjc', ['水泥', '混凝土', '砂浆', '骨料', '钢筋']]
+    ['gcjc', ['水泥', '混凝土', '砂浆', '骨料', '钢筋']],
+    ['ncpjc', ['芹菜', '蔬菜', '水果', '农产品', '农药残留', '粮食']]
   ];
   function catKeyOfName(name) {
     if (!name) return '';

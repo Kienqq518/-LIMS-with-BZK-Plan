@@ -10,8 +10,9 @@
 (function (global) {
   'use strict';
 
-  var STORAGE_KEY = 'lims_formula_library_v9';
+  var STORAGE_KEY = 'lims_formula_library_v10';
   var LEGACY_KEYS = [
+    'lims_formula_library_v9',
     'lims_formula_library_v8',
     'lims_formula_library_v6',
     'lims_formula_library_v5',
@@ -29,7 +30,8 @@
     { id: 'dlwz', name: '电力物资类' },
     { id: 'aqgqj', name: '安全工器具类' },
     { id: 'hjjc', name: '环境检测' },
-    { id: 'gcjc', name: '工程检测' }
+    { id: 'gcjc', name: '工程检测' },
+    { id: 'ncpjc', name: '农产品检测' }
   ];
   var SAMPLE_CAT_IDS = SAMPLE_CATS.map(function (c) { return c.id; });
 
@@ -44,7 +46,7 @@
   }
 
   var SEED = {
-    seq: 7,
+    seq: 14,
     formulas: [
       {
         id: 'F-001',
@@ -288,6 +290,166 @@
           }
         ]
       },
+      {
+        id: 'F-009',
+        name: '被测物残留量',
+        standardNo: 'GB 23200.113-2018',
+        clause: '原始记录计算公式 1',
+        note: '芹菜农药残留原始记录：扣除试剂空白后，按提取、分取、定容体积和样品质量计算残留量',
+        sampleCat: 'ncpjc',
+        status: '启用',
+        currentVersion: 1,
+        createdBy: '系统',
+        createdAt: '2026-12-23 10:30',
+        updatedAt: '2026-12-23 10:30',
+        versions: [
+          {
+            version: 1,
+            sourceMode: 'text',
+            sourceText: 'ω = (ρ − ρ0) × V1 × V3 / (m × V2)',
+            sourceImage: '',
+            normalExpr: '({试样浓度|ρ} - {试剂空白浓度|ρ0}) * {提取液体积|V1} * {定容体积|V3} / ({样品质量|m} * {分取体积|V2})',
+            humanExpr: 'ω = (ρ − ρ0) × V1 × V3 / (m × V2)',
+            uncertain: false,
+            uncertainNote: '',
+            createdAt: '2026-12-23 10:30',
+            symbols: [
+              { key: 'ρ', kind: '参数变量', meaning: '试样浓度', unit: 'μg/mL', defaultType: '实测值', constValue: '', bindLevel: '试样', confirmed: true },
+              { key: 'ρ0', kind: '参数变量', meaning: '试剂空白浓度', unit: 'μg/mL', defaultType: '实测值', constValue: '', bindLevel: '', confirmed: true },
+              { key: 'V1', kind: '参数变量', meaning: '提取液体积', unit: 'mL', defaultType: '预设值', constValue: '', bindLevel: '', confirmed: true },
+              { key: 'V3', kind: '参数变量', meaning: '定容体积', unit: 'mL', defaultType: '预设值', constValue: '', bindLevel: '', confirmed: true },
+              { key: 'm', kind: '参数变量', meaning: '样品质量', unit: 'g', defaultType: '实测值', constValue: '', bindLevel: '试样', confirmed: true },
+              { key: 'V2', kind: '参数变量', meaning: '分取体积', unit: 'mL', defaultType: '预设值', constValue: '', bindLevel: '', confirmed: true }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'F-010',
+        name: '最终报出值',
+        standardNo: 'GB 23200.113-2018',
+        clause: '原始记录计算公式 3',
+        note: '两次平行测定残留量的平均值乘稀释倍数',
+        sampleCat: 'ncpjc',
+        status: '启用',
+        currentVersion: 1,
+        createdBy: '系统',
+        createdAt: '2026-12-23 10:30',
+        updatedAt: '2026-12-23 10:30',
+        versions: [
+          {
+            version: 1,
+            sourceMode: 'text',
+            sourceText: 'X = ω̄ × f',
+            sourceImage: '',
+            normalExpr: '{平均残留量|ω̄} * {稀释倍数|f}',
+            humanExpr: 'X = ω̄ × f',
+            uncertain: false,
+            uncertainNote: '',
+            createdAt: '2026-12-23 10:30',
+            symbols: [
+              { key: 'ω̄', kind: '参数变量', meaning: '平均残留量', unit: 'mg/kg', defaultType: '计算值', constValue: '', bindLevel: '', confirmed: true },
+              { key: 'f', kind: '参数变量', meaning: '稀释倍数', unit: '', defaultType: '实测值', constValue: '', bindLevel: '', confirmed: true }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'F-011',
+        name: '平行测定绝对差值',
+        standardNo: 'GB 23200.113-2018',
+        clause: '§9 / 原始记录精密度判定',
+        note: '两次独立测定残留量的绝对差值，重复性条件与重复性限比较',
+        sampleCat: 'ncpjc',
+        status: '启用',
+        currentVersion: 1,
+        createdBy: '系统',
+        createdAt: '2026-12-23 10:30',
+        updatedAt: '2026-12-23 10:30',
+        versions: [
+          {
+            version: 1,
+            sourceMode: 'text',
+            sourceText: 'Δ = max(ω1, ω2) − min(ω1, ω2)',
+            sourceImage: '',
+            normalExpr: 'max({第一次残留量|ω1}, {第二次残留量|ω2}) - min({第一次残留量|ω1}, {第二次残留量|ω2})',
+            humanExpr: 'Δ = |ω1 − ω2|',
+            uncertain: false,
+            uncertainNote: '',
+            createdAt: '2026-12-23 10:30',
+            symbols: [
+              { key: 'ω1', kind: '下标变量', meaning: '第一次残留量', unit: 'mg/kg', defaultType: '计算值', constValue: '', bindLevel: '试样', confirmed: true },
+              { key: 'ω2', kind: '下标变量', meaning: '第二次残留量', unit: 'mg/kg', defaultType: '计算值', constValue: '', bindLevel: '试样', confirmed: true }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'F-012',
+        name: '重复性限线性内插',
+        standardNo: 'GB 23200.113-2018',
+        clause: '附录 D / 原始记录计算公式 2',
+        note: '平均残留量落在附录 D 相邻两档含量之间时线性内插。记录手写式分子写作 (r2 + r1)，线性内插按 (r2 − r1) 配置',
+        sampleCat: 'ncpjc',
+        status: '启用',
+        currentVersion: 1,
+        createdBy: '系统',
+        createdAt: '2026-12-23 10:30',
+        updatedAt: '2026-12-23 10:30',
+        versions: [
+          {
+            version: 1,
+            sourceMode: 'text',
+            sourceText: 'r = r1 + (r2 − r1) × (ω̄ − c1) / (c2 − c1)',
+            sourceImage: '',
+            normalExpr: '{重复性限下限|r1} + ({重复性限上限|r2} - {重复性限下限|r1}) * ({平均残留量|ω̄} - {含量下限|c1}) / ({含量上限|c2} - {含量下限|c1})',
+            humanExpr: 'r = r1 + (r2 − r1) × (ω̄ − c1) / (c2 − c1)',
+            uncertain: false,
+            uncertainNote: '',
+            createdAt: '2026-12-23 10:30',
+            symbols: [
+              { key: 'r1', kind: '下标变量', meaning: '重复性限下限', unit: 'mg/kg', defaultType: '计算值', constValue: '', bindLevel: '', confirmed: true },
+              { key: 'r2', kind: '下标变量', meaning: '重复性限上限', unit: 'mg/kg', defaultType: '计算值', constValue: '', bindLevel: '', confirmed: true },
+              { key: 'ω̄', kind: '参数变量', meaning: '平均残留量', unit: 'mg/kg', defaultType: '计算值', constValue: '', bindLevel: '', confirmed: true },
+              { key: 'c1', kind: '下标变量', meaning: '含量下限', unit: 'mg/kg', defaultType: '计算值', constValue: '', bindLevel: '', confirmed: true },
+              { key: 'c2', kind: '下标变量', meaning: '含量上限', unit: 'mg/kg', defaultType: '计算值', constValue: '', bindLevel: '', confirmed: true }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'F-013',
+        name: '再现性限线性内插',
+        standardNo: 'GB 23200.113-2018',
+        clause: '附录 D',
+        note: '复检或再现性条件下，平均残留量落在附录 D 相邻两档之间时，按与重复性限相同的线性内插得到 R',
+        sampleCat: 'ncpjc',
+        status: '启用',
+        currentVersion: 1,
+        createdBy: '系统',
+        createdAt: '2026-12-23 10:30',
+        updatedAt: '2026-12-23 10:30',
+        versions: [
+          {
+            version: 1,
+            sourceMode: 'text',
+            sourceText: 'R = R1 + (R2 − R1) × (ω̄ − c1) / (c2 − c1)',
+            sourceImage: '',
+            normalExpr: '{再现性限下限|R1} + ({再现性限上限|R2} - {再现性限下限|R1}) * ({平均残留量|ω̄} - {含量下限|c1}) / ({含量上限|c2} - {含量下限|c1})',
+            humanExpr: 'R = R1 + (R2 − R1) × (ω̄ − c1) / (c2 − c1)',
+            uncertain: false,
+            uncertainNote: '',
+            createdAt: '2026-12-23 10:30',
+            symbols: [
+              { key: 'R1', kind: '下标变量', meaning: '再现性限下限', unit: 'mg/kg', defaultType: '计算值', constValue: '', bindLevel: '', confirmed: true },
+              { key: 'R2', kind: '下标变量', meaning: '再现性限上限', unit: 'mg/kg', defaultType: '计算值', constValue: '', bindLevel: '', confirmed: true },
+              { key: 'ω̄', kind: '参数变量', meaning: '平均残留量', unit: 'mg/kg', defaultType: '计算值', constValue: '', bindLevel: '', confirmed: true },
+              { key: 'c1', kind: '下标变量', meaning: '含量下限', unit: 'mg/kg', defaultType: '计算值', constValue: '', bindLevel: '', confirmed: true },
+              { key: 'c2', kind: '下标变量', meaning: '含量上限', unit: 'mg/kg', defaultType: '计算值', constValue: '', bindLevel: '', confirmed: true }
+            ]
+          }
+        ]
+      },
     ],
     refs: [
       {
@@ -420,6 +582,71 @@
         },
         updatedAt: '2026-12-18 13:00'
       },
+      {
+        refKey: '芹菜|气相色谱-质谱法测定农药残留|计算参数|被测物残留量',
+        formulaId: 'F-009', version: 1,
+        sampleName: '芹菜', testItemName: '气相色谱-质谱法测定农药残留',
+        slot: '计算参数', targetName: '被测物残留量', status: '有效',
+        mapping: {
+          'ρ': { targetTest: '气相色谱-质谱法测定农药残留', targetKind: '实测值', targetName: '试样浓度ρ(μg/mL)', status: '已映射' },
+          'ρ0': { targetTest: '气相色谱-质谱法测定农药残留', targetKind: '实测值', targetName: '试剂空白浓度ρ0(μg/mL)', status: '已映射' },
+          'V1': { targetTest: '气相色谱-质谱法测定农药残留', targetKind: '预设值', targetName: '提取液体积V1(mL)', status: '已映射' },
+          'V3': { targetTest: '气相色谱-质谱法测定农药残留', targetKind: '预设值', targetName: '定容体积V3(mL)', status: '已映射' },
+          'm': { targetTest: '气相色谱-质谱法测定农药残留', targetKind: '实测值', targetName: '样品质量m(g)', status: '已映射' },
+          'V2': { targetTest: '气相色谱-质谱法测定农药残留', targetKind: '预设值', targetName: '分取体积V2(mL)', status: '已映射' }
+        },
+        updatedAt: '2026-12-23 10:30'
+      },
+      {
+        refKey: '芹菜|气相色谱-质谱法测定农药残留|计算参数|最终报出值',
+        formulaId: 'F-010', version: 1,
+        sampleName: '芹菜', testItemName: '气相色谱-质谱法测定农药残留',
+        slot: '计算参数', targetName: '最终报出值', status: '有效',
+        mapping: {
+          'ω̄': { targetTest: '气相色谱-质谱法测定农药残留', targetKind: '计算值', targetName: '平均残留量ω̄(mg/kg)', status: '已映射' },
+          'f': { targetTest: '气相色谱-质谱法测定农药残留', targetKind: '实测值', targetName: '稀释倍数f', status: '已映射' }
+        },
+        updatedAt: '2026-12-23 10:30'
+      },
+      {
+        refKey: '芹菜|气相色谱-质谱法测定农药残留|计算参数|绝对差值',
+        formulaId: 'F-011', version: 1,
+        sampleName: '芹菜', testItemName: '气相色谱-质谱法测定农药残留',
+        slot: '计算参数', targetName: '绝对差值', status: '有效',
+        mapping: {
+          'ω1': { targetTest: '气相色谱-质谱法测定农药残留', targetKind: '计算值', targetName: '被测物残留量ω(mg/kg)', status: '已映射' },
+          'ω2': { targetTest: '气相色谱-质谱法测定农药残留', targetKind: '计算值', targetName: '被测物残留量ω(mg/kg)', status: '已映射' }
+        },
+        updatedAt: '2026-12-23 10:30'
+      },
+      {
+        refKey: '芹菜|气相色谱-质谱法测定农药残留|计算参数|本次重复性限',
+        formulaId: 'F-012', version: 1,
+        sampleName: '芹菜', testItemName: '气相色谱-质谱法测定农药残留',
+        slot: '计算参数', targetName: '本次重复性限', status: '有效',
+        mapping: {
+          'r1': { targetTest: '气相色谱-质谱法测定农药残留', targetKind: '计算值', targetName: '查表重复性限下限r1(mg/kg)', status: '已映射' },
+          'r2': { targetTest: '气相色谱-质谱法测定农药残留', targetKind: '计算值', targetName: '查表重复性限上限r2(mg/kg)', status: '已映射' },
+          'ω̄': { targetTest: '气相色谱-质谱法测定农药残留', targetKind: '计算值', targetName: '平均残留量ω̄(mg/kg)', status: '已映射' },
+          'c1': { targetTest: '气相色谱-质谱法测定农药残留', targetKind: '计算值', targetName: '查表含量下限c1(mg/kg)', status: '已映射' },
+          'c2': { targetTest: '气相色谱-质谱法测定农药残留', targetKind: '计算值', targetName: '查表含量上限c2(mg/kg)', status: '已映射' }
+        },
+        updatedAt: '2026-12-23 10:30'
+      },
+      {
+        refKey: '芹菜|气相色谱-质谱法测定农药残留|计算参数|本次再现性限',
+        formulaId: 'F-013', version: 1,
+        sampleName: '芹菜', testItemName: '气相色谱-质谱法测定农药残留',
+        slot: '计算参数', targetName: '本次再现性限', status: '有效',
+        mapping: {
+          'R1': { targetTest: '气相色谱-质谱法测定农药残留', targetKind: '计算值', targetName: '查表再现性限下限R1(mg/kg)', status: '已映射' },
+          'R2': { targetTest: '气相色谱-质谱法测定农药残留', targetKind: '计算值', targetName: '查表再现性限上限R2(mg/kg)', status: '已映射' },
+          'ω̄': { targetTest: '气相色谱-质谱法测定农药残留', targetKind: '计算值', targetName: '平均残留量ω̄(mg/kg)', status: '已映射' },
+          'c1': { targetTest: '气相色谱-质谱法测定农药残留', targetKind: '计算值', targetName: '查表含量下限c1(mg/kg)', status: '已映射' },
+          'c2': { targetTest: '气相色谱-质谱法测定农药残留', targetKind: '计算值', targetName: '查表含量上限c2(mg/kg)', status: '已映射' }
+        },
+        updatedAt: '2026-12-23 10:30'
+      },
     ]
   };
 
@@ -525,7 +752,16 @@
         });
         if (!Array.isArray(db.refs)) db.refs = [];
         scrubDirtyRefs(db);
-        mergeSeedFormulas(db);
+        var merged = mergeSeedFormulas(db);
+        var maxSeq = db.seq || 1;
+        (db.formulas || []).forEach(function (f) {
+          var m = /^F-(\d+)$/.exec(f.id || '');
+          if (m) maxSeq = Math.max(maxSeq, parseInt(m[1], 10) + 1);
+        });
+        if (maxSeq !== db.seq) {
+          db.seq = maxSeq;
+          merged = true;
+        }
         save(db);
         return db;
       }

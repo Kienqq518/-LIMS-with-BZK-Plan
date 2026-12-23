@@ -535,6 +535,8 @@
             </div>
           </div><!-- /型号面板：样品判定跟随样品，不属于型号 -->
 
+          <div id="agriDemoHost" class="hidden"></div>
+
           <div class="section-card" data-annotate="sample-judge">
             <div class="mb-3 flex items-center justify-between">
               <div class="section-title mb-0">样品判定：</div>
@@ -571,13 +573,16 @@
   <script src="js/test-item-measure.js"></script>
   <script src="js/test-item-nominal.js"></script>
   <script src="js/conduit-pvc-c-seeds.js"></script>
+  <script src="js/agri-celery-seeds.js"></script>
+  <script src="js/agri-precision-demo.js"></script>
   <script src="js/test-item-persist.js"></script>
   <script>
     var CAT_META = {
       dlwz: { name: '电力物资类' },
       aqgqj: { name: '安全工器具类' },
       hjjc: { name: '环境检测' },
-      gcjc: { name: '工程检测' }
+      gcjc: { name: '工程检测' },
+      ncpjc: { name: '农产品检测' }
     };
 
     // 样品分类树与样品 Mock 已抽为共享模块 js/sample-data-store.js（与委托登记「添加样品」同源）
@@ -983,6 +988,7 @@
         renderTests(sample.tests || []);
         renderJudges(sample.judges || []);
       }
+      if (window.AgriPrecisionDemo) AgriPrecisionDemo.sync(state.selectedId);
     }
 
     function renderModelPanel(sample) {
