@@ -12,7 +12,7 @@
   function catList() {
     var st = global.SampleDataStore;
     if (st && st.CAT_LABELS) return Object.keys(st.CAT_LABELS).map(function (k) { return st.CAT_LABELS[k]; });
-    return ['电力物资类', '安全工器具类', '环境检测', '工程检测'];
+    return ['电力物资类', '安全工器具类', '环境检测', '工程检测', '农产品检测'];
   }
   function catOfText(text) {
     var st = global.SampleDataStore;

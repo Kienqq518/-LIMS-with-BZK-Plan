@@ -604,6 +604,7 @@
   <script src="js/prototype-annotation.js"></script>
   <script src="js/detect-conduit-demo.js"></script>
   <script src="js/detect-groundwire-demo.js"></script>
+  <script src="js/detect-celery-demo.js"></script>
   <script>
     var params = new URLSearchParams(location.search);
     var entrustCode = params.get('code') || 'SC2026/0052';
@@ -633,6 +634,8 @@
       pageData.samples = [DetectConduitDemo.buildConduitSample(entrustCode)];
     } else if (window.DetectGroundwireDemo && DetectGroundwireDemo.isGroundwireEntrust(entrustCode)) {
       pageData.samples = [DetectGroundwireDemo.buildSample(entrustCode)];
+    } else if (window.DetectCeleryDemo && DetectCeleryDemo.isCeleryEntrust(entrustCode)) {
+      pageData.samples = DetectCeleryDemo.buildSamples();
     } else if (entrustCode === 'SC2026/0410') {
       pageData.samples = [
         {
@@ -807,6 +810,8 @@
 
     function conclHtml(text) {
       if (text === '合格') return '<span class="concl-pass">合格</span>';
+      if (text === '未检出') return '<span class="concl-pass">未检出</span>';
+      if (text === '需复检') return '<span class="text-amber-700 font-medium">需复检</span>';
       if (text === '不合格') {
         return '<span class="concl-fail">不合格</span> <i class="fa fa-question-circle text-orange-500 cursor-help" title="不合格原因：变形超限"></i>';
       }
@@ -889,6 +894,9 @@
           html += '</div>';
           if (window.DetectGroundwireDemo && g.key === 'dcR') {
             html += DetectGroundwireDemo.renderHint(g);
+          }
+          if (window.DetectCeleryDemo && String(g.key || '').indexOf('bfz-') === 0) {
+            html += DetectCeleryDemo.renderHint(g);
           }
           html += '<div class="test-group-body overflow-x-auto">';
           html += '<table class="detect-table min-w-full"><thead><tr>';
