@@ -811,7 +811,9 @@
     function conclHtml(text) {
       if (text === '合格') return '<span class="concl-pass">合格</span>';
       if (text === '未检出') return '<span class="concl-pass">未检出</span>';
-      if (text === '需复检') return '<span class="text-amber-700 font-medium">需复检</span>';
+      if (text === '需复检' || text === '需重新测定' || text === '复检未确认' || text === '再次复检') {
+        return '<span class="text-amber-700 font-medium">' + text + '</span>';
+      }
       if (text === '不合格') {
         return '<span class="concl-fail">不合格</span> <i class="fa fa-question-circle text-orange-500 cursor-help" title="不合格原因：变形超限"></i>';
       }
