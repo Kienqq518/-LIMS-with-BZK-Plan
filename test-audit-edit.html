@@ -791,6 +791,10 @@
       var act = document.activeElement, keep = act && bar.contains(act) ? (act.id ? '#' + act.id :
         '[data-bar-scope="' + act.getAttribute('data-bar-scope') + '"][data-bar-act="' + act.getAttribute('data-bar-act') + '"]') : '';
       var h = '';
+      var catInfo = '<span class="bar-v">' + escAttr(c.label) + '</span>' +
+        '<span class="bar-n" title="已审完的样品数 / 样品总数">已审 ' + catProgress(c) + '</span>';
+      /* 类别名和进度固定在底栏最左侧 */
+      if (show.category && show.wholeSample) h += '<div class="bar-sec" data-bar="progress">' + catInfo + '</div>';
       if (show.wholeSample) {
         if (!c.picked) c.picked = c.sampleNos[0];
         var tip1 = '样品 ' + c.picked + ' 在全部试验项下的数据';
@@ -802,8 +806,7 @@
       }
       if (show.category) {
         var tip2 = c.label + ' 下 ' + c.sampleNos.length + ' 个样品在全部试验项下的数据';
-        h += '<div class="bar-sec" data-bar="category" role="group" aria-label="本类审核"><span class="bar-v">' + escAttr(c.label) + '</span>' +
-          '<span class="bar-n" title="已审完的样品数 / 样品总数">已审 ' + catProgress(c) + '</span>' +
+        h += '<div class="bar-sec" data-bar="category" role="group" aria-label="本类审核">' + (show.wholeSample ? '' : catInfo) +
           barBtn('category', false, '本类全部不通过', '退回' + tip2) + barBtn('category', true, '本类全部通过', '通过' + tip2) + '</div>';
       }
       h += '<div class="bar-sec" data-bar="all">' +
@@ -1036,7 +1039,7 @@
         title: '跨试验项审核',
         wide: true,
         content: '<strong>需求逻辑：</strong>一个委托只属于一个样品大类，委托里的每一条样品（样品名称 / 型号）算一类。审核员可以一次处理一个样品或一整类样品在全部试验项下的数据。<br>' +
-        '<strong>展示规则：</strong>入口都在页底固定栏，单样品审核和本类审核靠左，整单审核靠右。本类样品数大于 1 时显示单样品审核，下拉选择样品编号并显示该样品的审核状态；委托有多类样品时显示本类审核，底栏显示已审完的样品数 / 样品总数。只有一类样品时不出本类审核。<br>' +
+        '<strong>展示规则：</strong>入口都在页底固定栏，类别名和审核进度在最左侧，单样品审核和本类审核靠左，整单审核靠右。本类样品数大于 1 时显示单样品审核，下拉选择样品编号并显示该样品的审核状态；委托有多类样品时显示本类审核，底栏显示已审完的样品数 / 样品总数。只有一类样品时不出本类审核。<br>' +
         '<strong>交互逻辑：</strong>单样品和本类审核完成后留在当前页；整单审核处理本委托所有类别，完成后返回列表。不通过时只填一次原因，每个试验项各记一条退回记录，退回记录时间轴合并显示为一次，试验检测页只标记所选范围内的行。',
         tag: listTitle
       });
