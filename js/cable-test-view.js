@@ -325,23 +325,17 @@
     return { cls: mark === 'conclusion' ? 'ctv-diff-concl' : ReturnUI.diffTdClass(f.change), attr: ' data-diff-change="' + esc(mark) + '"' };
   }
 
-  function nomList(sess, tb, row) {
-    var out = [];
-    tb.nominal.forEach(function (P) {
-      var c = sess.cell(P, row);
-      if (c.na) return;
-      out.push({ P: P, c: c });
+  /** 每个标称值参数一列；整张表都不适用的参数不出列 */
+  function nomCols(sess, tb) {
+    return tb.nominal.filter(function (P) {
+      return tb.rows.some(function (r) { return !sess.cell(P, r).na; });
     });
-    return out;
   }
-  function nomHtml(list) {
-    if (!list.length) return '<span class="ctv-muted">—</span>';
-    return '<div class="ctv-nom">' + list.map(function (x) {
-      return '<div>' + esc(plainLabel(x.P)) + '：<b>' + valueHtml(x.c) + '</b></div>';
-    }).join('') + '</div>';
+  function nomHtml(c) {
+    return c.na ? '<span class="ctv-muted" title="当前条件下不适用">/</span>' : valueHtml(c);
   }
-  function nomSpans(sess, tb) {
-    var sig = tb.rows.map(function (r) { return nomList(sess, tb, r).map(function (x) { return x.P.id + '=' + x.c.text + (x.c.err || ''); }).join(';'); });
+  function nomSpans(sess, tb, P) {
+    var sig = tb.rows.map(function (r) { var c = sess.cell(P, r); return nomHtml(c); });
     function uniform(level) {
       var m = {};
       return tb.rows.every(function (r, i) {
@@ -390,7 +384,7 @@
 
   function tableHtml(v, T, tb, recs, d) {
     var sess = v.sess, o = v.o;
-    var M = visible(tb.measured), C = visible(tb.computed), hasN = tb.nominal.length > 0, seg = T.segs > 1;
+    var M = visible(tb.measured), C = visible(tb.computed), hasN = tb.nominal.length > 0, N = nomCols(sess, tb), seg = T.segs > 1;
     var jl = sess.judgeLevel(T, tb.judge), hasJ = sess.configured(tb.judge);
     var h = '<div class="ctv-sub" data-sub="' + esc(tb.sub) + '">';
     if (tb.sub) h += '<h4 class="ctv-sub-t">试验子项：' + esc(tb.sub) + '</h4>';
@@ -398,13 +392,15 @@
     if (!M.length && !C.length && !hasN && !hasJ) return h + '<div class="ctv-empty">该试验项尚未配置实测值、计算值或判定规则。</div></div>';
 
     var two = ' rowspan="2"';
-    h += '<div class="ctv-scroll"><table class="ctv-table ' + (o.tableClass || '') + '"><thead><tr>' +
+    h += '<div class="ctv-scroll"><table class="ctv-table ' + (o.tableClass || '') + '" data-noms="' +
+      N.map(function (P) { return tb.nominal.indexOf(P); }).join(',') + '"><thead><tr>' +
       '<th' + two + '>样品编号</th><th' + two + '>试样编号</th>' + (T.hasPhase ? '<th' + two + '>相别</th>' : '') + (seg ? '<th' + two + '>样段</th>' : '') +
-      (hasN ? '<th' + two + '>标称值</th>' : '') +
+      (N.length ? '<th class="ctv-g-n" colspan="' + N.length + '">标称值</th>' : '') +
       (M.length ? '<th class="ctv-g-m" colspan="' + M.length + '">实测值</th>' : '') +
       (C.length ? '<th class="ctv-g-c" colspan="' + C.length + '">计算值</th>' : '') +
       '<th class="ctv-g-j ctv-pin-j">结果判定' + (hasJ ? '<span class="ctv-hsym">（' + esc(tb.judge.method || '系统判定') + '）</span>' : '') + '</th>' +
       '<th class="ctv-pin-s"' + two + '>状态</th><th class="ctv-op"' + two + '>操作</th></tr><tr>' +
+      N.map(function (P) { return '<th class="ctv-g-n">' + headLabel(P) + '</th>'; }).join('') +
       M.map(function (P) {
         return '<th class="ctv-g-m">' + (v.edit && P.cfg.required !== false ? '<i class="ctv-star">*</i>' : '') + headLabel(P) +
           (P.times > 1 ? '<span class="ctv-times">测 ' + P.times + ' 次</span>' : '') + '</th>';
@@ -418,7 +414,7 @@
     var sP = spans(tb.rows, function (r) { return sess.scopeOf('core', r); });
     var sG = spans(tb.rows, function (r) { return sess.scopeOf('seg', r); });
     var sC = C.map(function (P) { return spans(tb.rows, function (r) { return sess.scopeOf(P.level, r); }); });
-    var sN = hasN ? nomSpans(sess, tb) : null;
+    var sN = N.map(function (P) { return nomSpans(sess, tb, P); });
     var sJ = spans(tb.rows, function (r) { return sess.scopeOf(jl, r); });
 
     tb.rows.forEach(function (row, i) {
@@ -435,7 +431,9 @@
         } else h += '<td class="ctv-fixed"' + rs(sP[i]) + '>' + phaseChip(row.phase, ring) + '</td>';
       }
       if (seg && sG[i]) h += '<td class="ctv-fixed"' + rs(sG[i]) + '>' + (row.gi + 1) + '</td>';
-      if (hasN && sN[i]) h += '<td class="ctv-n"' + rs(sN[i]) + '>' + nomHtml(nomList(sess, tb, row)) + '</td>';
+      N.forEach(function (P, k) {
+        if (sN[k][i]) h += '<td class="ctv-n" data-nom="' + esc(P.name) + '"' + rs(sN[k][i]) + '>' + nomHtml(sess.cell(P, row)) + '</td>';
+      });
       M.forEach(function (P) {
         var c = sess.cell(P, row), pi = tb.measured.indexOf(P);
         if (v.edit && !c.muted) {
@@ -527,7 +525,15 @@
       });
       var bodies = g.querySelectorAll('tbody'), nb = ng.querySelectorAll('tbody');
       Array.prototype.forEach.call(bodies, function (body, bi) {
-        var nbody = nb[bi];
+        var nbody = nb[bi], t = body.parentNode, nt = nbody.parentNode;
+        /* 适用的标称值列变了，表头跟着换 */
+        if (t.getAttribute('data-noms') !== nt.getAttribute('data-noms')) {
+          if (tipIcon && t.contains(tipIcon)) hideTip();
+          t.setAttribute('data-noms', nt.getAttribute('data-noms'));
+          t.tHead.innerHTML = nt.tHead.innerHTML;
+          body.innerHTML = nbody.innerHTML;
+          return;
+        }
         if (shape(body) !== shape(nbody)) { body.innerHTML = nbody.innerHTML; return; }
         Array.prototype.forEach.call(body.rows, function (tr, ri) {
           var ntr = nbody.rows[ri];
@@ -838,7 +844,7 @@
       title: '电缆试验项按样品数据配置生成', wide: true, tag: tag,
       content: '<strong>需求逻辑：</strong>电缆样品的试验检测、组内审核、数据审核共用「样品数据」里该型号的试验项配置，配置改完刷新本页即生效。<br>' +
         '<strong>展示规则：</strong>规格列取规格参数，样品名称按产品标记规则生成；只展示启用的试验项，每个试验子项一张表。按芯检测展开红黄绿 × 试样数量，整缆只展开一组且不显示相别。' +
-        '参数列依次为标称值、实测值、计算值，同类参数的先后跟随样品数据里各页签的顺序。多次测量用 | 分隔，设为不显示的参数不出列，勾选显示的预设值放在表上方。计算值和结论按绑定层级合并单元格，整项结果判定放在子项表下方。<br>' +
+        '参数列依次为标称值、实测值、计算值，每个参数单独一列，同类参数的先后跟随样品数据里各页签的顺序。整张表都不适用的标称值不出列，部分试样不适用时显示 /，取值相同的标称值按样品或线芯合并。多次测量用 | 分隔，设为不显示的参数不出列，勾选显示的预设值放在表上方。计算值和结论按绑定层级合并单元格，整项结果判定放在子项表下方。<br>' +
         '<strong>交互逻辑：</strong>' + (edit ? '直接在格内录入或点编辑，计算值、标称值和结论即时重算；录入不全时状态为检测中。' : '审核页只读，数值与试验检测页一致。') +
         '点「判定规则」查看配置的条件和结论，悬停计算列头的问号查看汇总方式或计算公式。<br>' +
         '<strong>同步：</strong>拉取数采系统回传的试验数据。按各试验项「采集配置」的「是否覆盖LIMS参数」决定哪些实测值被覆盖，确认前可预览将更新的值，同步后计算值和结论自动重算。'

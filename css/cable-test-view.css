@@ -61,9 +61,9 @@ table.ctv-table.detect-table tbody tr.ret-row td[data-span] { background: #fff; 
 .ctv-tip-k { color: #94a3b8; white-space: nowrap; }
 table.ctv-table td.ctv-m { max-width: 260px; white-space: normal; }
 table.ctv-table td.ctv-c { color: #1e3a8a; font-variant-numeric: tabular-nums; }
-table.ctv-table td.ctv-n { text-align: left; white-space: normal; min-width: 130px; max-width: 220px; }
-.ctv-nom { display: flex; flex-direction: column; gap: 2px; line-height: 1.5; color: #475569; }
-.ctv-nom b { color: #0f172a; font-weight: 600; white-space: nowrap; }
+table.ctv-table th.ctv-g-n { background: #f5f3ff; }
+table.ctv-table thead tr:nth-child(2) th.ctv-g-n { min-width: 84px; max-width: 130px; }
+table.ctv-table td.ctv-n { color: #334155; font-variant-numeric: tabular-nums; }
 .ctv-root { --pin-o: 76px; --pin-s: 96px; --pin-j: 112px; }
 @media (min-width: 900px) {
   table.ctv-table .ctv-op, table.ctv-table .ctv-pin-s, table.ctv-table .ctv-pin-j { position: sticky; z-index: 1; box-sizing: border-box; }

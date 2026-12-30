@@ -141,6 +141,21 @@ assert.equal(diff.strip.conclusions[0].after, '不合格');
     const n = h.indexOf('>标称值<'), m = h.indexOf('>实测值<'), c = h.indexOf('>计算值<');
     assert.ok(n > h.indexOf('>试样编号<') && n < m && (c < 0 || m < c), h);
   }
+  // 标称值每个参数一列，不适用的参数不出列
+  const sub = (h, key, name = '') => h.split(`data-test="${key}"`)[1].split(`data-sub="${name}"`)[1].split('</table>')[0];
+  const noms = h => [...h.matchAll(/<th class="ctv-g-n">(.*?)<\/th>/g)].map(m => m[1]);
+  const mechHtml = sub(html, 'lhjx_insul');
+  assert.match(mechHtml, /colspan="2">标称值</);
+  assert.equal(noms(mechHtml).length, 2);
+  assert.match(noms(mechHtml)[0], /抗张强度最小值（老化前）.*\(N\/mm²\)/);
+  assert.match(mechHtml, /data-nom="抗张强度最小值（老化前）" rowspan="15"[^>]*><span class="ctv-nw">≥12.5</);
+  assert.equal(noms(sub(html, 'jgcc1', '导体')).length, 2);
+  const cond = test(s4, 'jgcc1').tables[0];
+  s4.setInput(cond.measured.find(p => p.cfg.type === '下拉选项'), cond.rows[0], '实心导体');
+  const mixed = sub(v4.html(), 'jgcc1', '导体');
+  assert.equal(noms(mixed).length, 4);
+  assert.match(mixed, /data-nom="导体最少单线数量"><span class="ctv-muted"[^>]*>\/</);
+
   const D = test(s4, 'dcdz');
   const stat = s4.calcInfo(param(D, '平均值')), fx = s4.calcInfo(param(D, '20℃导体直流电阻'));
   assert.equal(stat.type, 'stat');
