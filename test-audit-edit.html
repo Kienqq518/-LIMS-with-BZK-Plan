@@ -74,7 +74,7 @@
     .audit-table tbody tr:hover { background: #f8fafc; }
     .audit-table .batch-row td {
       background: #fafbfc;
-      text-align: left;
+      text-align: right;
       color: #64748b;
     }
 
@@ -387,8 +387,12 @@
         status: function (T, row, rec) { return statusHtml(g(T).rows[row.ri].status, rec); },
         ops: function (T, row) { return rowOps(T.index, row.ri); },
         sampleCell: function (T, row) { return sampleInner(g(T), T.index, row, escAttr(row.sampleNo)); },
-        phaseCell: function (T, row, chip, f) { return phaseInner(g(T), T.index, row, chip, f); },
-        footer: function (T) { return '<div class="ctv-batch">' + batchHtml(T.index) + '</div>'; }
+        phaseCell: function (T, row, chip, f) { return phaseInner(chip, f); },
+        hasPhaseOps: function (T, rows) {
+          return !!(window.AuditReturnScope && AuditReturnScope.showPhaseActions(g(T).columns, rows));
+        },
+        phaseOps: function (T, row) { return phaseOps(T.index, row); },
+        footer: function (T) { return '<div class="ctv-batch"><span class="ctv-batch-in">' + batchHtml(T.index) + '</span></div>'; }
       };
     }
 
@@ -701,18 +705,20 @@
         '</div></div>';
     }
 
-    function phaseInner(g, gi, row, chip, f) {
-      var S = window.AuditReturnScope;
+    function phaseOps(gi, row) {
+      var extra = ' data-audit-scope="phase" data-gi="' + gi + '" data-sample-no="' + escAttr(row.sampleNo || '') + '" data-phase="' + escAttr(row.phase || '') + '"';
+      function btn(pass) {
+        var label = '整相' + (pass ? '通过' : '不通过') + '（' + escAttr(row.phase || '') + '相）';
+        return '<button type="button" class="op-btn' + (pass ? '' : ' reject') + '" title="' + label + '" aria-label="' + label + '"' +
+          ' data-audit-act="' + (pass ? 'pass' : 'reject') + '"' + extra + '><i class="fa fa-' + (pass ? 'check' : 'times') + '"></i></button>';
+      }
+      return btn(true) + btn(false);
+    }
+
+    function phaseInner(chip, f) {
       var inner = chip;
       var diffHtml = (f && f.change !== 'none' && window.ReturnUI && ReturnUI.diffCellHtml) ? ReturnUI.diffCellHtml(f) : '';
       if (diffHtml) inner = '<div class="cell-stack">' + inner + diffHtml + '</div>';
-      if (S && S.showPhaseActions(g.columns)) {
-        var extra = ' data-sample-no="' + escAttr(row.sampleNo || '') + '" data-phase="' + escAttr(row.phase || '') + '"';
-        inner = '<div class="cell-stack"><div>' + inner + '</div><div class="scope-actions">' +
-          scopeBtn(gi, 'phase', true, '整相通过', extra) +
-          scopeBtn(gi, 'phase', false, '整相不通过', extra) +
-          '</div></div>';
-      }
       return { html: inner, attr: diffHtml ? ' data-diff-change="conclusion" data-diff-phase="1"' : '' };
     }
 
@@ -823,12 +829,12 @@
     if (isDemo) {
       annotations.unshift({
         id: 'audit-scope',
-        selector: '#groups [data-ctv-demo] .ctv-batch',
-        position: 'top-right',
+        selector: '#groups [data-ctv-demo] .ctv-batch-in',
+        position: 'left',
         title: '自选审核范围',
         wide: true,
         content: '<strong>需求逻辑：</strong>审核员在当前表上自己决定通过或退回的范围，不需要预先配置。<br>' +
-        '<strong>展示规则：</strong>行上 ✓ / ✗ 始终显示；本试验项样品数大于 1 时，样品编号格显示整样按钮；有相别列时，相别格显示整相按钮；表底批量审核作用于整个试验项。<br>' +
+        '<strong>展示规则：</strong>行上 ✓ / ✗ 始终显示；本试验项样品数大于 1 时，样品编号格显示整样按钮；同一相有多条数据时，操作列右侧增加整相 ✓ / ✗，每相一组；一相只有一条数据或没有相别时不出整相按钮；试验项右下角的批量审核作用于整个试验项。<br>' +
         '<strong>交互逻辑：</strong>点行上按钮只影响这一行；整相只影响同一样品的同一相；整样影响该样品在本试验项下的全部行；有试验子项时整相、整样覆盖各子项表。退回原因必填，试验检测页只给所选范围内的行打退回标。',
         tag: listTitle
       }, {

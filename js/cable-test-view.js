@@ -224,7 +224,7 @@
   /* ── 视图实例 ─────────────────────────────────────────── */
   /**
    * o: { mode:'edit'|'audit', tableClass, groupClass, meta(T), status(T,row,rec), ops(T,row),
-   *      sampleCell(T,row), phaseCell(T,row,d), diff(T), footer(T), onChange() }
+   *      sampleCell(T,row), phaseCell(T,row,d), phaseOps(T,row), hasPhaseOps(T,rows), diff(T), footer(T), onChange() }
    */
   function create(sess, o) {
     var v = { id: 'ctv' + (++seq), sess: sess, o: o || {}, edit: (o || {}).mode === 'edit' };
@@ -392,6 +392,7 @@
     if (!M.length && !C.length && !hasN && !hasJ) return h + '<div class="ctv-empty">该试验项尚未配置实测值、计算值或判定规则。</div></div>';
 
     var two = ' rowspan="2"';
+    var pOps = !!(o.phaseOps && T.hasPhase && o.hasPhaseOps(T, tb.rows));
     h += '<div class="ctv-scroll"><table class="ctv-table ' + (o.tableClass || '') + '" data-noms="' +
       N.map(function (P) { return tb.nominal.indexOf(P); }).join(',') + '"><thead><tr>' +
       '<th' + two + '>样品编号</th><th' + two + '>试样编号</th>' + (T.hasPhase ? '<th' + two + '>相别</th>' : '') + (seg ? '<th' + two + '>样段</th>' : '') +
@@ -399,7 +400,8 @@
       (M.length ? '<th class="ctv-g-m" colspan="' + M.length + '">实测值</th>' : '') +
       (C.length ? '<th class="ctv-g-c" colspan="' + C.length + '">计算值</th>' : '') +
       '<th class="ctv-g-j ctv-pin-j">结果判定' + (hasJ ? '<span class="ctv-hsym">（' + esc(tb.judge.method || '系统判定') + '）</span>' : '') + '</th>' +
-      '<th class="ctv-pin-s"' + two + '>状态</th><th class="ctv-op"' + two + '>操作</th></tr><tr>' +
+      '<th class="ctv-pin-s"' + two + '>状态</th>' +
+      (pOps ? '<th class="ctv-pin-o" colspan="2">操作</th>' : '<th class="ctv-op"' + two + '>操作</th>') + '</tr><tr>' +
       N.map(function (P) { return '<th class="ctv-g-n">' + headLabel(P) + '</th>'; }).join('') +
       M.map(function (P) {
         return '<th class="ctv-g-m">' + (v.edit && P.cfg.required !== false ? '<i class="ctv-star">*</i>' : '') + headLabel(P) +
@@ -408,7 +410,8 @@
       C.map(function (P) {
         return '<th class="ctv-g-c">' + headLabel(P, calcIcon(v, T, P)) + '</th>';
       }).join('') +
-      '<th class="ctv-pin-j">' + esc(judgeCol(tb)) + (hasJ ? '<div>' + ruleLink(v, T, tb.judgeKey, tb.judge) + '</div>' : '') + '</th></tr></thead><tbody>';
+      '<th class="ctv-pin-j">' + esc(judgeCol(tb)) + (hasJ ? '<div>' + ruleLink(v, T, tb.judgeKey, tb.judge) + '</div>' : '') + '</th>' +
+      (pOps ? '<th class="ctv-op">本行</th><th class="ctv-op ctv-op-p">整相</th>' : '') + '</tr></thead><tbody>';
 
     var sS = spans(tb.rows, function (r) { return r.si; });
     var sP = spans(tb.rows, function (r) { return sess.scopeOf('core', r); });
@@ -459,7 +462,8 @@
         : hit ? statusTag('已退回', global.ReturnUI ? ReturnUI.warnIcon(rec.reason, rec) : '')
           : statusTag(sess.rowDone(row) ? '已完成' : '检测中');
       h += '<td class="ctv-st ctv-pin-s">' + st + '</td>';
-      h += '<td class="ctv-op">' + (o.ops ? o.ops(T, row) : editOps(v, T, row)) + '</td></tr>';
+      h += '<td class="ctv-op">' + (o.ops ? o.ops(T, row) : editOps(v, T, row)) + '</td>' +
+        (pOps && sP[i] ? '<td class="ctv-op ctv-op-p"' + rs(sP[i]) + '>' + o.phaseOps(T, row) + '</td>' : '') + '</tr>';
     });
     return h + '</tbody></table></div></div>';
   }
@@ -493,10 +497,12 @@
   /* 右侧结论、状态、操作三列冻结，按实际列宽定位 */
   function pin(scope) {
     Array.prototype.forEach.call((scope || doc).querySelectorAll('.ctv-root table.ctv-table'), function (t) {
-      var o = t.querySelector('th.ctv-op'), s = t.querySelector('th.ctv-pin-s');
+      var o = t.querySelector('th.ctv-op'), s = t.querySelector('th.ctv-pin-s'), p = t.querySelector('th.ctv-op-p');
       if (!o || !s || !o.offsetWidth) return;
-      t.style.setProperty('--off-s', o.offsetWidth + 'px');
-      t.style.setProperty('--off-j', (o.offsetWidth + s.offsetWidth) + 'px');
+      var pw = p ? p.offsetWidth : 0, ow = o.offsetWidth + pw;
+      t.style.setProperty('--off-o', pw + 'px');
+      t.style.setProperty('--off-s', ow + 'px');
+      t.style.setProperty('--off-j', (ow + s.offsetWidth) + 'px');
     });
   }
   function pinSoon() { setTimeout(function () { pin(); }, 0); }

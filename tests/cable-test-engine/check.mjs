@@ -164,6 +164,20 @@ assert.equal(diff.strip.conclusions[0].after, '不合格');
   assert.ok(fx.vars.some(x => x[1] === '平均值'));
 }
 
+// 审核页整相按钮在操作列，一相一行时不出
+{
+  const s5 = make('YJV', '95', 2);
+  const h = V.create(s5, { mode: 'audit', ops: () => 'row', phaseOps: (T, r) => 'P' + r.specimen,
+    hasPhaseOps: (T, rows) => ctx.AuditReturnScope.showPhaseActions(['相别'], rows) }).html();
+  const grp = k => h.split(`data-test="${k}"`)[1].split('</section>')[0];
+  assert.match(grp('lhjx_insul'), /colspan="2">操作<.*本行<.*整相</);
+  assert.equal((grp('lhjx_insul').match(/<td class="ctv-op ctv-op-p" rowspan="5"/g) || []).length, 6);
+  assert.ok(test(s5, 'dcdz').hasPhase);
+  assert.doesNotMatch(grp('dcdz'), /ctv-op-p/);
+  assert.doesNotMatch(grp('lhjx_sheath'), /ctv-op-p/);
+  assert.doesNotMatch(V.create(s5, { mode: 'edit' }).html(), /ctv-op-p/);
+}
+
 // 采集配置计算顺序：标称值在前、序号连续、同类跟随页签顺序、依赖在前
 {
   const sample = ctx.SampleDataStore.getSample('cu6-3c');

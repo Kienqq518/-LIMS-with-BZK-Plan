@@ -51,6 +51,9 @@ assert.equal(S.showSampleActions(rows.filter(r => r.sampleNo === 'SA')), false);
 assert.equal(S.showSampleActions([]), false);
 assert.equal(S.showPhaseActions(['试样编号', '相别', '结论']), true);
 assert.equal(S.showPhaseActions(['试样编号', '结论']), false);
+assert.equal(S.showPhaseActions(['相别'], rows), true);
+assert.equal(S.showPhaseActions(['相别'], [rows[0], rows[2], { specimen: 'A-3', sampleNo: 'SA', phase: '黄' }]), false);
+assert.equal(S.showPhaseActions(['结论'], rows), false);
 
 assert.equal(S.classifyField({ key: 'gauge', kind: 'measured', before: '270', after: '268', activeKeys: [] }).change, 'active');
 assert.equal(S.classifyField({ key: 'strength', kind: 'computed', before: '86.2', after: '85.9', activeKeys: ['gauge'] }).change, 'passive');

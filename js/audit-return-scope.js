@@ -84,8 +84,18 @@
     return seen.length > 1;
   }
 
-  function showPhaseActions(columns) {
-    return Array.isArray(columns) && columns.indexOf('相别') !== -1;
+  /** 传入本表的行时，同一样品同一相有多行才出整相按钮 */
+  function showPhaseActions(columns, tableRows) {
+    if (!Array.isArray(columns) || columns.indexOf('相别') === -1) return false;
+    if (!Array.isArray(tableRows)) return true;
+    var seen = {};
+    return tableRows.some(function (row) {
+      if (!row || !row.phase) return false;
+      var k = (row.sampleNo || '') + '|' + row.phase;
+      if (seen[k]) return true;
+      seen[k] = true;
+      return false;
+    });
   }
 
   function classifyField(opts) {
