@@ -75,6 +75,9 @@
       if (node) onNode(node.getAttribute('data-node'));
     });
     $('smSearch').addEventListener('input', function () { S.kw = this.value.trim().toLowerCase(); renderTree(); });
+    $('smPreview').addEventListener('input', function (e) {
+      if (e.target.id === 'smSort') { S.sort = e.target.value; syncSort(); syncOk(); }
+    });
     $('smAck').addEventListener('change', syncOk);
     $('sampleDirtyModal').addEventListener('click', function (e) {
       var b = e.target.closest('[data-dirty]');
@@ -145,6 +148,7 @@
     S.cat = loc.cat;
     S.from = loc.parent.id;
     S.target = '';
+    S.sort = null;
     S.open = {};
     loc.path.forEach(function (n) { S.open[n.id] = true; });
     $('smName').textContent = loc.node.label;
@@ -214,6 +218,7 @@
     if (chk.code === 'current' || chk.code === 'nostd') return;
     if (S.target === id) return;
     S.target = id;
+    S.sort = null;
     $('smAck').checked = false;
     alertMsg('');
     renderTree();
@@ -286,22 +291,37 @@
     if (k.tests) kept.push(k.tests + ' 个试验项');
     if (k.judges) kept.push(k.judges + ' 条样品判定');
     h += kv('随样品保留', kept.join('、') + '<div class="sm-hint">试验编码、参数编码及绑定在样品上的模板保持不变</div>');
-    h += kv('排序', '排在目标分类末尾（排序 ' + pv.sort + '）');
+    if (S.sort == null) S.sort = String(pv.sort);
+    h += kv('<label for="smSort"><span class="sm-req" aria-hidden="true">*</span>排序</label><span id="smSortHint" class="sm-k-tip">数值越小越靠前</span>',
+      '<div class="sm-sort"><input id="smSort" type="number" min="1" max="999999999" step="1" required aria-describedby="smSortPos smSortHint" value="' + esc(S.sort) + '" />' +
+      '<span id="smSortPos"></span></div>');
     h += '<div class="sm-foot-note"><i class="fa fa-info-circle" aria-hidden="true"></i><span>已生成的委托、编号和报告保留当时的分类、标准号和产品标记。</span></div>';
     box.innerHTML = h;
     box.scrollTop = 0;
     $('smAckWrap').hidden = !pv.stdChanged;
+    syncSort();
     syncOk();
   }
+  function syncSort() {
+    var pv = S.preview, n = st.parseSort(S.sort);
+    var target = pv.toPath[pv.toPath.length - 1];
+    var next = n && st.nextBySort(target, n);
+    $('smSort').setAttribute('aria-invalid', n ? 'false' : 'true');
+    var pos = $('smSortPos');
+    pos.className = n ? '' : 'err';
+    pos.textContent = !n ? '请输入大于 0 的整数'
+      : !samples(target).length ? '目标分类下暂无其他样品'
+      : next ? '排在「' + next.label + '」之前' : '排在目标分类末尾';
+  }
   function syncOk() {
-    $('smOk').disabled = !S || !S.preview || (S.preview.stdChanged && !$('smAck').checked);
+    $('smOk').disabled = !S || !S.preview || !st.parseSort(S.sort) || (S.preview.stdChanged && !$('smAck').checked);
   }
 
   function submit() {
     if (!S || $('smOk').disabled) return;
     var id = S.id, name = $('smName').textContent;
     var user = global.LimsCurrentUser;
-    var res = st.moveSample(id, S.target, { expectFrom: S.from, operator: (user && user.name) || 'admin' });
+    var res = st.moveSample(id, S.target, { expectFrom: S.from, sort: S.sort, operator: (user && user.name) || 'admin' });
     if (res.ok) {
       close();
       host.onMoved(id);

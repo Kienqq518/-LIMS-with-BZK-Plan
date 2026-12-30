@@ -780,11 +780,24 @@
       return d && Array.isArray(d.moves) ? d : { moves: [] };
     } catch (e) { return { moves: [] }; }
   }
+  function sortOf(node) { return Number((SAMPLE_MOCK[node.id] || {}).sort) || 0; }
+  // 排序值：必填的正整数；不合法返回 0
+  function parseSort(v) {
+    var t = String(v == null ? '' : v).trim();
+    var n = /^\d+$/.test(t) ? Number(t) : 0;
+    return n >= 1 && n <= 999999999 ? n : 0;
+  }
+  // 按排序值从小到大插入，值相同时排在已有样品之后；返回排在其后的样品，末尾则为 null
+  function nextBySort(target, sort) {
+    return subSamples(target).filter(function (o) { return sortOf(o) > sort; })[0] || null;
+  }
   function placeSample(loc, target, sort) {
     var from = loc.parent.children;
     from.splice(from.indexOf(loc.node), 1);
     if (!target.children) target.children = [];
-    target.children.push(loc.node);
+    var next = nextBySort(target, sort);
+    if (next) target.children.splice(target.children.indexOf(next), 0, loc.node);
+    else target.children.push(loc.node);
     target.open = true;
     var s = SAMPLE_MOCK[loc.node.id];
     if (!s) return;
@@ -865,9 +878,7 @@
     var literals = (rule.match(/\[[^\]]*\]/g) || []).filter(function (seg) {
       return !/^\[\s*(样品信息|规格参数|型号信息)\./.test(seg) && mentionsStd(seg, fromStd, true);
     });
-    var maxSort = subSamples(target).reduce(function (mx, o) {
-      return Math.max(mx, Number((SAMPLE_MOCK[o.id] || {}).sort) || 0);
-    }, 0);
+    var maxSort = subSamples(target).reduce(function (mx, o) { return Math.max(mx, Math.floor(sortOf(o))); }, 0);
     var l1From = loc.path[0], l1To = toPath[0];
     var numbering = null;
     if (l1From !== l1To && (l1From.code || '') !== (l1To.code || '')) {
@@ -896,6 +907,7 @@
   }
 
   // opts.expectFrom：打开弹窗时样品所在分类，用于发现并发移动
+  // opts.sort：用户指定的排序值，不传则取目标分类最大值 +1
   function moveSample(id, targetId, opts) {
     opts = opts || {};
     syncMoves();
@@ -906,6 +918,10 @@
     }
     var pv = previewMove(id, targetId);
     if (!pv.ok) return pv;
+    if (opts.sort !== undefined) {
+      pv.sort = parseSort(opts.sort);
+      if (!pv.sort) return { ok: false, code: 'sort', reason: '排序请输入大于 0 的整数' };
+    }
     var data = readMoves();
     data.moves.push({
       id: id, name: loc.node.label, cat: loc.cat, from: pv.fromId, to: pv.toId, sort: pv.sort,
@@ -926,7 +942,7 @@
     isMarkEnabled: isMarkEnabled, setMarkEnabled: setMarkEnabled, markOf: markOf, liveMarkOf: liveMarkOf,
     MOVE_KEY: MOVE_KEY, catKeyOfId: catKeyOfId, locate: locate, pathOf: pathOf, pathText: pathText,
     isStd: isStd, stdOfPath: stdOfPath, checkTarget: checkTarget, previewMove: previewMove,
-    moveSample: moveSample, syncMoves: syncMoves, moveLogs: moveLogs,
+    parseSort: parseSort, nextBySort: nextBySort, moveSample: moveSample, syncMoves: syncMoves, moveLogs: moveLogs,
     MARK_FLAG_KEY: MARK_FLAG_KEY,
     TREES: TREES, SAMPLE_MOCK: SAMPLE_MOCK, AGRI: AGRI, CAT_LABELS: CAT_LABELS,
     getTree: getTree, getSample: getSample, findNode: findNode, leafLabel: leafLabel,

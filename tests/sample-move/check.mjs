@@ -72,6 +72,20 @@ assert.equal(S.moveLogs()[0].fromPath, 'DLDL电力电缆类 / 额定电压 6kV-3
 assert.ok(S.moveSample('cu6-3c', 'cu6').ok);
 assert.equal(S.getSample('cu6-3c').category, '电力电缆类 / 额定电压 6kV-30kV');
 
+// 自定义排序
+for (const bad of ['', '0', '-1', '1.5', 'abc', null]) {
+  assert.equal(S.moveSample('cu6-3c', 'dlt803', { sort: bad }).code, 'sort');
+}
+assert.equal(S.locate('cu6-3c').parent.id, 'cu6');
+const order = () => S.locate('ds-s').parent.children.map(n => n.id).join();
+assert.equal(S.moveSample('cu6-3c', 'dlt803', { sort: '1' }).sort, 1);
+assert.equal(order(), 'ds-s,cu6-3c,ds-k');
+S = load();
+assert.equal(S.getSample('cu6-3c').sort, 1);
+assert.equal(order(), 'ds-s,cu6-3c,ds-k');
+assert.ok(S.moveSample('cu6-3c', 'cu6', { sort: 8 }).ok);
+assert.equal(S.getSample('cu6-3c').sort, 8);
+
 // 无标准、重名、换版
 const tree = S.getTree('dlwz');
 tree.push({ id: 'x', label: '无标准分类', children: [] });
