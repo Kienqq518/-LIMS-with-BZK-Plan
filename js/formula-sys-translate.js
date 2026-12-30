@@ -552,7 +552,10 @@
 
       var sym = { key: k, kind: '参数变量', meaning: '', unit: '', defaultType: '实测值', constValue: '', bindLevel: '', confirmed: false };
       var isPi = k === 'π' || k === 'pi' || k === 'PI';
-      var keepPrev = prev && !isPlaceholder(prev.meaning, k) && (!explicit || explicit === prev.meaning || (ctx.oldDefs && ctx.oldDefs[k] && ctx.oldDefs[k].meaning === explicit));
+      var sameDef = !!(ctx.oldDefs && ctx.oldDefs[k] && ctx.oldDefs[k].meaning === explicit);
+      /* 业务含义选填：人工留空的符号在重新转译 / 校验时保持留空 */
+      var keptBlank = !!prev && !String(prev.meaning || '').trim() && (!!ctx.sameRun || sameDef) && (!explicit || sameDef);
+      var keepPrev = keptBlank || (prev && !isPlaceholder(prev.meaning, k) && (!explicit || explicit === prev.meaning || sameDef));
       if (keepPrev) {
         sym = JSON.parse(JSON.stringify(prev));
         sym.key = k;
@@ -567,8 +570,9 @@
         sym.kind = lib.kind || '参数变量'; sym.meaning = cleanMeaning(lib.meaning); sym.unit = lib.unit || '';
         sym.defaultType = lib.defaultType || '实测值'; sym.constValue = lib.constValue || ''; sym.bindLevel = lib.bindLevel || '';
         borrowed.push(k);
-      } else if (prev) {
-        sym.unit = prev.unit || '';
+      } else {
+        if (prev) sym.unit = prev.unit || '';
+        sym.confirmed = true;
       }
       if (keepPrev && ctx.oldDefs && ctx.oldDefs[k] && def && ctx.oldDefs[k].unit === def.unit && ctx.oldDefs[k].constValue === def.constValue) def = null;
       if (o.unit && !(keepPrev && sym.unit)) sym.unit = o.unit;
@@ -632,7 +636,7 @@
 
       var oldDefs = dict();
       if (opts.prevText) { try { oldDefs = splitSource(opts.prevText).defs; } catch (e) { oldDefs = dict(); } }
-      var b = buildSymbols(res.out, { defs: src.defs, oldDefs: oldDefs, prev: prev, lib: lib });
+      var b = buildSymbols(res.out, { defs: src.defs, oldDefs: oldDefs, sameRun: !!opts.prevText, prev: prev, lib: lib });
       var warnings = src.warnings.slice();
       var resultKey = resultKeyOf(parts.left, keys);
       var leftKey = normKey(parts.left.replace(/\s*\([^()]*\)$/, ''));
@@ -666,7 +670,7 @@
       var res = prepare(parts.right, known);
       var keys = res.out.filter(function (o) { return o.t === 'id'; }).map(function (o) { return o.v; });
       if (!keys.length) fail('规范公式中没有变量');
-      var b = buildSymbols(res.out, { defs: dict(), prev: prev, lib: dict() });
+      var b = buildSymbols(res.out, { defs: dict(), sameRun: true, prev: prev, lib: dict() });
       return {
         ok: true,
         normalExpr: render(res.out, b.meaningOf),
@@ -693,7 +697,7 @@
   function summary(res) {
     var msg = '系统已按规则完成转译（未调用 AI），拆解出 ' + res.symbols.length + ' 个符号。';
     if (res.borrowed.length) msg += res.borrowed.join('、') + ' 的含义取自公式库已有公式，请在下一步核对确认。';
-    if (res.missing.length) msg += res.missing.join('、') + ' 需在下一步补充业务含义。';
+    if (res.missing.length) msg += (res.borrowed.length ? '' : '请核对下方转译结果。') + res.missing.join('、') + ' 的业务含义可在下一步选填。';
     if (!res.borrowed.length && !res.missing.length) msg += '请核对下方转译结果。';
     if (res.warnings.length) msg += '注意：' + res.warnings.join('；') + '。';
     return msg;

@@ -349,7 +349,7 @@
         nf.symbols.map(function (s, i) {
           return '<div style="display:grid;grid-template-columns:110px 1fr 90px;gap:8px;align-items:center;margin-bottom:6px;">' +
             '<code style="font-size:12px;color:#0f172a;word-break:break-all;">' + esc(s.key) + '</code>' +
-            '<input value="' + esc(s.meaning) + '" placeholder="* 业务含义，如 试样质量" aria-label="' + esc(s.key) + ' 业务含义" oninput="FormulaPicker._nfSym(' + i + ',\'meaning\',this.value)" style="' + inp + '" />' +
+            '<input value="' + esc(s.meaning) + '" placeholder="业务含义（选填），如 试样质量" aria-label="' + esc(s.key) + ' 业务含义" oninput="FormulaPicker._nfSym(' + i + ',\'meaning\',this.value)" style="' + inp + '" />' +
             '<input value="' + esc(s.unit) + '" placeholder="单位" aria-label="' + esc(s.key) + ' 单位" oninput="FormulaPicker._nfSym(' + i + ',\'unit\',this.value)" style="' + inp + '" />' +
           '</div>';
         }).join('');
@@ -710,7 +710,7 @@
       nf.normalExpr = res.normalExpr;
       nf.humanExpr = res.humanExpr;
       nf.symbols = res.symbols;
-      nf.notice = global.FormulaSys.summary(res).replace('请在下一步核对确认', '请核对确认').replace('需在下一步补充', '需补充');
+      nf.notice = global.FormulaSys.summary(res).replace('请在下一步核对确认', '请核对确认').replace('可在下一步选填', '可在下方选填');
       paint();
     };
     global.FormulaPicker._nfSym = function (i, k, v) {
@@ -774,8 +774,6 @@
       if (!nf.name.trim() || !nf.normalExpr) { toast(nf.mode === 'text' && global.FormulaSys ? '请先填写名称并完成转译' : '请先填写名称并完成 AI 转译'); return; }
       if (nf.translateMode === 'system') {
         if (nf.text !== nf.sysText) { toast('公式原文已修改，请重新转译'); return; }
-        var lack = nf.symbols.filter(function (s) { return !global.FormulaSys.cleanMeaning(s.meaning); });
-        if (lack.length) { toast('请补充符号 ' + lack.map(function (s) { return s.key; }).join('、') + ' 的业务含义'); return; }
         nf.symbols.forEach(function (s) { s.meaning = global.FormulaSys.cleanMeaning(s.meaning); s.unit = String(s.unit || '').trim(); s.confirmed = true; });
         nf.normalExpr = global.FormulaSys.writeBack(nf.normalExpr, nf.symbols);
       }

@@ -137,6 +137,9 @@
     var bootMeta = FormulaSys.metaFromHuman(S.humanExpr);
     S.resultKey = bootMeta.resultKey;
     S.percent = bootMeta.percent;
+    /* 系统转译不提供「存疑」标记 */
+    S.uncertain = false;
+    S.uncertainNote = '';
   } else if (bootHasAi && FormulaStore.syncSymbolsWithExpr) {
     S.symbols = FormulaStore.syncSymbolsWithExpr(S.symbols, S.normalExpr, S.humanExpr);
   }
@@ -434,11 +437,11 @@
           '</div>' +
           '<div class="mb-3"><label class="fi-label">规范公式（机器可读，变量写成 <code>{参数名称|符号}</code>）</label>' +
             '<textarea class="fi-textarea font-mono text-xs" rows="3" oninput="onNormalExprInput(this)">' + esc(S.normalExpr) + '</textarea>' + (sys ? errHtml() : '') + '</div>' +
-          '<div class="mb-3"><label class="fi-label">人可读数学式（由规范公式自动生成，只读）</label>' +
+          '<div' + (sys ? '' : ' class="mb-3"') + '><label class="fi-label">人可读数学式（由规范公式自动生成，只读）</label>' +
             '<input id="flHumanExpr" class="fi-input font-mono text-xs" value="' + esc(S.humanExpr) + '" readonly tabindex="-1" /></div>' +
-          '<label class="inline-flex items-center gap-2 text-xs text-amber-700 cursor-pointer">' +
-            '<input type="checkbox" ' + (S.uncertain ? 'checked' : '') + ' onchange="S.uncertain=this.checked;render()" /> 与' + (sys ? '原文' : '原图') + '不一致 / 存疑（标记存疑后只能保存为草稿，不可上架引用）' +
-          '</label>' +
+          (sys ? '' : '<label class="inline-flex items-center gap-2 text-xs text-amber-700 cursor-pointer">' +
+            '<input type="checkbox" ' + (S.uncertain ? 'checked' : '') + ' onchange="S.uncertain=this.checked;render()" /> 与原图不一致 / 存疑（标记存疑后只能保存为草稿，不可上架引用）' +
+          '</label>') +
           (S.uncertain ? '<input class="fi-input mt-2 text-xs" value="' + esc(S.uncertainNote) + '" placeholder="请说明存疑点" oninput="S.uncertainNote=this.value" />' : '') +
         '</div>' +
       '</div>' +
@@ -469,11 +472,11 @@
   function renderStep2() {
     exprKeys = S.symbols.map(function (sym) { return sym.key; });
     var rows = S.symbols.map(function (sym, idx) {
-      var ok = sym.confirmed && sym.key && sym.meaning && sym.kind;
+      var ok = sym.confirmed && sym.key && (sym.meaning || isSys()) && sym.kind;
       return '<tr class="' + (ok ? '' : 'unconfirmed') + '">' +
         '<td><input value="' + esc(sym.key) + '" oninput="updSym(' + idx + ',\'key\',this.value)" /></td>' +
         '<td><select onchange="updSym(' + idx + ',\'kind\',this.value)">' + KINDS.map(function (k) { return '<option' + (k === sym.kind ? ' selected' : '') + '>' + k + '</option>'; }).join('') + '</select></td>' +
-        '<td><input value="' + esc(sym.meaning) + '" placeholder="必填：中文含义" oninput="updSym(' + idx + ',\'meaning\',this.value)" /></td>' +
+        '<td><input value="' + esc(sym.meaning) + '" placeholder="' + (isSys() ? '选填：中文含义' : '必填：中文含义') + '" oninput="updSym(' + idx + ',\'meaning\',this.value)" /></td>' +
         '<td><input value="' + esc(sym.unit) + '" placeholder="如 mm" oninput="updSym(' + idx + ',\'unit\',this.value)" /></td>' +
         '<td><select onchange="updSym(' + idx + ',\'defaultType\',this.value)">' + DEF_TYPES.map(function (t) { return '<option' + (t === sym.defaultType ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></td>' +
         '<td><input value="' + esc(sym.constValue) + '" placeholder="仅常量" oninput="updSym(' + idx + ',\'constValue\',this.value)" /></td>' +
@@ -486,13 +489,13 @@
     return (
       '<div class="flex items-center justify-between mb-3">' +
         '<div class="text-xs text-slate-500">' + (isSys()
-          ? '请逐行补充并确认系统拆解出的全部符号，填写的业务含义会自动写回规范公式。全部勾选「已确认」且无存疑后方可上架。'
+          ? '请逐行确认系统拆解出的全部符号。业务含义为选填，填写后会自动写回规范公式。全部勾选「已确认」后方可上架。'
           : '请逐行确认 AI 拆解出的全部符号（含下标、条件变量、单位、常量）。全部勾选「已确认」且无存疑后方可上架。') + '</div>' +
         '<button type="button" class="btn-outline" style="padding:4px 10px;font-size:12px;" onclick="addSym()"><i class="fa fa-plus"></i> 新增符号</button>' +
       '</div>' +
       '<div class="overflow-x-auto mb-4">' +
         '<table class="sym-tbl"><thead><tr>' +
-          '<th style="width:88px;">符号</th><th style="width:104px;">种类</th><th>业务含义 *</th><th style="width:76px;">单位</th><th style="width:94px;">推荐类型</th><th style="width:76px;">常量值</th><th style="width:130px;">条件/绑定说明</th><th style="width:58px;">已确认</th><th style="width:44px;">删</th>' +
+          '<th style="width:88px;">符号</th><th style="width:104px;">种类</th><th>业务含义' + (isSys() ? '' : ' *') + '</th><th style="width:76px;">单位</th><th style="width:94px;">推荐类型</th><th style="width:76px;">常量值</th><th style="width:130px;">条件/绑定说明</th><th style="width:58px;">已确认</th><th style="width:44px;">删</th>' +
         '</tr></thead><tbody>' + (rows || '<tr><td colspan="9" class="text-center text-slate-400 py-6">暂无符号，请点击右上角「新增符号」</td></tr>') + '</tbody></table>' +
       '</div>' +
       '<div class="flex justify-between pt-3 border-t border-slate-200">' +
@@ -504,7 +507,6 @@
 
   window.updSym = function (i, k, v) {
     if (isSys() && k === 'confirmed') {
-      if (v && !String(S.symbols[i].meaning || '').trim()) { toast('请先填写「' + S.symbols[i].key + '」的业务含义'); render(); return; }
       applySymEdits();
     }
     S.symbols[i][k] = v; if (k === 'confirmed') render();
@@ -524,7 +526,7 @@
   };
 
   function renderStep3() {
-    var stats = FormulaStore.symbolStats({ symbols: S.symbols });
+    var stats = FormulaStore.symbolStats({ symbols: S.symbols, translateMode: S.translateMode });
     var canPublish = stats.complete && !S.uncertain && !!S.normalExpr.trim();
     return (
       '<div class="border border-slate-200 rounded p-4 bg-slate-50 mb-4 text-sm space-y-2">' +
@@ -538,7 +540,7 @@
         '<button type="button" class="btn-outline" onclick="goStep(2)">上一步</button>' +
         '<div class="flex gap-2">' +
           '<button type="button" class="btn-outline" onclick="handleSave(true)">保存为草稿</button>' +
-          '<button type="button" class="btn-primary" ' + (canPublish ? '' : 'disabled title="需全部确认符号且无存疑才可上架"') + ' onclick="handleSave(false)">' + (existing ? '保存修改' : '确认上架（可被引用）') + '</button>' +
+          '<button type="button" class="btn-primary" ' + (canPublish ? '' : 'disabled title="需全部确认符号' + (isSys() ? '' : '且无存疑') + '才可上架"') + ' onclick="handleSave(false)">' + (existing ? '保存修改' : '确认上架（可被引用）') + '</button>' +
         '</div>' +
       '</div>'
     );
@@ -685,7 +687,7 @@
           wide: true,
           tag: '核心工作区',
           title: '查重、并排核对、符号确认与 H3 变更分流',
-          content: '<strong>需求逻辑：</strong>① 录入步仅在「标准号 + 条款 + 名称」完全一致时提示命中并建议直接引用；同一条款下已有其他名称的公式时，列出全部候选供查看，不拦截新建；支持上传/Ctrl+V 粘贴公式截图或手输文本；手输文本时额外提供「系统转译并进入核对」，由系统在本地按规则解析公式并拆解符号，不调用 AI，适用于私有化部署等无法使用 AI 的环境；符号含义优先取原文中的符号说明，其次参考同标准或相同公式的库内含义，其余在符号步人工补充；② 核对步将原图/原文与规范公式（{参数名称|符号}）并排展示，支持标记「存疑」（存疑仅可存草稿）；③ 符号步逐行确认含义、种类、单位、常量值与条件变量绑定说明；④ 编辑已有公式改动表达式或符号时，按 H3 弹出 3 选 1（已引用）或 2 选 1（未引用）确认弹窗。<br>' +
+          content: '<strong>需求逻辑：</strong>① 录入步仅在「标准号 + 条款 + 名称」完全一致时提示命中并建议直接引用；同一条款下已有其他名称的公式时，列出全部候选供查看，不拦截新建；支持上传/Ctrl+V 粘贴公式截图或手输文本；手输文本时额外提供「系统转译并进入核对」，由系统在本地按规则解析公式并拆解符号，不调用 AI，适用于私有化部署等无法使用 AI 的环境；符号含义优先取原文中的符号说明，其次参考同标准或相同公式的库内含义，业务含义为选填，可在符号步人工补充；② 核对步将原图/原文与规范公式（{参数名称|符号}）并排展示，AI 转译支持标记「存疑」（存疑仅可存草稿），系统转译不提供存疑标记；③ 符号步逐行确认含义、种类、单位、常量值与条件变量绑定说明；④ 编辑已有公式改动表达式或符号时，按 H3 弹出 3 选 1（已引用）或 2 选 1（未引用）确认弹窗。<br>' +
             '<strong>交互逻辑：</strong>符号全部确认且无存疑时「确认上架」按钮解锁，上架后即可在试验项抽屉被引用。'
         }
       ]

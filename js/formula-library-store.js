@@ -811,7 +811,9 @@
 
   function symbolStats(ver) {
     var syms = (ver && ver.symbols) || [];
-    var confirmed = syms.filter(function (s) { return s.confirmed && s.key && s.meaning && s.kind; }).length;
+    /* 系统转译的公式，业务含义为选填 */
+    var meaningOptional = !!ver && ver.translateMode === 'system';
+    var confirmed = syms.filter(function (s) { return s.confirmed && s.key && (s.meaning || meaningOptional) && s.kind; }).length;
     return { total: syms.length, confirmed: confirmed, complete: syms.length > 0 && confirmed === syms.length };
   }
 

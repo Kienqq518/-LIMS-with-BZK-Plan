@@ -29,6 +29,13 @@ assert.equal(r.normalExpr, '({|t_max} - {|t_min}) / {|t_max} * 100');
 assert.equal(r.humanExpr, 'e = (t_max - t_min) / t_max × 100%');
 assert.deepEqual(r.missing, ['t_max', 't_min']);
 
+/* 系统转译的业务含义选填，留空也可上架；AI 转译仍必填 */
+const blank = { name: 'blank', normalExpr: r.normalExpr, humanExpr: r.humanExpr, symbols: r.symbols };
+assert.equal(Store.create({ ...blank, translateMode: 'system' }).formula.status, '启用');
+assert.equal(Store.create({ ...blank, translateMode: 'ai' }).formula.status, '草稿');
+assert.equal(F.check(r.normalExpr, r.symbols).symbols[0].confirmed, true);
+assert.equal(t('a+b\na: 质量', { prevText: 'a+b\na: 质量', prevSymbols: [{ key: 'a', kind: '参数变量', meaning: '', confirmed: false }] }).symbols[0].meaning, '');
+
 assert.deepEqual(keys(t('m_S,A + m_K,IL − m_S+K,IL')), ['m_S,A', 'm_K,IL', 'm_S+K,IL']);
 assert.deepEqual(keys(t('t_a+t_b')), ['t_a', 't_b']);
 assert.deepEqual(keys(t('max(t_a,t_b)')), ['t_a', 't_b']);
