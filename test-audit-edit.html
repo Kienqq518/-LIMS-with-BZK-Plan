@@ -148,9 +148,12 @@
     .cat-progress { margin-left: 6px; padding: 0 6px; border-radius: 999px; background: rgba(255,255,255,.8); font-size: 11px; line-height: 18px; }
     .cat-progress.is-done { background: #dcfce7; color: #15803d; }
     .cat-progress.is-back { background: #fef3c7; color: #a16207; }
-    #auditBar.has-scopes { flex-wrap: wrap; gap: 10px 14px; padding: 10px 16px; }
-    .bar-sec { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; font-size: 13px; }
+    #auditBar.has-scopes { flex-wrap: wrap; justify-content: flex-start; gap: 10px 14px; padding: 10px 16px; }
+    .bar-sec { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; }
     .bar-sec + .bar-sec { padding-left: 14px; border-left: 1px solid #e2e8f0; }
+    .bar-sec[data-bar="all"] { margin-left: auto; padding-left: 0; border-left: 0; }
+    /* 需求文档开关让到整单按钮上方 */
+    html:not(.pa-doc-open) body.has-audit-scopes .pa-toggle { bottom: var(--audit-bar-top, 67px); }
     .bar-k { color: #64748b; white-space: nowrap; }
     .bar-v { color: #1e293b; font-weight: 500; white-space: nowrap; }
     .bar-n { color: #64748b; font-size: 12px; white-space: nowrap; }
@@ -799,6 +802,8 @@
       var bar = document.getElementById('auditBar');
       if (!bar.classList.contains('has-scopes')) return;
       var pad = (bar.offsetHeight + 20) + 'px';
+      document.body.classList.add('has-audit-scopes');
+      document.body.style.setProperty('--audit-bar-top', (bar.offsetHeight + 12) + 'px');
       document.body.style.paddingBottom = pad;
       var sc = document.getElementById('pa-scroll');
       if (sc) sc.style.paddingBottom = pad;
@@ -1012,7 +1017,7 @@
         title: '跨试验项审核',
         wide: true,
         content: '<strong>需求逻辑：</strong>一个委托只属于一个样品大类，委托里的每一条样品（样品名称 / 型号）算一类。审核员可以一次处理一个样品或一整类样品在全部试验项下的数据。<br>' +
-        '<strong>展示规则：</strong>入口都在页底固定栏。本类样品数大于 1 时显示单样品审核，下拉选择样品编号并显示该样品的审核状态；委托有多类样品时显示本类审核，页头页签和底栏显示已审完的样品数 / 样品总数。只有一类样品时不出本类审核。<br>' +
+        '<strong>展示规则：</strong>入口都在页底固定栏，单样品审核和本类审核靠左，整单审核靠右。本类样品数大于 1 时显示单样品审核，下拉选择样品编号并显示该样品的审核状态；委托有多类样品时显示本类审核，页头页签和底栏显示已审完的样品数 / 样品总数。只有一类样品时不出本类审核。<br>' +
         '<strong>交互逻辑：</strong>单样品和本类审核完成后留在当前页；整单审核处理本委托所有类别，完成后返回列表。不通过时只填一次原因，每个试验项各记一条退回记录，退回记录时间轴合并显示为一次，试验检测页只标记所选范围内的行。',
         tag: listTitle
       });
