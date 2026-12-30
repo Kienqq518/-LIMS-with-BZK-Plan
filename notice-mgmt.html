@@ -44,7 +44,6 @@
       <i class="fa fa-lock mb-3 text-3xl text-slate-300"></i>
       <p class="text-sm text-slate-600">当前角色没有「通知公告」页面权限，无法查看和维护公告。</p>
       <p id="noPermWho" class="mt-1 text-xs text-slate-400"></p>
-      <a href="role-mgmt.html" class="mt-4 inline-block rounded border border-slate-300 px-4 py-1.5 text-sm text-slate-600 hover:bg-slate-50">去「角色管理」看权限怎么勾</a>
     </div>
   </div>
 
@@ -330,9 +329,9 @@
             title: '页面权限：谁能进通知公告', wide: true,
             content: '<strong>需求逻辑：</strong>公告是对外发布口径的内容，不能让所有人都能发。真系统是在角色管理的菜单权限里勾选「通知公告」，勾了才有菜单和入口。<br>' +
               '<strong>展示规则：</strong>本原型默认以「系统管理员」登录（有该权限）；样品库管理员 / 检测员 / 报告审核员 三个角色都没勾，' +
-              '打开这一页只能看到无权限提示，并给出「去角色管理看权限怎么勾」的入口。<br>' +
+              '打开这一页只能看到无权限提示。<br>' +
               '<strong>交互逻辑：</strong>权限判定走 <code>js/web-perms.js</code> 的 <code>WebPerms.can(\'通知公告\')</code>，' +
-              '与工作台快讯中心「更多」按钮用的是同一份配置；在「角色管理」里勾或取消后，两个地方同时生效。',
+              '与工作台快讯中心「更多」按钮用的是同一份配置，两个地方同时生效。',
             tag: '权限'
           }
         ]
