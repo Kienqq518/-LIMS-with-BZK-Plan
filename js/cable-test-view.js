@@ -398,7 +398,7 @@
     var opCols = 1 + (pOps ? 1 : 0) + (sOps ? 1 : 0);
     /* 操作列分栏时，记下本栏右侧还有几栏，供冻结定位 */
     function opCls(k) { return 'ctv-op' + (k ? ' ctv-op-k' + k : ''); }
-    h += '<div class="ctv-scroll"><table class="ctv-table ' + (o.tableClass || '') + '" data-noms="' +
+    h += '<div class="ctv-scroll"><table class="ctv-table ' + (o.tableClass || '') + (opCols > 1 ? ' has-op-cols' : '') + '" data-noms="' +
       N.map(function (P) { return tb.nominal.indexOf(P); }).join(',') + '"><thead><tr>' +
       '<th' + two + '>样品编号</th><th' + two + '>试样编号</th>' + (T.hasPhase ? '<th' + two + '>相别</th>' : '') + (seg ? '<th' + two + '>样段</th>' : '') +
       (N.length ? '<th class="ctv-g-n" colspan="' + N.length + '">标称值</th>' : '') +

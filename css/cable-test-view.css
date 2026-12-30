@@ -64,6 +64,10 @@ table.ctv-table th.ctv-g-n { background: #f5f3ff; }
 table.ctv-table thead tr:nth-child(2) th.ctv-g-n { min-width: 84px; max-width: 130px; }
 table.ctv-table td.ctv-n { color: #334155; font-variant-numeric: tabular-nums; }
 .ctv-root { --pin-o: 76px; --pin-s: 96px; --pin-j: 112px; }
+/* 操作列分栏时收窄每栏，少占数据区 */
+table.ctv-table.has-op-cols { --pin-o: 60px; }
+table.ctv-table.has-op-cols .ctv-op { padding-left: 4px; padding-right: 4px; min-width: 60px; }
+table.ctv-table.has-op-cols .ctv-op .op-btn { width: 24px; }
 @media (min-width: 900px) {
   table.ctv-table .ctv-op, table.ctv-table .ctv-pin-s, table.ctv-table .ctv-pin-j { position: sticky; z-index: 1; box-sizing: border-box; }
   table.ctv-table .ctv-op { right: 0; width: var(--pin-o); min-width: var(--pin-o); }
