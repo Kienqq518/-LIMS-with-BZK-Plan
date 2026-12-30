@@ -164,6 +164,19 @@ assert.equal(diff.strip.conclusions[0].after, '不合格');
   assert.ok(fx.vars.some(x => x[1] === '平均值'));
 }
 
+// 子项表下方不展示整项结果判定
+{
+  const s6 = make('YJV22', '240');
+  const J = test(s6, 'jgcc1');
+  assert.ok(s6.configured(J.itemJudge));
+  for (const mode of ['edit', 'audit']) {
+    const h = V.create(s6, { mode }).html();
+    assert.doesNotMatch(h, /__item__|结果判定：/);
+    assert.match(h, /data-j="导体"/);
+  }
+  assert.ok(!('结果判定' in V.snapshot(s6, [J.rows[0]])[0].fields));
+}
+
 // 审核页整相按钮在操作列，一相一行时不出
 {
   const s5 = make('YJV', '95', 2);

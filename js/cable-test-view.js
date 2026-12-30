@@ -89,10 +89,6 @@
       out.push({ key: fieldKey(tb, '结论'), id: 'J:' + tb.judgeKey, kind: 'conclusion', label: judgeCol(tb),
         level: sess.judgeLevel(T, tb.judge), value: sess.judge(T, tb.judgeKey, row).value });
     }
-    if (sess.configured(T.itemJudge)) {
-      out.push({ key: '结果判定', id: 'J:__item__', kind: 'conclusion', label: '结果判定',
-        level: sess.judgeLevel(T, T.itemJudge), value: sess.judge(T, '__item__', row).value });
-    }
     return out;
   }
   function snapshot(sess, rows) {
@@ -128,7 +124,7 @@
         if (seen[ck]) return;
         seen[ck] = 1;
         var where = scopeName(sess, x.level, row);
-        var label = (row.table.sub && x.id !== 'J:__item__' ? row.table.sub + '·' : '') + x.label;
+        var label = (row.table.sub ? row.table.sub + '·' : '') + x.label;
         list.push({ specimen: where, key: ck, kind: x.kind, label: x.kind === 'conclusion' ? where + ' ' + label : label,
           before: String(f[x.key]), after: String(x.value == null ? '' : x.value) });
       });
@@ -259,7 +255,7 @@
     if (d && Object.keys(d.byKey).length) return 'back';
     var bad = T.tables.some(function (tb) {
       return tb.rows.some(function (r) { return tone(sess.judge(T, tb.judgeKey, r).value) === 'fail'; });
-    }) || (sess.configured(T.itemJudge) && T.tables[0].rows.some(function (r) { return tone(sess.judge(T, '__item__', r).value) === 'fail'; }));
+    });
     return bad ? 'fail' : '';
   }
   /* 有本轮变更的试验项排在最前，审核员进页即可看到 */
@@ -295,7 +291,6 @@
     h += '<div class="ctv-body">';
     if (T.cfg.req) h += '<div class="ctv-req"><em>技术要求：</em>' + esc(T.cfg.req) + '</div>';
     T.tables.forEach(function (tb) { h += tableHtml(v, T, tb, recs, d); });
-    if (T.subs.length && sess.configured(T.itemJudge)) h += itemHtml(v, T, d);
     h += '</div>';
     if (v.o.footer) h += v.o.footer(T);
     return h + '</section>';
@@ -479,21 +474,6 @@
       (n ? '<button type="button" class="op-btn" title="' + tip + '" aria-label="' + tip + '" data-ctv-act="copy"' + a + '><i class="fa fa-files-o"></i></button>' : '');
   }
 
-  function itemHtml(v, T, d) {
-    var sess = v.sess, j = T.itemJudge, lv = sess.judgeLevel(T, j), seen = {}, items = [];
-    T.tables[0].rows.forEach(function (row) {
-      var k = sess.scopeOf(lv, row);
-      if (seen[k]) return;
-      seen[k] = 1;
-      var f = diffOf(v, d, 'J:__item__', lv, row);
-      items[row.si] = (items[row.si] || (sess.sampleNos.length > 1 ? '<span class="ctv-item-no">' + esc(row.sampleNo) + '</span>' : '')) +
-        '<span class="ctv-item-i"' + (f ? ' data-diff-change="conclusion"' : '') + '>' +
-        (lv === 'core' ? phaseChip(row.phase) : '') + judgeInner(v, T, '__item__', j, row, f) + '</span>';
-    });
-    items = items.map(function (x) { return '<span class="ctv-item-g">' + x + '</span>'; });
-    return '<div class="ctv-item" data-ctv-live><strong>结果判定：</strong>' + ruleLink(v, T, '__item__', j) + items.join('') + '</div>';
-  }
-
   /* 右侧结论、状态、操作三列冻结，按实际列宽定位 */
   function pin(scope) {
     Array.prototype.forEach.call((scope || doc).querySelectorAll('.ctv-root table.ctv-table'), function (t) {
@@ -600,7 +580,7 @@
     var body = '<div class="ctv-rule-meta">' + d.meta.map(function (m) { return '<span>' + esc(m[0]) + '：<b>' + esc(m[1]) + '</b></span>'; }).join('') + '</div>' +
       '<h5>判定条件</h5><ol class="ctv-rule">' + d.conds.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ol>' +
       (d.concls.length ? '<h5>结论</h5><ul class="ctv-rule">' + d.concls.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ul>' : '');
-    var name = jk === '__self__' || jk === '__item__' ? T.name : T.name + ' / ' + jk;
+    var name = jk === '__self__' ? T.name : T.name + ' / ' + jk;
     openModal('判定规则 · ' + name, body, '<button type="button" class="ctv-btn is-main" data-ctv-close>关闭</button>');
   }
   function openEdit(v, T, row) {
@@ -850,7 +830,7 @@
       title: '电缆试验项按样品数据配置生成', wide: true, tag: tag,
       content: '<strong>需求逻辑：</strong>电缆样品的试验检测、组内审核、数据审核共用「样品数据」里该型号的试验项配置，配置改完刷新本页即生效。<br>' +
         '<strong>展示规则：</strong>规格列取规格参数，样品名称按产品标记规则生成；只展示启用的试验项，每个试验子项一张表。按芯检测展开红黄绿 × 试样数量，整缆只展开一组且不显示相别。' +
-        '参数列依次为标称值、实测值、计算值，每个参数单独一列，同类参数的先后跟随样品数据里各页签的顺序。整张表都不适用的标称值不出列，部分试样不适用时显示 /，取值相同的标称值按样品或线芯合并。多次测量用 | 分隔，设为不显示的参数不出列，勾选显示的预设值放在表上方。计算值和结论按绑定层级合并单元格，整项结果判定放在子项表下方。<br>' +
+        '参数列依次为标称值、实测值、计算值，每个参数单独一列，同类参数的先后跟随样品数据里各页签的顺序。整张表都不适用的标称值不出列，部分试样不适用时显示 /，取值相同的标称值按样品或线芯合并。多次测量用 | 分隔，设为不显示的参数不出列，勾选显示的预设值放在表上方。计算值和结论按绑定层级合并单元格。<br>' +
         '<strong>交互逻辑：</strong>' + (edit ? '直接在格内录入或点编辑，计算值、标称值和结论即时重算；录入不全时状态为检测中。' : '审核页只读，数值与试验检测页一致。') +
         '点「判定规则」查看配置的条件和结论，悬停计算列头的问号查看汇总方式或计算公式。<br>' +
         '<strong>同步：</strong>拉取数采系统回传的试验数据。按各试验项「采集配置」的「是否覆盖LIMS参数」决定哪些实测值被覆盖，确认前可预览将更新的值，同步后计算值和结论自动重算。'
