@@ -220,7 +220,7 @@
   /* ── 视图实例 ─────────────────────────────────────────── */
   /**
    * o: { mode:'edit'|'audit', tableClass, groupClass, meta(T), status(T,row,rec), ops(T,row),
-   *      sampleCell(T,row), phaseCell(T,row,d), phaseOps(T,row), hasPhaseOps(T,rows), diff(T), footer(T), onChange() }
+   *      phaseCell(T,row,d), phaseOps(T,row), hasPhaseOps(T,rows), sampleOps(T,row), hasSampleOps(T), diff(T), footer(T), onChange() }
    */
   function create(sess, o) {
     var v = { id: 'ctv' + (++seq), sess: sess, o: o || {}, edit: (o || {}).mode === 'edit' };
@@ -394,6 +394,10 @@
 
     var two = ' rowspan="2"';
     var pOps = !!(o.phaseOps && T.hasPhase && o.hasPhaseOps(T, tb.rows));
+    var sOps = !!(o.sampleOps && o.hasSampleOps(T));
+    var opCols = 1 + (pOps ? 1 : 0) + (sOps ? 1 : 0);
+    /* 操作列分栏时，记下本栏右侧还有几栏，供冻结定位 */
+    function opCls(k) { return 'ctv-op' + (k ? ' ctv-op-k' + k : ''); }
     h += '<div class="ctv-scroll"><table class="ctv-table ' + (o.tableClass || '') + '" data-noms="' +
       N.map(function (P) { return tb.nominal.indexOf(P); }).join(',') + '"><thead><tr>' +
       '<th' + two + '>样品编号</th><th' + two + '>试样编号</th>' + (T.hasPhase ? '<th' + two + '>相别</th>' : '') + (seg ? '<th' + two + '>样段</th>' : '') +
@@ -402,7 +406,7 @@
       (C.length ? '<th class="ctv-g-c" colspan="' + C.length + '"><span data-annotate="cable-calc">计算值</span></th>' : '') +
       '<th class="ctv-g-j ctv-pin-j">结果判定' + (hasJ ? '<span class="ctv-hsym">（' + esc(tb.judge.method || '系统判定') + '）</span>' : '') + '</th>' +
       '<th class="ctv-pin-s"' + two + '>状态</th>' +
-      (pOps ? '<th class="ctv-pin-o" colspan="2">操作</th>' : '<th class="ctv-op"' + two + '>操作</th>') + '</tr><tr>' +
+      (opCols > 1 ? '<th class="ctv-pin-o" colspan="' + opCols + '">操作</th>' : '<th class="ctv-op"' + two + '>操作</th>') + '</tr><tr>' +
       N.map(function (P) { return '<th class="ctv-g-n">' + headLabel(P, sess.calcInfo(P) ? calcIcon(v, T, P) : '') + '</th>'; }).join('') +
       M.map(function (P) {
         return '<th class="ctv-g-m">' + headLabel(P) +
@@ -412,7 +416,9 @@
         return '<th class="ctv-g-c">' + headLabel(P, calcIcon(v, T, P)) + '</th>';
       }).join('') +
       '<th class="ctv-pin-j">' + esc(judgeCol(tb)) + (hasJ ? '<div>' + ruleLink(v, T, tb.judgeKey, tb.judge) + '</div>' : '') + '</th>' +
-      (pOps ? '<th class="ctv-op">本行</th><th class="ctv-op ctv-op-p">整相</th>' : '') + '</tr></thead><tbody>';
+      (opCols > 1 ? '<th class="' + opCls(opCols - 1) + '">本行</th>' : '') +
+      (pOps ? '<th class="' + opCls(sOps ? 1 : 0) + ' ctv-op-p">整相</th>' : '') +
+      (sOps ? '<th class="ctv-op ctv-op-s">整样</th>' : '') + '</tr></thead><tbody>';
 
     var sS = spans(tb.rows, function (r) { return r.si; });
     var sP = spans(tb.rows, function (r) { return sess.scopeOf('core', r); });
@@ -425,7 +431,7 @@
       var rec = returnOf(recs, row), hit = v.edit && !!rec;
       h += '<tr data-specimen="' + esc(row.specimen) + '" data-sample-no="' + esc(row.sampleNo) + '" data-phase="' + esc(row.phase) + '"' +
         (hit ? ' class="ret-row" data-annotate="ret-row"' : '') + '>';
-      if (sS[i]) h += '<td class="ctv-fixed"' + rs(sS[i]) + '>' + (o.sampleCell ? o.sampleCell(T, row) : esc(row.sampleNo)) + '</td>';
+      if (sS[i]) h += '<td class="ctv-fixed"' + rs(sS[i]) + '>' + esc(row.sampleNo) + '</td>';
       h += '<td class="ctv-spec-no">' + esc(row.specimen) + '</td>';
       if (T.hasPhase && sP[i]) {
         var ring = ringOf(recs, row);
@@ -460,8 +466,9 @@
         : hit ? statusTag('已退回', global.ReturnUI ? ReturnUI.warnIcon(rec.reason, rec) : '')
           : statusTag(sess.rowDone(row) ? '已完成' : '检测中');
       h += '<td class="ctv-st ctv-pin-s">' + st + '</td>';
-      h += '<td class="ctv-op">' + (o.ops ? o.ops(T, row) : editOps(v, T, row)) + '</td>' +
-        (pOps && sP[i] ? '<td class="ctv-op ctv-op-p"' + rs(sP[i]) + '>' + o.phaseOps(T, row) + '</td>' : '') + '</tr>';
+      h += '<td class="' + opCls(opCols - 1) + '">' + (o.ops ? o.ops(T, row) : editOps(v, T, row)) + '</td>' +
+        (pOps && sP[i] ? '<td class="' + opCls(sOps ? 1 : 0) + ' ctv-op-p"' + rs(sP[i]) + '>' + o.phaseOps(T, row) + '</td>' : '') +
+        (sOps && sS[i] ? '<td class="ctv-op ctv-op-s"' + rs(sS[i]) + '>' + o.sampleOps(T, row) + '</td>' : '') + '</tr>';
     });
     return h + '</tbody></table></div></div>';
   }
@@ -480,12 +487,15 @@
   /* 右侧结论、状态、操作三列冻结，按实际列宽定位 */
   function pin(scope) {
     Array.prototype.forEach.call((scope || doc).querySelectorAll('.ctv-root table.ctv-table'), function (t) {
-      var o = t.querySelector('th.ctv-op'), s = t.querySelector('th.ctv-pin-s'), p = t.querySelector('th.ctv-op-p');
-      if (!o || !s || !o.offsetWidth) return;
-      var pw = p ? p.offsetWidth : 0, ow = o.offsetWidth + pw;
-      t.style.setProperty('--off-o', pw + 'px');
+      var os = t.querySelectorAll('th.ctv-op'), s = t.querySelector('th.ctv-pin-s');
+      if (!os.length || !s || !os[0].offsetWidth) return;
+      var ow = 0;
+      for (var k = 0; k < os.length; k++) {
+        if (k) t.style.setProperty('--off-o' + k, ow + 'px');
+        ow += os[os.length - 1 - k].getBoundingClientRect().width;
+      }
       t.style.setProperty('--off-s', ow + 'px');
-      t.style.setProperty('--off-j', (ow + s.offsetWidth) + 'px');
+      t.style.setProperty('--off-j', (ow + s.getBoundingClientRect().width) + 'px');
     });
   }
   function pinSoon() { setTimeout(function () { pin(); }, 0); }

@@ -72,16 +72,19 @@
     });
   }
 
+  /** 本试验项有多个样品，且同一样品有多行时才出整样按钮（rows 传整个试验项的行，含子项表） */
   function showSampleActions(groupRows) {
     var seen = [];
     var list = Array.isArray(groupRows) ? groupRows : [];
+    var multi = false;
     var i;
     var n;
     for (i = 0; i < list.length; i++) {
       n = list[i] && list[i].sampleNo;
       if (seen.indexOf(n) === -1) seen.push(n);
+      else multi = true;
     }
-    return seen.length > 1;
+    return seen.length > 1 && multi;
   }
 
   /** 传入本表的行时，同一样品同一相有多行才出整相按钮 */

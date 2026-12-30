@@ -49,6 +49,7 @@ assert.deepEqual(S.expandRows(rows, { scope: 'phase', sampleNo: 'SB', phase: '�
 assert.equal(S.showSampleActions(rows), true);
 assert.equal(S.showSampleActions(rows.filter(r => r.sampleNo === 'SA')), false);
 assert.equal(S.showSampleActions([]), false);
+assert.equal(S.showSampleActions([rows[0], rows[2]]), false);
 assert.equal(S.showPhaseActions(['试样编号', '相别', '结论']), true);
 assert.equal(S.showPhaseActions(['试样编号', '结论']), false);
 assert.equal(S.showPhaseActions(['相别'], rows), true);

@@ -262,6 +262,25 @@ assert.equal(diff.strip.conclusions[0].after, '不合格');
   assert.doesNotMatch(V.create(s5, { mode: 'edit' }).html(), /ctv-op-p/);
 }
 
+// 审核页整样按钮在操作列最右侧，每个样品一组；单样品或一样品一行时不出
+{
+  const hooks = { mode: 'audit', ops: () => 'row', phaseOps: () => 'P', sampleOps: (T, r) => 'S' + r.sampleNo,
+    hasPhaseOps: (T, rows) => ctx.AuditReturnScope.showPhaseActions(['相别'], rows),
+    hasSampleOps: T => ctx.AuditReturnScope.showSampleActions(T.rows) };
+  const s5 = make('YJV', '95', 2), h = V.create(s5, hooks).html();
+  const grp = k => h.split(`data-test="${k}"`)[1].split('</section>')[0];
+  assert.match(grp('lhjx_insul'), /colspan="3">操作<.*ctv-op-k2">本行<.*ctv-op-k1 ctv-op-p">整相<.*ctv-op-s">整样</);
+  assert.equal((grp('lhjx_insul').match(/<td class="ctv-op ctv-op-s" rowspan="15"/g) || []).length, 2);
+  assert.match(grp('dcdz'), /colspan="2">操作<.*ctv-op-k1">本行<.*整样</);
+  assert.doesNotMatch(h, /<td class="ctv-fixed"[^>]*>S/);
+  s5.tests.forEach(T => {
+    const n = (grp(T.key).match(/<td class="ctv-op ctv-op-s"/g) || []).length;
+    assert.equal(n, T.rows.length > 2 ? 2 * T.tables.length : 0, T.key);
+  });
+  assert.doesNotMatch(V.create(make('YJV', '95', 1), hooks).html(), /ctv-op-s/);
+  assert.doesNotMatch(V.create(s5, { mode: 'edit' }).html(), /ctv-op-s/);
+}
+
 // 采集配置计算顺序：标称值在前、序号连续、同类跟随页签顺序、依赖在前
 {
   const sample = ctx.SampleDataStore.getSample('cu6-3c');
