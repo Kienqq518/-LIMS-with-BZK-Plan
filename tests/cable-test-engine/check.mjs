@@ -162,6 +162,21 @@ assert.equal(diff.strip.conclusions[0].after, '不合格');
   assert.equal(stat.sources.length, 2);
   assert.match(fx.formula, /R₂₀ = /);
   assert.ok(fx.vars.some(x => x[1] === '平均值'));
+
+  // 公式型标称值列头带公式说明，其他标称值没有
+  const J3 = test(s4, 'jgcc3a'), nf = s4.calcInfo(param(J3, '外护套标称厚度'));
+  assert.equal(nf.type, 'expr');
+  assert.match(nf.formula, /t_os = 0\.035/);
+  assert.equal(nf.source, '外护套标称厚度（F-007）');
+  assert.equal(nf.vars[0][0], 'D_os');
+  assert.match(nf.round, /保留 1 位小数（含条件修约）/);
+  assert.equal(nf.bind, '');
+  assert.ok(s4.calcInfo(param(J3, '金属屏蔽标称截面积')).vars.some(x => /金属屏蔽）$/.test(x[1])));
+  assert.equal(s4.calcInfo(test(s4, 'lhjx_insul').tables[0].nominal[0]), null);
+  assert.ok(noms(sub(html, 'jgcc3a')).every(x => x.includes('data-ctv-tip')));
+  assert.ok(noms(mechHtml).every(x => !x.includes('data-ctv-tip')));
+  const s5n = make('YJV22', '240');
+  assert.ok(s5n.calcInfo(param(test(s5n, 'jgcc3b'), '外护套标称厚度')).vars.length);
 }
 
 // 表内实测值不放输入框，下拉参数保留；不展示技术要求

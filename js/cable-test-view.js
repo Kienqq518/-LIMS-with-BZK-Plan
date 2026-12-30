@@ -395,7 +395,7 @@
       '<th class="ctv-g-j ctv-pin-j">结果判定' + (hasJ ? '<span class="ctv-hsym">（' + esc(tb.judge.method || '系统判定') + '）</span>' : '') + '</th>' +
       '<th class="ctv-pin-s"' + two + '>状态</th>' +
       (pOps ? '<th class="ctv-pin-o" colspan="2">操作</th>' : '<th class="ctv-op"' + two + '>操作</th>') + '</tr><tr>' +
-      N.map(function (P) { return '<th class="ctv-g-n">' + headLabel(P) + '</th>'; }).join('') +
+      N.map(function (P) { return '<th class="ctv-g-n">' + headLabel(P, sess.calcInfo(P) ? calcIcon(v, T, P) : '') + '</th>'; }).join('') +
       M.map(function (P) {
         return '<th class="ctv-g-m">' + headLabel(P) +
           (P.times > 1 ? '<span class="ctv-times">测 ' + P.times + ' 次</span>' : '') + '</th>';
@@ -690,7 +690,7 @@
       });
   }
 
-  /* ── 计算列头悬停说明 ─────────────────────────────────── */
+  /* ── 计算列 / 公式型标称值列头悬停说明 ─────────────────── */
   var tipEl = null, tipIcon = null, tipAt = null;
   function calcTipHtml(P, d) {
     function line(k, val) { return val ? '<span class="ctv-tip-k">' + k + '</span><span>' + esc(val) + '</span>' : ''; }
@@ -709,9 +709,16 @@
   function hideTip() { if (tipEl) tipEl.hidden = true; tipIcon = null; }
   function placeTip() {
     var r = tipIcon.getBoundingClientRect(), w = tipEl.offsetWidth, h = tipEl.offsetHeight;
-    var left = Math.max(8, Math.min(global.innerWidth - w - 8, r.left + r.width / 2 - w / 2));
-    var top = r.top - h - 8;
-    if (top < 8) top = r.bottom + 8;
+    var x = r.left + r.width / 2, y1 = r.top, y2 = r.bottom, vw = global.innerWidth;
+    /* 批注画布带缩放，fixed 定位以画布为原点，需换算回画布坐标 */
+    var cv = tipEl.parentNode && tipEl.parentNode.id === 'pa-canvas' ? tipEl.parentNode : null;
+    if (cv && cv.offsetWidth) {
+      var b = cv.getBoundingClientRect(), k = b.width / cv.offsetWidth || 1;
+      x = (x - b.left) / k; y1 = (y1 - b.top) / k; y2 = (y2 - b.top) / k; vw = cv.offsetWidth;
+    }
+    var left = Math.max(8, Math.min(vw - w - 8, x - w / 2));
+    var top = y1 - h - 8;
+    if (top < 8) top = y2 + 8;
     tipEl.style.left = Math.round(left) + 'px';
     tipEl.style.top = Math.round(top) + 'px';
   }
@@ -731,9 +738,11 @@
       tipEl = doc.createElement('div');
       tipEl.className = 'ctv-tip';
       tipEl.setAttribute('role', 'tooltip');
-      doc.body.appendChild(tipEl);
+      (doc.getElementById('pa-canvas') || doc.body).appendChild(tipEl);
     }
-    tipEl.innerHTML = calcTipHtml(P, c.v.sess.calcInfo(P));
+    var info = c.v.sess.calcInfo(P);
+    if (!info) return;
+    tipEl.innerHTML = calcTipHtml(P, info);
     tipEl.hidden = false;
     tipIcon = icon;
     placeTip();
@@ -827,7 +836,7 @@
         '<strong>展示规则：</strong>规格列取规格参数，样品名称按产品标记规则生成；只展示启用的试验项，每个试验子项一张表。按芯检测展开红黄绿 × 试样数量，整缆只展开一组且不显示相别。' +
         '参数列依次为标称值、实测值、计算值，每个参数单独一列，同类参数的先后跟随样品数据里各页签的顺序。整张表都不适用的标称值不出列，部分试样不适用时显示 /，取值相同的标称值按样品或线芯合并。多次测量用 | 分隔，设为不显示的参数不出列，勾选显示的预设值放在表上方。计算值和结论按绑定层级合并单元格。<br>' +
         '<strong>交互逻辑：</strong>' + (edit ? '表内实测值以文本展示，点编辑在弹窗中录入，下拉参数可直接在格内选择；保存后计算值、标称值和结论即时重算；录入不全时状态为检测中。' : '审核页只读，数值与试验检测页一致。') +
-        '点「判定规则」查看配置的条件和结论，悬停计算列头的问号查看汇总方式或计算公式。<br>' +
+        '点「判定规则」查看配置的条件和结论，悬停计算列头的问号查看汇总方式或计算公式；公式型标称值的列头同样显示问号，悬停查看计算公式、符号对应的参数、公式来源和修约，其他类型的标称值不显示问号。<br>' +
         '<strong>同步：</strong>拉取数采系统回传的试验数据。按各试验项「采集配置」的「是否覆盖LIMS参数」决定哪些实测值被覆盖，确认前可预览将更新的值，同步后计算值和结论自动重算。'
     };
   }

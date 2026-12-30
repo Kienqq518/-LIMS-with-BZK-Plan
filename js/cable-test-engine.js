@@ -1128,13 +1128,16 @@
       if (ref.spec) return ref.spec.label;
       return ref.P ? ref.P.name : fallback;
     }
-    /** 计算列头悬停说明：汇总方式或计算公式 */
+    /** 列头悬停说明：计算值的汇总方式或计算公式，公式型标称值的计算公式；其余标称值返回 null */
     function calcInfo(P) {
-      var c = P.cfg, info = { type: c.calcType === '算术表达式型' ? 'expr' : 'stat', bind: c.bind || '', round: '' };
-      var rc = c.round && (c.round.base || c.round);
+      var c = P.cfg, nom = P.kind === 'nominal';
+      if (nom && (c.type !== '公式' || !c.v || (!str(c.v.formula).trim() && !(c.v.formulaRef && c.v.formulaRef.formulaId)))) return null;
+      var round = nom ? c.v.round : c.round;
+      var info = { type: nom || c.calcType === '算术表达式型' ? 'expr' : 'stat', bind: nom ? '' : c.bind || '', round: '' };
+      var rc = round && (round.base || round);
       if (rc && rc.mode) {
         info.round = rc.mode + (rc.mode === '指定间隔修约' ? ' ' + rc.interval : rc.mode === '直接取值' ? ' ' + rc.direct : rc.digits != null && rc.digits !== '' ? '，保留 ' + rc.digits + ' 位小数' : '');
-        if (c.round.condOn) info.round += '（含条件修约）';
+        if (round.condOn) info.round += '（含条件修约）';
       }
       if (info.type === 'stat') {
         var stt = c.stat || {};
@@ -1142,7 +1145,7 @@
         info.sources = ((stt.sources && stt.sources.length) ? stt.sources : str(stt.source).split('、').filter(Boolean)).slice();
         return info;
       }
-      var ex = c.expr || {}, f = str(ex.formula).trim(), ref = ex.formulaRef || null;
+      var ex = (nom ? c.v : c.expr) || {}, f = str(ex.formula).trim(), ref = ex.formulaRef || null;
       var tag = /^\[(F-\d+)\s*v(\d+)\]\s*([^：:]*)[：:]?\s*/i.exec(f);
       var fid = (ref && ref.formulaId) || (tag && tag[1]);
       var item = fid ? formulaOf(fid) : null;
@@ -1154,7 +1157,7 @@
       if (body && !/[=＝]/.test(body)) body = (P.symbol || P.name) + ' = ' + body;
       info.formula = body;
       info.source = fid ? ((item && item.formula.name) || (ref && ref.formulaName) || (tag && tag[3]) || fid) + '（' + fid + '）' : '';
-      info.perMeasure = /实测/.test(ex.binding || '');
+      info.perMeasure = !nom && /实测/.test(ex.binding || '');
       info.vars = [];
       var comp = compile(P, ex);
       info.err = comp.err || '';
