@@ -391,7 +391,7 @@
       '<th' + two + '>样品编号</th><th' + two + '>试样编号</th>' + (T.hasPhase ? '<th' + two + '>相别</th>' : '') + (seg ? '<th' + two + '>样段</th>' : '') +
       (N.length ? '<th class="ctv-g-n" colspan="' + N.length + '">标称值</th>' : '') +
       (M.length ? '<th class="ctv-g-m" colspan="' + M.length + '">实测值</th>' : '') +
-      (C.length ? '<th class="ctv-g-c" colspan="' + C.length + '">计算值</th>' : '') +
+      (C.length ? '<th class="ctv-g-c" colspan="' + C.length + '"><span data-annotate="cable-calc">计算值</span></th>' : '') +
       '<th class="ctv-g-j ctv-pin-j">结果判定' + (hasJ ? '<span class="ctv-hsym">（' + esc(tb.judge.method || '系统判定') + '）</span>' : '') + '</th>' +
       '<th class="ctv-pin-s"' + two + '>状态</th>' +
       (pOps ? '<th class="ctv-pin-o" colspan="2">操作</th>' : '<th class="ctv-op"' + two + '>操作</th>') + '</tr><tr>' +
@@ -821,7 +821,7 @@
       title: '电缆试验项按样品数据配置生成', wide: true, tag: tag,
       content: '<strong>需求逻辑：</strong>电缆样品的试验检测、组内审核、数据审核共用「样品数据」里该型号的试验项配置，配置改完刷新本页即生效。<br>' +
         '<strong>展示规则：</strong>规格列取规格参数，样品名称按产品标记规则生成；只展示启用的试验项，每个试验子项一张表。按芯检测展开红黄绿 × 试样数量，整缆只展开一组且不显示相别。' +
-        '参数列依次为标称值、实测值、计算值，每个参数单独一列，同类参数的先后跟随样品数据里各页签的顺序。整张表都不适用的标称值不出列，部分试样不适用时显示 /，取值相同的标称值按样品或线芯合并。多次测量用 | 分隔，设为不显示的参数不出列，只有开启「试验检测显示」的预设值才放在表上方。计算值和结论按绑定层级合并单元格。<br>' +
+        '参数列依次为标称值、实测值、计算值，每个参数单独一列，同类参数的先后跟随样品数据里各页签的顺序。整张表都不适用的标称值不出列，部分试样不适用时显示 /，取值相同的标称值按样品或线芯合并。多次测量用 | 分隔，显示条件为「不显示」的参数不出列，只有开启「试验检测显示」的预设值才放在表上方。计算值和结论按绑定层级合并单元格。<br>' +
         '<strong>交互逻辑：</strong>' + (edit ? '表内实测值（含下拉类型）只以文本展示，点编辑在弹窗中录入或选择；保存后计算值、标称值和结论即时重算；录入不全时状态为检测中。' : '审核页只读，数值与试验检测页一致。') +
         '点「判定规则」查看配置的条件和结论，悬停计算列头的问号查看汇总方式或计算公式；公式型标称值的列头同样显示问号，悬停查看计算公式、符号对应的参数、公式来源和修约，其他类型的标称值不显示问号。<br>' +
         '<strong>同步：</strong>拉取数采系统回传的试验数据。按各试验项「采集配置」的「是否覆盖LIMS参数」决定哪些实测值被覆盖，确认前可预览将更新的值，同步后计算值和结论自动重算。'
@@ -838,8 +838,23 @@
     };
   }
 
+  function calcVisAnnotation(tag) {
+    var edit = tag === '试验检测';
+    return {
+      id: 'cable-calc-visibility', selector: '[data-annotate="cable-calc"]', position: 'right', dynamic: true,
+      title: '计算值 · 按显示条件展示', wide: true, tag: tag,
+      content: '<strong>需求逻辑：</strong>试验表中的「计算值」列由样品数据 › 试验项 › 试验参数 › 计算参数里的<strong>「显示条件」</strong>控制。<strong>配置为「不显示」的计算参数在这里不展示</strong>。<br>' +
+        '<strong>展示规则：</strong>' +
+        '· <b>始终显示</b>：单独占一列，展示计算结果。<br>' +
+        '· <b>按条件显示</b>：逐行判断配置的下拉实测值是否满足条件，实测值为空时按它的默认值判断。满足时正常计算展示；不满足时该列保留，单元格置灰显示 /，这一格不计算、不参与判定，引用它的公式结果同样显示 /。<br>' +
+        '· <b>不显示</b>：<strong>整列不出现</strong>' + (edit ? '，编辑弹窗的「计算与判定」区也不展示' : '') + '。该参数仍在后台照常计算，引用它的公式和判定规则不受影响。<br>' +
+        '一张表的计算参数全部为「不显示」时，整个「计算值」分组不出现。试验检测、组内审核、数据审核三处规则一致。<br>' +
+        '<strong>交互逻辑：</strong>计算值只读。' + (edit ? '在编辑弹窗中修改作为条件的下拉实测值后，相关计算值随之在结果和 / 之间切换。' : '') + '在样品数据中修改显示条件后，重新打开或刷新本页生效。'
+    };
+  }
+
   global.CableTestView = {
     create: create, headHtml: headHtml, detectSamples: detectSamples, snapshot: snapshot, diff: diff,
-    stageDemo: stageDemo, demoTest: demoTest, returnsOf: returnsOf, detectTime: detectTime, pin: pin, annotation: annotation, presetAnnotation: presetAnnotation
+    stageDemo: stageDemo, demoTest: demoTest, returnsOf: returnsOf, detectTime: detectTime, pin: pin, annotation: annotation, presetAnnotation: presetAnnotation, calcVisAnnotation: calcVisAnnotation
   };
 })(window);

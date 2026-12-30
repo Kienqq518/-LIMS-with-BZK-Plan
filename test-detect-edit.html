@@ -1583,7 +1583,7 @@
     }
 
     PrototypeAnnotation.init({
-      annotations: (cableSamples.length ? [CableTestView.annotation('试验检测'), CableTestView.presetAnnotation('试验检测')] : []).concat([
+      annotations: (cableSamples.length ? [CableTestView.annotation('试验检测'), CableTestView.presetAnnotation('试验检测'), CableTestView.calcVisAnnotation('试验检测')] : []).concat([
         {
           id: 'detect-warn-tip',
           selector: '.ret-warn-wrap',

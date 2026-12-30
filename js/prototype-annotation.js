@@ -309,16 +309,25 @@
     });
     if (!missing) return false;
     return config.annotations.some(function (item) {
-      return !item._target && !!document.querySelector(item.selector);
+      return !item._target && !!findTarget(item);
     });
   }
 
   // dynamic 批注的锚点会被页面反复重绘（抽屉切 Tab、表格刷新）：锚点换了就改挂，出现或消失时重建
+  // selector 为数组时按先后顺序取第一个命中的
+  function findTarget(item) {
+    if (!Array.isArray(item.selector)) return document.querySelector(item.selector);
+    for (var i = 0; i < item.selector.length; i++) {
+      var el = document.querySelector(item.selector[i]);
+      if (el) return el;
+    }
+    return null;
+  }
   function syncDynamicTargets() {
     var rebuild = false;
     config.annotations.forEach(function (item) {
       if (!item.dynamic) return;
-      var old = item._target, now = document.querySelector(item.selector);
+      var old = item._target, now = findTarget(item);
       if (old === now || (!old && !now)) return;
       if (old && now) {
         if (old.classList.contains('pa-highlight')) now.classList.add('pa-highlight');
@@ -979,7 +988,7 @@
     var card = document.getElementById('pa-card-' + item.id);
     if (!card || card.classList.contains('pa-dimmed')) return;
 
-    var target = document.querySelector(item.selector);
+    var target = findTarget(item);
     if (target) target.classList.add('pa-highlight');
 
     card.style.visibility = 'hidden';
@@ -1198,7 +1207,7 @@
 
     config.annotations.forEach(function (item, index) {
       var num = index + 1;
-      var target = document.querySelector(item.selector);
+      var target = findTarget(item);
       if (!target) {
         if (item.dynamic) { item._target = item._marker = item._card = item._cardNum = item._entry = item._entryNum = null; item._visible = false; }
         return;
@@ -1309,7 +1318,7 @@
           if (window._paDynRaf) return;
           window._paDynRaf = window.requestAnimationFrame(function () {
             window._paDynRaf = 0;
-            var moved = config.annotations.some(function (a) { return a.dynamic && (a._target || null) !== document.querySelector(a.selector); });
+            var moved = config.annotations.some(function (a) { return a.dynamic && (a._target || null) !== findTarget(a); });
             if (moved) applyFocusScope();
           });
         });

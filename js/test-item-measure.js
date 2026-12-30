@@ -644,8 +644,10 @@
     var hasSub = !!g.sub;
     // 默认全部收起（图13 初始态），点标题展开；无子项时始终展开
     var open = !hasSub || M.openSubs[gi] === true;
+    /* 子项全部收起时，计算参数显示条件的批注先挂在第一个子项标题上 */
+    var fold = kind === 'c' && hasSub && gi === 0 && !groups(kind).some(function (x, i) { return M.openSubs[i] === true; });
     var head = '<div class="ms-panel-h" onclick="TIDM.toggle(' + gi + ')">' +
-      (hasSub ? '<span class="ms-lab">试验子项：</span><b>' + esc(g.sub) + '</b>' : '') +
+      (hasSub ? '<span class="ms-lab">试验子项：</span><b' + (fold ? ' data-annotate="calc-visibility"' : '') + '>' + esc(g.sub) + '</b>' : '') +
       '<i class="fa fa-angle-' + (open ? 'down' : 'right') + ' ms-caret"></i></div>';
     if (!open) return '<div class="ms-panel">' + head + '</div>';
     return '<div class="ms-panel">' + head + '<div class="ms-panel-b">' + table(kind, g, gi) +
@@ -660,6 +662,7 @@
     var th = cols.map(function (c) {
       if (c === 'h') return '<th class="ms-h"></th>';
       if (c === 'op') return '<th class="ms-op">操作<span class="op-add" onclick="TIDM.addRow(\'' + kind + '\',' + gi + ')">＋</span></th>';
+      if (kind === 'c' && c === '显示条件') return '<th><span data-annotate="calc-visibility">' + c + '</span></th>';
       return '<th>' + (c.charAt(0) === '*' ? '<span class="req">*</span> ' + c.slice(1) : c) + '</th>';
     }).join('');
     var body = g.params.length ? g.params.map(function (p, pi) { return row(kind, g, gi, p, pi); }).join('')
@@ -813,7 +816,7 @@
       condRow +
       '</div>' +
       '<p style="margin:10px 0 0;font-size:12px;color:#64748b;line-height:1.6">首版仅支持本试验项内「下拉选项」实测值作为自变量。' + tip + '</p>';
-    U.modalShell('编辑显示条件', inner, 'TIDM.visOk()', '确 定', 0, 'pm-narrow pm-vis-modal');
+    U.modalShell('编辑显示条件', inner, 'TIDM.visOk()', '确 定', 0, 'pm-narrow pm-vis-modal' + (isCalc ? ' pm-vis-calc' : ''));
   }
   M.visSet = function (k, v) {
     var d = M._vis.draft;

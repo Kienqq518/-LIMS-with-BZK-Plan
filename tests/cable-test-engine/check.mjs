@@ -208,6 +208,33 @@ assert.equal(diff.strip.conclusions[0].after, '不合格');
   assert.match(V.presetAnnotation('试验检测').content, /试验检测显示/);
 }
 
+// 显示条件为「不显示」的计算参数不出列，但仍参与后续计算
+{
+  const s9 = make('YJV', '95'), T9 = test(s9, 'jgcc3a'), tb9 = T9.tables[0];
+  const grp = mode => V.create(s9, { mode }).html().split('data-test="jgcc3a"')[1].split('</section>')[0];
+  const dc = param(T9, '绝缘线芯假设直径'), df = param(T9, '缆芯假设直径');
+  const before = s9.cell(df, tb9.rows[0]).text;
+  dc.hidden = true;
+  for (const mode of ['edit', 'audit']) {
+    const g9 = grp(mode);
+    assert.ok(!g9.includes('data-col="绝缘线芯假设直径"'));
+    assert.ok(g9.includes('data-col="缆芯假设直径"'));
+    assert.match(g9, new RegExp(`colspan="${tb9.computed.length - 1}"><span data-annotate="cable-calc">计算值`));
+  }
+  assert.equal(s9.cell(df, tb9.rows[0]).text, before);
+  tb9.computed.forEach(p => { p.hidden = true; });
+  assert.doesNotMatch(grp('edit'), /ctv-g-c/);
+  assert.match(V.calcVisAnnotation('试验检测').content, /不显示/);
+
+  const s10 = make('YJV', '95'), D10 = test(s10, 'dcdz'), src = D10.tables[0].measured.find(p => p.cfg.type === '下拉选项');
+  const avg10 = param(D10, '平均值'), r10 = D10.rows[0], cur = s10.input(src, r10);
+  avg10.cfg.visibility = 'when';
+  avg10.cfg.when = { source: src.name, op: '不符合', values: [cur] };
+  s10.setInput(src, r10, cur);
+  assert.ok(s10.cell(avg10, r10).muted);
+  assert.ok(s10.cell(param(D10, '20℃导体直流电阻'), r10).muted);
+}
+
 // 子项表下方不展示整项结果判定
 {
   const s6 = make('YJV22', '240');
