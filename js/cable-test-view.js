@@ -289,7 +289,6 @@
       '<div class="' + (v.edit ? 'group-meta' : 'group-tester') + '" data-ctv-meta>' + groupMeta(v, T) + '</div></div>';
     if (d && global.ReturnUI) h += ReturnUI.diffStripHtml(d.strip) || '';
     h += '<div class="ctv-body">';
-    if (T.cfg.req) h += '<div class="ctv-req"><em>技术要求：</em>' + esc(T.cfg.req) + '</div>';
     T.tables.forEach(function (tb) { h += tableHtml(v, T, tb, recs, d); });
     h += '</div>';
     if (v.o.footer) h += v.o.footer(T);
@@ -343,17 +342,16 @@
     return spans(tb.rows, function (r) { return sess.scopeOf(level, r); });
   }
 
-  function inputHtml(P, val, extra, cls) {
+  function inputHtml(P, val, extra) {
     var t = typeOf(P), a = ' aria-label="' + esc(plainLabel(P)) + '" ' + extra;
     if (t === '下拉选项') {
       var opts = (P.cfg.options || []).slice();
       if (val && opts.indexOf(val) < 0) opts.push(val);
-      return '<select class="ctv-in ctv-sel ' + (cls || '') + '"' + a + '>' + (val ? '' : '<option value="">请选择</option>') +
+      return '<select class="ctv-in ctv-sel"' + a + '>' + (val ? '' : '<option value="">请选择</option>') +
         opts.map(function (o) { return '<option' + (o === val ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>';
     }
-    var w = P.times > 1 ? Math.min(250, Math.max(116, P.times * 34 + 14)) : (t === '文字' ? 120 : 68);
     var ph = P.times > 1 ? new Array(P.times + 1).join('1|').slice(0, -1) : '请输入';
-    return '<input type="text" autocomplete="off" class="ctv-in ' + (cls || '') + '" style="--w:' + w + 'px" value="' + esc(val) + '" placeholder="' + ph + '"' +
+    return '<input type="text" autocomplete="off" class="ctv-in" value="' + esc(val) + '" placeholder="' + ph + '"' +
       (t === '数值' ? ' inputmode="decimal"' : '') + (P.times > 1 ? ' title="共 ' + P.times + ' 次测量，用 | 分隔"' : '') + a + ' />';
   }
   function checkInput(P, val) {
@@ -399,7 +397,7 @@
       (pOps ? '<th class="ctv-pin-o" colspan="2">操作</th>' : '<th class="ctv-op"' + two + '>操作</th>') + '</tr><tr>' +
       N.map(function (P) { return '<th class="ctv-g-n">' + headLabel(P) + '</th>'; }).join('') +
       M.map(function (P) {
-        return '<th class="ctv-g-m">' + (v.edit && P.cfg.required !== false ? '<i class="ctv-star">*</i>' : '') + headLabel(P) +
+        return '<th class="ctv-g-m">' + headLabel(P) +
           (P.times > 1 ? '<span class="ctv-times">测 ' + P.times + ' 次</span>' : '') + '</th>';
       }).join('') +
       C.map(function (P) {
@@ -434,14 +432,15 @@
       });
       M.forEach(function (P) {
         var c = sess.cell(P, row), pi = tb.measured.indexOf(P);
-        if (v.edit && !c.muted) {
-          var raw = sess.input(P, row), chk = checkInput(P, raw);
-          h += '<td class="ctv-m" data-in="' + pi + '">' + inputHtml(P, raw, 'data-ctv-in="' + pi + '"' + attrs(v, T, row),
-            chk.err ? 'is-err' : chk.short ? 'is-short' : '') + '</td>';
+        /* 表内只有下拉参数可直接选，其余实测值在编辑弹窗录入 */
+        if (v.edit && !c.muted && typeOf(P) === '下拉选项') {
+          h += '<td class="ctv-m" data-in="' + pi + '">' + inputHtml(P, sess.input(P, row), 'data-ctv-in="' + pi + '"' + attrs(v, T, row)) + '</td>';
           return;
         }
-        var f = diffOf(v, d, P.id, P.level, row), da = diffAttrs(f);
-        h += '<td class="ctv-m ' + da.cls + '" data-col="' + esc(P.name) + '"' + da.attr + '>' + (f ? ReturnUI.diffCellHtml(f) : valueHtml(c)) + '</td>';
+        var f = diffOf(v, d, P.id, P.level, row), da = diffAttrs(f), shown = f ? ReturnUI.diffCellHtml(f) : valueHtml(c);
+        var short = v.edit && !c.muted && c.v != null ? checkInput(P, sess.input(P, row)).short : '';
+        if (short) shown = '<span class="ctv-short" title="' + esc(short) + '">' + shown + '</span>';
+        h += '<td class="ctv-m ' + da.cls + '" data-col="' + esc(P.name) + '"' + da.attr + '>' + shown + '</td>';
       });
       C.forEach(function (P, k) {
         if (!sC[k][i]) return;
@@ -527,8 +526,7 @@
             var ntd = ntr.cells[ci];
             if (td.hasAttribute('data-in')) {
               var x = td.firstChild, y = ntd.firstChild;
-              x.className = y.className;
-              if (x !== act && x.value !== y.value) x.value = y.value;
+              if (x.value !== y.value) x.value = y.value;
               return;
             }
             if (td.classList.contains('ctv-op') || td.classList.contains('ctv-fixed')) return;
@@ -786,12 +784,9 @@
       var el = e.target;
       if (!el.hasAttribute) return;
       if (el.hasAttribute('data-ctv-in')) {
-        var c = ctxOf(el), P = c.row.table.measured[Number(el.getAttribute('data-ctv-in'))], chk = checkInput(P, el.value);
-        if (!chk.err) el.value = chk.value;
-        c.v.sess.setInput(P, c.row, chk.value);
+        var c = ctxOf(el);
+        c.v.sess.setInput(c.row.table.measured[Number(el.getAttribute('data-ctv-in'))], c.row, el.value);
         commit(c.v);
-        if (chk.err || chk.short) el.title = chk.err || chk.short;
-        else if (P.times > 1) el.title = '共 ' + P.times + ' 次测量，用 | 分隔'; else el.removeAttribute('title');
       } else if (el.hasAttribute('data-ctv-judge')) {
         var k = ctxOf(el);
         k.v.sess.setManual(k.T, el.getAttribute('data-ctv-judge'), k.row, el.value);
@@ -801,7 +796,7 @@
     doc.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') hideTip();
       if (e.key === 'Escape' && modal) { closeModal(); return; }
-      if (e.key === 'Enter' && e.target.matches && e.target.matches('input[data-ctv-in], input[data-ctv-judge]')) e.target.blur();
+      if (e.key === 'Enter' && e.target.matches && e.target.matches('input[data-ctv-judge]')) e.target.blur();
     });
   }
 
@@ -831,7 +826,7 @@
       content: '<strong>需求逻辑：</strong>电缆样品的试验检测、组内审核、数据审核共用「样品数据」里该型号的试验项配置，配置改完刷新本页即生效。<br>' +
         '<strong>展示规则：</strong>规格列取规格参数，样品名称按产品标记规则生成；只展示启用的试验项，每个试验子项一张表。按芯检测展开红黄绿 × 试样数量，整缆只展开一组且不显示相别。' +
         '参数列依次为标称值、实测值、计算值，每个参数单独一列，同类参数的先后跟随样品数据里各页签的顺序。整张表都不适用的标称值不出列，部分试样不适用时显示 /，取值相同的标称值按样品或线芯合并。多次测量用 | 分隔，设为不显示的参数不出列，勾选显示的预设值放在表上方。计算值和结论按绑定层级合并单元格。<br>' +
-        '<strong>交互逻辑：</strong>' + (edit ? '直接在格内录入或点编辑，计算值、标称值和结论即时重算；录入不全时状态为检测中。' : '审核页只读，数值与试验检测页一致。') +
+        '<strong>交互逻辑：</strong>' + (edit ? '表内实测值以文本展示，点编辑在弹窗中录入，下拉参数可直接在格内选择；保存后计算值、标称值和结论即时重算；录入不全时状态为检测中。' : '审核页只读，数值与试验检测页一致。') +
         '点「判定规则」查看配置的条件和结论，悬停计算列头的问号查看汇总方式或计算公式。<br>' +
         '<strong>同步：</strong>拉取数采系统回传的试验数据。按各试验项「采集配置」的「是否覆盖LIMS参数」决定哪些实测值被覆盖，确认前可预览将更新的值，同步后计算值和结论自动重算。'
     };

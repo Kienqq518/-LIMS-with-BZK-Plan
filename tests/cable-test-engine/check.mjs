@@ -164,6 +164,19 @@ assert.equal(diff.strip.conclusions[0].after, '不合格');
   assert.ok(fx.vars.some(x => x[1] === '平均值'));
 }
 
+// 表内实测值不放输入框，下拉参数保留；不展示技术要求
+{
+  const s7 = make('YJV', '95');
+  const h = V.create(s7, { mode: 'edit' }).html();
+  assert.ok(test(s7, 'dcdz').cfg.req);
+  assert.doesNotMatch(h, /<input|技术要求/);
+  assert.match(h, /<select[^>]*data-ctv-in=/);
+  assert.match(h, /<td class="ctv-m " data-col="绝缘各测量点厚度">[\d.]+\|<wbr>/);
+  const M7 = test(s7, 'lhjx_insul').tables[0], P7 = M7.measured.find(p => p.times === 3);
+  s7.setInput(P7, M7.rows[0], '1.0');
+  assert.match(V.create(s7, { mode: 'edit' }).html(), /class="ctv-short" title="还需录入 2 个值"/);
+}
+
 // 子项表下方不展示整项结果判定
 {
   const s6 = make('YJV22', '240');
