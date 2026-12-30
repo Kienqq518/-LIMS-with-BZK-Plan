@@ -257,7 +257,7 @@
       return;
     }
     S.preview = pv;
-    var h = kv('移动到', esc(pv.toText));
+    var h = kv('移动到', pv.toText.split(' / ').map(function (s) { return '<span class="sm-seg">' + esc(s) + '</span>'; }).join(' / '));
     if (pv.stdChanged) {
       var items = [];
       if (pv.markUsesStd) items.push('产品标记引用了标准号，之后新登记的委托按新标准号生成');
@@ -285,9 +285,9 @@
     if (k.models) kept.push(k.models + ' 个型号');
     if (k.tests) kept.push(k.tests + ' 个试验项');
     if (k.judges) kept.push(k.judges + ' 条样品判定');
-    h += kv('随样品保留', kept.join('、') + '<br><span class="sm-hint">试验编码、参数编码及绑定在样品上的模板保持不变</span>');
+    h += kv('随样品保留', kept.join('、') + '<div class="sm-hint">试验编码、参数编码及绑定在样品上的模板保持不变</div>');
     h += kv('排序', '排在目标分类末尾（排序 ' + pv.sort + '）');
-    h += '<div class="sm-hint">已生成的委托、编号和报告保留当时的分类、标准号和产品标记。</div>';
+    h += '<div class="sm-foot-note"><i class="fa fa-info-circle" aria-hidden="true"></i><span>已生成的委托、编号和报告保留当时的分类、标准号和产品标记。</span></div>';
     box.innerHTML = h;
     box.scrollTop = 0;
     $('smAckWrap').hidden = !pv.stdChanged;
