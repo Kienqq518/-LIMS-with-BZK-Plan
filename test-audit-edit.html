@@ -302,11 +302,32 @@
           { sampleNo: 'DLWZ041002', specimen: '041002-02', phase: '红', status: '待审', cells: ['DLWZ041002', '041002-02', '红', '269', '87.0', '87.5', '合格'] }
         ]
       }];
+      groups[0].detectTime = '2026-12-21 08:40';
+      renderDemoSwitch();
       if (isReReview) {
         groups[0].rows[0].cells = ['DLWZ041001', '041001-01', '红', '268', '85.9', '85.9', '不合格'];
         groups[0].rows[1].cells[5] = '85.9';
         groups[0].rows[1].cells[6] = '不合格';
       }
+    }
+
+    /* 原型演示切换：同一张演示单在「首次审核」和「退回后重审」之间来回看 */
+    function renderDemoSwitch() {
+      var head = document.getElementById('sampleTag').parentNode;
+      head.className = 'mb-2 flex flex-wrap items-center gap-3';
+      function link(label, reReview) {
+        var q = new URLSearchParams(location.search);
+        if (reReview) q.set('round', '2'); else q.delete('round');
+        var on = reReview === isReReview;
+        return '<a href="test-audit-edit.html?' + escAttr(q.toString()) + '"' + (on ? ' aria-current="page"' : '') +
+          ' class="px-3 py-1 ' + (on ? 'bg-blue-600 text-white' : 'bg-white text-slate-600 hover:bg-slate-50') + '">' + label + '</a>';
+      }
+      head.insertAdjacentHTML('beforeend',
+        '<div class="ml-auto flex flex-wrap items-center gap-2 text-xs text-slate-500" data-annotate="demo-switch">' +
+        '<span>原型演示：</span>' +
+        '<span class="inline-flex overflow-hidden rounded border border-slate-300">' + link('首次审核', false) + link('退回后重审', true) + '</span>' +
+        '<a href="test-detect-edit.html?code=' + encodeURIComponent(entrustCode) + '" class="ml-2 text-blue-600 hover:underline">查看试验检测页</a>' +
+        '</div>');
     }
 
     function recordFiles() {
@@ -318,7 +339,7 @@
           fileName: entrustCode + '-' + testName + '-原始记录.docx',
           specimenIds: specIds,
           modeKey: 'model-each',
-          createdAt: (rec && rec.detectTime) ? rec.detectTime + ':00' : (g.detectTime || '2026-11-12 15:40:00'),
+          createdAt: (rec && rec.detectTime) ? rec.detectTime + ':00' : (g.detectTime ? g.detectTime + ':00' : '2026-11-12 15:40:00'),
           invalid: false,
           invalidReason: ''
         };
@@ -420,16 +441,9 @@
       return fields[col] != null ? String(fields[col]) : '';
     }
 
+    /* 重审样例的新值是写死的，基线也固定用样例快照，避免在本页试退其他行后对比消失 */
     function demoSnapshot() {
-      if (!(isReReview && entrustCode === 'SC2026/0410')) return [];
-      if (window.ReturnStore && typeof ReturnStore.listByItem === 'function') {
-        var recs = ReturnStore.listByItem(entrustCode, '交联聚乙烯绝缘电缆—拉伸性能', 'DLWZ041001') || [];
-        var i;
-        for (i = 0; i < recs.length; i++) {
-          if (recs[i] && recs[i].snapshot && recs[i].snapshot.length) return recs[i].snapshot;
-        }
-      }
-      return ROUND2_SNAPSHOT;
+      return (isReReview && entrustCode === 'SC2026/0410') ? ROUND2_SNAPSHOT : [];
     }
 
     function persistSample(scope, sampleNo) {
@@ -529,7 +543,15 @@
         var concl = summaryByPhase[pk]['结论'];
         if (concl) byPhase[pk] = concl;
       });
-      return { fields: all, byKey: byKey, byPhase: byPhase, strip: S.buildChangeStrip(all) };
+      var strip = S.buildChangeStrip(all);
+      var seenConcl = {};
+      strip.conclusions = strip.conclusions.filter(function (f) {
+        var k = [specToPhase[f.specimen], f.label, f.before, f.after].join('\0');
+        if (seenConcl[k]) return false;
+        seenConcl[k] = true;
+        return true;
+      });
+      return { fields: all, byKey: byKey, byPhase: byPhase, strip: strip };
     }
 
     function expandHit(groupRows, opts) {
@@ -920,6 +942,29 @@
         '<strong>展示规则：</strong>本页无顶部退回条幅、试验项名称后不打退回标签、试样行不打退回标。<br>' +
         '<strong>交互逻辑：</strong>组内审核只审核当前检测数据；若要把问题打回去，用底栏/名单「退回」退到试验检测。',
         tag: '组内审核'
+      });
+    }
+    if (entrustCode === 'SC2026/0410') {
+      annotations.unshift({
+        id: 'audit-scope',
+        selector: '#groups .test-group',
+        position: 'top-right',
+        title: '自选审核范围',
+        wide: true,
+        content: '<strong>需求逻辑：</strong>审核员在当前表上自己决定通过或退回的范围，不需要预先配置。<br>' +
+        '<strong>展示规则：</strong>行上 ✓ / ✗ 始终显示；本试验项样品数大于 1 时，样品编号格显示整样按钮；有相别列时，相别格显示整相按钮；表底批量审核作用于整个试验项。<br>' +
+        '<strong>交互逻辑：</strong>点行上按钮只影响这一行；整相只影响同一样品的同一相；整样影响该样品在本试验项下的全部行。退回原因必填，试验检测页只给所选范围内的行打退回标。',
+        tag: listTitle
+      }, {
+        id: 'audit-diff',
+        selector: isReReview ? '[data-diff-strip]' : '[data-annotate="demo-switch"]',
+        position: 'bottom',
+        title: '重审新旧值对比',
+        wide: true,
+        content: '<strong>需求逻辑：</strong>检测员改数后重新提审，审核员要分清哪些是人手改的、哪些是跟着算出来的。<br>' +
+        '<strong>展示规则：</strong>实测改动标「改」，公式和中值等连带变化标「算」，都显示旧值 → 新值。表上方「本轮变更」依次列出主动改、被动改和结论变化。结论翻转时，同相各行和相别格同步显示。<br>' +
+        '<strong>交互逻辑：</strong>悬停在变化的格子上可看修改信息或触发重算的字段。页头「原型演示」切换仅用于演示，正式系统在退回后重新提审时自动显示对比。',
+        tag: listTitle
       });
     }
     annotations.push({
