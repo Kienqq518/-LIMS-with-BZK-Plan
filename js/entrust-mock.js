@@ -75,6 +75,7 @@
     'SC2026/0088': ['杭州数蚕智能科技有限公司', '安全绳|1|', '2026-07-03', '', 'admin', '梁倩', '样品发样'],
     'SC2026/0087': ['杭州数蚕智能科技有限公司', '安全带|1|', '2026-10-23', '', 'admin', '梁倩', ''],
     'SC2026/0410': ['杭州数蚕智能科技有限公司', '交联聚乙烯绝缘电缆|2|根', '2026-12-18', '2027-01-08', 'admin', '梁倩', '数据审核'],
+    'SC2026/0430': ['东集西造有限公司', '10kV3芯电力电缆|1|根', '2026-12-24', '2027-01-12', 'admin', '梁倩', '数据审核'],
     'SC2026/0420': ['杭州数蚕智能科技有限公司', '芹菜|1|kg;芹菜|1|kg;芹菜|1|kg;芹菜|1|kg;芹菜|1|kg;芹菜|1|kg;芹菜|1|kg;芹菜|1|kg', '2026-12-23', '', 'admin', '梁倩', '试验检测'],
     'SC2026/0086': ['杭州数蚕智能科技有限公司', '电缆保护管|1|', '2026-06-29', '', 'admin', '梁倩', '试验检测'],
     'SC2026/0085': ['杭州数蚕智能科技有限公司', '绝缘操作杆|1|', '2026-10-20', '', 'admin', '梁倩', ''],
@@ -142,6 +143,11 @@
   /* 页面里已人工写定的字段固化到这里（单一数据源）：
    * customerDate=客户要求完成日期、requireDate=要求检测完成时间、receiveDate=收样时间、
    * taskType/testType/priority/testCategory。没列出的编号走文件末尾的推导规则。 */
+  /* 电缆演示委托固定型号与规格，试验检测 / 审核页按这里取「样品数据」配置 */
+  var CABLE_PICK = {
+    'SC2026/0410': { modelCode: 'YJV', specValues: ['95', '8.7/10'] },
+    'SC2026/0430': { modelCode: 'YJV22', specValues: ['240', '8.7/10'] }
+  };
   var EXACT = {
     'SC2026/0212': { customerDate: '', requireDate: '2026-04-09', receiveDate: '2026-04-07', taskType: '电气（输配电类）', testType: '常规', priority: '常规' },
     'SC2026/0211': { customerDate: '', requireDate: '2026-06-06', receiveDate: '2026-06-04', taskType: '电气（输配电类）', testType: '常规', priority: '加急' },
@@ -201,6 +207,7 @@
       var opts = sp.options || [];
       return opts.length ? opts[(h + i) % opts.length] : '';
     });
+    if (s.specValues && s.specValues.length === specs.length) specValues = s.specValues.slice();
     var cand = meta.spec || [];
     var spec = s.spec || (specs.length ? '' : (cand.length ? cand[h % cand.length] : ''));
     return {
@@ -267,6 +274,7 @@
     if (!(days > 0)) days = 2 + h % 8;
     var ex = EXACT[code];
     var samples = parseSamples(r && r[1], code, h).map(function (s, i) {
+      if (CABLE_PICK[code]) { s.modelCode = CABLE_PICK[code].modelCode; s.specValues = CABLE_PICK[code].specValues; }
       var e = enrichSample(s, code, h, i);
       if (ex && ex.samples && ex.samples[e.name]) {
         Object.keys(ex.samples[e.name]).forEach(function (k) { e[k] = ex.samples[e.name][k]; });

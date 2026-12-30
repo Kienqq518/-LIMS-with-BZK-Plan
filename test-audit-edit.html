@@ -144,6 +144,7 @@
       font-weight: 500;
     }
   </style>
+  <link rel="stylesheet" href="css/cable-test-view.css" />
 </head>
 <body class="bg-slate-100 text-slate-700 pb-20">
 
@@ -207,6 +208,16 @@
   <script src="js/original-record-version.js"></script>
   <script src="js/original-record-ui.js"></script>
   <script src="js/prototype-annotation.js"></script>
+  <script src="js/sample-data-store.js"></script>
+  <script src="js/entrust-mock.js"></script>
+  <script src="js/formula-library-store.js"></script>
+  <script src="js/test-item-drawer.js"></script>
+  <script src="js/test-item-params.js"></script>
+  <script src="js/test-item-measure.js"></script>
+  <script src="js/test-item-nominal.js"></script>
+  <script src="js/test-item-persist.js"></script>
+  <script src="js/cable-test-engine.js"></script>
+  <script src="js/cable-test-view.js"></script>
   <script>
     var params = new URLSearchParams(location.search);
     var auditType = params.get('type') === 'data' ? 'data' : 'group';
@@ -281,39 +292,104 @@
       groups[0].rows[0].cells[5] = '不合格';
       groups[0].rows[0].status = baseStatus;
     }
-    if (entrustCode === 'SC2026/0410') {
-      if (!params.get('sample')) {
-        sampleName = '交联聚乙烯绝缘电缆';
-        sampleShort = sampleName;
-        document.getElementById('sampleTag').textContent = sampleShort;
-        if (window.DetectStatus) {
-          document.getElementById('sampleMeta').innerHTML = DetectStatus.metaInner(entrustCode, sampleShort);
+    /* 电缆样品：按「样品数据」配置生成，只读 */
+    var cableOpts = window.CableTestEngine ? CableTestEngine.cableSamples(entrustCode) : [];
+    var isDemo = !!window.CableTestEngine && entrustCode === CableTestEngine.DEMO.code && cableOpts.length > 0;
+    var cableViews = [];
+    var cableIdx = 0;
+    if (cableOpts.length) {
+      var demoStage = isDemo && isReReview;
+      cableViews = cableOpts.map(function (o) {
+        var sess = CableTestEngine.createSession(demoStage ? Object.assign({}, o, { ephemeral: true }) : o);
+        var staged = demoStage ? CableTestView.stageDemo(sess) : null;
+        var view = CableTestView.create(sess, cableHooks());
+        view.groups = sess.tests.map(function (T) {
+          var time = isDemo ? '2026-12-21 08:40' : CableTestView.detectTime(sess);
+          return {
+            title: T.name, tester: defaultTester, detectTime: time, cable: T, sess: sess,
+            columns: ['样品编号', '试样编号'].concat(T.hasPhase ? ['相别'] : []).concat(['状态', '操作']),
+            rows: T.rows.map(function (r) {
+              return { sampleNo: r.sampleNo, specimen: r.specimen, phase: r.phase, status: isDemo ? '待审' : baseStatus, src: r };
+            }),
+            diff: cableDiff(sess, T, staged, demoStage)
+          };
+        });
+        return view;
+      });
+      useCable(0);
+      if (isDemo) renderDemoSwitch();
+    }
+
+    function cableDiff(sess, T, staged, demoStage) {
+      if (demoStage) {
+        return staged && staged.test === T
+          ? CableTestView.diff(sess, T, staged.snapshot, { by: '潘哲宁', time: '2026-12-21 10:05', reason: '按退回意见复核标距' })
+          : null;
+      }
+      /* 真实操作：退回时存下的快照与检测员改后的当前值对比，每个试样取最近一次快照 */
+      var seen = {}, snap = [], reason = '';
+      CableTestView.returnsOf(sess, T).forEach(function (rec) {
+        (rec.snapshot || []).forEach(function (x) {
+          if (!x || seen[x.specimen]) return;
+          seen[x.specimen] = 1;
+          snap.push(x);
+          if (!reason) reason = '退回原因：' + rec.reason;
+        });
+      });
+      return snap.length ? CableTestView.diff(sess, T, snap, { by: defaultTester, reason: reason }) : null;
+    }
+
+    function useCable(i) {
+      cableIdx = i;
+      var sess = cableViews[i].sess;
+      groups = cableViews[i].groups;
+      sampleName = sampleShort = sess.name;
+      if (!params.get('customer')) customer = cableOpts[i].customer || customer;
+      var tag = document.getElementById('sampleTag');
+      if (cableViews.length === 1) tag.textContent = sess.name + (sess.modelCode ? ' / ' + sess.modelCode : '');
+      else {
+        var box = document.getElementById('cableTabs');
+        if (!box) {
+          box = document.createElement('span');
+          box.id = 'cableTabs';
+          box.className = 'ctv-tabs';
+          tag.parentNode.replaceChild(box, tag);
+          box.addEventListener('click', function (e) {
+            var b = e.target.closest('[data-cable]');
+            if (!b) return;
+            useCable(Number(b.getAttribute('data-cable')));
+            renderGroups();
+            renderRecords();
+          });
         }
+        box.innerHTML = cableViews.map(function (v, k) {
+          return '<button type="button" class="sample-tag' + (k === i ? ' active' : '') + '" data-cable="' + k + '">' +
+            escAttr(v.sess.name + (v.sess.modelCode ? ' / ' + v.sess.modelCode : '')) + '</button>';
+        }).join('');
       }
-      groups = [{
-        title: '交联聚乙烯绝缘电缆—拉伸性能',
-        tester: defaultTester,
-        columns: ['样品编号', '试样编号', '相别', '断裂时标距长度 / mm', '抗张强度 / N/mm²', '抗张强度中值', '结论', '状态', '操作'],
-        rows: [
-          { sampleNo: 'DLWZ041001', specimen: '041001-01', phase: '红', status: '待审', cells: ['DLWZ041001', '041001-01', '红', '270', '86.2', '86.2', '合格'] },
-          { sampleNo: 'DLWZ041001', specimen: '041001-02', phase: '红', status: '待审', cells: ['DLWZ041001', '041001-02', '红', '272', '86.2', '86.2', '合格'] },
-          { sampleNo: 'DLWZ041001', specimen: '041001-03', phase: '黄', status: '待审', cells: ['DLWZ041001', '041001-03', '黄', '265', '84.1', '84.1', '合格'] },
-          { sampleNo: 'DLWZ041002', specimen: '041002-01', phase: '红', status: '待审', cells: ['DLWZ041002', '041002-01', '红', '271', '88.0', '87.5', '合格'] },
-          { sampleNo: 'DLWZ041002', specimen: '041002-02', phase: '红', status: '待审', cells: ['DLWZ041002', '041002-02', '红', '269', '87.0', '87.5', '合格'] }
-        ]
-      }];
-      groups[0].detectTime = '2026-12-21 08:40';
-      renderDemoSwitch();
-      if (isReReview) {
-        groups[0].rows[0].cells = ['DLWZ041001', '041001-01', '红', '268', '85.9', '85.9', '不合格'];
-        groups[0].rows[1].cells[5] = '85.9';
-        groups[0].rows[1].cells[6] = '不合格';
-      }
+      var meta = document.getElementById('sampleMeta');
+      meta.classList.add('ctv-host');
+      meta.innerHTML = CableTestView.headHtml(sess);
+    }
+
+    function cableHooks() {
+      function g(T) { return groups[T.index]; }
+      return {
+        mode: 'audit',
+        tableClass: 'audit-table',
+        diff: function (T) { return g(T).diff; },
+        meta: function (T) { return window.ReturnUI ? ReturnUI.testerMeta(entrustCode, T.name, g(T).tester, g(T).detectTime) : ''; },
+        status: function (T, row, rec) { return statusHtml(g(T).rows[row.ri].status, rec); },
+        ops: function (T, row) { return rowOps(T.index, row.ri); },
+        sampleCell: function (T, row) { return sampleInner(g(T), T.index, row, escAttr(row.sampleNo)); },
+        phaseCell: function (T, row, chip, f) { return phaseInner(g(T), T.index, row, chip, f); },
+        footer: function (T) { return '<div class="ctv-batch">' + batchHtml(T.index) + '</div>'; }
+      };
     }
 
     /* 原型演示切换：同一张演示单在「首次审核」和「退回后重审」之间来回看 */
     function renderDemoSwitch() {
-      var head = document.getElementById('sampleTag').parentNode;
+      var head = (document.getElementById('sampleTag') || document.getElementById('cableTabs')).parentNode;
       head.className = 'mb-2 flex flex-wrap items-center gap-3';
       function link(label, reReview) {
         var q = new URLSearchParams(location.search);
@@ -332,9 +408,10 @@
 
     function recordFiles() {
       return groups.map(function (g, i) {
-        var testName = (g.title.split('—')[1] || g.title).replace(/\s+/g, '');
-        var rec = window.ReturnStore ? (ReturnStore.listByItem(entrustCode, g.title, sampleShort)[0] || null) : null;
-        var specIds = g.rows.map(function (row) { return row.specimen || (row.cells && row.cells[0]) || specimenId(i + 1); });
+        var testName = (g.cable ? g.title : (g.title.split('—')[1] || g.title)).replace(/\s+/g, '');
+        var rec = window.ReturnStore ? (ReturnStore.listByItem(entrustCode, g.title, g.cable ? '' : sampleShort)[0] || null) : null;
+        var specIds = g.cable ? g.sess.sampleNos.slice()
+          : g.rows.map(function (row) { return row.specimen || (row.cells && row.cells[0]) || specimenId(i + 1); });
         return {
           fileName: entrustCode + '-' + testName + '-原始记录.docx',
           specimenIds: specIds,
@@ -370,80 +447,15 @@
     }
 
     function snapshotFor(g, rows) {
+      if (g.cable) return CableTestView.snapshot(g.sess, rows.map(function (row) { return row.src; }));
       return rows.map(function (row) {
         var fields = {};
         dataColumns(g).forEach(function (col) {
           var v = rowValue(g, row, col);
           fields[col] = v == null ? '' : String(v);
         });
-        if (fields['断裂时标距长度 / mm'] != null) fields['断裂时标距长度'] = fields['断裂时标距长度 / mm'];
-        if (fields['抗张强度 / N/mm²'] != null) fields['抗张强度'] = fields['抗张强度 / N/mm²'];
         return { specimen: row.specimen || '', fields: fields };
       });
-    }
-
-    var ROUND2_SNAPSHOT = [{
-      specimen: '041001-01',
-      fields: {
-        '样品编号': 'DLWZ041001',
-        '试样编号': '041001-01',
-        '相别': '红',
-        '断裂时标距长度 / mm': '270',
-        '断裂时标距长度': '270',
-        '抗张强度 / N/mm²': '86.2',
-        '抗张强度': '86.2',
-        '抗张强度中值': '86.2',
-        '结论': '合格'
-      }
-    }, {
-      specimen: '041001-02',
-      fields: {
-        '样品编号': 'DLWZ041001',
-        '试样编号': '041001-02',
-        '相别': '红',
-        '断裂时标距长度 / mm': '272',
-        '断裂时标距长度': '272',
-        '抗张强度 / N/mm²': '86.2',
-        '抗张强度': '86.2',
-        '抗张强度中值': '86.2',
-        '结论': '合格'
-      }
-    }];
-
-    function shortFieldLabel(col) {
-      if (String(col).indexOf('断裂时标距') >= 0) return '断裂时标距长度';
-      if (String(col).indexOf('抗张强度中值') >= 0) return '抗张强度中值';
-      if (String(col).indexOf('抗张强度') >= 0) return '抗张强度';
-      return col;
-    }
-
-    function fieldKind(col) {
-      if (String(col).indexOf('断裂时标距') >= 0) return 'measured';
-      if (String(col).indexOf('抗张强度中值') >= 0) return 'computed';
-      if (String(col).indexOf('抗张强度') >= 0) return 'computed';
-      if (col === '结论') return 'conclusion';
-      return '';
-    }
-
-    function isPhaseSummaryCol(col) {
-      return col === '结论' || String(col).indexOf('中值') >= 0;
-    }
-
-    function rowPhaseKey(row) {
-      return String((row && row.sampleNo) || '') + '\0' + String((row && row.phase) || '');
-    }
-
-    function snapLookup(fields, col) {
-      fields = fields || {};
-      if (fields[col] != null && fields[col] !== '') return String(fields[col]);
-      var short = shortFieldLabel(col);
-      if (short !== col && fields[short] != null) return String(fields[short]);
-      return fields[col] != null ? String(fields[col]) : '';
-    }
-
-    /* 重审样例的新值是写死的，基线也固定用样例快照，避免在本页试退其他行后对比消失 */
-    function demoSnapshot() {
-      return (isReReview && entrustCode === 'SC2026/0410') ? ROUND2_SNAPSHOT : [];
     }
 
     function persistSample(scope, sampleNo) {
@@ -451,107 +463,6 @@
         return AuditReturnScope.returnSampleKey(scope, sampleNo);
       }
       return scope === 'item' ? '' : (sampleNo || '');
-    }
-
-    function classifyGroupDiff(g) {
-      var empty = { fields: [], byKey: {}, byPhase: {}, strip: { active: [], passive: [], conclusions: [], orphans: [] } };
-      var S = window.AuditReturnScope;
-      if (!S || !isReReview) return empty;
-      var snapBySpec = {};
-      (demoSnapshot() || []).forEach(function (s) {
-        if (s && s.specimen) snapBySpec[s.specimen] = s.fields || {};
-      });
-      var comparison = [];
-      g.rows.forEach(function (row) {
-        var snap = snapBySpec[row.specimen];
-        if (!snap) return;
-        dataColumns(g).forEach(function (col) {
-          var kind = fieldKind(col);
-          if (!kind) return;
-          comparison.push({
-            specimen: row.specimen,
-            phase: row.phase || '',
-            key: col,
-            kind: kind,
-            label: (kind === 'conclusion' && row.phase) ? (row.phase + '相结论') : shortFieldLabel(col),
-            before: snapLookup(snap, col),
-            after: String(rowValue(g, row, col) == null ? '' : rowValue(g, row, col))
-          });
-        });
-      });
-      var classified = typeof S.classifyComparison === 'function'
-        ? S.classifyComparison(comparison)
-        : comparison.map(function (f) {
-          return Object.assign({}, f, S.classifyField({
-            key: f.key, kind: f.kind, before: f.before, after: f.after, activeKeys: []
-          }), { causedBy: [] });
-        });
-      var causeField = '';
-      var causeBefore = '';
-      var causeAfter = '';
-      classified.forEach(function (f) {
-        if (causeField || f.kind !== 'measured' || f.change !== 'active') return;
-        causeField = f.label || f.key;
-        causeBefore = f.before;
-        causeAfter = f.after;
-      });
-      var all = classified.map(function (cls) {
-        return {
-          key: cls.key,
-          kind: cls.kind,
-          label: cls.label,
-          specimen: cls.specimen,
-          causedBy: cls.causedBy || [],
-          causeBefore: causeBefore,
-          causeAfter: causeAfter,
-          by: '潘哲宁',
-          time: '2026-12-21 10:05',
-          reason: '按退回意见复核标距',
-          change: cls.change,
-          before: cls.before,
-          after: cls.after
-        };
-      });
-      var byKey = {};
-      all.forEach(function (f) {
-        if (f.change === 'none') return;
-        byKey[f.specimen + '\0' + f.key] = f;
-      });
-      var specToPhase = {};
-      g.rows.forEach(function (row) {
-        if (row && row.specimen) specToPhase[row.specimen] = rowPhaseKey(row);
-      });
-      var summaryByPhase = {};
-      all.forEach(function (f) {
-        if (f.change === 'none' || !isPhaseSummaryCol(f.key)) return;
-        var pk = specToPhase[f.specimen];
-        if (!pk) return;
-        if (!summaryByPhase[pk]) summaryByPhase[pk] = {};
-        summaryByPhase[pk][f.key] = f;
-      });
-      g.rows.forEach(function (row) {
-        var shared = summaryByPhase[rowPhaseKey(row)];
-        if (!shared) return;
-        Object.keys(shared).forEach(function (col) {
-          var cellKey = row.specimen + '\0' + col;
-          if (byKey[cellKey]) return;
-          byKey[cellKey] = Object.assign({}, shared[col], { specimen: row.specimen });
-        });
-      });
-      var byPhase = {};
-      Object.keys(summaryByPhase).forEach(function (pk) {
-        var concl = summaryByPhase[pk]['结论'];
-        if (concl) byPhase[pk] = concl;
-      });
-      var strip = S.buildChangeStrip(all);
-      var seenConcl = {};
-      strip.conclusions = strip.conclusions.filter(function (f) {
-        var k = [specToPhase[f.specimen], f.label, f.before, f.after].join('\0');
-        if (seenConcl[k]) return false;
-        seenConcl[k] = true;
-        return true;
-      });
-      return { fields: all, byKey: byKey, byPhase: byPhase, strip: strip };
     }
 
     function expandHit(groupRows, opts) {
@@ -586,21 +497,6 @@
         row.status = pass ? doneStatus : '已退回';
         row.pass = !!pass;
       });
-    }
-
-    function spanCounts(rows, keyFn) {
-      var spans = [];
-      var i = 0;
-      while (i < rows.length) {
-        var key = keyFn(rows[i]);
-        var j = i + 1;
-        while (j < rows.length && keyFn(rows[j]) === key) j++;
-        spans[i] = j - i;
-        var k;
-        for (k = i + 1; k < j; k++) spans[k] = 0;
-        i = j;
-      }
-      return spans;
     }
 
     function lookupReturn(g, row) {
@@ -750,6 +646,7 @@
     }
 
     function auditAll(pass) {
+      if (!groups.length) { alert('当前没有可审核的试验项'); return; }
       if (pass) {
         groups.forEach(function (g) {
           markRows(g, expandHit(g.rows, { scope: 'item' }), true);
@@ -778,18 +675,53 @@
         label + '</button>';
     }
 
-    function renderGroups() {
-      var html = '';
+    function rowOps(gi, ri) {
+      return '<button type="button" class="op-btn" title="通过本行" aria-label="通过本行" data-audit-act="pass" data-audit-scope="row" data-gi="' + gi + '" data-ri="' + ri + '"><i class="fa fa-check"></i></button>' +
+        '<button type="button" class="op-btn reject" title="不通过本行" aria-label="不通过本行" data-audit-act="reject" data-audit-scope="row" data-gi="' + gi + '" data-ri="' + ri + '"><i class="fa fa-times"></i></button>';
+    }
+
+    function batchHtml(gi) {
+      return '批量审核：' +
+        '<button type="button" data-audit-act="reject" data-audit-scope="item" data-gi="' + gi + '" class="ml-3 text-blue-600 hover:underline"><i class="fa fa-times"></i> 全部不通过</button>' +
+        '<button type="button" data-audit-act="pass" data-audit-scope="item" data-gi="' + gi + '" class="ml-4 text-blue-600 hover:underline"><i class="fa fa-check"></i> 全部通过</button>';
+    }
+
+    function sampleInner(g, gi, row, inner) {
       var S = window.AuditReturnScope;
+      if (!(S && S.showSampleActions(g.rows))) return inner;
+      var extra = ' data-sample-no="' + escAttr(row.sampleNo || '') + '"';
+      return '<div class="cell-stack"><div>' + inner + '</div><div class="scope-actions">' +
+        scopeBtn(gi, 'sample', true, '整样通过', extra) +
+        scopeBtn(gi, 'sample', false, '整样不通过', extra) +
+        '</div></div>';
+    }
+
+    function phaseInner(g, gi, row, chip, f) {
+      var S = window.AuditReturnScope;
+      var inner = chip;
+      var diffHtml = (f && f.change !== 'none' && window.ReturnUI && ReturnUI.diffCellHtml) ? ReturnUI.diffCellHtml(f) : '';
+      if (diffHtml) inner = '<div class="cell-stack">' + inner + diffHtml + '</div>';
+      if (S && S.showPhaseActions(g.columns)) {
+        var extra = ' data-sample-no="' + escAttr(row.sampleNo || '') + '" data-phase="' + escAttr(row.phase || '') + '"';
+        inner = '<div class="cell-stack"><div>' + inner + '</div><div class="scope-actions">' +
+          scopeBtn(gi, 'phase', true, '整相通过', extra) +
+          scopeBtn(gi, 'phase', false, '整相不通过', extra) +
+          '</div></div>';
+      }
+      return { html: inner, attr: diffHtml ? ' data-diff-change="conclusion" data-diff-phase="1"' : '' };
+    }
+
+    function renderCableGroups() {
+      var host = document.getElementById('groups');
+      var lefts = Array.prototype.map.call(host.querySelectorAll('.ctv-scroll'), function (el) { return el.scrollLeft; });
+      cableViews[cableIdx].mount(host);
+      Array.prototype.forEach.call(host.querySelectorAll('.ctv-scroll'), function (el, i) { if (lefts[i]) el.scrollLeft = lefts[i]; });
+    }
+
+    function renderGroups() {
+      if (cableViews.length) { renderCableGroups(); return; }
+      var html = '';
       groups.forEach(function (g, gi) {
-        var showSample = S && S.showSampleActions(g.rows);
-        var showPhase = S && S.showPhaseActions(g.columns);
-        var sampleSpans = g.columns.indexOf('样品编号') >= 0
-          ? spanCounts(g.rows, function (r) { return r.sampleNo || ''; })
-          : null;
-        var phaseSpans = g.columns.indexOf('相别') >= 0
-          ? spanCounts(g.rows, function (r) { return (r.sampleNo || '') + '\0' + (r.phase || ''); })
-          : null;
         html += '<section class="test-group">';
         html += '<div class="test-group-header">';
         html += '<div class="group-title">' + g.title + '</div>';
@@ -799,83 +731,21 @@
             : ('检测员：<strong>' + (g.tester || defaultTester || '—') + '</strong>')) +
           '</div>';
         html += '</div>';
-        var diff = classifyGroupDiff(g);
-        if (window.ReturnUI && typeof ReturnUI.diffStripHtml === 'function') {
-          html += ReturnUI.diffStripHtml(diff.strip) || '';
-        }
         html += '<div class="overflow-x-auto">';
         html += '<table class="audit-table min-w-full"><thead><tr>';
         g.columns.forEach(function (c) { html += '<th>' + c + '</th>'; });
         html += '</tr></thead><tbody>';
         g.rows.forEach(function (row, ri) {
           var rec = lookupReturn(g, row);
-          var ring = !!(window.ReturnStore && ReturnStore.phaseRing && row.phase && ReturnStore.phaseRing(entrustCode, {
-            item: g.title, sample: collectSample(row), phase: row.phase
-          }));
           html += '<tr data-specimen="' + escAttr(row.specimen || '') + '" data-sample-no="' + escAttr(row.sampleNo || '') + '" data-phase="' + escAttr(row.phase || '') + '">';
           g.columns.forEach(function (col) {
-            if (col === '状态') {
-              html += '<td class="audit-status">' + statusHtml(row.status, rec) + '</td>';
-            } else if (col === '操作') {
-              html += '<td class="whitespace-nowrap">' +
-                '<button type="button" class="op-btn" title="通过本行" aria-label="通过本行" data-audit-act="pass" data-audit-scope="row" data-gi="' + gi + '" data-ri="' + ri + '"><i class="fa fa-check"></i></button>' +
-                '<button type="button" class="op-btn reject" title="不通过本行" aria-label="不通过本行" data-audit-act="reject" data-audit-scope="row" data-gi="' + gi + '" data-ri="' + ri + '"><i class="fa fa-times"></i></button>' +
-                '</td>';
-            } else if (col === '样品编号') {
-              if (sampleSpans && sampleSpans[ri] === 0) return;
-              var sampleExtra = ' data-sample-no="' + escAttr(row.sampleNo || '') + '"';
-              var sampleInner = escAttr(row.sampleNo || rowValue(g, row, col) || '');
-              if (showSample) {
-                sampleInner = '<div class="cell-stack"><div>' + sampleInner + '</div><div class="scope-actions">' +
-                  scopeBtn(gi, 'sample', true, '整样通过', sampleExtra) +
-                  scopeBtn(gi, 'sample', false, '整样不通过', sampleExtra) +
-                  '</div></div>';
-              }
-              html += '<td class="cell-stack"' + (sampleSpans && sampleSpans[ri] > 1 ? ' rowspan="' + sampleSpans[ri] + '"' : '') + '>' + sampleInner + '</td>';
-            } else if (col === '相别') {
-              if (phaseSpans && phaseSpans[ri] === 0) return;
-              var phaseVal = row.phase || rowValue(g, row, col) || '';
-              var phaseExtra = ' data-sample-no="' + escAttr(row.sampleNo || '') + '" data-phase="' + escAttr(phaseVal) + '"';
-              var phaseInner = cellHtml(col, phaseVal, ring);
-              var phaseDiff = diff.byPhase && diff.byPhase[rowPhaseKey(row)];
-              var phaseDiffHtml = (phaseDiff && phaseDiff.change !== 'none' && window.ReturnUI && ReturnUI.diffCellHtml)
-                ? ReturnUI.diffCellHtml(phaseDiff)
-                : '';
-              if (phaseDiffHtml) {
-                phaseInner = '<div class="cell-stack">' + phaseInner + phaseDiffHtml + '</div>';
-              }
-              if (showPhase) {
-                phaseInner = '<div class="cell-stack"><div>' + phaseInner + '</div><div class="scope-actions">' +
-                  scopeBtn(gi, 'phase', true, '整相通过', phaseExtra) +
-                  scopeBtn(gi, 'phase', false, '整相不通过', phaseExtra) +
-                  '</div></div>';
-              }
-              html += '<td class="cell-stack"' +
-                (phaseSpans && phaseSpans[ri] > 1 ? ' rowspan="' + phaseSpans[ri] + '"' : '') +
-                (phaseDiffHtml ? ' data-diff-change="conclusion" data-diff-phase="1"' : '') +
-                '>' + phaseInner + '</td>';
-            } else {
-              var val = rowValue(g, row, col);
-              var df = diff.byKey[row.specimen + '\0' + col];
-              var mark = df && df.kind === 'conclusion' ? 'conclusion' : (df && df.change);
-              var tdClass = (df && mark && mark !== 'none' && mark !== 'conclusion' && window.ReturnUI && ReturnUI.diffTdClass)
-                ? ReturnUI.diffTdClass(df.change)
-                : '';
-              var inner = (df && df.change !== 'none' && window.ReturnUI && ReturnUI.diffCellHtml)
-                ? ReturnUI.diffCellHtml(df)
-                : cellHtml(col, val);
-              html += '<td' + (tdClass ? ' class="' + tdClass + '"' : '') +
-                (df && df.change !== 'none' ? ' data-diff-change="' + escAttr(mark) + '"' : '') +
-                '>' + inner + '</td>';
-            }
+            if (col === '状态') html += '<td class="audit-status">' + statusHtml(row.status, rec) + '</td>';
+            else if (col === '操作') html += '<td class="whitespace-nowrap">' + rowOps(gi, ri) + '</td>';
+            else html += '<td>' + cellHtml(col, rowValue(g, row, col)) + '</td>';
           });
           html += '</tr>';
         });
-        html += '<tr class="batch-row"><td colspan="' + g.columns.length + '">' +
-          '批量审核：' +
-          '<button type="button" data-audit-act="reject" data-audit-scope="item" data-gi="' + gi + '" class="ml-3 text-blue-600 hover:underline"><i class="fa fa-times"></i> 全部不通过</button>' +
-          '<button type="button" data-audit-act="pass" data-audit-scope="item" data-gi="' + gi + '" class="ml-4 text-blue-600 hover:underline"><i class="fa fa-check"></i> 全部通过</button>' +
-          '</td></tr>';
+        html += '<tr class="batch-row"><td colspan="' + g.columns.length + '">' + batchHtml(gi) + '</td></tr>';
         html += '</tbody></table></div></section>';
       });
       document.getElementById('groups').innerHTML = html;
@@ -944,26 +814,27 @@
         tag: '组内审核'
       });
     }
-    if (entrustCode === 'SC2026/0410') {
+    if (cableViews.length) annotations.unshift(CableTestView.annotation(listTitle));
+    if (isDemo) {
       annotations.unshift({
         id: 'audit-scope',
-        selector: '#groups .test-group',
+        selector: '#groups [data-ctv-demo] .ctv-batch',
         position: 'top-right',
         title: '自选审核范围',
         wide: true,
         content: '<strong>需求逻辑：</strong>审核员在当前表上自己决定通过或退回的范围，不需要预先配置。<br>' +
         '<strong>展示规则：</strong>行上 ✓ / ✗ 始终显示；本试验项样品数大于 1 时，样品编号格显示整样按钮；有相别列时，相别格显示整相按钮；表底批量审核作用于整个试验项。<br>' +
-        '<strong>交互逻辑：</strong>点行上按钮只影响这一行；整相只影响同一样品的同一相；整样影响该样品在本试验项下的全部行。退回原因必填，试验检测页只给所选范围内的行打退回标。',
+        '<strong>交互逻辑：</strong>点行上按钮只影响这一行；整相只影响同一样品的同一相；整样影响该样品在本试验项下的全部行；有试验子项时整相、整样覆盖各子项表。退回原因必填，试验检测页只给所选范围内的行打退回标。',
         tag: listTitle
       }, {
         id: 'audit-diff',
-        selector: isReReview ? '[data-diff-strip]' : '[data-annotate="demo-switch"]',
+        selector: (isReReview && groups.some(function (g) { return g.diff; })) ? '[data-diff-strip]' : '[data-annotate="demo-switch"]',
         position: 'bottom',
         title: '重审新旧值对比',
         wide: true,
         content: '<strong>需求逻辑：</strong>检测员改数后重新提审，审核员要分清哪些是人手改的、哪些是跟着算出来的。<br>' +
-        '<strong>展示规则：</strong>实测改动标「改」，公式和中值等连带变化标「算」，都显示旧值 → 新值。表上方「本轮变更」依次列出主动改、被动改和结论变化。结论翻转时，同相各行和相别格同步显示。<br>' +
-        '<strong>交互逻辑：</strong>悬停在变化的格子上可看修改信息或触发重算的字段。页头「原型演示」切换仅用于演示，正式系统在退回后重新提审时自动显示对比。',
+        '<strong>展示规则：</strong>实测改动标「改」，公式和中间值等连带变化标「算」，都显示旧值 → 新值。表上方「本轮变更」依次列出主动改、被动改和结论变化。结论翻转时，结论格和相别格同步显示。<br>' +
+        '<strong>交互逻辑：</strong>悬停在变化的格子上可看修改信息或触发重算的字段。页头「原型演示」切换仅用于演示。在本页退回某行、再到试验检测页改数后回到本页，也会按退回时的快照显示对比。',
         tag: listTitle
       });
     }

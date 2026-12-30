@@ -260,14 +260,16 @@
         stat: { kind: '算术平均值', sources: ['正向测量R_fwd(μΩ)', '反向测量R_rev(μΩ)'],
           source: '正向测量R_fwd(μΩ)、反向测量R_rev(μΩ)' } }),
       C1('20℃导体直流电阻', 'dcdz_R20', { symbol: 'R₂₀', unit: 'Ω/km', bind: '线芯', calcType: '算术表达式型',
+        /* 限值小到 0.0176 Ω/km，保留 4 位小数；R_t 取正反向平均值，μΩ→Ω 由计算侧按符号单位换算 */
+        round: mkRound('四舍六入五成双', 4),
         expr: { binding: '计算参数层级', formula: '[F-002 v1] 导体 20℃ 直流电阻换算：R₂₀ = Rₜ × (1000 / L) / [1 + α₂₀ × (T − 20)]',
-          formulaRef: { formulaId: 'F-002', version: 1, formulaName: '导体 20℃ 直流电阻换算' },
+          formulaRef: { formulaId: 'F-002', version: 1, formulaName: '导体 20℃ 直流电阻换算',
           mapping: {
-            R_t: { targetTest: '导体直流电阻', targetKind: '实测值', targetName: '正向测量(μΩ)', status: '已映射' },
+            R_t: { targetTest: '导体直流电阻', targetKind: '计算值', targetName: '平均值Rt(μΩ)', status: '已映射' },
             L: { targetTest: '导体直流电阻', targetKind: '实测值', targetName: '试样长度(m)', status: '自动匹配' },
             'α_20': { targetTest: '导体直流电阻', targetKind: '预设值', targetName: '温度系数(/℃)', status: '自动匹配' },
             T: { targetTest: '导体直流电阻', targetKind: '实测值', targetName: '试验温度(℃)', status: '自动匹配' }
-          } } })
+          } } } })
     ] }],
     '非金属护套老化前机械性能': [{ sub: '', params: [
       C1('试样最小厚度', 'lhjx_sh_Hmin', { symbol: 'H_min', unit: 'mm', bind: '试样', calcType: '汇总统计型',
@@ -302,11 +304,11 @@
     /* 图10：四条计算参数，前三条按试验、最后一条按试样取最小值 */
     '结构尺寸检查— 非金属护套': [{ sub: '', params: [
       C1('绝缘线芯假设直径', 'jgcc3a', { symbol: 'D_c', unit: 'mm', bind: '试验',
-        calcType: '算术表达式型', expr: { binding: '计算参数层级', formula: '导体假设直径' } }),
+        calcType: '算术表达式型', expr: { binding: '计算参数层级', formula: 'd_L(mm)+2*t_in(mm)+3.0+Δd_S(mm)' } }),
       C1('缆芯假设直径', 'jgcc3a', { symbol: 'D_f', unit: 'mm', bind: '试验',
-        calcType: '算术表达式型', expr: { binding: '计算参数层级', formula: '线缆成缆系数' } }),
+        calcType: '算术表达式型', expr: { binding: '计算参数层级', formula: 'K*D_c(mm)' } }),
       C1('挤包外护套前假设直径', 'jgcc3a', { symbol: 'D_os', unit: 'mm', bind: '试验',
-        calcType: '算术表达式型', expr: { binding: '计算参数层级', formula: '缆芯假设直径' } }),
+        calcType: '算术表达式型', expr: { binding: '计算参数层级', formula: 'D_f(mm)' } }),
       C1('外护套厚度最小值', 'jgcc3a', { symbol: 't_s,min', unit: 'mm', bind: '试样',
         stat: { source: '外护套各点厚度t_n(mm)', kind: '最小值' } })
     ] }],
@@ -314,6 +316,7 @@
       C1('绝缘厚度最小值', 'jgcc1_tmin', { unit: 'mm', bind: '线芯', calcType: '汇总统计型', stat: { source: '绝缘各测量点厚度(mm)', kind: '最小值' } }),
       C1('绝缘厚度最大值', 'jgcc1_tmax', { unit: 'mm', bind: '线芯', calcType: '汇总统计型', stat: { source: '绝缘各测量点厚度(mm)', kind: '最大值' } }),
       C1('偏心率', 'jgcc1_ecc', {
+        unit: '%',
         bind: '线芯',
         calcType: '算术表达式型',
         expr: {
@@ -357,6 +360,7 @@
       C1('绝缘厚度最小值', 'jgcc1_tmin', { unit: 'mm', bind: '线芯', calcType: '汇总统计型', stat: { source: '绝缘各测量点厚度(mm)', kind: '最小值' } }),
       C1('绝缘厚度最大值', 'jgcc1_tmax', { unit: 'mm', bind: '线芯', calcType: '汇总统计型', stat: { source: '绝缘各测量点厚度(mm)', kind: '最大值' } }),
       C1('偏心率', 'jgcc1_ecc', {
+        unit: '%',
         bind: '线芯',
         calcType: '算术表达式型',
         expr: {
@@ -454,12 +458,12 @@
     C1('试片截面积', 'lhjx_ins_A', { symbol: 'A₀', unit: 'mm²', bind: '试样', calcType: '算术表达式型',
       expr: { binding: '计算参数层级', formula: 'W(mm)*H_min(mm)' }, round: mkRound('四舍六入五成双', 2) }),
     C1('抗张强度', 'lhjx_ins_sig', { symbol: 'σ', unit: 'N/mm²', bind: '试样', calcType: '算术表达式型',
-      expr: { binding: '计算参数层级', formula: 'F(N)/A₀(mm²)' }, round: mkRound('四舍六入五成双', 2) }),
-    C1('抗张强度中间值', 'lhjx_ins_sig_med', { symbol: 'σ_med', unit: 'N/mm²', bind: '试验', calcType: '汇总统计型',
+      expr: { binding: '计算参数层级', formula: 'Fm(N)/A₀(mm²)' }, round: mkRound('四舍六入五成双', 2) }),
+    C1('抗张强度中间值', 'lhjx_ins_sig_med', { symbol: 'σ_med', unit: 'N/mm²', bind: '线芯', calcType: '汇总统计型',
       stat: { kind: '中间值', sources: ['抗张强度σ(N/mm²)'], source: '抗张强度σ(N/mm²)' }, round: mkRound('四舍六入五成双', 2) }),
     C1('断裂伸长率', 'lhjx_ins_eps', { symbol: 'ε', unit: '%', bind: '试样', calcType: '算术表达式型',
-      expr: { binding: '计算参数层级', formula: '(L(mm)-L₀(mm))/L₀(mm)*100' }, round: mkRound('四舍六入五成双', 1) }),
-    C1('断裂伸长率中间值', 'lhjx_ins_eps_med', { symbol: 'ε_med', unit: '%', bind: '试验', calcType: '汇总统计型',
+      expr: { binding: '计算参数层级', formula: '(Lu(mm)-L₀(mm))/L₀(mm)*100' }, round: mkRound('四舍六入五成双', 1) }),
+    C1('断裂伸长率中间值', 'lhjx_ins_eps_med', { symbol: 'ε_med', unit: '%', bind: '线芯', calcType: '汇总统计型',
       stat: { kind: '中间值', sources: ['断裂伸长率ε(%)'], source: '断裂伸长率ε(%)' }, round: mkRound('四舍六入五成双', 1) })
   ] }];
   /* 每行试样各自算 r = R/L；判定绑试样级，各端一行一判 */

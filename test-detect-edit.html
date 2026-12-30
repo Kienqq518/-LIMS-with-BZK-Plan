@@ -448,6 +448,7 @@
       font-weight: 500;
     }
   </style>
+  <link rel="stylesheet" href="css/cable-test-view.css" />
 </head>
 <body class="bg-slate-100 text-slate-700">
 
@@ -605,6 +606,16 @@
   <script src="js/detect-conduit-demo.js"></script>
   <script src="js/detect-groundwire-demo.js"></script>
   <script src="js/detect-celery-demo.js"></script>
+  <script src="js/sample-data-store.js"></script>
+  <script src="js/entrust-mock.js"></script>
+  <script src="js/formula-library-store.js"></script>
+  <script src="js/test-item-drawer.js"></script>
+  <script src="js/test-item-params.js"></script>
+  <script src="js/test-item-measure.js"></script>
+  <script src="js/test-item-nominal.js"></script>
+  <script src="js/test-item-persist.js"></script>
+  <script src="js/cable-test-engine.js"></script>
+  <script src="js/cable-test-view.js"></script>
   <script>
     var params = new URLSearchParams(location.search);
     var entrustCode = params.get('code') || 'SC2026/0052';
@@ -615,6 +626,11 @@
       var sample = null;
       pageData.samples.forEach(function (s) { if (s.id === activeSample) sample = s; });
       var el = document.getElementById('sampleMeta');
+      if (el && sample && sample.cable) {
+        el.classList.add('ctv-host');
+        el.innerHTML = CableTestView.headHtml(sample.cable.sess);
+        return;
+      }
       if (el && window.DetectStatus && sample) el.innerHTML = DetectStatus.metaInner(entrustCode, sample.name);
     }
 
@@ -630,36 +646,15 @@
     }
 
     var pageData = { samples: [] };
+    var cableSamples = [];
     if (window.DetectConduitDemo && DetectConduitDemo.isConduitEntrust(entrustCode)) {
       pageData.samples = [DetectConduitDemo.buildConduitSample(entrustCode)];
     } else if (window.DetectGroundwireDemo && DetectGroundwireDemo.isGroundwireEntrust(entrustCode)) {
       pageData.samples = [DetectGroundwireDemo.buildSample(entrustCode)];
     } else if (window.DetectCeleryDemo && DetectCeleryDemo.isCeleryEntrust(entrustCode)) {
       pageData.samples = DetectCeleryDemo.buildSamples();
-    } else if (entrustCode === 'SC2026/0410') {
-      pageData.samples = [
-        {
-          id: 'cable',
-          name: '交联聚乙烯绝缘电缆',
-          model: '',
-          category: '电网物资',
-          templateKey: 'cable',
-          groups: [
-            {
-              key: 'tensile',
-              title: '交联聚乙烯绝缘电缆—拉伸性能',
-              columns: ['样品编号', '试样编号', '相别', '断裂时标距长度 / mm', '抗张强度 / N/mm²', '抗张强度中值', '结论', '状态', '操作'],
-              rows: [
-                ['DLWZ041001', '041001-01', '红', '270', '86.2', '86.2', '合格', '已完成'],
-                ['DLWZ041001', '041001-02', '红', '272', '86.2', '86.2', '合格', '已完成'],
-                ['DLWZ041001', '041001-03', '黄', '265', '84.1', '84.1', '合格', '已完成'],
-                ['DLWZ041002', '041002-01', '红', '271', '88.0', '87.5', '合格', '已完成'],
-                ['DLWZ041002', '041002-02', '红', '269', '87.0', '87.5', '合格', '已完成']
-              ]
-            }
-          ]
-        }
-      ];
+    } else if (window.CableTestView && (cableSamples = CableTestView.detectSamples(entrustCode)).length) {
+      pageData.samples = cableSamples;
     } else {
       pageData.samples = [
         {
@@ -866,6 +861,7 @@
       var html = '';
       pageData.samples.forEach(function (sample) {
         html += '<div class="space-y-0' + (sample.id === activeSample ? '' : ' panel-hidden') + '" id="panel-' + sample.id + '">';
+        if (sample.cable) { html += sample.cable.html() + '</div>'; return; }
         sample.groups.forEach(function (g) {
           var isDensity = !!(g._density || g.key === 'density');
           if (isDensity && window.DetectConduitDemo) DetectConduitDemo.syncDensityGroupColumns(g);
@@ -947,6 +943,7 @@
         html += '</div>';
       });
       document.getElementById('panels').innerHTML = html;
+      if (cableSamples.length) CableTestView.pin();
     }
     window.renderPanels = renderPanels;
 
@@ -960,6 +957,7 @@
         if (s.id === id) el.classList.remove('panel-hidden');
         else el.classList.add('panel-hidden');
       });
+      if (cableSamples.length) CableTestView.pin();
     }
 
     function openRowEdit(sampleName, groupTitle, rowIndex) {
@@ -1030,7 +1028,7 @@
 
       var rowsHtml = '';
       pageData.samples.forEach(function (sample, i) {
-        var qty = sample.groups.length ? sample.groups[0].rows.length : 0;
+        var qty = sample.qty || (sample.groups.length ? sample.groups[0].rows.length : 0);
         var items = sample.groups.map(function (g) { return g.title; }).join('|');
         var allDone = sample.groups.every(function (g) {
           var idx = g.columns.indexOf('状态');
@@ -1571,7 +1569,7 @@
     }
 
     PrototypeAnnotation.init({
-      annotations: [
+      annotations: (cableSamples.length ? [CableTestView.annotation('试验检测')] : []).concat([
         {
           id: 'detect-warn-tip',
           selector: '.ret-warn-wrap',
@@ -1601,7 +1599,7 @@
           title: '整相退回',
           wide: true,
           content: '<strong>需求逻辑：</strong>审核员点了整相不通过时，该相全部试样打退回，相别加红圈；只退其中一行时，同相其它行不打标。<br>' +
-          '<strong>展示规则：</strong>相别列红 / 黄 / 绿胶囊。仅当该次退回范围为整相时该相加红圈、全部试样行打退回。演示：0062 硬梯红相 4 条（数据审核，旧记录无 scope 仍整相）；0410 只退试样 041001-01 时，同相 041001-02 不打标、红相无整相红圈。绝缘操作杆没有相别，不按相退回。<br>' +
+          '<strong>展示规则：</strong>相别列红 / 黄 / 绿胶囊。仅当该次退回范围为整相时该相加红圈、全部试样行打退回。演示：0062 硬梯红相 4 条（数据审核，旧记录无 scope 仍整相）；0410「老化前绝缘的机械性能试验」只退试样 041001-01 时，同相 041001-02 不打标、红相无整相红圈。绝缘操作杆没有相别，不按相退回。<br>' +
           '<strong>交互逻辑：</strong>切样品页签查看。黄相、绿相未退回，保持原状。',
           tag: '试验检测'
         },
@@ -1813,7 +1811,7 @@
           '<strong>交互逻辑：</strong>「打印此页」走浏览器打印；「已接受」= 接收试样签收（与流转单「接收试样」行回填并行，互不替代）。',
           tag: '试验检测'
         },
-      ]
+      ])
     });
   </script>
   <script src="js/modal-drag.js"></script>

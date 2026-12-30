@@ -925,8 +925,22 @@
       renderTests(list);
     }
 
+    function toggleTestEnabled(i, on) {
+      var list = testsListRef();
+      if (!list || !list[i]) return;
+      if (!(window.TIDPersist && TIDPersist.setEnabled && window.TID && TID.context)) return;
+      var tctx = TID.context();
+      if (!tctx.sample || !tctx.sample.isCable) return;
+      list[i].on = on;
+      TIDPersist.setEnabled(tctx, i, on);
+    }
+
     function renderTests(tests) {
       tests = tests || [];
+      if (tests.length && window.TIDPersist && TIDPersist.syncEnabled && window.TID && TID.context) {
+        var tctx = TID.context();
+        if (tctx.sample && tctx.sample.isCable && (tctx.model ? tctx.model.tests : tctx.sample.tests) === tests) TIDPersist.syncEnabled(tctx, tests);
+      }
       document.getElementById('testTotal').textContent = String(tests.length);
       document.getElementById('testPager').style.display = tests.length ? '' : 'none';
       document.getElementById('testTableBody').innerHTML = tests.map(function (t, i) {
@@ -939,7 +953,7 @@
           '<td><span class="tag">' + t.category + '</span></td>' +
           '<td>' + t.basis + '</td>' +
           '<td>' + t.req + '</td>' +
-          '<td><label class="toggle"><input type="checkbox" ' + (t.on ? 'checked' : '') + ' /><span class="toggle-slider"></span></label></td>' +
+          '<td><label class="toggle"><input type="checkbox" ' + (t.on ? 'checked' : '') + ' onchange="toggleTestEnabled(' + i + ',this.checked)" /><span class="toggle-slider"></span></label></td>' +
           '<td class="sticky sticky-r1 whitespace-nowrap">' +
           '<a class="link mr-2" title="上移" onclick="moveTest(' + i + ',-1)"' + upDis + '><i class="fa fa-arrow-up"></i></a>' +
           '<a class="link mr-2" title="下移" onclick="moveTest(' + i + ',1)"' + downDis + '><i class="fa fa-arrow-down"></i></a>' +
@@ -1102,6 +1116,8 @@
       if (deepNode && deepNode.leaf) {
         state.selectedId = deepId;
         state.selectedIsLeaf = true;
+        var deepModel = params.get('model');
+        if (deepModel) ((SAMPLE_MOCK[deepId] || {}).models || []).forEach(function (m, i) { if (m.code === deepModel) state.modelIdx = i; });
         var path = findPathIds(tree, deepId) || [];
         path.forEach(function (pid) {
           if (pid !== deepId) state.openIds[pid] = true;

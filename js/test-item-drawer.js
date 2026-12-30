@@ -196,7 +196,7 @@
       remark: '',
       hasSubItems: false, subItems: [],
       makeSample: true, sampleSegments: 1, segFlag: true, specimenQty: 5, specimenCode: '',
-      coreMode: ''
+      coreMode: '整缆'
     },
     '落锤冲击': {
       code: 'lc', fee: '0', quality: 'A',
@@ -218,7 +218,7 @@
       req: '抗张强度中间值≥12.5 N/mm²；断裂伸长率中间值≥150%', remark: '',
       hasSubItems: false, subItems: [],
       makeSample: true, sampleSegments: 1, segFlag: true, specimenQty: 5, specimenCode: '',
-      coreMode: ''
+      coreMode: '整缆'
     },
     'XLPE绝缘的热延伸试验': {
       code: 'rysj', fee: '0', quality: '',
@@ -400,6 +400,31 @@
     }
     return base;
   }
+
+  TID.context = function () { return context(); };
+
+  /* 下游页面（试验检测 / 审核）无界面装载：与打开抽屉同一套种子 + 持久化回放 */
+  TID.loadConfig = function (ctx, idx) {
+    var prev = { ctx: TID.ctx, state: TID.state, testIdx: TID.testIdx };
+    TID.ctx = ctx;
+    TID.testIdx = idx;
+    try {
+      TID.state = loadState(idx);
+      if (global.TIDPersist && typeof TIDPersist.apply === 'function') TIDPersist.apply(TID.state, TID.ctx);
+      TID.state.wholeCable = TID.state.coreMode === '整缆';
+      if (global.TIDP && TIDP.ensureControls) TIDP.ensureControls();
+      if (global.TIDM && TIDM.groups) {
+        ['m', 'c'].forEach(function (k) {
+          TIDM.groups(k).forEach(function (g) { (g.params || []).forEach(TIDM.normalizeVisibility); });
+        });
+      }
+      if (global.TIDN && TIDN.ensureGroups) TIDN.ensureGroups();
+      if (global.TIDJ && TIDJ.ensureAll) TIDJ.ensureAll();
+      return TID.state;
+    } finally {
+      TID.ctx = prev.ctx; TID.state = prev.state; TID.testIdx = prev.testIdx;
+    }
+  };
 
   /* ── 渲染 ───────────────────────────────────────────────────────── */
   function ensureShell() {
@@ -624,7 +649,11 @@
 
   TID.switchTab = function (t) { TID.tab = t; renderTabs(); renderTabBody(); };
 
-  TID.set = function (k, v) { TID.state[k] = v; if (k === 'name') renderCtx(); };
+  TID.set = function (k, v) {
+    TID.state[k] = v;
+    if (k === 'name') renderCtx();
+    if (k === 'segFlag' && global.TIDPersist && TIDPersist.touch) TIDPersist.touch();
+  };
   TID.clearInput = function (id) {
     var el = $(id); if (!el) return;
     el.value = '';
@@ -720,7 +749,7 @@
               (st.basis.length > 1 ? ' 等 ' + st.basis.length + ' 项' : ''),
       req: st.req, price: st.fee, on: st.enabled
     };
-    if (TID.testIdx >= 0) tests[TID.testIdx] = row; else tests.push(row);
+    if (TID.testIdx >= 0) tests[TID.testIdx] = row; else { tests.push(row); st._added = true; }
     st.wholeCable = st.coreMode === '整缆';
     if (global.TIDPersist && typeof TIDPersist.save === 'function') TIDPersist.save(st, TID.ctx);
     TID.close();

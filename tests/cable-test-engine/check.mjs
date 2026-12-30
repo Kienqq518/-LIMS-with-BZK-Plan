@@ -1,0 +1,91 @@
+// node tests/cable-test-engine/check.mjs
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const store = {};
+const ctx = { console, setTimeout, clearTimeout, location: { search: '' } };
+ctx.window = ctx;
+ctx.globalThis = ctx;
+ctx.localStorage = {
+  getItem: k => (k in store ? store[k] : null),
+  setItem: (k, v) => { store[k] = String(v); },
+  removeItem: k => { delete store[k]; }
+};
+ctx.document = { readyState: 'complete', addEventListener() {}, getElementById() { return null; }, querySelectorAll() { return []; } };
+vm.createContext(ctx);
+for (const f of ['audit-return-scope', 'return-store', 'sample-data-store', 'entrust-mock', 'formula-library-store', 'test-item-drawer',
+  'test-item-params', 'test-item-measure', 'test-item-nominal', 'test-item-persist', 'cable-test-engine', 'cable-test-view']) {
+  vm.runInContext(fs.readFileSync(path.join(root, 'js', f + '.js'), 'utf8'), ctx, { filename: f });
+}
+const E = ctx.CableTestEngine, V = ctx.CableTestView;
+const make = (modelCode, S, qty = 1) => E.createSession({ code: 'SC2026/9999', sampleId: 'cu6-3c', modelCode, specValues: [S, '8.7/10'], qty, ephemeral: true });
+const test = (s, key) => s.tests.find(t => t.key === key);
+const param = (T, name) => T.params.find(p => p.name === name);
+
+// 修约与比较
+assert.equal(E.roundNum(2.5, { mode: '四舍六入五成双', digits: 0 }), 2);
+assert.equal(E.roundNum(3.5, { mode: '四舍六入五成双', digits: 0 }), 4);
+assert.equal(E.compare(5, 'between', '1,10'), true);
+
+// 默认配置在常用规格下全部可算、可判定
+for (const m of ['YJV', 'YJV22']) {
+  for (const S of ['25', '35', '50', '70', '95', '120', '150', '185', '240', '300']) {
+    const s = make(m, S);
+    assert.equal(s.tests.length, 8);
+    for (const T of s.tests) {
+      for (const tb of T.tables) {
+        for (const r of tb.rows) {
+          for (const P of [...tb.preset, ...tb.computed, ...tb.nominal]) {
+            const c = s.cell(P, r);
+            assert.ok(c.v != null || c.na, `${m} ${S} ${T.name} ${P.label} ${c.err || ''}`);
+          }
+          assert.equal(s.judge(T, tb.judgeKey, r).value, '合格', `${m} ${S} ${T.name} ${tb.sub}`);
+        }
+      }
+      if (T.itemJudge) assert.equal(s.judge(T, '__item__', T.rows[0]).value, '合格');
+    }
+  }
+}
+
+// 型号、展开方式、实时计算
+const s = make('YJV', '95', 2);
+assert.ok(test(s, 'jgcc3a') && !test(s, 'jgcc3b'));
+assert.ok(test(make('YJV22', '240'), 'jgcc3b'));
+assert.match(s.mark, /YJV.*3X95/);
+const mech = test(s, 'lhjx_insul');
+assert.equal(mech.rows.length, 2 * 3 * 5);
+assert.equal(test(s, 'lhjx_sheath').hasPhase, false);
+assert.equal(test(s, 'lhjx_sheath').rows.length, 10);
+assert.equal(test(s, 'jgcc1').tables.length, 2);
+const sh = test(s, 'sssy'), r0 = sh.rows[0], L1 = param(sh, '处理后标志间长');
+s.setInput(L1, r0, '190');
+assert.equal(s.cell(param(sh, '绝缘收缩率'), r0).v, 5);
+assert.equal(s.judge(sh, '__self__', r0).value, '不合格');
+s.setInput(L1, r0, '');
+assert.equal(s.rowDone(r0), false);
+
+// 演示委托与重审对比
+const o = E.cableSamples(E.DEMO.code)[0];
+assert.equal(o.modelCode, 'YJV');
+assert.equal(E.cableSamples('SC2026/0430')[0].modelCode, 'YJV22');
+assert.equal(E.cableSamples('SC2026/0062').length, 0);
+const d = E.createSession({ ...o, ephemeral: true });
+const staged = V.stageDemo(d);
+assert.equal(V.returnsOf(d, staged.test).length, 1);
+const diff = V.diff(d, staged.test, staged.snapshot);
+assert.equal(diff.strip.active.length, 1);
+assert.equal(diff.strip.passive.length, 2);
+assert.equal(diff.strip.conclusions[0].before, '合格');
+assert.equal(diff.strip.conclusions[0].after, '不合格');
+
+// 停用的试验项不出现
+const sample = ctx.SampleDataStore.getSample('cu6-3c');
+const model = ctx.SampleDataStore.modelOf(sample, 'YJV');
+ctx.TIDPersist.setEnabled({ sample, model, sampleId: 'cu6-3c', modelCode: 'YJV', tests: model.tests }, 0, false);
+assert.ok(!test(make('YJV', '95'), 'dcdz'));
+
+console.log('✅ cable-test-engine check passed');

@@ -104,7 +104,7 @@
     '结构尺寸检查— 非金属护套': {
       measured: ['金属屏蔽绕包方式', '金属屏蔽层根数n_s(根)', '外护套各点厚度t_n(mm)'],
       computed: ['绝缘线芯假设直径D_c(mm)', '缆芯假设直径D_f(mm)', '挤包外护套前假设直径D_os(mm)', '外护套厚度最小值t_s,min(mm)'],
-      preset: ['导体假设直径d_L(mm)', '线缆成缆系数K', '屏蔽总厚度t_s_total(mm)', '金属屏蔽层直径增量Δd_S(mm)'],
+      preset: ['导体假设直径d_L(mm)', '线缆成缆系数K', '屏蔽总厚度t_s_total(mm)', '金属屏蔽层直径增量Δd_S(mm)', '绝缘标称厚度t_in(mm)'],
       nominal: ['金属屏蔽标称截面积S_m(mm²)', '外护套标称厚度t_os(mm)']
     },
     '结构尺寸检查— 非金属护套&钢带铠装': {
@@ -253,7 +253,7 @@
           targets: ['单根金属带重叠绕包', '两层金属带间隙绕包'],
           target: '单根金属带重叠绕包、两层金属带间隙绕包'
         }],
-        thenVar: '屏蔽总厚度', thenMode: '公式计算', thenValue: '', formula: '', round: Object.assign({}, round)
+        thenVar: '屏蔽总厚度', thenMode: '公式计算', thenValue: '', formula: '2*t_s_nom(mm)', round: Object.assign({}, round)
       },
       {
         logic: '按条件连接',
@@ -266,7 +266,7 @@
             join: '且', test: rate, kind: '计算值', varName: '搭盖率平均值η_avg(%)', op: '≥', target: '30'
           }
         ],
-        thenVar: '屏蔽总厚度', thenMode: '公式计算', thenValue: '', formula: '', round: Object.assign({}, round)
+        thenVar: '屏蔽总厚度', thenMode: '公式计算', thenValue: '', formula: '2*t_s_nom(mm)', round: Object.assign({}, round)
       },
       {
         logic: '按条件连接',
@@ -279,7 +279,7 @@
             join: '且', test: rate, kind: '计算值', varName: '搭盖率平均值η_avg(%)', op: '<', target: '30'
           }
         ],
-        thenVar: '屏蔽总厚度', thenMode: '公式计算', thenValue: '', formula: '', round: Object.assign({}, round)
+        thenVar: '屏蔽总厚度', thenMode: '公式计算', thenValue: '', formula: '2*t_s_nom(mm)', round: Object.assign({}, round)
       }
     ];
   }
@@ -333,7 +333,9 @@
         mappingOn: false, fixedValue: '2.16', rows: [] },
       shieldThicknessCond({ sort: 5 }),
       Object.assign({ name: '金属屏蔽层直径增量', symbol: 'Δd_S', unit: 'mm', show: true, sort: 7, remark: '' },
-        mapSpecS(ROWS_DS))
+        mapSpecS(ROWS_DS)),
+      { name: '绝缘标称厚度', symbol: 't_in', unit: 'mm', show: true, sort: 8, remark: '',
+        mappingOn: false, fixedValue: '4.5', rows: [] }
     ],
     /* 线上 YJV「结构尺寸检查— 导体&绝缘厚度」：导体子项无控制参数 */
     '结构尺寸检查— 导体&绝缘厚度': [],
@@ -1405,11 +1407,15 @@
   /* ── 挂到抽屉：Tab 切换时渲染；打开抽屉时按试验项装载 controls ── */
   var _switch = TID.switchTab, _open = TID.open;
   TID.switchTab = function (t) { _switch.call(TID, t); if (t === 'param') renderTab(); };
-  TID.open = function (idx) {
-    _open.call(TID, idx);
+  P.ensureControls = function () {
     var name = TID.state && TID.state.name;
     if (!TID.state.controls) TID.state.controls = name && SEED[name] ? clone(SEED[name]) : [];
     P.enrichControlsSeed();
+    return TID.state.controls;
+  };
+  TID.open = function (idx) {
+    _open.call(TID, idx);
+    P.ensureControls();
     P.sub = 'ctrl'; P.q = { name: '', symbol: '' }; P._rin = '7.325'; P._rout = '';
     if (TID.tab === 'param') renderTab();
   };

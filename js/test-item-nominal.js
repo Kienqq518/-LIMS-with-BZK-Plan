@@ -345,7 +345,12 @@
       { sub: '', items: [
         { name: '金属屏蔽标称截面积', symbol: 'S_m', unit: 'mm²', remark: '', multi: false, type: '公式',
           v: { formula: '[F-006 v1] 金属屏蔽标称截面积：S_m = n_s × t_s_total × b_w_avg',
-               formulaRef: { formulaId: 'F-006', version: 1, formulaName: '金属屏蔽标称截面积' },
+               formulaRef: { formulaId: 'F-006', version: 1, formulaName: '金属屏蔽标称截面积',
+                 mapping: {
+                   n_s: { targetTest: '结构尺寸检查— 非金属护套', targetKind: '实测值', targetName: '金属屏蔽层根数n_s(根)', status: '已映射' },
+                   t_s_total: { targetTest: '结构尺寸检查— 非金属护套', targetKind: '预设值', targetName: '屏蔽总厚度t_s_total(mm)', status: '已映射' },
+                   b_w_avg: { targetTest: '结构尺寸检查— 金属屏蔽', targetKind: '计算值', targetName: '铜带宽度均值b_w_avg(mm)', status: '已映射' }
+                 } },
                round: { condOn: false, base: { mode: '四舍六入五成双', digits: 2, interval: '0.01', direct: '' }, rules: [] } } },
         { name: '外护套标称厚度', symbol: 't_os', unit: 'mm',
           remark: 't_os = 0.035×D_os + 1.0（mm）',
@@ -379,11 +384,11 @@
                  ['紧压绞合圆形', { a: '240', b: '300' }, '34']] },
         seedCompactDia('结构尺寸检查— 导体&绝缘厚度&金属屏蔽'),
         { name: '导体最大直径（铜芯，实心/非紧压绞合）', symbol: '', unit: 'mm', remark: '', multi: true, type: '最大值',
-          vars: [{ kind: '规格参数', label: '导体结构', mode: 'fixed' }, { kind: '规格参数', label: '导体标称截面积S(mm²)', mode: 'fixed' }],
+          vars: [{ kind: 'measured', label: '导体结构', mode: 'fixed', test: '结构尺寸检查— 导体&绝缘厚度&金属屏蔽' }, { kind: '规格参数', label: '导体标称截面积S(mm²)', mode: 'fixed' }],
           rows: (function (flat, w) { var o = []; for (var i = 0; i < flat.length; i += w) o.push(flat.slice(i, i + w)); return o; })(
             '实心导体|25|5.7|实心导体|35|6.7|实心导体|50|7.8|实心导体|70|9.4|实心导体|95|11.0|实心导体|120|12.4|实心导体|150|13.8|实心导体|185|15.4|实心导体|240|17.6|实心导体|300|19.8'.split('|'), 3) },
         { name: '导体最小直径（铜芯，实心）', symbol: '', unit: 'mm', remark: '', multi: true, type: '最小值',
-          vars: [{ kind: '规格参数', label: '导体结构', mode: 'fixed' }, { kind: '规格参数', label: '导体标称截面积S(mm²)', mode: 'fixed' }],
+          vars: [{ kind: 'measured', label: '导体结构', mode: 'fixed', test: '结构尺寸检查— 导体&绝缘厚度&金属屏蔽' }, { kind: '规格参数', label: '导体标称截面积S(mm²)', mode: 'fixed' }],
           rows: (function (flat, w) { var o = []; for (var i = 0; i < flat.length; i += w) o.push(flat.slice(i, i + w)); return o; })(
             '实心导体|25|5.5|实心导体|35|6.5|实心导体|50|7.5|实心导体|70|9.1|实心导体|95|10.7|实心导体|120|12.1|实心导体|150|13.5|实心导体|185|15.0|实心导体|240|17.2|实心导体|300|19.3'.split('|'), 3) }
       ] },
@@ -391,7 +396,7 @@
         /* GB/T 12706.2 表8 的「绝缘标称厚度」是固定基准值 → 单值；
            式(4) t_min ≥ 0.9t_n − 0.1 的下限由判定侧的百分比修饰符推导，不写在标称值里 */
         { name: '绝缘标称厚度', symbol: 't_n', unit: 'mm', remark: 'GBT 12706.2 表8', multi: false, type: '单值', v: { single: '3.4' } },
-        { name: '偏心率标称最大值', symbol: '', unit: '%', remark: '', multi: false, type: '最大值', v: { maxOp: '≤', max: '0.15' } }
+        { name: '偏心率标称最大值', symbol: '', unit: '%', remark: '', multi: false, type: '最大值', v: { maxOp: '≤', max: '15' } }
       ] },
       { sub: '金属屏蔽', items: [
         { name: '铜带标称厚度', symbol: 't_s_nom', unit: 'mm', remark: '', multi: false, type: '单值', v: { single: '0.10' } },
@@ -411,18 +416,18 @@
                  ['紧压绞合圆形', { a: '120', b: '150' }, '18'], ['紧压绞合圆形', { a: '150', b: '185' }, '30'],
                  ['紧压绞合圆形', { a: '240', b: '300' }, '34']] },
         { name: '导体最大直径（铜芯，实心/非紧压绞合）', symbol: '', unit: 'mm', remark: '', multi: true, type: '最大值',
-          vars: [{ kind: '规格参数', label: '导体结构', mode: 'fixed' }, { kind: '规格参数', label: '导体标称截面积S(mm²)', mode: 'fixed' }],
+          vars: [{ kind: 'measured', label: '导体结构', mode: 'fixed', test: '结构尺寸检查— 导体&绝缘厚度' }, { kind: '规格参数', label: '导体标称截面积S(mm²)', mode: 'fixed' }],
           rows: (function (flat, w) { var o = []; for (var i = 0; i < flat.length; i += w) o.push(flat.slice(i, i + w)); return o; })(
             '实心导体|25|5.7|实心导体|35|6.7|实心导体|50|7.8|实心导体|70|9.4|实心导体|95|11.0|实心导体|120|12.4|实心导体|150|13.8|实心导体|185|15.4|实心导体|240|17.6|实心导体|300|19.8'.split('|'), 3) },
         { name: '导体最小直径（铜芯，实心）', symbol: '', unit: 'mm', remark: '', multi: true, type: '最小值',
-          vars: [{ kind: '规格参数', label: '导体结构', mode: 'fixed' }, { kind: '规格参数', label: '导体标称截面积S(mm²)', mode: 'fixed' }],
+          vars: [{ kind: 'measured', label: '导体结构', mode: 'fixed', test: '结构尺寸检查— 导体&绝缘厚度' }, { kind: '规格参数', label: '导体标称截面积S(mm²)', mode: 'fixed' }],
           rows: (function (flat, w) { var o = []; for (var i = 0; i < flat.length; i += w) o.push(flat.slice(i, i + w)); return o; })(
             '实心导体|25|5.5|实心导体|35|6.5|实心导体|50|7.5|实心导体|70|9.1|实心导体|95|10.7|实心导体|120|12.1|实心导体|150|13.5|实心导体|185|15.0|实心导体|240|17.2|实心导体|300|19.3'.split('|'), 3) },
         seedCompactDia('结构尺寸检查— 导体&绝缘厚度')
       ] },
       { sub: '绝缘厚度测量', items: [
         { name: '绝缘标称厚度', symbol: 't_n', unit: 'mm', remark: 'GBT 12706.2 表8', multi: false, type: '单值', v: { single: '3.4' } },
-        { name: '偏心率标称最大值', symbol: '', unit: '%', remark: '', multi: false, type: '最大值', v: { maxOp: '≤', max: '0.15' } }
+        { name: '偏心率标称最大值', symbol: '', unit: '%', remark: '', multi: false, type: '最大值', v: { maxOp: '≤', max: '15' } }
       ] }
     ],
     /* 线上标称：搭盖率均值≥15、每处≥5、厚度 0.10 */
@@ -1401,7 +1406,7 @@
       }
     },
     '老化前绝缘的机械性能': {
-      level: '试验',
+      level: '线芯',
       conditions: [
         { side: '标称值对比', leftType: '计算值', left: '抗张强度中间值σ_med(N/mm²)', cmp: '≥', right: '抗张强度最小值（老化前）(N/mm²)', rightKind: '最小值' },
         { side: '标称值对比', leftType: '计算值', left: '断裂伸长率中间值ε_med(%)', cmp: '≥', right: '断裂伸长率最小值（老化前）(%)', rightKind: '最小值' }
@@ -1697,6 +1702,19 @@
       '<span class="nv-ops"><a class="link" onclick="TIDJ.editCond(' + i + ')"><i class="fa fa-pencil"></i> 编辑</a>' +
       '<a class="link danger" onclick="TIDJ.delCond(' + i + ')"><i class="fa fa-trash"></i> 删除</a></span></div>' + left + '</div>';
   }
+  /* 无界面装载全部判定范围，口径与逐个点开左侧判定范围一致 */
+  J.ensureAll = function () {
+    var keep = J.rail, n = hasSubs() ? norm().length + 1 : 1;
+    for (var i = 0; i < n; i++) {
+      J.rail = i;
+      var j = judge();
+      j.level = levelOf(j);
+      if (isSubRail() && j.ruleMode === '判定对比') j.ruleMode = '试验参数对比';
+      if (pathOf(j) === '计数判定') { judgeCountRules(j); ensureCountConclusions(j); }
+    }
+    J.rail = keep;
+    return TID.state.judges;
+  };
   J.pickRail = function (i) { J.rail = i; renderJudge(); };
   J.set = function (k, v) {
     if (k === 'ruleMode') { J.setRuleMode(v); return; }

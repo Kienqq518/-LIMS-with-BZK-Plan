@@ -6,9 +6,10 @@
 (function (global) {
   'use strict';
 
-  var STORAGE_KEY = 'lims-test-item-persist-v12';
+  var STORAGE_KEY = 'lims-test-item-persist-v13';
   /* 升版遗留 key：读库时合并进来，避免「重新部署 / 升 STORAGE_KEY」后判定条件被清空 */
   var LEGACY_KEYS = [
+    'lims-test-item-persist-v12',
     'lims-test-item-persist-v11',
     'lims-test-item-persist-v10',
     'lims-test-item-persist-v9',
@@ -35,7 +36,7 @@
     'hasSubItems', 'subItems', 'makeSample', 'sampleSegments', 'segFlag',
     'specimenQty', 'specimenCode', 'coreMode', 'wholeCable',
     'controls', 'measures', 'calcs', 'nominals', 'judges', 'collectCfg',
-    '_seedPackRev'
+    '_seedPackRev', '_calcFixRev', '_added'
   ];
   /* 2026-12-17：去掉试验检测显示列、显示条件含不显示后强制重灌 */
   var SEED_PACK_REV = 19;
@@ -64,6 +65,70 @@
     'specimenQty', 'specimenCode', 'coreMode', 'wholeCable',
     'controls', 'measures', 'calcs', 'nominals', 'judges', 'collectCfg'
   ];
+
+  /* 2026-12-30：试验检测页按配置实时计算，一次性修正旧存档里仍是坏默认值的字段；用户改过的不动 */
+  var CALC_FIX_REV = 1;
+  function repairCalcDefaults(st) {
+    if (!st || st._calcFixRev === CALC_FIX_REV) return;
+    st._calcFixRev = CALC_FIX_REV;
+    var name = String(st.name || '').replace(/结构尺寸检查\s*[—–-]\s*/, '结构尺寸检查— ');
+    var calcs = [], noms = [];
+    (st.calcs || []).forEach(function (g) { calcs = calcs.concat((g && g.params) || []); });
+    (st.nominals || []).forEach(function (g) { noms = noms.concat((g && g.items) || []); });
+    function fixF(p, from, to) { if (p.expr && String(p.expr.formula || '').trim() === from) p.expr.formula = to; }
+    if (/^非金属护套老化前/.test(name) && (!st.coreMode || st.coreMode === '每芯（只检测主线）')) {
+      st.coreMode = '整缆'; st.wholeCable = true;
+    }
+    if (name === '导体直流电阻') {
+      calcs.forEach(function (p) {
+        if (p.code !== 'dcdz_R20' || !p.expr) return;
+        var ref = p.expr.formulaRef;
+        if (!ref || ref.formulaId !== 'F-002') return;
+        var map = ref.mapping || p.expr.mapping;
+        if (map && map.R_t && /^正向测量/.test(map.R_t.targetName || '')) {
+          map.R_t = { targetTest: name, targetKind: '计算值', targetName: '平均值Rt(μΩ)', status: '已映射' };
+        }
+        if (map) { ref.mapping = map; delete p.expr.mapping; }
+        if (p.round && !p.round.condOn && p.round.base && Number(p.round.base.digits) === 2) p.round.base.digits = 4;
+      });
+    }
+    if (/^结构尺寸检查— 导体&绝缘厚度/.test(name)) {
+      calcs.forEach(function (p) { if (p.code === 'jgcc1_ecc' && !p.unit) p.unit = '%'; });
+      noms.forEach(function (it) {
+        if (it.name === '偏心率标称最大值' && it.v && String(it.v.max) === '0.15') it.v.max = '15';
+        (it.vars || []).forEach(function (v) {
+          if (v && v.kind === '规格参数' && v.label === '导体结构') { v.kind = 'measured'; v.test = name; }
+        });
+      });
+    }
+    if (name === '结构尺寸检查— 非金属护套') {
+      var fixed = false;
+      calcs.forEach(function (p) {
+        if (p.expr && p.expr.formula === '导体假设直径') fixed = true;
+        fixF(p, '导体假设直径', 'd_L(mm)+2*t_in(mm)+3.0+Δd_S(mm)');
+        fixF(p, '线缆成缆系数', 'K*D_c(mm)');
+        fixF(p, '缆芯假设直径', 'D_f(mm)');
+      });
+      (st.controls || []).forEach(function (c) {
+        if (c.name !== '屏蔽总厚度') return;
+        (c.rules || []).forEach(function (r) { if (r.thenMode === '公式计算' && !r.formula) r.formula = '2*t_s_nom(mm)'; });
+      });
+      if (fixed && st.controls && !st.controls.some(function (c) { return c.symbol === 't_in'; })) {
+        st.controls.push({ name: '绝缘标称厚度', symbol: 't_in', unit: 'mm', show: true, sort: 8, remark: '',
+          mappingOn: false, fixedValue: '4.5', rows: [] });
+      }
+    }
+    if (/^老化前绝缘的机械性能/.test(name)) {
+      var moved = false;
+      calcs.forEach(function (p) {
+        fixF(p, 'F(N)/A₀(mm²)', 'Fm(N)/A₀(mm²)');
+        fixF(p, '(L(mm)-L₀(mm))/L₀(mm)*100', '(Lu(mm)-L₀(mm))/L₀(mm)*100');
+        if (/_med$/.test(p.code || '') && p.bind === '试验') { p.bind = '线芯'; moved = true; }
+      });
+      var j = st.judges && st.judges.__self__;
+      if (j && j.level === '试验' && (moved || !st.calcs) && st.coreMode !== '整缆') j.level = '线芯';
+    }
+  }
 
   function clone(o) {
     return o == null ? o : JSON.parse(JSON.stringify(o));
@@ -228,6 +293,7 @@
     if (!key) return false;
     /* 四项机械/热延伸/收缩：落盘时打上种子包版本，避免下次误强制重灌 */
     if (RESEED_TESTS[st.name]) st._seedPackRev = SEED_PACK_REV;
+    st._calcFixRev = CALC_FIX_REV;
     var db = readDb();
     var snap = snapshot(st);
     db.items[key] = {
@@ -279,6 +345,7 @@
     var saved = load(ctx, st);
     if (!saved || !st) return false;
     var needReseed = !!RESEED_TESTS[st.name] && saved._seedPackRev !== SEED_PACK_REV;
+    if (!needReseed) repairCalcDefaults(saved);
     SLICE_KEYS.forEach(function (k) {
       if (needReseed && RESEED_SLICES.indexOf(k) >= 0) return;
       if (saved[k] !== undefined) st[k] = clone(saved[k]);
@@ -354,7 +421,7 @@
     };
 
     /* 试验信息：线芯数 / 制样等改完即落盘 */
-    ['setCore', 'setHasSub', 'setMake', 'setEnabled', 'setSeg', 'setQty'].forEach(function (fn) {
+    ['setCore', 'setHasSub', 'setMake', 'setEnabled', 'setSeg', 'setQty', 'step'].forEach(function (fn) {
       wrapTouch(TID, fn);
     });
 
@@ -362,12 +429,15 @@
       /* 规则编辑只改 draft，必须等 saveEdit 写入 controls 后再落盘 */
       wrapTouch(TIDP, 'saveEdit');
       wrapTouch(TIDP, 'del');
+      wrapTouch(TIDP, 'toggleShow');
     }
 
     if (global.TIDM) {
       wrapTouch(TIDM, 'save');
       wrapTouch(TIDM, 'cfOk');
       wrapTouch(TIDM, 'roundOk');
+      wrapTouch(TIDM, 'delRow');
+      wrapTouch(TIDM, 'rowDrop');
     }
 
     if (global.TIDN) {
@@ -379,7 +449,7 @@
 
     if (global.TIDJ) {
       ['condOk', 'delCond', 'setConcl', 'delConcl', 'addConcl', 'setPath', 'setRuleMode',
-        'setJRule', 'addJRule', 'delJRule', 'set', 'clearAll'].forEach(function (fn) {
+        'setJRule', 'addJRule', 'delJRule', 'set', 'clearAll', 'delOpt', 'addOpt'].forEach(function (fn) {
         wrapTouch(TIDJ, fn);
       });
     }
@@ -391,7 +461,41 @@
     }
   }
 
+  /** 同样品同型号下已落盘的全部试验配置（供下游页面找回用户新增的试验项） */
+  function listSaved(ctx) {
+    var db = readDb(), sid = sampleId(ctx), mk = modelKey(ctx), out = [];
+    Object.keys(db.items).forEach(function (scope) {
+      var parts = String(scope).split('::');
+      if (parts[0] !== sid || parts[1] !== mk) return;
+      var s = db.items[scope] && db.items[scope].state;
+      if (s && s.name) out.push(clone(s));
+    });
+    return out;
+  }
+
+  /** 列表上的启停开关：只改 enabled，保留已存的其它配置 */
+  function setEnabled(ctx, idx, on) {
+    var TID = global.TID;
+    if (!TID || !TID.loadConfig) return false;
+    var st = TID.loadConfig(ctx, idx);
+    st.enabled = !!on;
+    return save(st, ctx);
+  }
+
+  /** 把已存的启停状态回填到列表行 */
+  function syncEnabled(ctx, tests) {
+    var saved = listSaved(ctx);
+    if (!saved.length && modelKey(ctx) !== 'YJV22') return;
+    (tests || []).forEach(function (t, i) {
+      if (!global.TID || !TID.loadConfig) return;
+      t.on = TID.loadConfig(ctx, i).enabled !== false;
+    });
+  }
+
   global.TIDPersist = {
+    listSaved: listSaved,
+    setEnabled: setEnabled,
+    syncEnabled: syncEnabled,
     STORAGE_KEY: STORAGE_KEY,
     LEGACY_KEYS: LEGACY_KEYS,
     save: save,

@@ -10,8 +10,9 @@
 (function (global) {
   'use strict';
 
-  var STORAGE_KEY = 'lims_formula_library_v10';
+  var STORAGE_KEY = 'lims_formula_library_v11';
   var LEGACY_KEYS = [
+    'lims_formula_library_v10',
     'lims_formula_library_v9',
     'lims_formula_library_v8',
     'lims_formula_library_v6',
@@ -478,7 +479,7 @@
         targetName: '20℃导体直流电阻',
         status: '有效',
         mapping: {
-          R_t: { targetTest: '导体直流电阻', targetKind: '实测值', targetName: '正向测量(μΩ)', status: '已映射' },
+          R_t: { targetTest: '导体直流电阻', targetKind: '计算值', targetName: '平均值Rt(μΩ)', status: '已映射' },
           L: { targetTest: '导体直流电阻', targetKind: '实测值', targetName: '试样长度(m)', status: '自动匹配' },
           'α_20': { targetTest: '导体直流电阻', targetKind: '预设值', targetName: '温度系数(/℃)', status: '自动匹配' },
           T: { targetTest: '导体直流电阻', targetKind: '实测值', targetName: '试验温度(℃)', status: '自动匹配' }
@@ -510,9 +511,9 @@
         targetName: '金属屏蔽标称截面积',
         status: '有效',
         mapping: {
-          n_s: { targetTest: '结构尺寸检查— 非金属护套', targetKind: '实测值', targetName: '铜带根数(根)', status: '已映射' },
-          t_s_total: { targetTest: '结构尺寸检查— 非金属护套', targetKind: '计算值', targetName: '铜带总厚度(mm)', status: '已映射' },
-          b_w_avg: { targetTest: '结构尺寸检查— 非金属护套', targetKind: '计算值', targetName: '铜带平均宽度(mm)', status: '已映射' }
+          n_s: { targetTest: '结构尺寸检查— 非金属护套', targetKind: '实测值', targetName: '金属屏蔽层根数n_s(根)', status: '已映射' },
+          t_s_total: { targetTest: '结构尺寸检查— 非金属护套', targetKind: '预设值', targetName: '屏蔽总厚度t_s_total(mm)', status: '已映射' },
+          b_w_avg: { targetTest: '结构尺寸检查— 金属屏蔽', targetKind: '计算值', targetName: '铜带宽度均值b_w_avg(mm)', status: '已映射' }
         },
         updatedAt: '2026-12-10 14:12'
       },
@@ -715,6 +716,20 @@
         }
         changed = true;
       }
+    });
+    /* 旧库里仍是种子默认映射的 F-002 / F-006 引用，换成修正后的映射；用户改过的不动 */
+    var STALE_REF = { 'F-002': { R_t: '正向测量(μΩ)' }, 'F-006': { n_s: '铜带根数(根)', t_s_total: '铜带总厚度(mm)', b_w_avg: '铜带平均宽度(mm)' } };
+    db.refs.forEach(function (r) {
+      var stale = r && STALE_REF[r.formulaId];
+      if (!stale || !r.mapping) return;
+      var seedRef = (SEED.refs || []).filter(function (sr) { return sr.formulaId === r.formulaId; })[0];
+      if (!seedRef || seedRef.testItemName !== r.testItemName) return;
+      Object.keys(stale).forEach(function (k) {
+        if (r.mapping[k] && r.mapping[k].targetName === stale[k]) {
+          r.mapping[k] = clone(seedRef.mapping[k]);
+          changed = true;
+        }
+      });
     });
     var refKeys = {};
     db.refs.forEach(function (r) { refKeys[r.refKey] = 1; });
@@ -1392,6 +1407,8 @@
         keys = keys.concat(global.TIDPersist.LEGACY_KEYS);
       }
       keys = keys.concat([
+        'lims-test-item-persist-v13',
+        'lims-test-item-persist-v12',
         'lims-test-item-persist-v11',
         'lims-test-item-persist-v10',
         'lims-test-item-persist-v9',
