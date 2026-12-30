@@ -30,6 +30,7 @@
   function catOf(sm) {
     var st = global.SampleDataStore;
     var c = (st && st.catKeyOfName) ? st.catKeyOfName(sm.name) : '';
+    if (!c && sm.leafId && st && st.catKeyOfId) c = st.catKeyOfId(sm.leafId);
     if (!c && sm.leafId && st && st.getSample) {
       var master = st.getSample(sm.leafId);
       var cc = (master && master.category) || '';

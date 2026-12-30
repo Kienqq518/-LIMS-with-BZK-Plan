@@ -747,6 +747,7 @@
       category: st.categories.join('、'),
       basis: (st.basis[0] && st.basis[0].std ? String(st.basis[0].std).split(' ')[0] : '') +
               (st.basis.length > 1 ? ' 等 ' + st.basis.length + ' 项' : ''),
+      basisList: st.basis.map(function (b) { return b.std; }).filter(Boolean),
       req: st.req, price: st.fee, on: st.enabled
     };
     if (TID.testIdx >= 0) tests[TID.testIdx] = row; else { tests.push(row); st._added = true; }

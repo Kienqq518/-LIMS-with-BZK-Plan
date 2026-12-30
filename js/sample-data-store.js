@@ -6,15 +6,15 @@
  */
 (function (global) {
     var TREE_DLWZ = [
-      { id: 'dldl', label: 'DLDL电力电缆类', open: true, children: [
+      { id: 'dldl', label: 'DLDL电力电缆类', code: 'DLDL', open: true, children: [
         { id: 'v1', label: '额定电压 1kV 和 3kV', open: true, children: [
-          { id: 'gbt1', label: 'GBT 12706.1-2020', open: true, children: [
+          { id: 'gbt1', label: 'GBT 12706.1-2020', type: 'std', open: true, children: [
             { id: 'cu1', label: '铜芯', children: [] },
             { id: 'al1', label: '铝芯', children: [] }
           ]}
         ]},
         { id: 'v6', label: '额定电压 6kV-30kV', open: true, children: [
-          { id: 'gbt2', label: 'GBT 12706.2-2020', open: true, children: [
+          { id: 'gbt2', label: 'GBT 12706.2-2020', type: 'std', open: true, children: [
             { id: 'cu6', label: '铜芯', open: true, children: [
               { id: 'cu6-3c', label: '10kV3芯电力电缆', leaf: true }
             ]},
@@ -22,16 +22,16 @@
           ]}
         ]},
         { id: 'v35', label: '额定电压 35kV', open: true, children: [
-          { id: 'gbt3', label: 'GB_T 12706.3-2020', open: true, children: [
+          { id: 'gbt3', label: 'GB_T 12706.3-2020', type: 'std', open: true, children: [
             { id: 'cu35', label: '铜芯', children: [] },
             { id: 'al35', label: '铝芯', children: [] }
           ]}
         ]}
       ]},
-      { id: 'bhg', label: 'BHG电缆保护管', open: true, children: [
-        { id: 'dlt801', label: 'DLT 802.1-2023', open: true, children: [
+      { id: 'bhg', label: 'BHG电缆保护管', code: 'BHG', open: true, children: [
+        { id: 'dlt801', label: 'DLT 802.1-2023', type: 'std', open: true, children: [
           { id: 'ds', label: 'DS实壁类塑料电缆导管', open: true, children: [
-            { id: 'dlt803', label: 'DLT 802.3-2023', open: true, children: [
+            { id: 'dlt803', label: 'DLT 802.3-2023', type: 'std', open: true, children: [
               { id: 'ds-s', label: 'DS实壁类塑料电缆导管_直管', leaf: true },
               { id: 'ds-k', label: 'DS实壁类塑料电缆导管_带承口', leaf: true }
             ]}
@@ -41,7 +41,7 @@
     ];
 
     var TREE_AQGQJ = [
-      { id: 'dlt976', label: 'DLT 976-2017', open: true, children: [
+      { id: 'dlt976', label: 'DLT 976-2017', type: 'std', open: true, children: [
         { id: 'rod', label: '绝缘操作杆', leaf: true },
         { id: 'ladder', label: '绝缘软梯', leaf: true },
         { id: 'hardladder', label: '绝缘硬梯', leaf: true },
@@ -57,7 +57,7 @@
         { id: 'flyingcar', label: '导线飞车', leaf: true },
         { id: 'belt976', label: '安全带', leaf: true }
       ]},
-      { id: 'dlt1476', label: 'DLT 1476-2023', open: true, children: [
+      { id: 'dlt1476', label: 'DLT 1476-2023', type: 'std', open: true, children: [
         { id: 'rope1476', label: '安全绳', leaf: true },
         { id: 'helmet', label: '安全帽', leaf: true },
         { id: 'groundwire', label: '携带型短路接地线', leaf: true }
@@ -66,7 +66,7 @@
 
     var TREE_GCJC = [
       { id: 'cement', label: '通用硅酸盐水泥', open: true, children: [
-        { id: 'gb175', label: 'GB 175-2023', open: true, children: [
+        { id: 'gb175', label: 'GB 175-2023', type: 'std', open: true, children: [
           { id: 'p', label: '硅酸盐水泥', leaf: true },
           { id: 'po', label: '普通硅酸盐水泥', leaf: true },
           { id: 'pc', label: '复合硅酸盐水泥', leaf: true }
@@ -640,8 +640,18 @@
     f[id] = !!on;
     try { global.localStorage.setItem(MARK_FLAG_KEY, JSON.stringify(f)); } catch (e) { /* 原型忽略 */ }
   }
-  // 统一入口：未开启返回空串，页面据此决定是否展示该字段
+  // 统一入口：未开启返回空串，页面据此决定是否展示该字段。
+  // 已生成的委托保留当时的标准号：markOf 按移动前的标准号拼装；新登记的委托用 liveMarkOf 取当前标准号。
   function markOf(id, modelCode, specValues) {
+    if (!isMarkEnabled(id)) return '';
+    var sample = SAMPLE_MOCK[id];
+    var seed = SEED_PLACE[id];
+    if (sample && seed && seed.standard !== sample.standard) {
+      sample = Object.assign({}, sample, { standard: seed.standard });
+    }
+    return buildMark(sample, modelCode, specValues);
+  }
+  function liveMarkOf(id, modelCode, specValues) {
     if (!isMarkEnabled(id)) return '';
     return buildMark(SAMPLE_MOCK[id], modelCode, specValues);
   }
@@ -709,9 +719,211 @@
     return removed;
   }
 
+  /* ===== 移动样品 =====
+   * 只改样品挂载的分类，样品 ID 与其下全部配置不变。
+   * 标准号取路径上最近的「标准文件」节点（type === 'std'），不按名称猜。
+   * 移动记录按顺序落 localStorage，各页面加载时回放，委托登记等下游看到同一棵树。 */
+  var MOVE_KEY = 'lims.sampleMoves.v1';
+  var SEED_PLACE = {};
+
+  function pathOf(nodes, id, trail) {
+    trail = trail || [];
+    for (var i = 0; i < (nodes || []).length; i++) {
+      var next = trail.concat([nodes[i]]);
+      if (nodes[i].id === id) return next;
+      var hit = pathOf(nodes[i].children, id, next);
+      if (hit) return hit;
+    }
+    return null;
+  }
+  function catKeyOfId(id) {
+    var cats = Object.keys(TREES);
+    for (var i = 0; i < cats.length; i++) { if (findNode(TREES[cats[i]], id)) return cats[i]; }
+    return '';
+  }
+  function isStd(n) { return !!n && n.type === 'std'; }
+  function stdOfPath(path) {
+    for (var i = (path || []).length - 1; i >= 0; i--) { if (isStd(path[i])) return path[i].label; }
+    return '';
+  }
+  function pathText(path) { return (path || []).map(function (n) { return n.label; }).join(' / '); }
+  function categoryOfPath(cat, path) {
+    var parts = path.filter(function (n) { return !isStd(n); }).map(function (n) { return n.label; });
+    return parts.length ? parts.join(' / ') : (CAT_LABELS[cat] || '');
+  }
+  function subCats(n) { return (n.children || []).filter(function (c) { return !c.leaf; }); }
+  function subSamples(n) { return (n.children || []).filter(function (c) { return c.leaf; }); }
+  // 样品在树里的位置：{ cat, node, parent, path(仅分类节点) }
+  function locate(id) {
+    var cats = Object.keys(TREES);
+    for (var i = 0; i < cats.length; i++) {
+      var p = pathOf(TREES[cats[i]], id);
+      if (p && p.length > 1 && p[p.length - 1].leaf) {
+        return { cat: cats[i], node: p[p.length - 1], parent: p[p.length - 2], path: p.slice(0, -1) };
+      }
+    }
+    return null;
+  }
+  Object.keys(TREES).forEach(function (cat) {
+    walk(TREES[cat], function (n, parent) {
+      var s = n.leaf && SAMPLE_MOCK[n.id];
+      if (s && parent) SEED_PLACE[n.id] = { parent: parent.id, standard: s.standard, category: s.category };
+    });
+  });
+
+  function readMoves() {
+    try {
+      var d = JSON.parse(global.localStorage.getItem(MOVE_KEY) || 'null');
+      return d && Array.isArray(d.moves) ? d : { moves: [] };
+    } catch (e) { return { moves: [] }; }
+  }
+  function placeSample(loc, target, sort) {
+    var from = loc.parent.children;
+    from.splice(from.indexOf(loc.node), 1);
+    if (!target.children) target.children = [];
+    target.children.push(loc.node);
+    target.open = true;
+    var s = SAMPLE_MOCK[loc.node.id];
+    if (!s) return;
+    var path = pathOf(TREES[loc.cat], target.id);
+    var seed = SEED_PLACE[loc.node.id];
+    s.standard = stdOfPath(path);
+    s.category = seed && seed.parent === target.id ? seed.category : categoryOfPath(loc.cat, path);
+    s.sort = sort;
+  }
+  var appliedMoves = 0;
+  // 回放尚未应用的移动记录（含其他页签里发生的移动）；返回本次新应用的条数
+  function syncMoves() {
+    var moves = readMoves().moves, n = 0;
+    for (; appliedMoves < moves.length; appliedMoves++) {
+      var m = moves[appliedMoves];
+      var loc = m && locate(m.id);
+      var target = loc && findNode(TREES[loc.cat], m.to);
+      if (!loc || !target || target.leaf || target === loc.parent) continue;
+      placeSample(loc, target, m.sort);
+      n++;
+    }
+    return n;
+  }
+  syncMoves();
+
+  function normStd(v) { return String(v || '').toUpperCase().replace(/[\/_\s]/g, '').replace(/[—–－]/g, '-'); }
+  function stdParts(v) {
+    var m = normStd(v).match(/^([A-Z]+\d+(?:\.\d+)*)(?:-(\d{4}))?/);
+    return m ? { base: m[1], year: m[2] || '' } : null;
+  }
+  function sameStd(a, b) { return normStd(a) === normStd(b); }
+  function mentionsStd(text, std, ignoreYear) {
+    var want = stdParts(std);
+    if (!want) return false;
+    var found = String(text || '').toUpperCase().match(/[A-Z]{2,}(?:[\/_]?[TZ])?\s*\d+(?:\.\d+)*(?:\s*[-—–－]\s*\d{4})?/g) || [];
+    return found.some(function (f) {
+      var p = stdParts(f);
+      return p && p.base === want.base && (ignoreYear || !p.year || p.year === want.year);
+    });
+  }
+  function allTests(s) {
+    if (!s) return [];
+    if (s.diffModel === '是') {
+      return (s.models || []).reduce(function (acc, m) { return acc.concat(m.tests || []); }, []);
+    }
+    return s.tests || [];
+  }
+  function nameOf(node) { return String((SAMPLE_MOCK[node.id] || {}).name || node.label || '').trim(); }
+
+  // 目标分类是否可挂载：返回 { ok, code, reason }
+  function checkTarget(id, targetId) {
+    var loc = locate(id);
+    if (!loc) return { ok: false, code: 'gone', reason: '该样品已不存在' };
+    var path = pathOf(TREES[loc.cat], targetId);
+    var t = path && path[path.length - 1];
+    if (!t || t.leaf) return { ok: false, code: 'missing', reason: '目标分类已不存在，请重新选择' };
+    if (t === loc.parent) return { ok: false, code: 'current', reason: '样品已在该分类下' };
+    if (subCats(t).length) return { ok: false, code: 'branch', reason: '样品只能挂在最底层分类下' };
+    if (!stdOfPath(path)) return { ok: false, code: 'nostd', reason: '该分类及其上级没有标准文件节点，请先在「样品分类」中关联标准文件' };
+    var dup = subSamples(t).some(function (o) { return nameOf(o) === nameOf(loc.node) || o.label === loc.node.label; });
+    if (dup) return { ok: false, code: 'dup', reason: '目标分类下已有同名样品「' + nameOf(loc.node) + '」，请先修改样品名称' };
+    return { ok: true, code: '', reason: '' };
+  }
+
+  // 编号规则中引用「层级 1 分类编号」的规则（与 system-params.html 默认规则一致）
+  var NUMBERING_BY_L1 = { dlwz: ['试样编号'], aqgqj: ['委托编号', '试样编号'], hjjc: ['试样编号'], gcjc: ['试样编号'] };
+
+  function previewMove(id, targetId) {
+    var chk = checkTarget(id, targetId);
+    if (!chk.ok) return chk;
+    var loc = locate(id), s = SAMPLE_MOCK[id] || {};
+    var toPath = pathOf(TREES[loc.cat], targetId), target = toPath[toPath.length - 1];
+    var fromStd = s.standard || stdOfPath(loc.path), toStd = stdOfPath(toPath);
+    var stdChanged = !sameStd(fromStd, toStd);
+    var a = stdParts(fromStd), b = stdParts(toStd);
+    var tests = allTests(s);
+    var rule = isMarkEnabled(id) ? String(s.markRule || '') : '';
+    var literals = (rule.match(/\[[^\]]*\]/g) || []).filter(function (seg) {
+      return !/^\[\s*(样品信息|规格参数|型号信息)\./.test(seg) && mentionsStd(seg, fromStd, true);
+    });
+    var maxSort = subSamples(target).reduce(function (mx, o) {
+      return Math.max(mx, Number((SAMPLE_MOCK[o.id] || {}).sort) || 0);
+    }, 0);
+    var l1From = loc.path[0], l1To = toPath[0];
+    var numbering = null;
+    if (l1From !== l1To && (l1From.code || '') !== (l1To.code || '')) {
+      numbering = { rules: NUMBERING_BY_L1[loc.cat] || [], from: l1From.code || '', to: l1To.code || '' };
+    }
+    return {
+      ok: true, cat: loc.cat, fromId: loc.parent.id, toId: target.id,
+      fromPath: loc.path, toPath: toPath, fromText: pathText(loc.path), toText: pathText(toPath),
+      fromStd: fromStd, toStd: toStd, stdChanged: stdChanged,
+      versionOnly: !!(stdChanged && a && b && a.base === b.base),
+      markUsesStd: stdChanged && /\[\s*样品信息\.标准号\s*\]/.test(rule),
+      markLiterals: stdChanged && a && b && a.base !== b.base ? literals : [],
+      staleBasis: stdChanged ? tests.filter(function (t) { return mentionsStd(t.basisList ? t.basisList.join('、') : t.basis, fromStd); }).length : 0,
+      sort: maxSort + 1, numbering: numbering,
+      kept: {
+        models: s.diffModel === '是' ? (s.models || []).length : 0,
+        specs: (s.sampleSpecs || []).length, tests: tests.length, judges: (s.judges || []).length
+      }
+    };
+  }
+
+  function nowText() {
+    var d = new Date();
+    function p(n) { return (n < 10 ? '0' : '') + n; }
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+  }
+
+  // opts.expectFrom：打开弹窗时样品所在分类，用于发现并发移动
+  function moveSample(id, targetId, opts) {
+    opts = opts || {};
+    syncMoves();
+    var loc = locate(id);
+    if (!loc) return { ok: false, code: 'gone', reason: '该样品已不存在' };
+    if (opts.expectFrom && loc.parent.id !== opts.expectFrom) {
+      return { ok: false, code: 'moved', reason: '该样品已被移动到「' + pathText(loc.path) + '」，请确认后重新操作' };
+    }
+    var pv = previewMove(id, targetId);
+    if (!pv.ok) return pv;
+    var data = readMoves();
+    data.moves.push({
+      id: id, name: loc.node.label, cat: loc.cat, from: pv.fromId, to: pv.toId, sort: pv.sort,
+      fromPath: pv.fromText, toPath: pv.toText, fromStd: pv.fromStd, toStd: pv.toStd,
+      operator: opts.operator || 'admin', time: nowText()
+    });
+    // 先落库再改内存：写入失败则整体不动
+    try { global.localStorage.setItem(MOVE_KEY, JSON.stringify(data)); }
+    catch (e) { return { ok: false, code: 'save', reason: '移动失败，样品仍在原分类下，请重试' }; }
+    appliedMoves = data.moves.length;
+    placeSample(loc, pv.toPath[pv.toPath.length - 1], pv.sort);
+    return pv;
+  }
+  function moveLogs() { return readMoves().moves.slice(); }
+
   global.SampleDataStore = {
     catKeyOfName: catKeyOfName, catLabelOfNames: catLabelOfNames,
-    isMarkEnabled: isMarkEnabled, setMarkEnabled: setMarkEnabled, markOf: markOf,
+    isMarkEnabled: isMarkEnabled, setMarkEnabled: setMarkEnabled, markOf: markOf, liveMarkOf: liveMarkOf,
+    MOVE_KEY: MOVE_KEY, catKeyOfId: catKeyOfId, locate: locate, pathOf: pathOf, pathText: pathText,
+    isStd: isStd, stdOfPath: stdOfPath, checkTarget: checkTarget, previewMove: previewMove,
+    moveSample: moveSample, syncMoves: syncMoves, moveLogs: moveLogs,
     MARK_FLAG_KEY: MARK_FLAG_KEY,
     TREES: TREES, SAMPLE_MOCK: SAMPLE_MOCK, AGRI: AGRI, CAT_LABELS: CAT_LABELS,
     getTree: getTree, getSample: getSample, findNode: findNode, leafLabel: leafLabel,

@@ -245,6 +245,7 @@
     samples.forEach(function (sm) {
       var c = (st && st.catKeyOfName) ? st.catKeyOfName(sm.name) : '';
       // 名称不是树节点标签时（如「8.7/10kV·3芯」这种规格式写法），退回按已解析到的主数据判断
+      if (!c && sm.leafId && st && st.catKeyOfId) c = st.catKeyOfId(sm.leafId);
       if (!c && sm.leafId && st) {
         var master = st.getSample(sm.leafId);
         var cc = (master && master.category) || '';

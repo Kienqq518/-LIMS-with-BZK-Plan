@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="css/ui-baseline.css" />
   <link rel="stylesheet" href="css/test-item-drawer.css" />
   <link rel="stylesheet" href="css/test-item-params.css" />
+  <link rel="stylesheet" href="css/sample-move.css" />
   <style>
     ::-webkit-scrollbar { width: 8px; height: 8px; }
     ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.4); border-radius: 4px; }
@@ -38,6 +39,12 @@
     .sample-ctx-menu button:hover { background: #f8fafc; color: #dc2626; }
     .sample-ctx-menu button i { width: 14px; text-align: center; color: #94a3b8; }
     .sample-ctx-menu button:hover i { color: #dc2626; }
+    .sample-ctx-menu button.plain:hover, .sample-ctx-menu button.plain:hover i { color: #2563eb; }
+    .sample-ctx-menu hr { border: 0; border-top: 1px solid #e2e8f0; margin: 4px 0; }
+    .tree-node.just-moved { animation: moved-flash 1.6s ease-out; }
+    @keyframes moved-flash { 0%, 40% { background: #bae6fd; } 100% { background: #e0f2fe; } }
+    .cat-move-link { flex-shrink: 0; border: 0; background: transparent; padding: 0; color: #2563eb; font-size: 13px; white-space: nowrap; }
+    .cat-move-link:hover { color: #1d4ed8; text-decoration: underline; }
     .main-panel { flex: 1; min-width: 0; background: #f1f5f9; overflow: auto; }
     .main-empty { min-height: 480px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #94a3b8; font-size: 14px; gap: 6px; }
     .section-card { background: #fff; border-radius: 4px; padding: 16px 20px 18px; margin-bottom: 12px; box-shadow: 0 1px 2px rgba(15,23,42,.04); }
@@ -242,7 +249,7 @@
           <input type="text" id="treeSearch" placeholder="搜索关键字" oninput="renderTree()" />
         </div>
       </div>
-      <div class="tree-body" id="treeBody"></div>
+      <div class="tree-body" id="treeBody" data-annotate="sample-tree"></div>
     </aside>
 
     <div class="main-panel" id="mainPanel">
@@ -274,6 +281,7 @@
             <div class="form-item">
               <label><span class="req">*</span>样品分类</label>
               <select id="b_category"></select>
+              <button type="button" class="cat-move-link" onclick="SampleMove.open(state.selectedId)">移动</button>
             </div>
             <div class="form-item">
               <label><span class="req">*</span>标准号</label>
@@ -352,7 +360,7 @@
           </div>
           <div class="mt-5 flex items-center justify-between">
             <a class="file-link"><i class="fa fa-file-text-o"></i> 上传附件</a>
-            <button class="btn-save" onclick="toast('样品信息已保存（原型）')">保存</button>
+            <button class="btn-save" onclick="saveSection('info', '样品信息已保存（原型）')">保存</button>
           </div>
         </div>
 
@@ -384,7 +392,7 @@
                 <input id="ss_unit" type="text" />
               </div>
             </div>
-            <div class="mt-5 flex justify-end"><button class="btn-save" onclick="toast('规格参数已保存（原型）')">保存</button></div>
+            <div class="mt-5 flex justify-end"><button class="btn-save" onclick="saveSection('spec', '规格参数已保存（原型）')">保存</button></div>
           </div>
         </div>
 
@@ -437,7 +445,7 @@
                 <button class="btn-outline" type="button" onclick="insertMarkCustom()">插入</button>
               </div>
             </div>
-            <div class="mt-5 flex justify-end"><button class="btn-save" onclick="toast('产品标记已保存（原型）')">保存</button></div>
+            <div class="mt-5 flex justify-end"><button class="btn-save" onclick="saveSection('mark', '产品标记已保存（原型）')">保存</button></div>
             </div>
           </div>
 
@@ -494,7 +502,7 @@
                 </div>
                 <div class="mt-5 flex items-center justify-between">
                   <a class="file-link"><i class="fa fa-paperclip"></i> 上传附件</a>
-                  <button class="btn-save" onclick="toast('型号信息已保存（原型）')">保存</button>
+                  <button class="btn-save" onclick="saveSection('model', '型号信息已保存（原型）')">保存</button>
                 </div>
               </div>
 
@@ -579,6 +587,8 @@
   <script src="js/agri-precision-demo.js"></script>
   <script src="js/agri-sample-panel.js"></script>
   <script src="js/test-item-persist.js"></script>
+  <script src="js/record-export.js"></script>
+  <script src="js/sample-move.js"></script>
   <script>
     var CAT_META = {
       dlwz: { name: '电力物资类' },
@@ -693,7 +703,7 @@
         var hasChildren = !!(n.children && n.children.length);
         var active = state.selectedId === n.id ? ' active' : '';
         if (n.leaf) {
-          html += '<div class="tree-node' + active + '" style="padding-left:' + pad + 'px" onclick="selectLeaf(\'' + n.id + '\')" oncontextmenu="return showSampleCtxMenu(event,\'' + n.id + '\')">' +
+          html += '<div class="tree-node' + active + '" data-leaf="' + n.id + '" style="padding-left:' + pad + 'px" onclick="selectLeaf(\'' + n.id + '\')" oncontextmenu="return showSampleCtxMenu(event,\'' + n.id + '\')">' +
             '<span class="tree-toggle"></span><span>' + n.label + '</span></div>';
         } else {
           html += '<div class="tree-node' + active + '" style="padding-left:' + pad + 'px" onclick="selectBranch(\'' + n.id + '\')">' +
@@ -714,11 +724,14 @@
       e.preventDefault();
       e.stopPropagation();
       hideSampleCtxMenu();
-      selectLeaf(id);
+      // 右键当前样品时保留右侧未保存的修改；右键其他样品且有未保存修改时，等用户选了操作再切换
+      if (state.selectedId !== id && !dirtySections().length) selectLeaf(id);
       var menu = document.createElement('div');
       menu.id = 'sampleCtxMenu';
       menu.className = 'sample-ctx-menu';
-      menu.innerHTML = '<button type="button" onclick="deleteSampleLeaf(\'' + id + '\')"><i class="fa fa-trash"></i>删除样品</button>';
+      menu.setAttribute('role', 'menu');
+      menu.innerHTML = '<button type="button" role="menuitem" class="plain" onclick="moveSampleLeaf(\'' + id + '\')"><i class="fa fa-arrows"></i>移动样品</button><hr />' +
+        '<button type="button" role="menuitem" onclick="deleteSampleLeaf(\'' + id + '\')"><i class="fa fa-trash"></i>删除样品</button>';
       document.body.appendChild(menu);
       var x = e.clientX, y = e.clientY;
       var rect = menu.getBoundingClientRect();
@@ -728,6 +741,105 @@
       menu.style.top = Math.max(8, y) + 'px';
       return false;
     }
+
+    /* ===== 移动样品 ===== */
+    function moveSampleLeaf(id) {
+      hideSampleCtxMenu();
+      SampleMove.guardDirty(function () {
+        if (state.selectedId !== id) selectLeaf(id);
+        SampleMove.open(id);
+      });
+    }
+
+    function locateMovedSample(id) {
+      var loc = SampleDataStore.locate(id);
+      if (!loc) return;
+      loc.path.forEach(function (n) { state.openIds[n.id] = true; });
+      state.selectedId = id;
+      state.selectedIsLeaf = true;
+      var search = document.getElementById('treeSearch');
+      var kw = (search.value || '').trim().toLowerCase();
+      if (kw && !matchKw(loc.node, kw)) search.value = '';
+      renderTree();
+      renderWorkspace();
+      var el = document.querySelector('#treeBody [data-leaf="' + id + '"]');
+      if (el) {
+        el.classList.add('just-moved');
+        el.scrollIntoView({ block: 'nearest' });
+      }
+    }
+
+    function refreshAfterSync() {
+      if (state.selectedIsLeaf && !findNode(TREES[state.cat], state.selectedId)) {
+        state.selectedId = findFirstLeaf(TREES[state.cat] || []);
+        state.selectedIsLeaf = !!state.selectedId;
+      }
+      var loc = state.selectedIsLeaf && SampleDataStore.locate(state.selectedId);
+      if (loc) loc.path.forEach(function (n) { state.openIds[n.id] = true; });
+      renderTree();
+      renderWorkspace();
+    }
+
+    /* 分块保存：记录各区块渲染/保存时的值，用于移动前检查未保存的修改 */
+    var SECTIONS = {
+      info: { label: '样品信息', fields: ['b_name', 'b_code', 'b_sort', 'b_fee', 'b_cycle', 'b_diffModel', 'b_unit', 'b_remark', 'b_isCable', 'cableStruct', 'b_cores', 'coreColor'] },
+      spec: { label: '规格参数', fields: ['ss_name', 'ss_symbol', 'ss_unit'] },
+      mark: { label: '产品标记', fields: ['markRule'] },
+      model: { label: '型号信息', fields: ['m_code', 'm_name', 'm_sort', 'm_cycle', 'm_desc'] }
+    };
+    var savedSnap = {};
+    function fieldVal(f) {
+      var el = document.getElementById(f);
+      if (el) return el.type === 'checkbox' ? el.checked : el.value;
+      var r = document.querySelector('input[name="' + f + '"]:checked');
+      return r ? r.value : '';
+    }
+    function snapOf(key) { return JSON.stringify(SECTIONS[key].fields.map(fieldVal)); }
+    function markClean(key) { savedSnap[key] = snapOf(key); }
+    function dirtyKeys() {
+      if (!state.selectedIsLeaf) return [];
+      return Object.keys(SECTIONS).filter(function (k) { return savedSnap[k] !== undefined && savedSnap[k] !== snapOf(k); });
+    }
+    function dirtySections() { return dirtyKeys().map(function (k) { return SECTIONS[k].label; }); }
+
+    function commitSection(key) {
+      var sample = SAMPLE_MOCK[state.selectedId];
+      if (!sample) { markClean(key); return true; }
+      var before = JSON.parse(savedSnap[key] || '[]');
+      var changed = {};
+      SECTIONS[key].fields.forEach(function (f, i) { if (before[i] !== fieldVal(f)) changed[f] = true; });
+      function put(obj, prop, f, num) {
+        if (!changed[f]) return;
+        var v = fieldVal(f);
+        obj[prop] = num ? (Number(v) || 0) : (typeof v === 'string' ? v.trim() : v);
+      }
+      if (key === 'info') {
+        if (!fieldVal('b_name').trim()) { toast('请输入样品名称'); return false; }
+        put(sample, 'name', 'b_name'); put(sample, 'code', 'b_code'); put(sample, 'sort', 'b_sort', true);
+        put(sample, 'fee', 'b_fee'); put(sample, 'cycle', 'b_cycle', true); put(sample, 'diffModel', 'b_diffModel');
+        put(sample, 'unit', 'b_unit'); put(sample, 'remark', 'b_remark'); put(sample, 'isCable', 'b_isCable');
+        put(sample, 'cableStruct', 'cableStruct'); put(sample, 'cores', 'b_cores'); put(sample, 'coreColor', 'coreColor');
+        if (changed.b_name) {
+          var node = findNode(TREES[state.cat], state.selectedId);
+          if (node) { node.label = sample.name; renderTree(); }
+        }
+      } else if (key === 'spec') {
+        var sp = (sample.sampleSpecs || [])[state.sampleSpecIdx];
+        if (sp) { put(sp, 'name', 'ss_name'); put(sp, 'symbol', 'ss_symbol'); put(sp, 'unit', 'ss_unit'); }
+      } else if (key === 'mark') {
+        put(sample, 'markRule', 'markRule');
+      } else if (key === 'model') {
+        var m = currentModel(sample);
+        if (m) {
+          put(m, 'code', 'm_code'); put(m, 'name', 'm_name'); put(m, 'sort', 'm_sort', true);
+          put(m, 'cycle', 'm_cycle', true); put(m, 'desc', 'm_desc');
+          if (changed.m_code) { renderModelTabs(sample); document.getElementById('modelScopeName').textContent = m.code || '-'; }
+        }
+      }
+      markClean(key);
+      return true;
+    }
+    function saveSection(key, msg) { if (commitSection(key)) toast(msg); }
 
     function deleteSampleLeaf(id) {
       hideSampleCtxMenu();
@@ -820,6 +932,10 @@
     }
 
     function renderSampleSpecTabs(sample) {
+      fillSampleSpecTabs(sample);
+      markClean('spec');
+    }
+    function fillSampleSpecTabs(sample) {
       var specs = sample.sampleSpecs || [];
       var hasSpecs = specs.length > 0;
       document.getElementById('sampleSpecBody').classList.toggle('hidden', !hasSpecs);
@@ -994,6 +1110,10 @@
     }
 
     function renderSharedPanels(sample) {
+      fillSharedPanels(sample);
+      markClean('mark');
+    }
+    function fillSharedPanels(sample) {
       document.getElementById('markRule').value = sample.markRule || '';
       applyMarkEnabled(state.selectedId);
       var diffYes = (document.getElementById('b_diffModel').value || sample.diffModel) === '是';
@@ -1009,6 +1129,10 @@
     }
 
     function renderModelPanel(sample) {
+      fillModelPanel(sample);
+      markClean('model');
+    }
+    function fillModelPanel(sample) {
       var model = currentModel(sample);
       renderModelTabs(sample);
       if (!model) {
@@ -1054,6 +1178,8 @@
       document.getElementById('b_code').value = sample.code || '';
       document.getElementById('b_sort').value = sample.sort || 1;
       fillSelect(document.getElementById('b_category'), [sample.category], sample.category);
+      var loc = SampleDataStore.locate(state.selectedId);
+      document.getElementById('b_category').title = loc ? SampleDataStore.pathText(loc.path) : '';
       fillSelect(document.getElementById('b_standard'), [sample.standard], sample.standard);
       document.getElementById('b_fee').value = sample.fee || '';
       document.getElementById('b_cycle').value = sample.cycle || '';
@@ -1073,6 +1199,8 @@
       }).join('') || '<span class="text-xs text-slate-400">请选择相别</span>';
 
       onCableToggle();
+      markClean('info');
+      markClean('model');
       renderSampleSpecTabs(sample);
       var diffYes = sample.diffModel === '是';
       setDiffModelMode(diffYes);
@@ -1129,6 +1257,18 @@
           state.selectedIsLeaf = true;
         }
       }
+      SampleMove.init({
+        dirtySections: dirtySections,
+        saveDirty: function () { return dirtyKeys().every(commitSection); },
+        discardDirty: renderWorkspace,
+        onMoved: locateMovedSample,
+        onSynced: refreshAfterSync
+      });
+      // 其他页签移动了样品时同步刷新；弹窗打开期间留到提交时校验
+      window.addEventListener('storage', function (e) {
+        if (e.key !== SampleDataStore.MOVE_KEY || document.getElementById('sampleMoveModal').classList.contains('open')) return;
+        if (SampleDataStore.syncMoves() && !dirtyKeys().length) refreshAfterSync();
+      });
       renderTree();
       renderWorkspace();
 
@@ -1271,6 +1411,39 @@
             '<strong>展示规则：</strong>型号面板内的「样品判定」区只展示已配置摘要与「去设置」入口。<br>' +
             '<strong>交互逻辑：</strong>「去设置」跳转「报告判定」页面继续配置规则判定方案；返回本页后摘要刷新。',
               tag: '判定'
+            },
+            {
+              id: 'move-entry',
+              selector: '[data-annotate="sample-tree"]',
+              position: 'top-right',
+              title: '移动样品 · 入口',
+              wide: true,
+              content: '<strong>需求逻辑：</strong>样品和试验项配好后发现分类挂错，或分类结构调整时，需要把样品整体挪到正确分类，避免删掉重配。挂有样品的分类不允许删除，也要先把样品移走。<br>' +
+            '<strong>展示规则：</strong>右键样品节点，菜单依次为「移动样品」、分隔线、「删除样品」；右侧「样品分类」字段旁另有「移动」入口。有样品编辑权限的人才可见。<br>' +
+            '<strong>交互逻辑：</strong>右侧有未保存的修改时，先选择「保存并继续 / 放弃修改 / 取消」。移动成功后左树展开并定位到新位置，右侧保持显示该样品；左树搜索条件会过滤掉该样品时自动清空。每次移动写入「日志管理 › 操作日志」，记录操作人、时间、原路径和新路径。本期只做单个样品移动。',
+              tag: '移动样品'
+            },
+            {
+              id: 'move-target',
+              selector: '[data-annotate="move-target"]',
+              position: 'top-left',
+              title: '移动样品 · 目标分类',
+              wide: true,
+              content: '<strong>需求逻辑：</strong>可挂载样品的位置与「新增样品」规则一致。<br>' +
+            '<strong>展示规则：</strong>只列当前大类的分类树（试验编码、参数编码按大类唯一，委托按大类锁定），默认展开到当前分类。中间层只能展开；当前分类标「当前」不可选；自身及上级都没有标准文件节点的分类置灰并提示原因；存在同名样品的分类标「重名」，需先改名。<br>' +
+            '<strong>交互逻辑：</strong>支持按分类名或标准号搜索，命中上级时保留其下级。提交时重新校验：目标分类被删除或新增了子分类、样品已被他人移动，则提示并刷新。移动整体成功或整体不变。',
+              tag: '移动样品'
+            },
+            {
+              id: 'move-impact',
+              selector: '[data-annotate="move-impact"]',
+              position: 'top-right',
+              title: '移动样品 · 影响与数据处理',
+              wide: true,
+              content: '<strong>需求逻辑：</strong>移动只改挂载分类，样品 ID 不变。允许跨标准移动。<br>' +
+            '<strong>展示规则：</strong>① 样品分类、标准号按新路径更新，标准号取最近的上级标准文件节点；排序取目标分类最大值 +1。② 基本信息、规格参数、型号、试验项、样品判定、试验/参数编码、绑定在样品或型号上的模板和设备关联原样保留。③ 产品标记规则保留，引用标准号的按新值生成。④ 试验依据、标准要求保留，跨标准时列出仍引用原标准的试验项数量。⑤ 按分类匹配的配置（记录单生成模式、报告导出模式、编号规则中的一级分类）之后按新分类生效，有变化才列出。⑥ 已生成的委托、编号、报告保留当时的分类、标准号和产品标记。<br>' +
+            '<strong>交互逻辑：</strong>跨标准移动须勾选「我已确认上述影响」才能提交；仅年份不同时，提示标准换版建议用「复制样品」新建。',
+              tag: '移动样品'
             }
           ];
         PrototypeAnnotation.init({
@@ -1288,6 +1461,7 @@
 
     init();
   </script>
+  <script src="js/modal-drag.js"></script>
   <script src="js/current-user.js?v=3" defer></script>
   <script src="js/user-profile.js?v=7" defer></script>
   <script src="js/message-store.js?v=4" defer></script>

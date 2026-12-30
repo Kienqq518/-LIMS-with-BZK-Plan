@@ -905,7 +905,7 @@
         spec: [modelCode].concat(specText).filter(Boolean).join(' '),
         specText: specText.join(' '),   // 不含型号的那一段，供单据按「型号/分类」「规格」分两格打印
         specValues: specValues,
-        mark: st ? st.markOf(id, modelCode, specValues) : '',
+        mark: st ? st.liveMarkOf(id, modelCode, specValues) : '',
         unit: unit,
         testCategory: category,
         items: selectedTests.map(function (t) { return t.name; }).join(','),
