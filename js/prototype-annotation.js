@@ -313,13 +313,29 @@
     });
   }
 
+  // dynamic 批注的锚点会被页面反复重绘（抽屉切 Tab、表格刷新）：锚点换了就改挂，出现或消失时重建
+  function syncDynamicTargets() {
+    var rebuild = false;
+    config.annotations.forEach(function (item) {
+      if (!item.dynamic) return;
+      var old = item._target, now = document.querySelector(item.selector);
+      if (old === now || (!old && !now)) return;
+      if (old && now) {
+        if (old.classList.contains('pa-highlight')) now.classList.add('pa-highlight');
+        item._target = now;
+        bindScrollListeners();
+      } else rebuild = true;
+    });
+    return rebuild;
+  }
+
   function applyFocusScope() {
     // 执行期间暂停观察器：本函数会修改 marker/card 及目标元素（如高亮）的 class，
     // 这些改动位于被观察的 document.body 子树内，若不暂停会反复触发观察器，
     // 形成死循环导致页面卡死（点击弹窗等场景会明显卡死）。
     var obs = window._paModalObserver;
     if (obs) obs.disconnect();
-    if (!rebinding && hasNewTargets()) {
+    if (!rebinding && (syncDynamicTargets() || hasNewTargets())) {
       rebinding = true;
       try { buildUI(); } finally { rebinding = false; }
       if (obs) obs.observe(document.body, OBS_OPTS);
@@ -1183,7 +1199,10 @@
     config.annotations.forEach(function (item, index) {
       var num = index + 1;
       var target = document.querySelector(item.selector);
-      if (!target) return;
+      if (!target) {
+        if (item.dynamic) { item._target = item._marker = item._card = item._cardNum = item._entry = item._entryNum = null; item._visible = false; }
+        return;
+      }
 
       var marker = document.createElement('button');
       marker.type = 'button';
@@ -1284,6 +1303,17 @@
           });
         });
         window._paModalObserver.observe(document.body, OBS_OPTS);
+      }
+      if (!window._paDynamicObserver && config.annotations.some(function (a) { return a.dynamic; })) {
+        window._paDynamicObserver = new MutationObserver(function () {
+          if (window._paDynRaf) return;
+          window._paDynRaf = window.requestAnimationFrame(function () {
+            window._paDynRaf = 0;
+            var moved = config.annotations.some(function (a) { return a.dynamic && (a._target || null) !== document.querySelector(a.selector); });
+            if (moved) applyFocusScope();
+          });
+        });
+        window._paDynamicObserver.observe(document.body, { childList: true, subtree: true });
       }
     }
     if (document.readyState === 'loading') {

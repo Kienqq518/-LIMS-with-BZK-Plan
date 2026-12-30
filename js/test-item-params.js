@@ -627,7 +627,7 @@
       '<button class="btn-outline" onclick="TIDP.reset()">重 置</button>' +
       '<button class="btn-primary pm-add" onclick="TIDP.openEdit(-1)"><i class="fa fa-plus"></i> 试验项预设值</button>' +
       '</div>' +
-      '<table class="data-table pm-table"><thead><tr>' + cols.map(function (c) { return '<th>' + c + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      '<table class="data-table pm-table"><thead><tr>' + cols.map(function (c) { return c === '试验检测显示' ? '<th><span data-annotate="preset-show">' + c + '</span></th>' : '<th>' + c + '</th>'; }).join('') + '</tr></thead><tbody>' +
       (rows.length ? rows.map(function (r, i) {
         var real = list.indexOf(r);
         var valCell = r.mappingOn

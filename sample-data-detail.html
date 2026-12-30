@@ -1333,6 +1333,18 @@
               tag: '试验项'
             },
             {
+              id: 'preset-show',
+              selector: '#tidMask.open [data-annotate="preset-show"]',
+              position: 'right',
+              dynamic: true,
+              title: '控制参数 · 试验检测显示',
+              wide: true,
+              content: '<strong>需求逻辑：</strong>「试验检测显示」开关决定该预设值是否展示给检测员和审核员。<strong>只有开启的预设值，才会展示在试验检测、组内审核、数据审核页面试验表上方的「预设值」区域</strong>；关闭的不展示，但仍照常参与计算和判定。<br>' +
+                '<strong>展示规则：</strong>新增预设值时开关默认开启。开启的预设值在试验表上方显示为「名称 符号(单位)：值」，按「排序」从小到大排列，未填排序的排在最后；有试验子项时，显示在所属子项的表格上方。某张表没有开启显示的预设值时，整个预设值区不显示。<br>' +
+                '<strong>交互逻辑：</strong>可在列表中直接切换，也可在新增 / 编辑弹窗中设置，两处是同一个开关。切换后重新打开或刷新试验检测、审核页面即可看到变化。',
+              tag: '试验参数'
+            },
+            {
               id: 'count-judge',
               selector: '[data-annotate="count-judge"]',
               position: 'bottom-right',

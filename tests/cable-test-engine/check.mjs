@@ -179,17 +179,33 @@ assert.equal(diff.strip.conclusions[0].after, '不合格');
   assert.ok(s5n.calcInfo(param(test(s5n, 'jgcc3b'), '外护套标称厚度')).vars.length);
 }
 
-// 表内实测值不放输入框，下拉参数保留；不展示技术要求
+// 表内实测值（含下拉类型）只展示值；不展示技术要求
 {
   const s7 = make('YJV', '95');
   const h = V.create(s7, { mode: 'edit' }).html();
   assert.ok(test(s7, 'dcdz').cfg.req);
   assert.doesNotMatch(h, /<input|技术要求/);
-  assert.match(h, /<select[^>]*data-ctv-in=/);
+  assert.doesNotMatch(h, /<select[^>]*data-ctv-in=|<td class="ctv-m[^>]*><select/);
+  assert.match(h, /<td class="ctv-m " data-col="导体结构"><span class="ctv-nw">[^<]+<\/span>/);
   assert.match(h, /<td class="ctv-m " data-col="绝缘各测量点厚度">[\d.]+\|<wbr>/);
   const M7 = test(s7, 'lhjx_insul').tables[0], P7 = M7.measured.find(p => p.times === 3);
   s7.setInput(P7, M7.rows[0], '1.0');
   assert.match(V.create(s7, { mode: 'edit' }).html(), /class="ctv-short" title="还需录入 2 个值"/);
+}
+
+// 只有开启「试验检测显示」的预设值出现在表上方
+{
+  const s8 = make('YJV', '95'), T8 = test(s8, 'jgcc3a'), pre = T8.tables[0].preset;
+  const grp = () => V.create(s8, { mode: 'edit' }).html().split('data-test="jgcc3a"')[1].split('</section>')[0];
+  assert.ok(pre.length > 1 && pre.every(p => p.cfg.show));
+  pre[0].cfg.show = false;
+  const g8 = grp();
+  assert.ok(!g8.includes('>' + pre[0].name + ' '));
+  assert.ok(g8.includes('>' + pre[1].name));
+  assert.ok(s8.cell(pre[0], T8.rows[0]).v != null);
+  pre.forEach(p => { p.cfg.show = false; });
+  assert.doesNotMatch(grp(), /ctv-preset/);
+  assert.match(V.presetAnnotation('试验检测').content, /试验检测显示/);
 }
 
 // 子项表下方不展示整项结果判定

@@ -300,7 +300,7 @@
     var list = tb.preset.filter(function (P) { return P.cfg.show; }).slice()
       .sort(function (a, b) { return (sortRank(a) - sortRank(b)) || 0; });
     if (!list.length) return '';
-    return '<div class="ctv-preset" data-ctv-live><em>预设值</em>' + list.map(function (P) {
+    return '<div class="ctv-preset" data-ctv-live data-annotate="cable-preset"><em>预设值</em>' + list.map(function (P) {
       var vals = [];
       tb.rows.forEach(function (r) { var c = v.sess.cell(P, r); if (!vals.some(function (x) { return x.text === c.text; })) vals.push(c); });
       var shown = vals.length > 1 ? esc(vals.map(function (c) { return c.text || '—'; }).join(' / ')) : valueHtml(vals[0]);
@@ -431,12 +431,8 @@
         if (sN[k][i]) h += '<td class="ctv-n" data-nom="' + esc(P.name) + '"' + rs(sN[k][i]) + '>' + nomHtml(sess.cell(P, row)) + '</td>';
       });
       M.forEach(function (P) {
-        var c = sess.cell(P, row), pi = tb.measured.indexOf(P);
-        /* 表内只有下拉参数可直接选，其余实测值在编辑弹窗录入 */
-        if (v.edit && !c.muted && typeOf(P) === '下拉选项') {
-          h += '<td class="ctv-m" data-in="' + pi + '">' + inputHtml(P, sess.input(P, row), 'data-ctv-in="' + pi + '"' + attrs(v, T, row)) + '</td>';
-          return;
-        }
+        /* 表内实测值（含下拉类型）只展示值，统一在编辑弹窗录入 */
+        var c = sess.cell(P, row);
         var f = diffOf(v, d, P.id, P.level, row), da = diffAttrs(f), shown = f ? ReturnUI.diffCellHtml(f) : valueHtml(c);
         var short = v.edit && !c.muted && c.v != null ? checkInput(P, sess.input(P, row)).short : '';
         if (short) shown = '<span class="ctv-short" title="' + esc(short) + '">' + shown + '</span>';
@@ -489,7 +485,7 @@
   /* ── 就地刷新：保留正在输入的控件和横向滚动位置 ────────── */
   function shape(tbody) {
     return Array.prototype.map.call(tbody.rows, function (tr) {
-      return Array.prototype.map.call(tr.cells, function (td) { return (td.getAttribute('data-in') || '') + ':' + td.rowSpan; }).join(',');
+      return Array.prototype.map.call(tr.cells, function (td) { return td.rowSpan; }).join(',');
     }).join(';');
   }
   function refresh(v) {
@@ -524,11 +520,6 @@
           var ntr = nbody.rows[ri];
           Array.prototype.forEach.call(tr.cells, function (td, ci) {
             var ntd = ntr.cells[ci];
-            if (td.hasAttribute('data-in')) {
-              var x = td.firstChild, y = ntd.firstChild;
-              if (x.value !== y.value) x.value = y.value;
-              return;
-            }
             if (td.classList.contains('ctv-op') || td.classList.contains('ctv-fixed')) return;
             if (act && td.contains(act) && act.tagName === 'INPUT') return;
             if (td.innerHTML !== ntd.innerHTML) td.innerHTML = ntd.innerHTML;
@@ -792,11 +783,7 @@
     doc.addEventListener('change', function (e) {
       var el = e.target;
       if (!el.hasAttribute) return;
-      if (el.hasAttribute('data-ctv-in')) {
-        var c = ctxOf(el);
-        c.v.sess.setInput(c.row.table.measured[Number(el.getAttribute('data-ctv-in'))], c.row, el.value);
-        commit(c.v);
-      } else if (el.hasAttribute('data-ctv-judge')) {
+      if (el.hasAttribute('data-ctv-judge')) {
         var k = ctxOf(el);
         k.v.sess.setManual(k.T, el.getAttribute('data-ctv-judge'), k.row, el.value);
         commit(k.v);
@@ -834,15 +821,25 @@
       title: '电缆试验项按样品数据配置生成', wide: true, tag: tag,
       content: '<strong>需求逻辑：</strong>电缆样品的试验检测、组内审核、数据审核共用「样品数据」里该型号的试验项配置，配置改完刷新本页即生效。<br>' +
         '<strong>展示规则：</strong>规格列取规格参数，样品名称按产品标记规则生成；只展示启用的试验项，每个试验子项一张表。按芯检测展开红黄绿 × 试样数量，整缆只展开一组且不显示相别。' +
-        '参数列依次为标称值、实测值、计算值，每个参数单独一列，同类参数的先后跟随样品数据里各页签的顺序。整张表都不适用的标称值不出列，部分试样不适用时显示 /，取值相同的标称值按样品或线芯合并。多次测量用 | 分隔，设为不显示的参数不出列，勾选显示的预设值放在表上方。计算值和结论按绑定层级合并单元格。<br>' +
-        '<strong>交互逻辑：</strong>' + (edit ? '表内实测值以文本展示，点编辑在弹窗中录入，下拉参数可直接在格内选择；保存后计算值、标称值和结论即时重算；录入不全时状态为检测中。' : '审核页只读，数值与试验检测页一致。') +
+        '参数列依次为标称值、实测值、计算值，每个参数单独一列，同类参数的先后跟随样品数据里各页签的顺序。整张表都不适用的标称值不出列，部分试样不适用时显示 /，取值相同的标称值按样品或线芯合并。多次测量用 | 分隔，设为不显示的参数不出列，只有开启「试验检测显示」的预设值才放在表上方。计算值和结论按绑定层级合并单元格。<br>' +
+        '<strong>交互逻辑：</strong>' + (edit ? '表内实测值（含下拉类型）只以文本展示，点编辑在弹窗中录入或选择；保存后计算值、标称值和结论即时重算；录入不全时状态为检测中。' : '审核页只读，数值与试验检测页一致。') +
         '点「判定规则」查看配置的条件和结论，悬停计算列头的问号查看汇总方式或计算公式；公式型标称值的列头同样显示问号，悬停查看计算公式、符号对应的参数、公式来源和修约，其他类型的标称值不显示问号。<br>' +
         '<strong>同步：</strong>拉取数采系统回传的试验数据。按各试验项「采集配置」的「是否覆盖LIMS参数」决定哪些实测值被覆盖，确认前可预览将更新的值，同步后计算值和结论自动重算。'
     };
   }
 
+  function presetAnnotation(tag) {
+    return {
+      id: 'cable-preset-show', selector: '[data-annotate="cable-preset"]', position: 'top-left', dynamic: true,
+      title: '预设值 · 仅展示开启显示的参数', wide: true, tag: tag,
+      content: '<strong>需求逻辑：</strong>试验表上方的「预设值」区域由样品数据 › 试验项 › 试验参数 › 控制参数里的<strong>「试验检测显示」开关</strong>控制：<strong>只有开启该开关的预设值才在这里展示</strong>。关闭的预设值不展示，但仍照常参与计算和判定。<br>' +
+        '<strong>展示规则：</strong>预设值区位于试验表上方，有试验子项时放在所属子项的标题下、子表上方。每个预设值显示为「名称 符号(单位)：值」，按配置的「排序」从小到大排列，未填排序的排在最后。同一预设值在表内各行取值不同时，用 / 并列展示。该表没有开启显示的预设值时，整个预设值区不显示。试验检测、组内审核、数据审核三处规则一致。<br>' +
+        '<strong>交互逻辑：</strong>预设值只读，不能在本页修改；配置了备注的，悬停可查看备注。依赖实测值或计算值的预设值随录入结果重算。在样品数据中切换开关后，重新打开或刷新本页生效。'
+    };
+  }
+
   global.CableTestView = {
     create: create, headHtml: headHtml, detectSamples: detectSamples, snapshot: snapshot, diff: diff,
-    stageDemo: stageDemo, demoTest: demoTest, returnsOf: returnsOf, detectTime: detectTime, pin: pin, annotation: annotation
+    stageDemo: stageDemo, demoTest: demoTest, returnsOf: returnsOf, detectTime: detectTime, pin: pin, annotation: annotation, presetAnnotation: presetAnnotation
   };
 })(window);

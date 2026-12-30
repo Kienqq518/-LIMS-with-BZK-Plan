@@ -1003,7 +1003,7 @@
         tag: '组内审核'
       });
     }
-    if (cableViews.length) annotations.unshift(CableTestView.annotation(listTitle));
+    if (cableViews.length) annotations.unshift(CableTestView.annotation(listTitle), CableTestView.presetAnnotation(listTitle));
     if (barOn()) {
       annotations.unshift({
         id: 'audit-across',
