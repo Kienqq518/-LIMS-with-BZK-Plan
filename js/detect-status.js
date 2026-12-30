@@ -76,7 +76,14 @@
     }).join('');
   }
 
+  /** 页头样品页签上的进度胶囊 */
+  function progressTag(done, total, back) {
+    var tone = back ? ' is-back' : (total && done === total ? ' is-done' : '');
+    return '<span class="cat-progress' + tone + '">' + done + '/' + total + '</span>';
+  }
+
   global.DetectStatus = {
+    progressTag: progressTag,
     statusTag: statusTag,
     metaInner: metaInner,
     factsInner: factsInner,

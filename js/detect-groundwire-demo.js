@@ -37,6 +37,7 @@
       model: '10kV · 25mm² 组合式',
       category: '安全工器具',
       templateKey: 'groundwire',
+      qty: 1, /* 一组接地线，表内多行是各端 */
       standard: 'DLT 1476-2023',
       groups: [
         {

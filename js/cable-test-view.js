@@ -229,6 +229,14 @@
     v.mount = function (el) { v.el = el; el.innerHTML = bodyHtml(v); pin(el); };
     v.refresh = function () { refresh(v); };
     v.doneCount = function (T) { return doneCount(v, T); };
+    v.progressRows = function () {
+      var out = [];
+      sess.tests.forEach(function (T) {
+        var recs = returnsOf(sess, T);
+        T.rows.forEach(function (r) { out.push({ sampleNo: r.sampleNo, done: sess.rowDone(r), back: !!returnOf(recs, r) }); });
+      });
+      return out;
+    };
     bind();
     return v;
   }
@@ -797,7 +805,7 @@
   }
 
   /* ── 试验检测页适配 ───────────────────────────────────── */
-  function detectSamples(code) {
+  function detectSamples(code, onChange) {
     if (!engine()) return [];
     return engine().cableSamples(code).map(function (o, i) {
       var sess = engine().createSession(o);
@@ -809,7 +817,7 @@
         });
       }
       sync();
-      s.cable = create(sess, { mode: 'edit', tableClass: 'detect-table', onChange: sync });
+      s.cable = create(sess, { mode: 'edit', tableClass: 'detect-table', onChange: function () { sync(); if (onChange) onChange(); } });
       return s;
     });
   }

@@ -135,6 +135,30 @@
     }).length;
   }
 
+  /** 没有样品编号的行，取试样编号「-」前的部分作为样品 */
+  function sampleKey(sampleNo, specimen) {
+    return sampleNo || String(specimen || '').replace(/-\d+$/, '');
+  }
+
+  /**
+   * 检测进度：rows 为 [{ sampleNo, done, back }]，一个样品的全部行完成才算该样品完成。
+   * sampleNos 省略时按 rows 里出现的样品统计。
+   */
+  function detectProgress(rows, sampleNos) {
+    var byKey = {}, keys = [];
+    (rows || []).forEach(function (r) {
+      var k = r.sampleNo;
+      if (!byKey[k]) { byKey[k] = { ok: true }; keys.push(k); }
+      if (r.back || !r.done) byKey[k].ok = false;
+    });
+    var list = sampleNos && sampleNos.length ? sampleNos : keys;
+    return {
+      total: list.length,
+      done: list.filter(function (k) { return byKey[k] && byKey[k].ok; }).length,
+      back: (rows || []).some(function (r) { return !!r.back; })
+    };
+  }
+
   function classifyField(opts) {
     opts = opts || {};
     var before = opts.before;
@@ -232,6 +256,8 @@
     barScopes: barScopes,
     progress: progress,
     samplesDone: samplesDone,
+    sampleKey: sampleKey,
+    detectProgress: detectProgress,
     showSampleActions: showSampleActions,
     showPhaseActions: showPhaseActions,
     classifyField: classifyField,

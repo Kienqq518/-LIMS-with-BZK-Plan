@@ -73,6 +73,8 @@
       background: #eff6ff;
       font-weight: 600;
     }
+    .sample-tab .cat-progress:not(.is-done):not(.is-back) { background: #f1f5f9; }
+    .sample-tab.active .cat-progress:not(.is-done):not(.is-back) { background: #dbeafe; }
     .btn-line, .btn-solid {
       display: inline-flex;
       align-items: center;
@@ -655,7 +657,7 @@
       pageData.samples = [DetectGroundwireDemo.buildSample(entrustCode)];
     } else if (window.DetectCeleryDemo && DetectCeleryDemo.isCeleryEntrust(entrustCode)) {
       pageData.samples = DetectCeleryDemo.buildSamples();
-    } else if (window.CableTestView && (cableSamples = CableTestView.detectSamples(entrustCode)).length) {
+    } else if (window.CableTestView && (cableSamples = CableTestView.detectSamples(entrustCode, renderTabs)).length) {
       pageData.samples = cableSamples;
     } else if (window.MultiSampleTests && MultiSampleTests.applies(entrustCode)) {
       pageData.samples = MultiSampleTests.detectSamples(entrustCode);
@@ -862,10 +864,38 @@
         '</div>';
     }
 
+    /* 页签进度：全部试验项都完成的样品数 / 样品总数，已退回的行不算完成 */
+    function sampleProgress(s) {
+      var S = AuditReturnScope;
+      if (s.cable) return S.detectProgress(s.cable.progressRows(), s.cable.sess.sampleNos);
+      var whole = !s.multi && s.qty === 1 ? [s.id] : null;
+      var rows = [];
+      s.groups.forEach(function (g) {
+        if (g.densityRows) {
+          g.densityRows.forEach(function (r) {
+            rows.push({ sampleNo: whole ? s.id : S.sampleKey('', r.specimen), done: r.status === '已完成' });
+          });
+          return;
+        }
+        var noIdx = g.columns.indexOf('样品编号'), stIdx = g.columns.indexOf('状态');
+        g.rows.forEach(function (r) {
+          var o = returnOpts(s, g, r);
+          rows.push({
+            sampleNo: whole ? s.id : S.sampleKey(noIdx >= 0 ? r[noIdx] : '', o.specimen),
+            done: stIdx >= 0 && r[stIdx] === '已完成',
+            back: !!(window.ReturnUI && ReturnUI.rowAffected(entrustCode, o))
+          });
+        });
+      });
+      return S.detectProgress(rows, whole || (s.multi && s.multi.sampleNos));
+    }
+
     function renderTabs() {
       document.getElementById('sampleTabs').innerHTML = pageData.samples.map(function (s) {
         var label = s.model ? (s.name + ' / ' + s.model) : s.name;
-        return '<button type="button" class="sample-tab' + (s.id === activeSample ? ' active' : '') + '" data-id="' + s.id + '" onclick="switchSample(\'' + s.id + '\')">' + label + '</button>';
+        var p = sampleProgress(s);
+        return '<button type="button" class="sample-tab' + (s.id === activeSample ? ' active' : '') + '" data-id="' + s.id + '" title="已完成检测的样品数 / 样品总数" onclick="switchSample(\'' + s.id + '\')">' +
+          label + DetectStatus.progressTag(p.done, p.total, p.back) + '</button>';
       }).join('');
     }
 
@@ -956,6 +986,7 @@
       });
       document.getElementById('panels').innerHTML = html;
       if (cableSamples.length) CableTestView.pin();
+      renderTabs();
     }
     window.renderPanels = renderPanels;
 
@@ -1572,7 +1603,6 @@
       else if (strip) stripSlot.innerHTML = strip;
     }
 
-    renderTabs();
     renderPanels();
     paintSampleMeta();
     if (window.DetectConduitDemo && DetectConduitDemo.isConduitEntrust(entrustCode)) {
@@ -1584,6 +1614,18 @@
 
     PrototypeAnnotation.init({
       annotations: (cableSamples.length ? [CableTestView.annotation('试验检测'), CableTestView.presetAnnotation('试验检测'), CableTestView.calcVisAnnotation('试验检测')] : []).concat([
+        {
+          id: 'detect-tab-progress',
+          selector: '#sampleTabs .sample-tab:last-child',
+          position: 'right',
+          dynamic: true,
+          title: '样品检测进度',
+          wide: true,
+          content: '<strong>需求逻辑：</strong>检测员在页头就能看到每类样品有多少个、完成了多少个。<br>' +
+          '<strong>展示规则：</strong>每个样品页签都显示「已完成检测的样品数 / 样品总数」，只有一类样品或只有 1 个样品时同样显示。一个样品在全部试验项下都完成才计入，已退回的数据不算完成；全部完成显示绿色，有退回显示黄色。<br>' +
+          '<strong>交互逻辑：</strong>录入或同步数据后进度即时更新。',
+          tag: '试验检测'
+        },
         {
           id: 'detect-warn-tip',
           selector: '.ret-warn-wrap',

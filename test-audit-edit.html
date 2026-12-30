@@ -144,10 +144,7 @@
       font-weight: 500;
     }
 
-    /* 跨试验项审核：页头类别进度与底栏 */
-    .cat-progress { margin-left: 6px; padding: 0 6px; border-radius: 999px; background: rgba(255,255,255,.8); font-size: 11px; line-height: 18px; }
-    .cat-progress.is-done { background: #dcfce7; color: #15803d; }
-    .cat-progress.is-back { background: #fef3c7; color: #a16207; }
+    /* 跨试验项审核：底栏 */
     #auditBar.has-scopes { flex-wrap: wrap; justify-content: flex-start; gap: 10px 14px; padding: 10px 16px; }
     .bar-sec { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; }
     .bar-sec + .bar-sec { padding-left: 14px; border-left: 1px solid #e2e8f0; }
@@ -412,15 +409,37 @@
       return AuditReturnScope.samplesDone(c.groups, c.sampleNos) + '/' + c.sampleNos.length;
     }
 
+    function progressTag(c) {
+      return DetectStatus.progressTag(AuditReturnScope.samplesDone(c.groups, c.sampleNos), c.sampleNos.length,
+        AuditReturnScope.progress(c.groups).back > 0);
+    }
+
+    /* 旧演示数据没有样品编号，按试样编号前缀归到样品，不改动行上的 sampleNo */
+    function legacyCat() {
+      var nos = [];
+      var list = groups.map(function (g) {
+        return { rows: g.rows.map(function (r) {
+          var no = AuditReturnScope.sampleKey(r.sampleNo, r.specimen);
+          if (nos.indexOf(no) < 0) nos.push(no);
+          return { sampleNo: no, pass: r.pass };
+        }) };
+      });
+      return { label: sampleShort, groups: list, sampleNos: nos };
+    }
+
     function renderTabs() {
+      var tip = '已审完的样品数 / 样品总数';
       var box = document.getElementById('catTabs');
-      if (!box) return;
+      if (!box) {
+        var tag = document.getElementById('sampleTag'), one = cats[0] || legacyCat();
+        tag.title = tip;
+        tag.innerHTML = escAttr(one.label) + progressTag(one);
+        return;
+      }
       box.innerHTML = cats.map(function (c, k) {
-        var p = AuditReturnScope.progress(c.groups);
-        var tone = p.back ? ' is-back' : (p.total && p.done === p.total ? ' is-done' : '');
         return '<button type="button" class="sample-tag' + (k === catIdx ? ' active' : '') + '" data-cat="' + k + '"' +
-          ' aria-pressed="' + (k === catIdx) + '" title="已审完的样品数 / 样品总数">' +
-          escAttr(c.label) + '<span class="cat-progress' + tone + '">' + catProgress(c) + '</span></button>';
+          ' aria-pressed="' + (k === catIdx) + '" title="' + tip + '">' +
+          escAttr(c.label) + progressTag(c) + '</button>';
       }).join('');
     }
 
@@ -1017,7 +1036,7 @@
         title: '跨试验项审核',
         wide: true,
         content: '<strong>需求逻辑：</strong>一个委托只属于一个样品大类，委托里的每一条样品（样品名称 / 型号）算一类。审核员可以一次处理一个样品或一整类样品在全部试验项下的数据。<br>' +
-        '<strong>展示规则：</strong>入口都在页底固定栏，单样品审核和本类审核靠左，整单审核靠右。本类样品数大于 1 时显示单样品审核，下拉选择样品编号并显示该样品的审核状态；委托有多类样品时显示本类审核，页头页签和底栏显示已审完的样品数 / 样品总数。只有一类样品时不出本类审核。<br>' +
+        '<strong>展示规则：</strong>入口都在页底固定栏，单样品审核和本类审核靠左，整单审核靠右。本类样品数大于 1 时显示单样品审核，下拉选择样品编号并显示该样品的审核状态；委托有多类样品时显示本类审核，底栏显示已审完的样品数 / 样品总数。只有一类样品时不出本类审核。<br>' +
         '<strong>交互逻辑：</strong>单样品和本类审核完成后留在当前页；整单审核处理本委托所有类别，完成后返回列表。不通过时只填一次原因，每个试验项各记一条退回记录，退回记录时间轴合并显示为一次，试验检测页只标记所选范围内的行。',
         tag: listTitle
       });
@@ -1045,6 +1064,17 @@
         tag: listTitle
       });
     }
+    annotations.push({
+      id: 'audit-tab-progress',
+      selector: '#sampleTag, #catTabs',
+      position: 'right',
+      title: '样品审核进度',
+      wide: true,
+      content: '<strong>需求逻辑：</strong>审核员在页头就能看到每类样品有多少个、审完了多少个。<br>' +
+        '<strong>展示规则：</strong>每个样品标签都显示「已审完的样品数 / 样品总数」，只有一类样品或只有 1 个样品时同样显示。一个样品在全部试验项下都审完才计入；全部通过显示绿色，有退回显示黄色。<br>' +
+        '<strong>交互逻辑：</strong>通过或退回数据后进度即时更新。',
+      tag: listTitle
+    });
     annotations.push({
       id: 'audit-or-table',
       selector: '[data-annotate="audit-or-table"]',

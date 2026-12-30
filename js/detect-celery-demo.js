@@ -73,6 +73,7 @@
       model: model,
       category: '农产品检测',
       templateKey: 'qincai',
+      qty: 1, /* 每个页签一个样品，表内两行是平行测定 */
       standard: 'GB 23200.113-2018',
       groups: groups
     };

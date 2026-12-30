@@ -56,3 +56,8 @@
   background: #cbd5e1;
   flex-shrink: 0;
 }
+
+/* 页头样品页签上的进度：已完成（已审完）的样品数 / 样品总数 */
+.cat-progress { margin-left: 6px; padding: 0 6px; border-radius: 999px; background: rgba(255,255,255,.8); font-size: 11px; line-height: 18px; white-space: nowrap; }
+.cat-progress.is-done { background: #dcfce7; color: #15803d; }
+.cat-progress.is-back { background: #fef3c7; color: #a16207; }

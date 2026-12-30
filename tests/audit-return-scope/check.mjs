@@ -469,4 +469,13 @@ assert.doesNotMatch(
   for (const code of ['SC2026/0062', 'SC2026/0410', 'SC2026/0420', 'SC2026/0399']) assert.equal(M.applies(code), false, code);
 }
 
+{
+  assert.equal(S.sampleKey('', 'SC2026/00620101-02'), 'SC2026/00620101');
+  assert.equal(S.sampleKey('SA', 'X-01'), 'SA');
+  const rows = [{ sampleNo: 'A', done: true }, { sampleNo: 'A', done: true }, { sampleNo: 'B', done: true }, { sampleNo: 'B', done: false }];
+  assert.deepEqual(S.detectProgress(rows), { total: 2, done: 1, back: false });
+  assert.deepEqual(S.detectProgress([{ sampleNo: 'A', done: true, back: true }]), { total: 1, done: 0, back: true });
+  assert.deepEqual(S.detectProgress([], ['A']), { total: 1, done: 0, back: false });
+}
+
 console.log('✅ audit-return-scope check passed');

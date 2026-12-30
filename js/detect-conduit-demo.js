@@ -210,6 +210,7 @@
       model: 'PVC-C',
       category: 'BHG电缆保护管',
       templateKey: 'conduit',
+      qty: 1, /* 委托数量为 1，各试验项按需展开多根试样 */
       groups: [
         {
           key: 'appear',
