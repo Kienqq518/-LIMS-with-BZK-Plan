@@ -608,6 +608,7 @@
   <script src="js/detect-celery-demo.js"></script>
   <script src="js/sample-data-store.js"></script>
   <script src="js/entrust-mock.js"></script>
+  <script src="js/multi-sample-tests.js"></script>
   <script src="js/formula-library-store.js"></script>
   <script src="js/test-item-drawer.js"></script>
   <script src="js/test-item-params.js"></script>
@@ -631,6 +632,7 @@
         el.innerHTML = CableTestView.headHtml(sample.cable.sess);
         return;
       }
+      if (el && sample && sample.multi) { el.innerHTML = MultiSampleTests.metaHtml(entrustCode, sample.multi); return; }
       if (el && window.DetectStatus && sample) el.innerHTML = DetectStatus.metaInner(entrustCode, sample.name);
     }
 
@@ -655,6 +657,9 @@
       pageData.samples = DetectCeleryDemo.buildSamples();
     } else if (window.CableTestView && (cableSamples = CableTestView.detectSamples(entrustCode)).length) {
       pageData.samples = cableSamples;
+    } else if (window.MultiSampleTests && MultiSampleTests.applies(entrustCode)) {
+      pageData.samples = MultiSampleTests.detectSamples(entrustCode);
+      if (!params.get('customer')) customer = EntrustMock.get(entrustCode).customer;
     } else {
       pageData.samples = [
         {
@@ -796,6 +801,13 @@
     window.__detectPageData = pageData;
 
     var activeSample = entrustCode === 'SC2026/0062' ? 'ladder' : pageData.samples[0].id;
+    /* 多样品委托：默认打开第一个有退回数据的类别 */
+    if (pageData.samples[0].multi && window.ReturnUI) {
+      var backFirst = pageData.samples.filter(function (s) {
+        return s.groups.some(function (g) { return g.rows.some(function (r) { return ReturnUI.rowAffected(entrustCode, returnOpts(s, g, r)); }); });
+      })[0];
+      if (backFirst) activeSample = backFirst.id;
+    }
 
     function statusHtml(text) {
       if (text === '已完成') return '<span class="status-done">已完成</span>';
@@ -887,7 +899,7 @@
           html += '<span>' + g.title + '</span>';
           html += '</div>';
           html += '<div class="group-meta">' +
-            (window.ReturnUI ? ReturnUI.testerMeta(entrustCode, g.title, g.tester, g.detectTime, sample.name) + '<span class="mx-2 text-slate-300">|</span>' : '') +
+            (window.ReturnUI ? ReturnUI.testerMeta(entrustCode, g.title, g.tester, g.detectTime, sample.multi ? '' : sample.name) + '<span class="mx-2 text-slate-300">|</span>' : '') +
             '已完成 ' + doneCount + ' / ' + rowCount + '</div>';
           html += '</div>';
           if (window.DetectGroundwireDemo && g.key === 'dcR') {

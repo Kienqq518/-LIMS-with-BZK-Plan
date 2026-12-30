@@ -273,10 +273,12 @@
     var st = store();
     var rows = st && st.rowsOf ? st.rowsOf(r) : (r.rows || []);
     var scope = recScope(r);
-    var label = { row: '单行', phase: '整相', sample: '整样', item: '整项' }[scope] || '';
+    var label = { row: '单行', phase: '整相', sample: '整样', item: '整项', wholeSample: '单样品整体', category: '整类' }[scope] || '';
     var bits = [];
     var seen = {};
-    if (r.item) bits.push(r.item);
+    if (r.batchLabel) bits.push(r.batchLabel);
+    if (r.batchItems) bits.push('共 ' + r.batchItems.length + ' 个试验项：' + r.batchItems.join('、'));
+    else if (r.item) bits.push(r.item);
     if (scope === 'sample' && r.sample) bits.push(r.sample);
     (rows || []).forEach(function (row) {
       if (!row) return;
@@ -286,7 +288,7 @@
         if (!seen[ph]) { seen[ph] = true; bits.push(ph); }
         return;
       }
-      if (scope === 'item' || scope === 'sample') return;
+      if (scope === 'item' || scope === 'sample' || scope === 'wholeSample' || scope === 'category') return;
       if (row.specimen) bits.push(row.specimen);
     });
     if (!label && !bits.length) return '';
@@ -295,9 +297,19 @@
     return '<div class="mt-0.5 text-xs leading-5 text-slate-600">' + esc(text) + '</div>';
   }
   function expandTimeline(returns) {
-    var out = [];
+    var out = [], batches = {};
     (returns || []).forEach(function (r) {
       var testers = r.testers;
+      if (r.batch) {
+        var b = batches[r.batch];
+        if (!b) {
+          b = batches[r.batch] = Object.assign({}, r, { batchItems: [] });
+          out.push(b);
+        }
+        /* 同一时刻的记录在列表里是倒序的 */
+        if (r.item && b.batchItems.indexOf(r.item) < 0) b.batchItems.unshift(r.item);
+        return;
+      }
       if (testers && testers.length) {
         testers.slice().sort(function (a, b) {
           return String(b.time || '').localeCompare(String(a.time || ''));
@@ -404,7 +416,9 @@
       '<h3 class="text-base font-medium text-slate-800">退回</h3>' +
       '<button type="button" class="text-slate-400 hover:text-slate-600" id="ret-x"><i class="fa fa-times"></i></button></div>' +
       '<div class="space-y-3 px-6 py-5 text-sm">' +
-      (opts.reportNos && opts.reportNos.length
+      (opts.scopeText
+        ? '<p class="text-slate-600" data-ret-scope>确认退回 <b>' + esc(opts.scopeText) + '</b>？</p>'
+        : opts.reportNos && opts.reportNos.length
         ? '<p class="text-slate-600">按报告退回，本次 <b>' + opts.reportNos.map(esc).join('、') + '</b>。未勾选的报告留在「' + esc(from) + '」。</p>'
         : (code ? '<p class="text-slate-600">确认退回委托 <b>' + esc(code) + '</b>？</p>' : '')) +
       '<div class="flex items-center gap-3"><label class="w-20 text-right text-slate-600">退回节点</label>' +
@@ -510,7 +524,12 @@
     opts = opts || {};
     var st = store();
     if (!st || !rowAffected(code, opts)) return null;
-    return st.listByItem(code, opts.item || '', opts.sample || '')[0] || {};
+    var recs = st.listByItem(code, opts.item || '', opts.sample || '');
+    var S = global.AuditReturnScope;
+    if (S && recs.some(function (r) { return r.batch; })) {
+      return recs.filter(function (r) { return S.rowHit(r, opts); })[0] || recs[0];
+    }
+    return recs[0] || {};
   }
   function rowMark(code, opts) {
     var r = rowRecord(code, opts);
@@ -522,7 +541,7 @@
     if (!hit) return '';
     var st = store();
     var latest = st && st.latestFor ? st.latestFor(code, '试验检测') : null;
-    var r = latest || hit;
+    var r = (hit.batch || (latest && latest.batch)) ? hit : (latest || hit);
     return warnIcon(r.reason || '该条数据已退回', r);
   }
   function phaseChip(phase, ring) {

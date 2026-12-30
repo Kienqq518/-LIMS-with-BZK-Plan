@@ -408,4 +408,65 @@ assert.doesNotMatch(
   assert.doesNotMatch(stripHtml, /异常/);
 }
 
+// 跨试验项：单样品整体、整类
+{
+  const gs = [
+    { title: '外观', rows: [{ specimen: 'A-1', sampleNo: 'SA' }, { specimen: 'B-1', sampleNo: 'SB' }] },
+    { title: '耐压', rows: [{ specimen: 'A-2', sampleNo: 'SA' }, { specimen: 'B-2', sampleNo: 'SB' }] },
+    { title: '仅A', rows: [{ specimen: 'A-3', sampleNo: 'SA' }] }
+  ];
+  const one = S.expandGroups(gs, { scope: 'wholeSample', sampleNo: 'SB' });
+  assert.deepEqual(one.map(x => [x.group.title, x.rows.map(r => r.specimen)]), [['外观', ['B-1']], ['耐压', ['B-2']]]);
+  assert.equal(S.expandGroups(gs, { scope: 'category' }).reduce((n, x) => n + x.rows.length, 0), 5);
+  assert.deepEqual(S.barScopes(1, 1), { wholeSample: false, category: false });
+  assert.deepEqual(S.barScopes(1, 2), { wholeSample: true, category: false });
+  assert.deepEqual(S.barScopes(2, 1), { wholeSample: false, category: true });
+  assert.equal(S.returnSampleKey('category', 'SA'), '');
+  assert.equal(S.returnSampleKey('wholeSample', 'SA'), 'SA');
+
+  gs[0].rows[1].pass = true;
+  assert.deepEqual(S.progress(gs, 'SB'), { total: 2, done: 1, back: 0 });
+  assert.equal(S.samplesDone(gs, ['SA', 'SB']), 0);
+  gs[1].rows[1].pass = false;
+  assert.equal(S.samplesDone(gs, ['SA', 'SB']), 1);
+  assert.deepEqual(S.progress(gs), { total: 5, done: 2, back: 1 });
+
+  const base = { code: 'SC2026/0491', from: '数据审核', to: '试验检测', reason: '样品存疑', scope: 'wholeSample',
+    sample: 'SB', batch: 'b1', batchLabel: '验电器', time: '2026-12-30 10:00' };
+  const recs = one.map(x => RS.push(Object.assign({}, base, { item: x.group.title, rows: x.rows })));
+  assert.equal(recs[0].scope, 'wholeSample');
+  assert.equal(RS.rowAffected('SC2026/0491', { item: '耐压', sample: 'SB', specimen: 'B-2' }), true);
+  assert.equal(RS.rowAffected('SC2026/0491', { item: '耐压', sample: 'SA', specimen: 'A-2' }), false);
+  const tl = UI.timelineHtml(RS.listByCode('SC2026/0491'));
+  assert.match(tl, /共 1 次/);
+  assert.match(tl, /范围 · 单样品整体 验电器；共 2 个试验项：/);
+  const cat = RS.push({ code: 'SC2026/0491', to: '试验检测', reason: '整类复测', item: '耐压', scope: 'category',
+    batch: 'b2', batchLabel: '验电器（2 个样品）', time: '2026-12-30 11:00', rows: [{ specimen: 'A-2', phase: '红' }] });
+  assert.equal(RS.rowAffected('SC2026/0491', { item: '耐压', sample: 'SA', specimen: 'A-2', phase: '红' }), true);
+  assert.equal(RS.phaseRing('SC2026/0491', { item: '耐压', sample: 'SA', phase: '红' }), false);
+  assert.match(UI.scopeLine(cat), /范围 · 整类/);
+  assert.match(UI.rowWarn('SC2026/0491', { item: '耐压', sample: 'SB', specimen: 'B-2' }), /样品存疑/);
+}
+
+// 多样品演示委托：同一大类，检测页与审核页数据一致
+{
+  for (const f of ['detect-status', 'sample-data-store', 'entrust-mock', 'multi-sample-tests']) require(path.join(root, 'js', f + '.js'));
+  const M = global.MultiSampleTests, ST = global.SampleDataStore;
+  for (const code of ['SC2026/0440', 'SC2026/0055']) {
+    const list = M.build(code);
+    assert.ok(list.length > 1, code);
+    assert.equal(new Set(list.map(c => ST.catKeyOfId(c.leafId))).size, 1, code);
+    const nos = list.flatMap(c => c.sampleNos);
+    assert.equal(new Set(nos).size, nos.length);
+    const det = M.detectSamples(code);
+    list.forEach((c, i) => c.groups.forEach((g, k) => {
+      assert.equal(g.rows.length, c.qty);
+      g.rows.forEach(r => assert.equal(r.cells.length, g.columns.length, g.title));
+      assert.equal(det[i].groups[k].title, g.title);
+      assert.deepEqual(det[i].groups[k].rows.map(r => r[1]), g.rows.map(r => r.specimen));
+    }));
+  }
+  for (const code of ['SC2026/0062', 'SC2026/0410', 'SC2026/0420', 'SC2026/0399']) assert.equal(M.applies(code), false, code);
+}
+
 console.log('✅ audit-return-scope check passed');

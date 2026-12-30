@@ -126,7 +126,8 @@
     });
   }
   function normalizeScope(scope) {
-    if (scope === 'row' || scope === 'phase' || scope === 'sample' || scope === 'item') return scope;
+    if (scope === 'row' || scope === 'phase' || scope === 'sample' || scope === 'item' ||
+        scope === 'wholeSample' || scope === 'category') return scope;
     return '';
   }
   function normalizeSnapshot(snapshot) {
@@ -193,7 +194,7 @@
   }
   function normalize(entry) {
     if (!entry) return null;
-    return {
+    var rec = {
       id: entry.id || ('ret-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7)),
       code: entry.code || '',
       from: entry.from || '',
@@ -214,6 +215,12 @@
       scope: normalizeScope(entry.scope),
       snapshot: normalizeSnapshot(entry.snapshot)
     };
+    /* 一次跨试验项退回拆成每个试验项一条，batch 相同的在时间轴上合成一次 */
+    if (entry.batch) {
+      rec.batch = entry.batch;
+      rec.batchLabel = entry.batchLabel || '';
+    }
+    return rec;
   }
 
   function push(entry) {

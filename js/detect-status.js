@@ -66,6 +66,10 @@
       ['型号/分类', p.model],
       ['规格参数', p.spec]
     ];
+    return factsInner(items);
+  }
+
+  function factsInner(items) {
     return items.map(function (pair, i) {
       return (i ? '<span class="sample-meta-dot" aria-hidden="true"></span>' : '') +
         '<span class="sample-meta-item"><em>' + esc(pair[0]) + '</em><strong>' + esc(pair[1]) + '</strong></span>';
@@ -75,6 +79,7 @@
   global.DetectStatus = {
     statusTag: statusTag,
     metaInner: metaInner,
+    factsInner: factsInner,
     profile: profile
   };
 })(window);

@@ -143,6 +143,28 @@
       color: #64748b;
       font-weight: 500;
     }
+
+    /* 跨试验项审核：页头类别进度与底栏 */
+    .cat-progress { margin-left: 6px; padding: 0 6px; border-radius: 999px; background: rgba(255,255,255,.8); font-size: 11px; line-height: 18px; }
+    .cat-progress.is-done { background: #dcfce7; color: #15803d; }
+    .cat-progress.is-back { background: #fef3c7; color: #a16207; }
+    #auditBar.has-scopes { flex-wrap: wrap; gap: 10px 14px; padding: 10px 16px; }
+    .bar-sec { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; font-size: 13px; }
+    .bar-sec + .bar-sec { padding-left: 14px; border-left: 1px solid #e2e8f0; }
+    .bar-k { color: #64748b; white-space: nowrap; }
+    .bar-v { color: #1e293b; font-weight: 500; white-space: nowrap; }
+    .bar-n { color: #64748b; font-size: 12px; white-space: nowrap; }
+    .bar-sel { height: 34px; max-width: 260px; padding: 0 8px; border: 1px solid #cbd5e1; border-radius: 4px; background: #fff; color: #1e293b; font-size: 13px; }
+    .bar-btn { height: 34px; padding: 0 12px; border: 1px solid #93c5fd; border-radius: 4px; background: #fff; color: #2563eb; font-size: 13px; white-space: nowrap; }
+    .bar-btn:hover { background: #eff6ff; }
+    .bar-btn.reject { border-color: #fdba74; color: #ea580c; }
+    .bar-btn.reject:hover { background: #fff7ed; }
+    .bar-btn.main { border-color: #2563eb; background: #2563eb; color: #fff; padding: 0 18px; }
+    .bar-btn.main:hover { background: #1d4ed8; }
+    .bar-btn.plain { border-color: #cbd5e1; color: #475569; padding: 0 18px; }
+    .bar-btn.plain:hover { background: #f8fafc; }
+    .bar-toast { position: absolute; left: 50%; bottom: calc(100% + 12px); transform: translateX(-50%); padding: 8px 16px; border: 1px solid #bbf7d0; border-radius: 6px; background: #f0fdf4; color: #15803d; font-size: 13px; box-shadow: 0 6px 16px rgba(15,23,42,.12); white-space: nowrap; }
+    .bar-toast.is-back { border-color: #fde68a; background: #fffbeb; color: #a16207; }
   </style>
   <link rel="stylesheet" href="css/cable-test-view.css" />
 </head>
@@ -195,7 +217,7 @@
     </div>
   </div>
 
-  <div class="fixed bottom-0 left-0 right-0 z-30 flex items-center justify-center gap-3 border-t border-slate-200 bg-white px-6 py-3 shadow-lg">
+  <div id="auditBar" class="fixed bottom-0 left-0 right-0 z-30 flex items-center justify-center gap-3 border-t border-slate-200 bg-white px-6 py-3 shadow-lg">
     <button onclick="auditAll(false)" class="rounded border border-slate-300 px-8 py-2 text-sm text-slate-600 hover:bg-slate-50">全部不通过</button>
     <button onclick="auditAll(true)" class="rounded bg-blue-600 px-8 py-2 text-sm text-white hover:bg-blue-700">全部通过</button>
   </div>
@@ -210,6 +232,7 @@
   <script src="js/prototype-annotation.js"></script>
   <script src="js/sample-data-store.js"></script>
   <script src="js/entrust-mock.js"></script>
+  <script src="js/multi-sample-tests.js"></script>
   <script src="js/formula-library-store.js"></script>
   <script src="js/test-item-drawer.js"></script>
   <script src="js/test-item-params.js"></script>
@@ -287,18 +310,15 @@
         ]
       });
     }
-    if (entrustCode === 'SC2026/0055') {
-      groups[0].rows[0].cells[2] = '表面破损';
-      groups[0].rows[0].cells[5] = '不合格';
-      groups[0].rows[0].status = baseStatus;
-    }
     /* 电缆样品：按「样品数据」配置生成，只读 */
     var cableOpts = window.CableTestEngine ? CableTestEngine.cableSamples(entrustCode) : [];
     var isDemo = !!window.CableTestEngine && entrustCode === CableTestEngine.DEMO.code && cableOpts.length > 0;
     var cableViews = [];
-    var cableIdx = 0;
+    /* 本委托的各类样品：{ label, name, sampleNos, groups, view, multi, picked } */
+    var cats = [];
+    var catIdx = 0;
+    var demoStage = isDemo && isReReview;
     if (cableOpts.length) {
-      var demoStage = isDemo && isReReview;
       cableViews = cableOpts.map(function (o) {
         var sess = CableTestEngine.createSession(demoStage ? Object.assign({}, o, { ephemeral: true }) : o);
         var staged = demoStage ? CableTestView.stageDemo(sess) : null;
@@ -317,9 +337,22 @@
         });
         return view;
       });
-      useCable(0);
-      if (isDemo) renderDemoSwitch();
+      cats = cableViews.map(function (v, i) {
+        return { name: v.sess.name, label: v.sess.name + (v.sess.modelCode ? ' / ' + v.sess.modelCode : ''),
+          sampleNos: v.sess.sampleNos, groups: v.groups, view: v, customer: cableOpts[i].customer };
+      });
+    } else if (window.MultiSampleTests) {
+      cats = MultiSampleTests.build(entrustCode).map(function (c) {
+        return { name: c.name, label: c.name, sampleNos: c.sampleNos, multi: c, customer: EntrustMock.get(entrustCode).customer,
+          groups: c.groups.map(function (g) {
+            return { title: g.title, tester: defaultTester, detectTime: c.detectTime, multi: c,
+              columns: g.columns.concat(['状态', '操作']),
+              rows: g.rows.map(function (r) { return { sampleNo: r.sampleNo, specimen: r.specimen, cells: r.cells, status: baseStatus }; }) };
+          }) };
+      });
     }
+    if (cats.length) useCat(0);
+    if (isDemo) renderDemoSwitch();
 
     function cableDiff(sess, T, staged, demoStage) {
       if (demoStage) {
@@ -340,37 +373,52 @@
       return snap.length ? CableTestView.diff(sess, T, snap, { by: defaultTester, reason: reason }) : null;
     }
 
-    function useCable(i) {
-      cableIdx = i;
-      var sess = cableViews[i].sess;
-      groups = cableViews[i].groups;
-      sampleName = sampleShort = sess.name;
-      if (!params.get('customer')) customer = cableOpts[i].customer || customer;
+    function useCat(i) {
+      catIdx = i;
+      var c = cats[i];
+      groups = c.groups;
+      sampleName = sampleShort = c.name;
+      if (!params.get('customer')) customer = c.customer || customer;
       var tag = document.getElementById('sampleTag');
-      if (cableViews.length === 1) tag.textContent = sess.name + (sess.modelCode ? ' / ' + sess.modelCode : '');
+      if (cats.length === 1) tag.textContent = c.label;
       else {
-        var box = document.getElementById('cableTabs');
+        var box = document.getElementById('catTabs');
         if (!box) {
           box = document.createElement('span');
-          box.id = 'cableTabs';
+          box.id = 'catTabs';
           box.className = 'ctv-tabs';
           tag.parentNode.replaceChild(box, tag);
           box.addEventListener('click', function (e) {
-            var b = e.target.closest('[data-cable]');
+            var b = e.target.closest('[data-cat]');
             if (!b) return;
-            useCable(Number(b.getAttribute('data-cable')));
+            useCat(Number(b.getAttribute('data-cat')));
             renderGroups();
             renderRecords();
           });
         }
-        box.innerHTML = cableViews.map(function (v, k) {
-          return '<button type="button" class="sample-tag' + (k === i ? ' active' : '') + '" data-cable="' + k + '">' +
-            escAttr(v.sess.name + (v.sess.modelCode ? ' / ' + v.sess.modelCode : '')) + '</button>';
-        }).join('');
+        renderTabs();
       }
       var meta = document.getElementById('sampleMeta');
-      meta.classList.add('ctv-host');
-      meta.innerHTML = CableTestView.headHtml(sess);
+      if (c.view) {
+        meta.classList.add('ctv-host');
+        meta.innerHTML = CableTestView.headHtml(c.view.sess);
+      } else meta.innerHTML = MultiSampleTests.metaHtml(entrustCode, c.multi);
+    }
+
+    function catProgress(c) {
+      return AuditReturnScope.samplesDone(c.groups, c.sampleNos) + '/' + c.sampleNos.length;
+    }
+
+    function renderTabs() {
+      var box = document.getElementById('catTabs');
+      if (!box) return;
+      box.innerHTML = cats.map(function (c, k) {
+        var p = AuditReturnScope.progress(c.groups);
+        var tone = p.back ? ' is-back' : (p.total && p.done === p.total ? ' is-done' : '');
+        return '<button type="button" class="sample-tag' + (k === catIdx ? ' active' : '') + '" data-cat="' + k + '"' +
+          ' aria-pressed="' + (k === catIdx) + '" title="已审完的样品数 / 样品总数">' +
+          escAttr(c.label) + '<span class="cat-progress' + tone + '">' + catProgress(c) + '</span></button>';
+      }).join('');
     }
 
     function cableHooks() {
@@ -398,7 +446,7 @@
 
     /* 原型演示切换：同一张演示单在「首次审核」和「退回后重审」之间来回看 */
     function renderDemoSwitch() {
-      var head = (document.getElementById('sampleTag') || document.getElementById('cableTabs')).parentNode;
+      var head = (document.getElementById('sampleTag') || document.getElementById('catTabs')).parentNode;
       head.className = 'mb-2 flex flex-wrap items-center gap-3';
       function link(label, reReview) {
         var q = new URLSearchParams(location.search);
@@ -417,9 +465,9 @@
 
     function recordFiles() {
       return groups.map(function (g, i) {
-        var testName = (g.cable ? g.title : (g.title.split('—')[1] || g.title)).replace(/\s+/g, '');
-        var rec = window.ReturnStore ? (ReturnStore.listByItem(entrustCode, g.title, g.cable ? '' : sampleShort)[0] || null) : null;
-        var specIds = g.cable ? g.sess.sampleNos.slice()
+        var testName = ((g.cable || g.multi) ? g.title : (g.title.split('—')[1] || g.title)).replace(/\s+/g, '');
+        var rec = window.ReturnStore ? (ReturnStore.listByItem(entrustCode, g.title, (g.cable || g.multi) ? '' : sampleShort)[0] || null) : null;
+        var specIds = g.cable ? g.sess.sampleNos.slice() : g.multi ? g.multi.sampleNos.slice()
           : g.rows.map(function (row) { return row.specimen || (row.cells && row.cells[0]) || specimenId(i + 1); });
         return {
           fileName: entrustCode + '-' + testName + '-原始记录.docx',
@@ -551,8 +599,9 @@
     function openReject(opts) {
       var scope = opts.scope;
       var applyIdxs = opts.groupsToApply || [opts.gi];
+      var list = opts.list || groups;
       var from = auditFrom();
-      var firstG = groups[applyIdxs[0]];
+      var firstG = list[applyIdxs[0]];
       var expandOpts = opts.expand || { scope: scope };
       function hitOf(g) {
         if (applyIdxs.length === 1) return expandHit(g.rows, expandOpts);
@@ -560,7 +609,7 @@
       }
       var firstHit = hitOf(firstG);
       if (!window.ReturnUI || typeof ReturnUI.openCollect !== 'function') {
-        applyIdxs.forEach(function (idx) { markRows(groups[idx], hitOf(groups[idx]), false); });
+        applyIdxs.forEach(function (idx) { markRows(list[idx], hitOf(list[idx]), false); });
         renderGroups();
         if (opts.after) opts.after();
         return;
@@ -569,7 +618,7 @@
       var allHit = [];
       var allSnap = [];
       applyIdxs.forEach(function (idx) {
-        var g = groups[idx];
+        var g = list[idx];
         var hit = hitOf(g);
         allHit = allHit.concat(hit);
         allSnap = allSnap.concat(snapshotFor(g, rowsByHit(g.rows, hit)));
@@ -588,7 +637,7 @@
         persist: persistOnce,
         onOk: function (rec, reason) {
           applyIdxs.forEach(function (idx) {
-            var g = groups[idx];
+            var g = list[idx];
             var hit = hitOf(g);
             if (!persistOnce && window.ReturnStore) {
               ReturnStore.push({
@@ -655,28 +704,151 @@
     }
 
     function auditAll(pass) {
-      if (!groups.length) { alert('当前没有可审核的试验项'); return; }
+      var all = cats.length ? [].concat.apply([], cats.map(function (c) { return c.groups; })) : groups;
+      if (!all.length) { alert('当前没有可审核的试验项'); return; }
+      var word = barOn() ? '整单' : '全部';
       if (pass) {
-        groups.forEach(function (g) {
+        all.forEach(function (g) {
           markRows(g, expandHit(g.rows, { scope: 'item' }), true);
         });
         renderGroups();
-        alert('全部通过（原型演示）\n将返回「' + listTitle + '」列表。');
+        alert(word + '通过（原型演示）\n将返回「' + listTitle + '」列表。');
         setTimeout(function () { location.href = listPage; }, 300);
         return;
       }
       openReject({
         gi: 0,
-        groupsToApply: groups.map(function (_, i) { return i; }),
+        list: all,
+        groupsToApply: all.map(function (_, i) { return i; }),
         scope: 'item',
-        sample: collectSample(groups[0].rows[0]),
+        sample: collectSample(all[0].rows[0]),
         expand: { scope: 'item' },
         after: function () {
-          alert('全部不通过（原型演示）\n将返回「' + listTitle + '」列表。');
+          alert(word + '不通过（原型演示）\n将返回「' + listTitle + '」列表。');
           setTimeout(function () { location.href = listPage; }, 300);
         }
       });
     }
+
+    /* ── 底栏：单样品整体审核、本类批量审核 ─────────────────── */
+    function barOn() {
+      return !!window.AuditReturnScope && cats.some(function (c) {
+        var b = AuditReturnScope.barScopes(cats.length, c.sampleNos.length);
+        return b.wholeSample || b.category;
+      });
+    }
+
+    function sampleState(c, no) {
+      var p = AuditReturnScope.progress(c.groups, no);
+      if (!p.done) return '待审';
+      if (p.done < p.total) return '已审 ' + p.done + '/' + p.total;
+      if (!p.back) return '已通过';
+      return p.back === p.total ? '已退回' : '部分退回';
+    }
+
+    function barBtn(scope, pass, label, tip) {
+      return '<button type="button" class="bar-btn' + (pass ? '' : ' reject') + '" data-bar-scope="' + scope + '" data-bar-act="' +
+        (pass ? 'pass' : 'reject') + '" title="' + escAttr(tip) + '">' + label + '</button>';
+    }
+
+    var barToast = null, barTimer = 0;
+    function toastBar(msg, back) {
+      barToast = { msg: msg, back: back };
+      clearTimeout(barTimer);
+      barTimer = setTimeout(function () {
+        barToast = null;
+        var el = document.querySelector('.bar-toast');
+        if (el) el.remove();
+      }, 3000);
+    }
+
+    function renderBar() {
+      if (!barOn()) return;
+      var bar = document.getElementById('auditBar'), c = cats[catIdx];
+      var show = AuditReturnScope.barScopes(cats.length, c.sampleNos.length);
+      var act = document.activeElement, keep = act && bar.contains(act) ? (act.id ? '#' + act.id :
+        '[data-bar-scope="' + act.getAttribute('data-bar-scope') + '"][data-bar-act="' + act.getAttribute('data-bar-act') + '"]') : '';
+      var h = '';
+      if (show.wholeSample) {
+        if (!c.picked) c.picked = c.sampleNos[0];
+        var tip1 = '样品 ' + c.picked + ' 在全部试验项下的数据';
+        h += '<div class="bar-sec" data-bar="wholeSample"><label class="bar-k" for="barSample">单样品审核</label>' +
+          '<select id="barSample" class="bar-sel">' + c.sampleNos.map(function (no) {
+            return '<option value="' + escAttr(no) + '"' + (no === c.picked ? ' selected' : '') + '>' + escAttr(no) + '（' + sampleState(c, no) + '）</option>';
+          }).join('') + '</select>' +
+          barBtn('wholeSample', false, '样品不通过', '退回' + tip1) + barBtn('wholeSample', true, '样品通过', '通过' + tip1) + '</div>';
+      }
+      if (show.category) {
+        var tip2 = c.label + ' 下 ' + c.sampleNos.length + ' 个样品在全部试验项下的数据';
+        h += '<div class="bar-sec" data-bar="category" role="group" aria-label="本类审核"><span class="bar-v">' + escAttr(c.label) + '</span>' +
+          '<span class="bar-n" title="已审完的样品数 / 样品总数">已审 ' + catProgress(c) + '</span>' +
+          barBtn('category', false, '本类全部不通过', '退回' + tip2) + barBtn('category', true, '本类全部通过', '通过' + tip2) + '</div>';
+      }
+      h += '<div class="bar-sec" data-bar="all">' +
+        '<button type="button" class="bar-btn plain" onclick="auditAll(false)" title="退回本委托全部样品">整单不通过</button>' +
+        '<button type="button" class="bar-btn main" onclick="auditAll(true)" title="通过本委托全部样品">整单通过</button></div>';
+      if (barToast) h += '<div class="bar-toast' + (barToast.back ? ' is-back' : '') + '" role="status">' + escAttr(barToast.msg) + '</div>';
+      bar.classList.add('has-scopes');
+      bar.innerHTML = h;
+      var again = keep && bar.querySelector(keep);
+      if (again) again.focus();
+      fitBar();
+    }
+
+    function fitBar() {
+      var bar = document.getElementById('auditBar');
+      if (!bar.classList.contains('has-scopes')) return;
+      var pad = (bar.offsetHeight + 20) + 'px';
+      document.body.style.paddingBottom = pad;
+      var sc = document.getElementById('pa-scroll');
+      if (sc) sc.style.paddingBottom = pad;
+    }
+
+    function auditAcross(scope, pass) {
+      var c = cats[catIdx], S = AuditReturnScope, one = scope === 'wholeSample';
+      var hits = S.expandGroups(c.groups, { scope: scope, sampleNo: c.picked });
+      if (!hits.length) { alert('当前没有可审核的试验项'); return; }
+      var n = hits.reduce(function (sum, x) { return sum + x.rows.length; }, 0);
+      var who = one ? '样品 ' + c.picked : '「' + c.label + '」';
+      var size = hits.length + ' 个试验项、' + n + ' 条数据';
+      function apply() {
+        hits.forEach(function (x) { markRows(x.group, x.rows, pass); });
+        toastBar(who + (pass ? ' 已通过：' : ' 已退回：') + size, !pass);
+        renderGroups();
+      }
+      if (pass) { apply(); return; }
+      var from = auditFrom();
+      ReturnUI.openCollect({
+        from: from, to: '试验检测', code: entrustCode, persist: false,
+        scopeText: (one ? who : who + '全部 ' + c.sampleNos.length + ' 个样品') + '（' + size + '）',
+        onOk: function (rec, reason) {
+          var batch = 'b-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), time = ReturnStore.now();
+          hits.forEach(function (x) {
+            ReturnStore.push({
+              code: entrustCode, from: from, to: '试验检测', reason: reason, kind: '人工', time: time,
+              item: x.group.title, sample: persistSample(scope, c.picked), scope: scope,
+              batch: batch, batchLabel: one ? c.label : c.label + '（' + c.sampleNos.length + ' 个样品）',
+              tester: x.group.tester, detectTime: x.group.detectTime,
+              rows: x.rows, snapshot: snapshotFor(x.group, rowsByHit(x.group.rows, x.rows))
+            });
+          });
+          apply();
+        }
+      });
+    }
+
+    document.getElementById('auditBar').addEventListener('change', function (e) {
+      if (e.target.id !== 'barSample') return;
+      cats[catIdx].picked = e.target.value;
+      renderBar();
+    });
+    document.getElementById('auditBar').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-bar-scope]');
+      if (b) auditAcross(b.getAttribute('data-bar-scope'), b.getAttribute('data-bar-act') === 'pass');
+    });
+    window.addEventListener('resize', fitBar);
+    if (window.ResizeObserver && barOn()) new ResizeObserver(fitBar).observe(document.getElementById('auditBar'));
+    window.addEventListener('load', fitBar);
 
     function scopeBtn(gi, scope, pass, label, extra) {
       return '<button type="button" class="scope-btn' + (pass ? '' : ' reject') + '" title="' + label + '" aria-label="' + label + '"' +
@@ -725,20 +897,26 @@
     function renderCableGroups() {
       var host = document.getElementById('groups');
       var lefts = Array.prototype.map.call(host.querySelectorAll('.ctv-scroll'), function (el) { return el.scrollLeft; });
-      cableViews[cableIdx].mount(host);
+      cats[catIdx].view.mount(host);
       Array.prototype.forEach.call(host.querySelectorAll('.ctv-scroll'), function (el, i) { if (lefts[i]) el.scrollLeft = lefts[i]; });
     }
 
     function renderGroups() {
+      renderBody();
+      renderTabs();
+      renderBar();
+    }
+
+    function renderBody() {
       if (cableViews.length) { renderCableGroups(); return; }
       var html = '';
       groups.forEach(function (g, gi) {
         html += '<section class="test-group">';
         html += '<div class="test-group-header">';
-        html += '<div class="group-title">' + g.title + '</div>';
+        html += '<div class="group-title">' + (g.multi ? escAttr(g.multi.name + '—' + g.title) : g.title) + '</div>';
         html += '<div class="group-tester">' +
           (window.ReturnUI
-            ? ReturnUI.testerMeta(entrustCode, g.title, g.tester || defaultTester, g.detectTime, sampleShort)
+            ? ReturnUI.testerMeta(entrustCode, g.title, g.tester || defaultTester, g.detectTime, g.multi ? '' : sampleShort)
             : ('检测员：<strong>' + (g.tester || defaultTester || '—') + '</strong>')) +
           '</div>';
         html += '</div>';
@@ -826,6 +1004,19 @@
       });
     }
     if (cableViews.length) annotations.unshift(CableTestView.annotation(listTitle));
+    if (barOn()) {
+      annotations.unshift({
+        id: 'audit-across',
+        selector: '#auditBar .bar-sec',
+        position: 'top-left',
+        title: '跨试验项审核',
+        wide: true,
+        content: '<strong>需求逻辑：</strong>一个委托只属于一个样品大类，委托里的每一条样品（样品名称 / 型号）算一类。审核员可以一次处理一个样品或一整类样品在全部试验项下的数据。<br>' +
+        '<strong>展示规则：</strong>入口都在页底固定栏。本类样品数大于 1 时显示单样品审核，下拉选择样品编号并显示该样品的审核状态；委托有多类样品时显示本类审核，页头页签和底栏显示已审完的样品数 / 样品总数。只有一类样品时不出本类审核。<br>' +
+        '<strong>交互逻辑：</strong>单样品和本类审核完成后留在当前页；整单审核处理本委托所有类别，完成后返回列表。不通过时只填一次原因，每个试验项各记一条退回记录，退回记录时间轴合并显示为一次，试验检测页只标记所选范围内的行。',
+        tag: listTitle
+      });
+    }
     if (isDemo) {
       annotations.unshift({
         id: 'audit-scope',

@@ -408,7 +408,7 @@ out.push((d55ItemTag === 0 ? '✅' : '❌') + ' 数据审核0055试验项名称�
 out.push((!/可查看退回原因/.test(d55) && /可查看不合格原因/.test(d55) ? '✅' : '❌') + ' 数据审核详情去掉悬停看退回原因说明');
 const orHead = (await p.locator('[data-annotate="audit-or-table"] thead').textContent()) || '';
 out.push((/覆盖样品/.test(orHead) && /生成模式/.test(orHead) && /状态/.test(orHead) && /操作/.test(orHead) ? '✅' : '❌') + ' 审核页原始记录表与委托详情列对齐');
-out.push((/SC2026\/0055-外观及尺寸-原始记录/.test(d55) ? '✅' : '❌') + ' 0055原始记录按试验项出文件');
+out.push((/SC2026\/0055-外观检查-原始记录/.test(d55) ? '✅' : '❌') + ' 0055原始记录按试验项出文件');
 
 await p.goto(BASE + '/change-apply.html', { waitUntil: 'load' });
 await p.waitForTimeout(200);

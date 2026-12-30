@@ -2,7 +2,7 @@
  * 审核退回范围展开、旧记录兼容、字段新旧值对比（无 DOM）。
  */
 (function (global) {
-  var SCOPES = { ROW: 'row', PHASE: 'phase', SAMPLE: 'sample', ITEM: 'item' };
+  var SCOPES = { ROW: 'row', PHASE: 'phase', SAMPLE: 'sample', ITEM: 'item', WHOLE_SAMPLE: 'wholeSample', CATEGORY: 'category' };
 
   function rowsOf(rec) {
     return rec && Array.isArray(rec.rows) ? rec.rows : [];
@@ -61,9 +61,9 @@
         if (r.specimen === opts.specimen) hit.push(r);
       } else if (scope === 'phase') {
         if (r.sampleNo === opts.sampleNo && r.phase === opts.phase) hit.push(r);
-      } else if (scope === 'sample') {
+      } else if (scope === 'sample' || scope === 'wholeSample') {
         if (r.sampleNo === opts.sampleNo) hit.push(r);
-      } else if (scope === 'item') {
+      } else if (scope === 'item' || scope === 'category') {
         hit.push(r);
       }
     }
@@ -98,6 +98,43 @@
     });
   }
 
+  /** 跨试验项展开：每个命中的试验项一条 { group, rows } */
+  function expandGroups(groups, opts) {
+    var out = [];
+    (Array.isArray(groups) ? groups : []).forEach(function (g) {
+      var hit = expandRows(g && g.rows, opts);
+      if (hit.length) out.push({ group: g, rows: hit });
+    });
+    return out;
+  }
+
+  /** 底栏两档的出现条件：本类多个样品出单样品审核，委托多类样品出本类审核 */
+  function barScopes(categoryCount, sampleCount) {
+    return { wholeSample: sampleCount > 1, category: categoryCount > 1 };
+  }
+
+  /** 审核进度：row.pass 为 true / false 表示已审，undefined 表示待审 */
+  function progress(groups, sampleNo) {
+    var p = { total: 0, done: 0, back: 0 };
+    (groups || []).forEach(function (g) {
+      (g.rows || []).forEach(function (r) {
+        if (sampleNo && r.sampleNo !== sampleNo) return;
+        p.total++;
+        if (typeof r.pass === 'boolean') p.done++;
+        if (r.pass === false) p.back++;
+      });
+    });
+    return p;
+  }
+
+  /** 已审完的样品数 */
+  function samplesDone(groups, sampleNos) {
+    return (sampleNos || []).filter(function (no) {
+      var p = progress(groups, no);
+      return p.total > 0 && p.done === p.total;
+    }).length;
+  }
+
   function classifyField(opts) {
     opts = opts || {};
     var before = opts.before;
@@ -118,7 +155,7 @@
   // Item/whole-order covers every sample. Leave sample empty so listByItem
   // does not drop the record when the detect page queries by 样品编号.
   function returnSampleKey(scope, sampleNo) {
-    if (scope === 'item') return '';
+    if (scope === 'item' || scope === 'category') return '';
     return sampleNo || '';
   }
 
@@ -191,6 +228,10 @@
     rowHit: rowHit,
     phaseRing: phaseRing,
     expandRows: expandRows,
+    expandGroups: expandGroups,
+    barScopes: barScopes,
+    progress: progress,
+    samplesDone: samplesDone,
     showSampleActions: showSampleActions,
     showPhaseActions: showPhaseActions,
     classifyField: classifyField,
