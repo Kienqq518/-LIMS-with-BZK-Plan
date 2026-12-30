@@ -718,7 +718,7 @@
       opts.map(function (o) { return '<option value="' + esc(o) + '"' + (o === val ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>';
   }
   function row(kind, g, gi, p, pi) {
-    var grip = '<td class="ms-h" draggable="true" ondragstart="TIDM.rowDrag(' + gi + ',' + pi + ',event)" ondragover="event.preventDefault()" ondrop="TIDM.rowDrop(' + gi + ',' + pi + ',event)"><i class="pm-grip"></i></td>';
+    var grip = '<td class="ms-h" draggable="true" title="拖动调整顺序" ondragstart="TIDM.rowDrag(' + gi + ',' + pi + ',event)"><i class="pm-grip"></i></td>';
     var cells;
     if (kind === 'm') {
       var isEnum = p.type === '下拉选项';
@@ -743,7 +743,7 @@
         '<td class="ms-round">' + roundCell('c', gi, pi, p) + '</td>' +
         '<td class="ms-vis">' + visCell(gi, pi, p, 'c') + '</td>';
     }
-    return '<tr>' + grip + cells + '<td class="ms-op"><span class="op-del" onclick="TIDM.delRow(\'' + kind + '\',' + gi + ',' + pi + ')">−</span></td></tr>';
+    return '<tr ondragover="TIDM.rowOver(event)" ondrop="TIDM.rowDrop(' + gi + ',' + pi + ',event)">' + grip + cells + '<td class="ms-op"><span class="op-del" onclick="TIDM.delRow(\'' + kind + '\',' + gi + ',' + pi + ')">−</span></td></tr>';
   }
   function tags(gi, pi, p) {
     return '<div class="ms-tagbox">' + p.options.map(function (o, oi) {
@@ -1100,10 +1100,18 @@
     U.toast('已保存（原型）：' + (g.sub || '本页') + ' ' + g.params.length + ' 个' + (kind === 'm' ? '实测值' : '计算值') + '参数');
     return true;
   };
-  M.rowDrag = function (gi, pi, ev) { M.drag = [gi, pi]; ev.dataTransfer.effectAllowed = 'move'; };
+  M.rowDrag = function (gi, pi, ev) {
+    M.drag = [gi, pi]; ev.dataTransfer.effectAllowed = 'move';
+    if (ev.dataTransfer.setData) ev.dataTransfer.setData('text/plain', String(pi));
+    var tr = ev.currentTarget && ev.currentTarget.closest && ev.currentTarget.closest('tr');
+    if (tr && ev.dataTransfer.setDragImage) ev.dataTransfer.setDragImage(tr, 10, 10);
+    if (ev.currentTarget && ev.currentTarget.addEventListener) ev.currentTarget.addEventListener('dragend', function () { M.drag = -1; }, { once: true });
+  };
+  M.rowOver = function (ev) { if (M.drag && M.drag !== -1) ev.preventDefault(); };
   M.rowDrop = function (gi, pi, ev) {
+    if (!M.drag || M.drag === -1) return;
     ev.preventDefault();
-    if (!M.drag || M.drag[0] !== gi || M.drag[1] === pi) return;
+    if (M.drag[0] !== gi || M.drag[1] === pi) { M.drag = -1; return false; }
     var kind = TID.state._lastKind, arr = groups(kind)[gi].params;
     var x = arr.splice(M.drag[1], 1)[0]; arr.splice(pi, 0, x);
     M.drag = -1; reRender();

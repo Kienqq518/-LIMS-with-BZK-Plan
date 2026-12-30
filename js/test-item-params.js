@@ -614,6 +614,9 @@
     var rows = list.filter(function (r) {
       return (!P.q.name || (r.name || '').indexOf(P.q.name) >= 0) && (!P.q.symbol || (r.symbol || '').indexOf(P.q.symbol) >= 0);
     });
+    /* 按「排序」升序展示，未填的排在最后 */
+    function rank(r) { var n = parseFloat(r.sort); return isNaN(n) ? Infinity : n; }
+    rows.sort(function (a, b) { return (rank(a) - rank(b)) || list.indexOf(a) - list.indexOf(b); });
     var hasSub = subItemList().length > 0;
     var cols = ['名称', hasSub ? '试验子项' : null, '符号', '值', '试验检测显示', '排序', '备注', '操作'].filter(Boolean);
     body.innerHTML = head +

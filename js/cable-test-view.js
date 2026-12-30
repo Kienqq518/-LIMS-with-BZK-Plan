@@ -19,10 +19,15 @@
   function typeOf(P) { return P.cfg.type || '数值'; }
 
   /** 列头：名称在上，符号和单位在下 */
-  function headLabel(P) {
+  function headLabel(P, icon) {
     var sym = P.symbol && P.name.indexOf(P.symbol) < 0 ? P.symbol : '';
     var tail = sym + (P.unit ? '(' + P.unit + ')' : '');
-    return '<span class="ctv-hname">' + esc(P.name) + '</span>' + (tail ? '<span class="ctv-hsym">' + esc(tail) + '</span>' : '');
+    icon = icon || '';
+    return '<span class="ctv-hname">' + esc(P.name) + (tail ? '' : icon) + '</span>' + (tail ? '<span class="ctv-hsym">' + esc(tail) + icon + '</span>' : '');
+  }
+  function calcIcon(v, T, P) {
+    return '<i class="fa fa-question-circle-o ctv-fx" tabindex="0" role="img" aria-label="' + esc(P.name) + '的计算方式" data-ctv-tip="' +
+      T.params.indexOf(P) + '"' + attrs(v, T) + '></i>';
   }
   function plainLabel(P) {
     var sym = P.symbol && P.name.indexOf(P.symbol) < 0 ? ' ' + P.symbol : '';
@@ -296,9 +301,10 @@
     return h + '</section>';
   }
 
+  function sortRank(P) { var n = parseFloat(P.cfg.sort); return isNaN(n) ? Infinity : n; }
   function presetHtml(v, tb) {
     var list = tb.preset.filter(function (P) { return P.cfg.show; }).slice()
-      .sort(function (a, b) { return (Number(a.cfg.sort) || 0) - (Number(b.cfg.sort) || 0); });
+      .sort(function (a, b) { return (sortRank(a) - sortRank(b)) || 0; });
     if (!list.length) return '';
     return '<div class="ctv-preset" data-ctv-live><em>预设值</em>' + list.map(function (P) {
       var vals = [];
@@ -394,9 +400,9 @@
     var two = ' rowspan="2"';
     h += '<div class="ctv-scroll"><table class="ctv-table ' + (o.tableClass || '') + '"><thead><tr>' +
       '<th' + two + '>样品编号</th><th' + two + '>试样编号</th>' + (T.hasPhase ? '<th' + two + '>相别</th>' : '') + (seg ? '<th' + two + '>样段</th>' : '') +
+      (hasN ? '<th' + two + '>标称值</th>' : '') +
       (M.length ? '<th class="ctv-g-m" colspan="' + M.length + '">实测值</th>' : '') +
       (C.length ? '<th class="ctv-g-c" colspan="' + C.length + '">计算值</th>' : '') +
-      (hasN ? '<th' + two + '>标称值</th>' : '') +
       '<th class="ctv-g-j ctv-pin-j">结果判定' + (hasJ ? '<span class="ctv-hsym">（' + esc(tb.judge.method || '系统判定') + '）</span>' : '') + '</th>' +
       '<th class="ctv-pin-s"' + two + '>状态</th><th class="ctv-op"' + two + '>操作</th></tr><tr>' +
       M.map(function (P) {
@@ -404,7 +410,7 @@
           (P.times > 1 ? '<span class="ctv-times">测 ' + P.times + ' 次</span>' : '') + '</th>';
       }).join('') +
       C.map(function (P) {
-        return '<th class="ctv-g-c" title="' + esc(sess.formulaText(P)) + '">' + headLabel(P) + ' <i class="fa fa-question-circle-o ctv-fx"></i></th>';
+        return '<th class="ctv-g-c">' + headLabel(P, calcIcon(v, T, P)) + '</th>';
       }).join('') +
       '<th class="ctv-pin-j">' + esc(judgeCol(tb)) + (hasJ ? '<div>' + ruleLink(v, T, tb.judgeKey, tb.judge) + '</div>' : '') + '</th></tr></thead><tbody>';
 
@@ -429,6 +435,7 @@
         } else h += '<td class="ctv-fixed"' + rs(sP[i]) + '>' + phaseChip(row.phase, ring) + '</td>';
       }
       if (seg && sG[i]) h += '<td class="ctv-fixed"' + rs(sG[i]) + '>' + (row.gi + 1) + '</td>';
+      if (hasN && sN[i]) h += '<td class="ctv-n"' + rs(sN[i]) + '>' + nomHtml(nomList(sess, tb, row)) + '</td>';
       M.forEach(function (P) {
         var c = sess.cell(P, row), pi = tb.measured.indexOf(P);
         if (v.edit && !c.muted) {
@@ -446,7 +453,6 @@
         h += '<td class="ctv-c ' + da.cls + '" data-col="' + esc(P.name) + '"' + rs(sC[k][i]) + da.attr + '>' +
           (f ? ReturnUI.diffCellHtml(f) : valueHtml(sess.cell(P, row))) + '</td>';
       });
-      if (hasN && sN[i]) h += '<td class="ctv-n"' + rs(sN[i]) + '>' + nomHtml(nomList(sess, tb, row)) + '</td>';
       if (sJ[i]) {
         var jf = diffOf(v, d, 'J:' + tb.judgeKey, jl, row), ja = diffAttrs(jf);
         h += '<td class="ctv-j ctv-pin-j ' + ja.cls + '"' + rs(sJ[i]) + ja.attr + '>' + judgeInner(v, T, tb.judgeKey, tb.judge, row, jf) + '</td>';
@@ -553,6 +559,7 @@
   function closeModal() {
     if (!modal) return;
     var back = modal.back;
+    hideTip();
     modal.el.remove();
     modal = null;
     if (back && doc.contains(back)) back.focus();
@@ -560,6 +567,7 @@
   function openModal(title, body, foot, onOk) {
     var back = doc.activeElement;
     closeModal();
+    hideTip();
     var el = doc.createElement('div');
     el.className = 'ctv-mask';
     el.innerHTML = '<div class="ctv-dlg" role="dialog" aria-modal="true" aria-label="' + esc(title) + '">' +
@@ -600,8 +608,9 @@
           box.querySelector('.ctv-f-err').textContent = c.muted ? '' : (x.chk.err || x.chk.short || '');
         });
         var C = visible(tb.computed);
+        if (tipIcon && el.contains(tipIcon)) hideTip();
         el.querySelector('.ctv-prev').innerHTML = C.map(function (P) {
-          return '<div><span>' + esc(plainLabel(P)) + '</span><b>' + valueHtml(sess.cell(P, row)) + '</b></div>';
+          return '<div><span>' + esc(plainLabel(P)) + calcIcon(v, T, P) + '</span><b>' + valueHtml(sess.cell(P, row)) + '</b></div>';
         }).join('') + '<div><span>' + esc(judgeCol(tb)) + '</span><b>' + conclHtml(sess.judge(T, tb.judgeKey, row)) + '</b></div>';
       });
     }
@@ -691,6 +700,56 @@
       });
   }
 
+  /* ── 计算列头悬停说明 ─────────────────────────────────── */
+  var tipEl = null, tipIcon = null, tipAt = null;
+  function calcTipHtml(P, d) {
+    function line(k, val) { return val ? '<span class="ctv-tip-k">' + k + '</span><span>' + esc(val) + '</span>' : ''; }
+    var h = '<div class="ctv-tip-t">' + esc(plainLabel(P)) + '<em>' + (d.type === 'stat' ? '汇总统计' : '计算公式') + '</em></div>';
+    if (d.type === 'stat') {
+      h += '<div class="ctv-tip-f">汇总方式：' + esc(d.kind) + '</div><div class="ctv-tip-g">' +
+        line('数据源', d.sources.join('、') || '未选择数据源');
+    } else {
+      h += '<div class="ctv-tip-f">' + esc(d.formula || '未配置公式') + '</div>' +
+        (d.err && d.formula ? '<div class="ctv-tip-e">' + esc(d.err) + '</div>' : '') + '<div class="ctv-tip-g">' +
+        d.vars.map(function (x) { return x[0] && x[0] !== x[1] ? line(esc(x[0]), x[1]) : ''; }).join('') +
+        line('公式来源', d.source) + line('计算方式', d.perMeasure ? '按每次测量分别计算' : '');
+    }
+    return h + line('绑定层级', d.bind) + line('修约', d.round) + '</div>';
+  }
+  function hideTip() { if (tipEl) tipEl.hidden = true; tipIcon = null; }
+  function placeTip() {
+    var r = tipIcon.getBoundingClientRect(), w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+    var left = Math.max(8, Math.min(global.innerWidth - w - 8, r.left + r.width / 2 - w / 2));
+    var top = r.top - h - 8;
+    if (top < 8) top = r.bottom + 8;
+    tipEl.style.left = Math.round(left) + 'px';
+    tipEl.style.top = Math.round(top) + 'px';
+  }
+  /* 键盘聚焦会带着页面滚动，说明跟着图标走；鼠标移开后收起 */
+  function followTip() {
+    if (!tipIcon) return;
+    var under = tipAt && doc.elementFromPoint(tipAt[0], tipAt[1]);
+    if (doc.contains(tipIcon) && (tipAt ? under && tipIcon.contains(under) : doc.activeElement === tipIcon)) placeTip();
+    else hideTip();
+  }
+  function showTip(icon) {
+    var c = ctxOf(icon);
+    if (!c) return;
+    var P = c.T.params[Number(icon.getAttribute('data-ctv-tip'))];
+    if (!P) return;
+    if (!tipEl) {
+      tipEl = doc.createElement('div');
+      tipEl.className = 'ctv-tip';
+      tipEl.setAttribute('role', 'tooltip');
+      doc.body.appendChild(tipEl);
+    }
+    tipEl.innerHTML = calcTipHtml(P, c.v.sess.calcInfo(P));
+    tipEl.hidden = false;
+    tipIcon = icon;
+    placeTip();
+  }
+  function tipOf(e) { return e.target && e.target.closest ? e.target.closest('[data-ctv-tip]') : null; }
+
   /* ── 事件 ─────────────────────────────────────────────── */
   function ctxOf(el) {
     var v = registry[el.getAttribute('data-ctv')];
@@ -721,6 +780,16 @@
       else if (act === 'edit') openEdit(c.v, c.T, c.row);
       else if (act === 'copy') openCopy(c.v, c.T, c.row);
     });
+    ['mouseover', 'focusin', 'click'].forEach(function (ev) {
+      doc.addEventListener(ev, function (e) {
+        var i = tipOf(e);
+        if (i) { tipAt = ev === 'focusin' ? null : [e.clientX, e.clientY]; showTip(i); } else if (ev === 'click') hideTip();
+      });
+    });
+    ['mouseout', 'focusout'].forEach(function (ev) {
+      doc.addEventListener(ev, function (e) { if (tipOf(e)) hideTip(); });
+    });
+    doc.addEventListener('scroll', followTip, true);
     doc.addEventListener('change', function (e) {
       var el = e.target;
       if (!el.hasAttribute) return;
@@ -738,6 +807,7 @@
       }
     });
     doc.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') hideTip();
       if (e.key === 'Escape' && modal) { closeModal(); return; }
       if (e.key === 'Enter' && e.target.matches && e.target.matches('input[data-ctv-in], input[data-ctv-judge]')) e.target.blur();
     });
@@ -768,9 +838,9 @@
       title: '电缆试验项按样品数据配置生成', wide: true, tag: tag,
       content: '<strong>需求逻辑：</strong>电缆样品的试验检测、组内审核、数据审核共用「样品数据」里该型号的试验项配置，配置改完刷新本页即生效。<br>' +
         '<strong>展示规则：</strong>规格列取规格参数，样品名称按产品标记规则生成；只展示启用的试验项，每个试验子项一张表。按芯检测展开红黄绿 × 试样数量，整缆只展开一组且不显示相别。' +
-        '多次测量用 | 分隔，设为不显示的参数不出列，勾选显示的预设值放在表上方。计算值和结论按绑定层级合并单元格，整项结果判定放在子项表下方。<br>' +
+        '参数列依次为标称值、实测值、计算值，同类参数的先后跟随样品数据里各页签的顺序。多次测量用 | 分隔，设为不显示的参数不出列，勾选显示的预设值放在表上方。计算值和结论按绑定层级合并单元格，整项结果判定放在子项表下方。<br>' +
         '<strong>交互逻辑：</strong>' + (edit ? '直接在格内录入或点编辑，计算值、标称值和结论即时重算；录入不全时状态为检测中。' : '审核页只读，数值与试验检测页一致。') +
-        '点「判定规则」查看配置的条件和结论，悬停计算列头查看公式。<br>' +
+        '点「判定规则」查看配置的条件和结论，悬停计算列头的问号查看汇总方式或计算公式。<br>' +
         '<strong>同步：</strong>拉取数采系统回传的试验数据。按各试验项「采集配置」的「是否覆盖LIMS参数」决定哪些实测值被覆盖，确认前可预览将更新的值，同步后计算值和结论自动重算。'
     };
   }

@@ -131,6 +131,61 @@ assert.equal(diff.strip.passive.length, 2);
 assert.equal(diff.strip.conclusions[0].before, '合格');
 assert.equal(diff.strip.conclusions[0].after, '不合格');
 
+// 列顺序与计算说明
+{
+  const s4 = make('YJV', '95'), v4 = V.create(s4, { mode: 'edit' });
+  const html = v4.html();
+  const heads = [...html.matchAll(/<thead><tr>(.*?)<\/tr>/g)].map(m => m[1]);
+  assert.ok(heads.length >= 8);
+  for (const h of heads) {
+    const n = h.indexOf('>标称值<'), m = h.indexOf('>实测值<'), c = h.indexOf('>计算值<');
+    assert.ok(n > h.indexOf('>试样编号<') && n < m && (c < 0 || m < c), h);
+  }
+  const D = test(s4, 'dcdz');
+  const stat = s4.calcInfo(param(D, '平均值')), fx = s4.calcInfo(param(D, '20℃导体直流电阻'));
+  assert.equal(stat.type, 'stat');
+  assert.equal(stat.sources.length, 2);
+  assert.match(fx.formula, /R₂₀ = /);
+  assert.ok(fx.vars.some(x => x[1] === '平均值'));
+}
+
+// 采集配置计算顺序：标称值在前、序号连续、同类跟随页签顺序、依赖在前
+{
+  const sample = ctx.SampleDataStore.getSample('cu6-3c');
+  const order = {};
+  for (const m of ['YJV', 'YJV22']) {
+    const model = ctx.SampleDataStore.modelOf(sample, m);
+    for (const c of E.loadConfigs('cu6-3c', m)) {
+      ctx.TID.state = c; ctx.TID.ctx = { sample, model, tests: model.tests };
+      const rows = ctx.TIDC.rows();
+      rows.forEach((r, i) => assert.equal(r.order, i + 1));
+      const n = rows.filter(r => r.type === '标称值').length;
+      assert.ok(rows.slice(0, n).every(r => r.type === '标称值'), c.name);
+      for (const [type, gs] of [['测量参数', c.measures], ['计算参数', c.calcs]]) {
+        assert.deepEqual(Array.from(rows.filter(r => r.type === type), r => r.name), Array.from(gs.flatMap(g => g.params), p => p.name), c.name);
+      }
+      order[c.code] = Object.fromEntries(rows.map(r => [r.name, r.order]));
+    }
+  }
+  assert.ok(order.sssy['处理后标志间长'] < order.sssy['绝缘收缩率']);
+  assert.ok(order.jgcc3a['金属屏蔽绕包方式'] < order.jgcc3a['屏蔽总厚度']);
+  assert.ok(order.jgcc3b['金属屏蔽标称截面积'] < order.jgcc3b['金属屏蔽层直径增量']);
+  // 无种子的试验同样自动排序
+  const c = E.loadConfigs('cu6-3c', 'YJV22').find(x => x.code === 'jgcc3b');
+  delete ctx.TIDN.SEED_COLLECT[c.name]; c.collectCfg = { _autoOrdered: true, '计算参数|缆芯假设直径': { order: 1 } };
+  ctx.TID.state = c;
+  const at = Object.fromEntries(ctx.TIDC.rows().map(r => [r.name, r.order]));
+  assert.equal(at['钢带铠装标称厚度'], 1);
+  assert.ok(at['绝缘线芯假设直径'] < at['缆芯假设直径'] && at['缆芯假设直径'] < at['内衬层厚度系数']);
+  // 手工调整后保留，新增标称值仍排在标称值区
+  ctx.TIDC.setOrder('测量参数|钢带实测厚度', 99);
+  c.nominals[0].items.push({ name: '新增标称值', type: '单值', v: { single: '1' } });
+  const after = ctx.TIDC.rows();
+  assert.equal(after[after.length - 1].name, '钢带实测厚度');
+  assert.equal(after[3].name, '新增标称值');
+  ctx.TID.state = null; ctx.TID.ctx = null;
+}
+
 // 停用的试验项不出现
 const sample = ctx.SampleDataStore.getSample('cu6-3c');
 const model = ctx.SampleDataStore.modelOf(sample, 'YJV');

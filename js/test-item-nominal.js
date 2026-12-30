@@ -2284,7 +2284,6 @@
     },
     /* 线上 YJV22 老化前绝缘机械性能采集配置（标称→预设→测量/计算按 sort） */
     '老化前绝缘的机械性能试验': {
-      _rev: 1,
       '标称值|抗张强度最小值（老化前）': { order: 1, cover: false },
       '标称值|断裂伸长率最小值（老化前）': { order: 2, cover: false },
       '预设值|试片原始标距长度': { order: 3, cover: true },
@@ -2302,7 +2301,6 @@
       '计算参数|断裂伸长率中间值': { order: 15, cover: true }
     },
     '非金属护套老化前的机械性能试验': {
-      _rev: 1,
       '标称值|护套抗张强度最小值（老化前）': { order: 1, cover: false },
       '标称值|护套断裂伸长率下限（老化前）': { order: 2, cover: false },
       '测量参数|试片原始标距': { order: 3, cover: true },
@@ -2320,7 +2318,6 @@
       '计算参数|断裂伸长率中间值': { order: 15, cover: false }
     },
     '非金属护套老化前机械性能': {
-      _rev: 1,
       '标称值|护套抗张强度最小值（老化前）': { order: 1, cover: false },
       '标称值|护套断裂伸长率下限（老化前）': { order: 2, cover: false },
       '测量参数|试片原始标距': { order: 3, cover: true },
@@ -2338,7 +2335,6 @@
       '计算参数|断裂伸长率中间值': { order: 15, cover: false }
     },
     'XLPE绝缘的热延伸试验': {
-      _rev: 1,
       '标称值|负荷下最大伸长率': { order: 1, cover: false },
       '标称值|冷却后最大永久伸长率': { order: 2, cover: false },
       '预设值|烘箱温度': { order: 3, cover: false },
@@ -2360,211 +2356,276 @@
       '计算参数|冷却后永久伸长率平均值': { order: 19, cover: false }
     },
     'XLPE绝缘的收缩试验': {
-      _rev: 1,
       '标称值|最大允许收缩率上限': { order: 1, cover: false },
       '预设值|标志间长': { order: 2, cover: false },
       '预设值|处理温度': { order: 3, cover: false },
       '预设值|处理时间': { order: 4, cover: false },
-      '计算参数|绝缘收缩率': { order: 5, cover: true },
-      '测量参数|处理后标志间长': { order: 6, cover: true }
+      '测量参数|处理后标志间长': { order: 5, cover: true },
+      '计算参数|绝缘收缩率': { order: 6, cover: true }
     },
-    /* 非金属护套：标称值置顶；其余按 D_c→D_f→D_os→t_s,min / S_m 依赖序
-     * D_c←d_L；D_f←B/K·D_c；D_os←D_f+屏蔽/增量；t_os←D_os；t_s,min←各点厚度；S_m←n_s·t_s_total */
+    /* 非金属护套：标称值置顶；t_s_total 依赖绕包方式，其余按 D_c→D_f→D_os 依赖序 */
     '结构尺寸检查— 非金属护套': {
-      _rev: 1,
       '标称值|金属屏蔽标称截面积': { order: 1, cover: false },
       '标称值|外护套标称厚度': { order: 2, cover: false },
       '预设值|导体假设直径': { order: 3, cover: false },
       '预设值|线缆成缆系数': { order: 4, cover: false },
-      '预设值|线芯成缆系数': { order: 4, cover: false },
-      '预设值|屏蔽总厚度': { order: 5, cover: false },
-      '预设值|金属屏蔽层直径增量': { order: 6, cover: false },
-      '预设值|内衬层增加厚度': { order: 7, cover: false },
-      '预设值|内衬层厚度系数': { order: 7, cover: false },
-      '测量参数|金属屏蔽绕包方式': { order: 8, cover: true },
+      '测量参数|金属屏蔽绕包方式': { order: 5, cover: true },
+      '预设值|屏蔽总厚度': { order: 6, cover: false },
+      '预设值|金属屏蔽层直径增量': { order: 7, cover: false },
+      '预设值|绝缘标称厚度': { order: 8, cover: false },
       '测量参数|金属屏蔽层根数': { order: 9, cover: true },
       '测量参数|外护套各点厚度': { order: 10, cover: true },
       '计算参数|绝缘线芯假设直径': { order: 11, cover: false },
       '计算参数|缆芯假设直径': { order: 12, cover: false },
       '计算参数|挤包外护套前假设直径': { order: 13, cover: false },
       '计算参数|外护套厚度最小值': { order: 14, cover: false }
+    },
+    /* 非金属护套&钢带铠装：标称值置顶，按子项分组，组内沿用线上的依赖顺序 */
+    '结构尺寸检查— 非金属护套&钢带铠装': {
+      '标称值|钢带铠装标称厚度': { order: 1, cover: false },
+      '标称值|钢带铠装最大允许间隙率': { order: 2, cover: false },
+      '标称值|外护套标称厚度': { order: 3, cover: false },
+      '测量参数|钢带实测厚度': { order: 4, cover: true },
+      '计算参数|钢带平均厚度': { order: 5, cover: false },
+      '测量参数|铠装宽度': { order: 6, cover: true },
+      '测量参数|钢带间隙宽度 1': { order: 7, cover: true },
+      '测量参数|钢带间隙宽度 2': { order: 8, cover: true },
+      '测量参数|钢带间隙宽度 3': { order: 9, cover: true },
+      '测量参数|钢带间隙宽度 4': { order: 10, cover: true },
+      '测量参数|钢带间隙宽度 5': { order: 11, cover: true },
+      '计算参数|间隙率 1': { order: 12, cover: false },
+      '计算参数|间隙率 2': { order: 13, cover: false },
+      '计算参数|间隙率 3': { order: 14, cover: false },
+      '计算参数|间隙率 4': { order: 15, cover: false },
+      '计算参数|间隙率 5': { order: 16, cover: false },
+      '计算参数|间隙率平均值': { order: 17, cover: false },
+      '测量参数|金属屏蔽层金属带包裹方式': { order: 18, cover: true },
+      '测量参数|金属带根数': { order: 19, cover: true },
+      '预设值|导体假设直径': { order: 20, cover: false },
+      '预设值|线缆成缆系数': { order: 21, cover: false },
+      '预设值|屏蔽总厚度': { order: 22, cover: false },
+      '计算参数|金属屏蔽标称截面积': { order: 23, cover: false },
+      '预设值|金属屏蔽层直径增量': { order: 24, cover: false },
+      '预设值|绝缘标称厚度': { order: 25, cover: false },
+      '计算参数|绝缘线芯假设直径': { order: 26, cover: false },
+      '计算参数|缆芯假设直径': { order: 27, cover: false },
+      '预设值|内衬层厚度系数': { order: 28, cover: false },
+      '计算参数|内衬层假设直径': { order: 29, cover: false },
+      '计算参数|隔离套标称厚度': { order: 30, cover: false },
+      '计算参数|隔离套假设直径': { order: 31, cover: false },
+      '计算参数|包带垫层假设直径': { order: 32, cover: false },
+      '预设值|附加垫层直径增量': { order: 33, cover: false },
+      '计算参数|铠装前综合假设直径': { order: 34, cover: false },
+      '计算参数|铠装后假设直径': { order: 35, cover: false },
+      '计算参数|挤包外护套前假设直径': { order: 36, cover: false },
+      '测量参数|外护套各测量点厚度': { order: 37, cover: true },
+      '计算参数|外护套厚度最小值': { order: 38, cover: false }
     }
   };
-  function applyCollectSeed(cfg) {
-    var seed = SEED_COLLECT[TID.state && TID.state.name];
-    if (!seed) return false;
-    var rev = seed._rev != null ? seed._rev : 0;
-    var tag = (TID.state.name || '') + ':' + rev;
-    var force = rev > 0 && cfg._seedRev !== tag;
-    Object.keys(seed).forEach(function (k) {
-      if (k.charAt(0) === '_') return;
-      var s = seed[k], hit = cfg[k] || (cfg[k] = {});
-      if (force || hit.order == null) hit.order = s.order;
-      if (hit.cover == null && s.cover != null) hit.cover = s.cover;
-    });
-    if (force) cfg._seedRev = tag;
-    return force;
+  /* ── 计算顺序：标称值置顶；同类参数跟随各自 Tab 的顺序；被依赖的参数排在前面 ── */
+  var COLLECT_RANK = { '标称值': 0, '预设值': 1, '测量参数': 2, '计算参数': 3 };
+  var COLLECT_KIND = { '预设值': '预设值', '控制参数': '预设值', preset: '预设值', '实测值': '测量参数', '测量参数': '测量参数', measured: '测量参数',
+    '计算值': '计算参数', '计算参数': '计算参数', computed: '计算参数', '标称值': '标称值', nominal: '标称值' };
+  var COLLECT_SUBS = { '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9' };
+  function collectSym(s) {
+    return String(s || '').replace(/[₀-₉]/g, function (c) { return COLLECT_SUBS[c]; }).replace(/[_,\s]/g, '');
   }
-  /** 无专用种子时：标称值置顶，其余按公式/汇总依赖拓扑排序（被依赖者在前） */
-  function autoOrderCollect(rows, cfg, st) {
-    var nameIndex = {};
-    rows.forEach(function (r) { nameIndex[r.name] = r; });
-    function bare(s) {
-      return String(s || '').replace(/\([^)]*\)/g, '').replace(/（[^）]*）/g, '').trim();
-    }
-    var deps = {}; /* name -> { depName: true } */
-    function addDep(from, to) {
-      from = bare(from); to = bare(to);
-      if (!from || !to || from === to || !nameIndex[from]) return;
-      /* 允许依赖名与行名模糊匹配 */
-      var hit = nameIndex[to];
-      if (!hit) {
-        Object.keys(nameIndex).forEach(function (n) {
-          if (!hit && (n.indexOf(to) === 0 || to.indexOf(n) === 0)) hit = nameIndex[n];
-        });
-      }
-      if (!hit) return;
-      (deps[from] = deps[from] || {})[hit.name] = true;
-    }
-    (st.calcs || []).forEach(function (g) {
-      (g.params || []).forEach(function (p) {
-        if (!p) return;
-        if (p.stat) {
-          (p.stat.sources || (p.stat.source ? String(p.stat.source).split(/[、,，]/) : [])).forEach(function (s) {
-            addDep(p.name, s);
-          });
-        }
-        if (p.expr) {
-          var map = p.expr.formulaRef && p.expr.formulaRef.mapping;
-          if (map) {
-            Object.keys(map).forEach(function (k) {
-              var t = map[k];
-              if (t && t.targetName && t.status !== '常量' && t.targetKind !== '常量') addDep(p.name, t.targetName);
-            });
-          }
-          /* 种子里 formula 常写成单一上游参数名 */
-          if (p.expr.formula && p.expr.formula.indexOf('[') < 0 && p.expr.formula.indexOf('=') < 0) {
-            addDep(p.name, p.expr.formula);
-          }
-          /* 缆芯 ← 成缆系数 + 绝缘线芯；挤包前 ← 缆芯 */
-          if (p.symbol === 'D_f' || p.name.indexOf('缆芯假设直径') >= 0) {
-            addDep(p.name, '绝缘线芯假设直径');
-            addDep(p.name, '线缆成缆系数');
-            addDep(p.name, '线芯成缆系数');
-          }
-          if (p.symbol === 'D_os' || p.name.indexOf('挤包外护套前') >= 0) {
-            addDep(p.name, '缆芯假设直径');
-            addDep(p.name, '屏蔽总厚度');
-            addDep(p.name, '金属屏蔽层直径增量');
-          }
-          if (p.symbol === 'D_c' || p.name.indexOf('绝缘线芯假设直径') >= 0) {
-            addDep(p.name, '导体假设直径');
-          }
-        }
+  function collectTest(s) { return nameKey(s).replace(/[—–-]/g, '-'); }
+  function presetRank(c) { var n = parseFloat(c && c.sort); return isNaN(n) ? Infinity : n; }
+
+  /** 返回 { key: [依赖的 key] }，只算本试验项内的依赖 */
+  function collectDeps(rows, st) {
+    var self = collectTest(st.name), cache = {};
+    function bare(s) { return nameKey(s).replace(/\([^()]*\)$/, ''); }
+    function byLabel(lbl, kind) {
+      var k = nameKey(lbl);
+      if (!k || /规格/.test(kind || '') || kind === 'spec') return null;
+      var want = COLLECT_KIND[kind];
+      var pool = want ? rows.filter(function (r) { return r.type === want; }) : rows;
+      var hit = pool.filter(function (r) { return nameKey(r.name) === k || nameKey(r.name + r.symbol + unitParen(r.unit)) === k || nameKey(r.name + unitParen(r.unit)) === k; })[0];
+      if (hit) return hit;
+      var b = bare(lbl), best = null;
+      pool.forEach(function (r) {
+        var n = nameKey(r.name);
+        if (!n || b.indexOf(n) !== 0) return;
+        var rest = b.slice(n.length);
+        if (rest && rest !== nameKey(r.symbol) && /[\u4e00-\u9fa5(]/.test(rest)) return;
+        if (rest && /^\d/.test(rest) && rest !== nameKey(r.symbol)) return;
+        if (!best || n.length > nameKey(best.name).length) best = r;
       });
+      return best || (want ? byLabel(lbl, '') : null);
+    }
+    function bySym(sym) {
+      var k = collectSym(sym);
+      return rows.filter(function (r) { return r.symbol && r.type !== '标称值' && collectSym(r.symbol) === k; })[0] || null;
+    }
+    var tokens = [];
+    rows.forEach(function (r) {
+      if (r.name) tokens.push({ s: String(r.name), r: r });
+      if (r.symbol && r.type !== '标称值') tokens.push({ s: String(r.symbol), r: r });
     });
-    (st.nominals || []).forEach(function (g) {
-      (g.items || []).forEach(function (it) {
-        if (!it || it.type !== '公式' || !it.v) return;
-        var map = it.v.formulaRef && it.v.formulaRef.mapping;
+    tokens.sort(function (a, b) { return b.s.length - a.s.length; });
+    function scan(src, add) {
+      var s = String(src || ''), i = 0;
+      var eq = s.search(/[=＝]/);
+      if (eq >= 0) s = s.slice(eq + 1);
+      while (i < s.length) {
+        var hit = null;
+        for (var t = 0; t < tokens.length; t++) {
+          var w = tokens[t].s;
+          if (s.substr(i, w.length) !== w) continue;
+          if (/[A-Za-z0-9_]$/.test(w) && /[A-Za-z0-9_]/.test(s.charAt(i + w.length))) continue;
+          if (/^[A-Za-z_]/.test(w) && i > 0 && /[A-Za-z_]/.test(s.charAt(i - 1))) continue;
+          hit = tokens[t]; break;
+        }
+        if (!hit) { i++; continue; }
+        add(hit.r);
+        i += hit.s.length;
+        var unit = /^\([^()]*\)/.exec(s.slice(i));
+        if (unit) i += unit[0].length;
+      }
+    }
+    var out = {};
+    rows.forEach(function (r) {
+      var deps = out[r.key] = [];
+      function add(d) { if (d && d !== r && deps.indexOf(d.key) < 0) deps.push(d.key); }
+      function ref(test, kind, lbl) {
+        if (test && collectTest(test) !== self && (U.testList() || []).some(function (n) { return collectTest(n) === collectTest(test); })) return;
+        add(byLabel(lbl, kind));
+      }
+      function formula(h) {
+        if (!h) return;
+        var f = String(h.formula || ''), fr = h.formulaRef || null, tag = /^\[(F-\d+)\s*v(\d+)\]/i.exec(f);
+        var fid = (fr && fr.formulaId) || (tag && tag[1]);
+        var maps = [(fr && fr.mapping) || null, h.mapping || null], item = null;
+        if (fid && global.FormulaStore) {
+          if (!(fid in cache)) { try { cache[fid] = FormulaStore.get(fid); } catch (e) { cache[fid] = null; } }
+          item = cache[fid];
+          var live = item && (item.refs || []).filter(function (x) { return x.targetName === r.name && collectTest(x.testItemName) === self; })[0];
+          if (live) maps.push(live.mapping);
+        }
+        var map = maps.filter(function (m) { return m && Object.keys(m).length; })[0];
         if (map) {
           Object.keys(map).forEach(function (k) {
-            var t = map[k];
-            if (t && t.targetName && t.targetKind !== '常量') addDep(it.name, t.targetName);
+            var m = map[k];
+            if (m && m.targetName && m.status !== '常量' && m.targetKind !== '常量') ref(m.targetTest, m.targetKind, m.targetName);
+          });
+          return;
+        }
+        if (fid) {
+          var ver = item && FormulaStore.getVer(item.formula, (fr && fr.version) || (tag && Number(tag[2])));
+          ((ver && ver.symbols) || []).forEach(function (sy) {
+            if (sy.kind === '常量') return;
+            add(bySym(sy.key) || byLabel(sy.meaning, sy.defaultType));
+          });
+          return;
+        }
+        scan(f, add);
+      }
+      var p = r.src;
+      if (r.type === '计算参数') {
+        if (p.calcType === '算术表达式型') formula(p.expr);
+        else if (p.stat) {
+          var srcs = p.stat.sources && p.stat.sources.length ? p.stat.sources : String(p.stat.source || '').split('、');
+          srcs.forEach(function (s) { add(byLabel(s, '')); });
+        }
+      } else if (r.type === '预设值' && p.mappingOn) {
+        if (p.mappingType === '条件映射') {
+          (p.rules || []).forEach(function (ru) {
+            (ru.ifs || []).forEach(function (c) { ref(c.test, c.kind, c.varName); });
+            if (ru.thenMode === '公式计算') formula(ru);
+          });
+        } else {
+          ['preset', 'measured', 'computed'].forEach(function (k) {
+            var v = (p.vars || {})[k];
+            ((v && v.params) || []).forEach(function (l) { ref(v.test, k, l); });
           });
         }
-      });
+      }
     });
-    var TYPE_RANK = { '标称值': 0, '预设值': 1, '测量参数': 2, '计算参数': 3 };
-    var noms = rows.filter(function (r) { return r.type === '标称值'; });
-    var rest = rows.filter(function (r) { return r.type !== '标称值'; });
-    /* Kahn：无入边的先出；同层按类型再按原名 */
-    var indeg = {}, graph = {};
-    rest.forEach(function (r) {
-      indeg[r.name] = 0;
-      graph[r.name] = [];
-    });
-    rest.forEach(function (r) {
-      Object.keys(deps[r.name] || {}).forEach(function (d) {
-        if (!indeg.hasOwnProperty(d)) return;
-        graph[d].push(r.name);
-        indeg[r.name]++;
-      });
-    });
-    var ready = rest.filter(function (r) { return indeg[r.name] === 0; })
-      .sort(function (a, b) {
-        return (TYPE_RANK[a.type] - TYPE_RANK[b.type]) || a.name.localeCompare(b.name, 'zh');
-      });
-    var sorted = [];
-    while (ready.length) {
-      var cur = ready.shift();
-      sorted.push(cur);
-      (graph[cur.name] || []).forEach(function (nxt) {
-        indeg[nxt]--;
-        if (indeg[nxt] === 0) {
-          ready.push(rest.filter(function (r) { return r.name === nxt; })[0]);
-          ready.sort(function (a, b) {
-            return (TYPE_RANK[a.type] - TYPE_RANK[b.type]) || a.name.localeCompare(b.name, 'zh');
-          });
-        }
-      });
+    return out;
+  }
+  /** 稳定拓扑排序：依赖排在后面的，把依赖提到当前参数之前 */
+  function topoCollect(list, deps) {
+    var byKey = {}, done = {}, busy = {}, out = [];
+    list.forEach(function (r) { byKey[r.key] = r; });
+    function visit(r) {
+      if (done[r.key] || busy[r.key]) return;
+      busy[r.key] = true;
+      (deps[r.key] || []).map(function (k) { return byKey[k]; }).filter(Boolean)
+        .sort(function (a, b) { return list.indexOf(a) - list.indexOf(b); }).forEach(visit);
+      done[r.key] = true;
+      out.push(r);
     }
-    rest.forEach(function (r) { if (sorted.indexOf(r) < 0) sorted.push(r); });
-    var ordered = noms.concat(sorted);
-    ordered.forEach(function (r, i) {
-      var hit = cfg[r.key] || (cfg[r.key] = {});
-      hit.order = i + 1;
-      r.order = i + 1;
-    });
+    list.forEach(visit);
+    return out;
+  }
+  function autoOrderCollect(rows, deps, seed) {
+    function rank(a, b) { return COLLECT_RANK[a.type] - COLLECT_RANK[b.type] || a.idx - b.idx; }
+    var base = rows.slice().sort(rank);
+    if (seed) {
+      var known = base.filter(function (r) { return seed[r.key]; }).sort(function (a, b) { return seed[a.key].order - seed[b.key].order || rank(a, b); });
+      base.filter(function (r) { return !seed[r.key]; }).forEach(function (r) { insertCollect(known, r, deps); });
+      base = known;
+    }
+    /* 同类参数占用的位置不变，位置内按各自 Tab 的顺序填 */
+    var queues = {};
+    base.slice().sort(rank).forEach(function (r) { (queues[r.type] = queues[r.type] || []).push(r); });
+    base = base.map(function (r) { return queues[r.type].shift(); });
+    var noms = base.filter(function (r) { return r.type === '标称值'; });
+    return noms.concat(topoCollect(base.filter(function (r) { return r.type !== '标称值'; }), deps));
+  }
+  /** 新参数插到同类最后一个参数之后，且在其依赖之后、依赖它的参数之前 */
+  function insertCollect(list, r, deps) {
+    var at = -1;
+    list.forEach(function (x, i) { if (x.type === r.type) at = i + 1; });
+    if (at < 0) {
+      at = 0;
+      list.forEach(function (x, i) { if (COLLECT_RANK[x.type] < COLLECT_RANK[r.type]) at = i + 1; });
+    }
+    if (r.type !== '标称值') {
+      var first = -1;
+      list.forEach(function (x, i) { if (first < 0 && (deps[x.key] || []).indexOf(r.key) >= 0) first = i; });
+      if (first >= 0 && first < at) at = first;
+      list.forEach(function (x, i) { if ((deps[r.key] || []).indexOf(x.key) >= 0 && i >= at) at = i + 1; });
+    }
+    list.splice(at, 0, r);
   }
   function collectRows() {
-    var st = TID.state, cfg = st.collectCfg || (st.collectCfg = {}), rows = [];
-    var forced = applyCollectSeed(cfg);
-    (st.controls || []).forEach(function (c) { rows.push(mk('预设值', c.name, c.code, c.unit, '', cfg, null, c.symbol)); });
+    var st = TID.state, cfg = st.collectCfg || (st.collectCfg = {}), rows = [], seen = {};
+    var seed = SEED_COLLECT[st.name] || null;
     if (global.TIDM && TIDM.groups) { TIDM.groups('m'); TIDM.groups('c'); }   // 统一视图：先把两个子 Tab 的参数装载出来
-    (st.measures || []).forEach(function (g) { g.params.forEach(function (p) {
-      rows.push(mk('测量参数', p.name, p.code, p.unit, '', cfg, p.type !== '文字', p.symbol)); }); });
-    (st.calcs || []).forEach(function (g) { g.params.forEach(function (p) { rows.push(mk('计算参数', p.name, p.code, p.unit, p.bind, cfg, false, p.symbol)); }); });
-    nomGroups().forEach(function (g) { g.items.forEach(function (it) { rows.push(mk('标称值', it.name, it.symbol || codeOf(it), it.unit, '', cfg, false, it.symbol)); }); });
-    function mk(type, name, code, unit, bind, o, coverDefault, symbol) {
-      var key = type + '|' + name;
-      var hit = o[key] || (o[key] = {});
-      var coverDef = coverDefault === false ? false : (coverDefault === true ? true : type === '测量参数');
-      return { type: type, name: name, code: code || '—', bind: bind || '—', unit: unit || '', symbol: symbol || '',
-        order: hit.order != null ? hit.order : rows.length + 1, cover: hit.cover != null ? hit.cover : coverDef, key: key };
+    function mk(type, p, code, bind, coverDef) {
+      var key = type + '|' + p.name;
+      if (!p.name || seen[key]) return;
+      seen[key] = 1;
+      var hit = cfg[key] || (cfg[key] = {}), s = seed && seed[key];
+      if (hit.cover == null && s && s.cover != null) hit.cover = s.cover;
+      rows.push({ type: type, name: p.name, code: code || '—', bind: bind || '—', unit: p.unit || '', symbol: p.symbol || '',
+        order: hit.order, cover: hit.cover != null ? hit.cover : coverDef, key: key, src: p, idx: rows.length });
     }
-    function codeOf(it) { return (TID.state.code || 'bcz') + '_' + (it.name || '').slice(0, 4); }
-    /* 无种子的试验：首次或尚未拓扑排序时，标称值置顶 + 依赖序 */
-    if (!SEED_COLLECT[st.name] && (forced || cfg._autoOrdered !== true)) {
-      autoOrderCollect(rows, cfg, st);
-      cfg._autoOrdered = true;
+    nomGroups().forEach(function (g) { (g.items || []).forEach(function (it) { mk('标称值', it, it.symbol || (st.code || 'bcz') + '_' + String(it.name || '').slice(0, 4), '', false); }); });
+    (st.controls || []).map(function (c, i) { return { c: c, i: i }; })
+      .sort(function (a, b) { return (presetRank(a.c) - presetRank(b.c)) || a.i - b.i; })
+      .forEach(function (x) { mk('预设值', x.c, x.c.code, '', false); });
+    (st.measures || []).forEach(function (g) { (g.params || []).forEach(function (p) { mk('测量参数', p, p.code, '', p.type !== '文字'); }); });
+    (st.calcs || []).forEach(function (g) { (g.params || []).forEach(function (p) { mk('计算参数', p, p.code, p.bind, false); }); });
+    var deps = collectDeps(rows, st), ordered;
+    if (cfg._manual) {
+      ordered = rows.filter(function (r) { return r.order != null; }).sort(function (a, b) { return a.order - b.order || a.idx - b.idx; });
+      var fresh = rows.filter(function (r) { return r.order == null; });
+      fresh.forEach(function (r) { insertCollect(ordered, r, deps); });
+      if (fresh.length) ordered.forEach(function (r, i) { r.order = i + 1; });
+    } else {
+      ordered = autoOrderCollect(rows, deps, seed);
+      ordered.forEach(function (r, i) { r.order = i + 1; });
     }
-    /* 种子强制刷新后，补齐种子未覆盖的行（插到末尾保持稳定） */
-    if (SEED_COLLECT[st.name] && forced) {
-      var max = 0;
-      rows.forEach(function (r) { if (r.order > max) max = r.order; });
-      rows.filter(function (r) {
-        var seed = SEED_COLLECT[st.name];
-        return !(seed && seed[r.key]);
-      }).sort(function (a, b) { return a.name.localeCompare(b.name, 'zh'); })
-        .forEach(function (r, i) {
-          var hit = cfg[r.key] || (cfg[r.key] = {});
-          hit.order = max + 1 + i;
-          r.order = hit.order;
-        });
-    }
-    rows.sort(function (a, b) { return a.order - b.order || a.name.localeCompare(b.name, 'zh'); });
-    return rows;
+    ordered.forEach(function (r) { cfg[r.key].order = r.order; });
+    return ordered;
   }
   var C = { page: 1, q: { type: '', name: '', code: '', symbol: '', cover: '' } };
   function renderCollect() {
-    var beforeRev = TID.state.collectCfg && TID.state.collectCfg._seedRev;
     var all = collectRows();
-    /* 种子强制重排后立刻落盘，避免刷新又回到旧顺序 */
-    if (TID.state.collectCfg && TID.state.collectCfg._seedRev !== beforeRev &&
-        global.TIDPersist && typeof TIDPersist.touch === 'function') {
-      TIDPersist.touch();
-    }
     var rows = all.filter(function (r) {
       return (!C.q.type || r.type === C.q.type) && (!C.q.name || r.name.indexOf(C.q.name) >= 0) &&
         (!C.q.code || String(r.code).indexOf(C.q.code) >= 0) && (!C.q.symbol || String(r.bind).indexOf(C.q.symbol) >= 0) &&
@@ -2575,7 +2636,7 @@
     var page = rows.slice((C.page - 1) * per, C.page * per);
     $('tidBody').innerHTML =
       '<div style="font-size:14px;font-weight:600;color:#1e293b;margin-bottom:8px">采集配置</div>' +
-      '<p class="nv-desc"><b>计算顺序：</b>请在该页面对应试验项内试验参数的计算顺序，LIMS系统试验检测页面在完成计算值上传或者输入后按该页面配置顺序进行其他预设值/计算值/标称值的计算。<br>' +
+      '<p class="nv-desc"><b>计算顺序：</b>请在该页面对应试验项内试验参数的计算顺序，LIMS系统试验检测页面在完成计算值上传或者输入后按该页面配置顺序进行其他预设值/计算值/标称值的计算。默认标称值排在最前，同类参数跟随各自页签内的顺序，被依赖的参数排在前面。<br>' +
       '<b>是否覆盖LIMS参数：</b>请在该页面进行LIMS系统跟数据采集系统直连模式下，数采系统回传给LIMS系统试验数据时的参数配置。如果开启覆盖，则数采回传的试验参数将覆盖LIMS系统内该参数原有配置值。如果不开启覆盖，则该值不会被数采回传数据覆盖。</p>' +
       '<div class="pm-bar nv-filt">' +
       '<label>类型：</label><select id="cqT"><option value="">请选择</option>' + ['预设值', '测量参数', '计算参数', '标称值'].map(function (t) { return '<option' + (t === C.q.type ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select>' +
@@ -2608,7 +2669,8 @@
   C.reset = function () { C.q = { type: '', name: '', code: '', symbol: '', cover: '' }; C.page = 1; renderCollect(); };
   C.page = function (d) { C.page += d; renderCollect(); };
   C.goto = function (n) { C.page = n; renderCollect(); };
-  C.setOrder = function (k, v) { cfg(k).order = parseInt(v, 10) || 1; };
+  C.rows = collectRows;
+  C.setOrder = function (k, v) { cfg(k).order = parseInt(v, 10) || 1; TID.state.collectCfg._manual = true; };
   C.setCover = function (k, v) { cfg(k).cover = v; };
   function cfg(k) { var st = TID.state; return (st.collectCfg || (st.collectCfg = {}))[k] || (st.collectCfg[k] = {}); }
   C.sortDlg = function (k) {
@@ -2626,6 +2688,7 @@
     rows.splice(rows.indexOf(hit), 1);
     rows.splice(Math.min(n - 1, rows.length), 0, hit);
     rows.forEach(function (r, i) { cfg(r.key).order = i + 1; });
+    TID.state.collectCfg._manual = true;
     U.host().innerHTML = '';
     renderCollect();
     return true;

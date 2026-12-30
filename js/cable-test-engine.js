@@ -215,7 +215,8 @@
         var end = s.indexOf('}', i);
         if (end < 0) throw new Error('公式缺少 }');
         var body = s.slice(i + 1, end), bar = body.indexOf('|');
-        out.push({ t: 'var', ref: resolveBrace(bar < 0 ? '' : body.slice(0, bar).trim(), (bar < 0 ? body : body.slice(bar + 1)).trim()) });
+        var bk = (bar < 0 ? body : body.slice(bar + 1)).trim();
+        out.push({ t: 'var', sym: bk, ref: resolveBrace(bar < 0 ? '' : body.slice(0, bar).trim(), bk) });
         i = end + 1; continue;
       }
       var hit = null;
@@ -234,7 +235,7 @@
           var inner = close > 0 ? s.slice(i + 1, close) : '';
           if (close > 0 && /^[A-Za-zμΩ℃%²³\/\u4e00-\u9fa5]+$/.test(inner) && !names.some(function (q) { return q.s === inner; })) i = close + 1;
         }
-        out.push({ t: 'var', ref: hit.ref });
+        out.push({ t: 'var', tok: hit.s, ref: hit.ref });
         continue;
       }
       var rest = s.slice(i), m;
@@ -1122,10 +1123,53 @@
       });
       return { meta: meta, conds: conds, concls: (j.conclusions || []).map(function (c) { return c.logic + ' → ' + c.value; }) };
     }
-    function formulaText(P) {
-      var c = P.cfg;
-      if (c.calcType === '算术表达式型') return (c.expr && c.expr.formula) || '';
-      return '取 ' + (((c.stat || {}).sources) || []).join('、') + ' 的' + ((c.stat || {}).kind || '');
+    function refName(ref, fallback) {
+      if (!ref) return fallback;
+      if (ref.spec) return ref.spec.label;
+      return ref.P ? ref.P.name : fallback;
+    }
+    /** 计算列头悬停说明：汇总方式或计算公式 */
+    function calcInfo(P) {
+      var c = P.cfg, info = { type: c.calcType === '算术表达式型' ? 'expr' : 'stat', bind: c.bind || '', round: '' };
+      var rc = c.round && (c.round.base || c.round);
+      if (rc && rc.mode) {
+        info.round = rc.mode + (rc.mode === '指定间隔修约' ? ' ' + rc.interval : rc.mode === '直接取值' ? ' ' + rc.direct : rc.digits != null && rc.digits !== '' ? '，保留 ' + rc.digits + ' 位小数' : '');
+        if (c.round.condOn) info.round += '（含条件修约）';
+      }
+      if (info.type === 'stat') {
+        var stt = c.stat || {};
+        info.kind = stt.kind || '算术平均值';
+        info.sources = ((stt.sources && stt.sources.length) ? stt.sources : str(stt.source).split('、').filter(Boolean)).slice();
+        return info;
+      }
+      var ex = c.expr || {}, f = str(ex.formula).trim(), ref = ex.formulaRef || null;
+      var tag = /^\[(F-\d+)\s*v(\d+)\]\s*([^：:]*)[：:]?\s*/i.exec(f);
+      var fid = (ref && ref.formulaId) || (tag && tag[1]);
+      var item = fid ? formulaOf(fid) : null;
+      var ver = item ? FormulaStore.getVer(item.formula, (ref && ref.version) || (tag && Number(tag[2]))) : null;
+      var body = tag ? f.slice(tag[0].length) : f;
+      if (ver && ver.humanExpr) body = ver.humanExpr;
+      else if (!body && ((ver && ver.normalExpr) || (ref && ref.normalExpr))) body = str((ver && ver.normalExpr) || ref.normalExpr).replace(/\{[^}|]*\|([^}]*)\}/g, '$1');
+      if (!fid) body = body.replace(/\*\*/g, '^').replace(/\*/g, ' × ').replace(/\s*×\s*/g, ' × ');
+      if (body && !/[=＝]/.test(body)) body = (P.symbol || P.name) + ' = ' + body;
+      info.formula = body;
+      info.source = fid ? ((item && item.formula.name) || (ref && ref.formulaName) || (tag && tag[3]) || fid) + '（' + fid + '）' : '';
+      info.perMeasure = /实测/.test(ex.binding || '');
+      info.vars = [];
+      var comp = compile(P, ex);
+      info.err = comp.err || '';
+      var seen = {};
+      (comp.tokens || []).forEach(function (t) {
+        if (t.t !== 'var' || 'konst' in t.ref) return;
+        var name = refName(t.ref, '');
+        var sym = t.sym || (t.ref.P ? t.ref.P.symbol : t.ref.spec.symbol) || '';
+        if (!name || seen[sym + '|' + name]) return;
+        if (t.tok && key(t.tok).indexOf(key(name)) === 0) return;
+        seen[sym + '|' + name] = 1;
+        if (t.ref.P && t.ref.P.test !== P.test) name += '（' + t.ref.P.test.name + '）';
+        info.vars.push([sym, name]);
+      });
+      return info;
     }
     function rowDone(row) {
       var tb = row.table;
@@ -1156,7 +1200,7 @@
     sess.judgeLevel = judgeLevel;
     sess.configured = configured;
     sess.describe = describe;
-    sess.formulaText = formulaText;
+    sess.calcInfo = calcInfo;
     sess.rowDone = rowDone;
     sess.scopeOf = scopeOf;
     /** 临时覆盖若干实测值执行 fn，不落盘 */
