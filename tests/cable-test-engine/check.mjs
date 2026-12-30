@@ -68,6 +68,23 @@ assert.equal(s.judge(sh, '__self__', r0).value, '不合格');
 s.setInput(L1, r0, '');
 assert.equal(s.rowDone(r0), false);
 
+// 公式库「系统转译」产出的函数
+{
+  const sample = ctx.SampleDataStore.getSample('cu6-3c');
+  const model = ctx.SampleDataStore.modelOf(sample, 'YJV');
+  const c = { sample, model, sampleId: 'cu6-3c', modelCode: 'YJV', tests: model.tests };
+  const idx = model.tests.findIndex(t => t.name === 'XLPE绝缘的收缩试验');
+  const cfg = ctx.TID.loadConfig(c, idx);
+  const calc = cfg.calcs[0].params[0];
+  calc.calcType = '算术表达式型';
+  calc.expr = { binding: '计算参数层级', formula: 'round(avg(sum(L₁, 0), floor(L₁)) + log(8, 2) + 1e1, 1)' };
+  ctx.TIDPersist.save(cfg, c);
+  const s2 = make('YJV', '95'), T2 = test(s2, 'sssy');
+  s2.setInput(param(T2, '处理后标志间长'), T2.rows[0], '190');
+  assert.equal(s2.cell(param(T2, '绝缘收缩率'), T2.rows[0]).v, 203);
+  delete store[ctx.TIDPersist.STORAGE_KEY];
+}
+
 // 演示委托与重审对比
 const o = E.cableSamples(E.DEMO.code)[0];
 assert.equal(o.modelCode, 'YJV');

@@ -139,10 +139,17 @@
   }
 
   /* ── 表达式求值 ───────────────────────────────────────── */
+  function sumOf() { return Array.prototype.reduce.call(arguments, function (a, b) { return a + b; }, 0); }
   var FUNCS = {
-    sqrt: Math.sqrt, ln: Math.log, lg: Math.log10, log: Math.log10, abs: Math.abs,
-    max: Math.max, min: Math.min, sin: Math.sin, cos: Math.cos, tan: Math.tan, exp: Math.exp, pow: Math.pow
+    sqrt: Math.sqrt, cbrt: Math.cbrt, ln: Math.log, lg: Math.log10, log10: Math.log10, abs: Math.abs,
+    log: function (x, b) { return b == null ? Math.log10(x) : Math.log(x) / Math.log(b); },
+    max: Math.max, min: Math.min, sin: Math.sin, cos: Math.cos, tan: Math.tan, exp: Math.exp, pow: Math.pow, power: Math.pow,
+    asin: Math.asin, acos: Math.acos, atan: Math.atan, floor: Math.floor, ceil: Math.ceil,
+    round: function (x, d) { var f = Math.pow(10, d || 0); return Math.round(x * f) / f; },
+    sum: sumOf, avg: function () { return sumOf.apply(null, arguments) / arguments.length; }
   };
+  FUNCS.average = FUNCS.mean = FUNCS.avg;
+  var FUNC_RE = new RegExp('^(' + Object.keys(FUNCS).sort(function (a, b) { return b.length - a.length; }).join('|') + ')(?![A-Za-z0-9_])', 'i');
   function evalTokens(tokens) {
     var i = 0;
     function peek() { return tokens[i]; }
@@ -231,8 +238,8 @@
         continue;
       }
       var rest = s.slice(i), m;
-      if ((m = /^(\d+\.?\d*|\.\d+)/.exec(rest))) { out.push({ t: 'num', v: Number(m[0]) }); i += m[0].length; continue; }
-      if ((m = /^(sqrt|abs|max|min|sin|cos|tan|exp|pow|log|ln|lg)/i.exec(rest))) { out.push({ t: 'fn', v: m[0].toLowerCase() }); i += m[0].length; continue; }
+      if ((m = /^(\d+\.?\d*|\.\d+)([eE][+-]?\d+(?![A-Za-z_]))?/.exec(rest))) { out.push({ t: 'num', v: Number(m[0]) }); i += m[0].length; continue; }
+      if ((m = FUNC_RE.exec(rest))) { out.push({ t: 'fn', v: m[0].toLowerCase() }); i += m[0].length; continue; }
       if (c === 'π') { out.push({ t: 'num', v: Math.PI }); i++; continue; }
       if (c === 'e') { out.push({ t: 'num', v: Math.E }); i++; continue; }
       if (c === '*' && s.charAt(i + 1) === '*') { out.push({ t: 'op', v: '^' }); i += 2; continue; }
