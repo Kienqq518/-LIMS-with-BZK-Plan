@@ -938,7 +938,7 @@
     var ver = item && item.currentVer;
     var syms = (ver && ver.symbols) || [];
     if (!syms.length) return { needMap: false, unmapped: 0, liveRef: liveRef };
-    var results = resultKeysFromExpr(
+    var results = ver && ver.translateMode === 'system' ? {} : resultKeysFromExpr(
       (ver && (ver.humanExpr || ver.normalExpr || ver.sourceText)) || (ref && (ref.humanExpr || ref.normalExpr)) || '',
       syms
     );

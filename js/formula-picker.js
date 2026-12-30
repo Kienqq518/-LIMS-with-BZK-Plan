@@ -5,7 +5,7 @@
  *   2. 标称值（公式型）
  *   3. 控制参数条件映射 THEN 侧（公式计算）
  *
- * 依赖：window.FormulaStore、window.FormulaAI、window.TID、window.TIDPU
+ * 依赖：window.FormulaStore、window.FormulaAI、window.FormulaSys、window.TID、window.TIDPU
  */
 (function (global) {
   'use strict';
@@ -84,6 +84,8 @@
   function detectResultKeys(ver, syms) {
     ver = ver || {};
     var out = {};
+    /* 系统转译的符号全部来自等号右侧，都是待映射的输入变量 */
+    if (ver.translateMode === 'system') return out;
     function merge(expr) {
       var r = resultSymKeys(expr, syms);
       Object.keys(r).forEach(function (k) { out[k] = true; });
@@ -220,7 +222,7 @@
       selectedId: (opts.current && opts.current.formulaId) || '',
       mapping: (opts.current && opts.current.mapping) ? JSON.parse(JSON.stringify(opts.current.mapping)) : {},
       // 弹窗内新建公式状态
-      nf: { name: '', standardNo: '', clause: '', mode: 'text', text: '', image: '', translating: false, normalExpr: '', humanExpr: '', symbols: [], notice: '' }
+      nf: { name: '', standardNo: '', clause: '', mode: 'text', text: '', image: '', translating: false, normalExpr: '', humanExpr: '', symbols: [], notice: '', translateMode: 'ai', sysError: '', sysText: '' }
     };
 
     function resultBind() {
@@ -341,8 +343,22 @@
       );
     }
 
+    function renderSysSyms(nf) {
+      var inp = 'border:1px solid #cbd5e1;border-radius:4px;padding:4px 8px;font-size:12px;background:#fff;min-width:0;';
+      return '<div style="font-size:12px;color:#475569;margin-bottom:6px;"><b>拆解符号（' + nf.symbols.length + ' 个）：</b></div>' +
+        nf.symbols.map(function (s, i) {
+          return '<div style="display:grid;grid-template-columns:110px 1fr 90px;gap:8px;align-items:center;margin-bottom:6px;">' +
+            '<code style="font-size:12px;color:#0f172a;word-break:break-all;">' + esc(s.key) + '</code>' +
+            '<input value="' + esc(s.meaning) + '" placeholder="* 业务含义，如 试样质量" aria-label="' + esc(s.key) + ' 业务含义" oninput="FormulaPicker._nfSym(' + i + ',\'meaning\',this.value)" style="' + inp + '" />' +
+            '<input value="' + esc(s.unit) + '" placeholder="单位" aria-label="' + esc(s.key) + ' 单位" oninput="FormulaPicker._nfSym(' + i + ',\'unit\',this.value)" style="' + inp + '" />' +
+          '</div>';
+        }).join('');
+    }
+
     function renderNew() {
       var nf = st.nf;
+      var sys = nf.translateMode === 'system';
+      var canSys = nf.mode === 'text' && !!global.FormulaSys;
       return (
         '<div style="padding:14px 18px;border-bottom:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;">' +
           '<div style="font-weight:600;color:#1e293b;font-size:14px;">新建公式并入库（入库后自动进入映射）</div>' +
@@ -359,7 +375,8 @@
             '<label><input type="radio" name="nfm" ' + (nf.mode === 'image' ? 'checked' : '') + ' onchange="FormulaPicker._nfMode(\'image\')" /> 上传公式图片</label>' +
           '</div>' +
           (nf.mode === 'text'
-            ? '<textarea rows="2" placeholder="输入公式原文，如：(t_max - t_min) / t_max * 100" oninput="FormulaPicker._nf(\'text\',this.value)" style="width:100%;border:1px solid #cbd5e1;border-radius:4px;padding:7px 9px;">' + esc(nf.text) + '</textarea>'
+            ? '<textarea rows="2" placeholder="输入公式原文，如：(t_max - t_min) / t_max * 100" oninput="FormulaPicker._nf(\'text\',this.value)" style="width:100%;flex-shrink:0;border:1px solid #cbd5e1;border-radius:4px;padding:7px 9px;">' + esc(nf.text) + '</textarea>' +
+                (canSys ? '<div style="font-size:11px;color:#94a3b8;margin-top:-6px;">无法使用 AI 时可选择系统转译。' + esc(global.FormulaSys.HINT) + '</div>' : '')
             : '<div id="fpDropZone" onclick="document.getElementById(\'fpImgFile\').click()" ' +
                 'onmouseenter="this.style.borderColor=\'#2563eb\';this.style.background=\'#eff6ff\'" ' +
                 'onmouseleave="this.style.borderColor=\'#cbd5e1\';this.style.background=\'#f8fafc\'" ' +
@@ -369,7 +386,9 @@
                   ? '<img src="' + nf.image + '" alt="公式截图" style="max-height:140px;margin:0 auto;border-radius:4px;border:1px solid #e2e8f0;" /><div style="font-size:12px;color:#2563eb;margin-top:8px;">点击更换图片，或直接 Ctrl/Cmd+V 粘贴截图</div>'
                   : '<i class="fa fa-image" style="font-size:28px;color:#cbd5e1;"></i><div style="font-size:13px;color:#475569;margin-top:8px;">点击上传标准公式截图，或直接 <b>Ctrl/Cmd + V</b> 粘贴</div><div style="font-size:11px;color:#94a3b8;margin-top:4px;">支持 PNG / JPG / WebP，AI 将自动识别并转译</div>') +
               '</div>') +
-          '<div style="display:flex;justify-content:center;">' +
+          (canSys && nf.sysError ? '<div role="alert" style="font-size:12px;color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;padding:6px 10px;border-radius:4px;">' + esc(nf.sysError) + '</div>' : '') +
+          '<div style="display:flex;justify-content:center;gap:8px;">' +
+            (canSys ? '<button type="button" title="由系统按规则解析公式，不调用 AI" style="border:1px solid #2563eb;background:#fff;color:#2563eb;border-radius:4px;padding:6px 14px;cursor:pointer;" ' + (nf.translating ? 'disabled' : '') + ' onclick="FormulaPicker._nfSys()"><i class="fa fa-cogs"></i> 系统转译并拆解符号</button>' : '') +
             '<button type="button" style="border:none;background:#2563eb;color:#fff;border-radius:4px;padding:6px 14px;cursor:pointer;" ' + (nf.translating ? 'disabled' : '') + ' onclick="FormulaPicker._nfAi()">' +
               '<i class="fa ' + (nf.translating ? 'fa-spinner fa-spin' : 'fa-magic') + '"></i> ' + (nf.translating ? 'AI 转译中...' : 'AI 转译并拆解符号') +
             '</button>' +
@@ -377,10 +396,10 @@
           (nf.notice ? '<div style="font-size:12px;color:#1d4ed8;background:#eff6ff;padding:6px 10px;border-radius:4px;">' + esc(nf.notice) + '</div>' : '') +
           (nf.normalExpr
             ? '<div style="border:1px solid #e2e8f0;border-radius:6px;padding:10px;background:#f8fafc;">' +
-                '<div style="font-size:12px;color:#475569;margin-bottom:4px;"><b>规范公式：</b><code>' + esc(nf.normalExpr) + '</code></div>' +
-                '<div style="font-size:12px;color:#475569;margin-bottom:6px;"><b>拆解符号（' + nf.symbols.length + ' 个）：</b>' +
+                '<div style="font-size:12px;color:#475569;margin-bottom:4px;"><b>规范公式：</b><code data-nf-expr>' + esc(nf.normalExpr) + '</code></div>' +
+                (sys ? renderSysSyms(nf) : '<div style="font-size:12px;color:#475569;margin-bottom:6px;"><b>拆解符号（' + nf.symbols.length + ' 个）：</b>' +
                   nf.symbols.map(function (s) { return '<span style="display:inline-block;background:#fff;border:1px solid #cbd5e1;border-radius:4px;padding:1px 6px;margin:2px;font-size:11px;">' + esc(s.key) + '（' + esc(s.meaning || s.kind) + '）</span>'; }).join('') +
-                '</div>' +
+                '</div>') +
               '</div>'
             : '') +
         '</div>' +
@@ -672,7 +691,36 @@
       paint();
     };
     global.FormulaPicker._nf = function (k, v) { st.nf[k] = v; };
-    global.FormulaPicker._nfMode = function (m) { st.nf.mode = m; paint(); };
+    global.FormulaPicker._nfMode = function (m) {
+      var nf = st.nf;
+      if (nf.translateMode === 'system' && m !== nf.mode) {
+        nf.translateMode = 'ai'; nf.normalExpr = ''; nf.humanExpr = ''; nf.symbols = []; nf.notice = ''; nf.sysText = '';
+      }
+      nf.sysError = '';
+      nf.mode = m; paint();
+    };
+    global.FormulaPicker._nfSys = function () {
+      var nf = st.nf;
+      if (!nf.text.trim()) { toast('请输入公式原文'); return; }
+      var res = global.FormulaSys.translate({ text: nf.text, standardNo: nf.standardNo, prevSymbols: nf.symbols, prevText: nf.sysText });
+      if (!res.ok) { nf.sysError = '系统转译失败：' + res.error; paint(); return; }
+      nf.sysError = '';
+      nf.translateMode = 'system';
+      nf.sysText = nf.text;
+      nf.normalExpr = res.normalExpr;
+      nf.humanExpr = res.humanExpr;
+      nf.symbols = res.symbols;
+      nf.notice = global.FormulaSys.summary(res).replace('请在下一步核对确认', '请核对确认').replace('需在下一步补充', '需补充');
+      paint();
+    };
+    global.FormulaPicker._nfSym = function (i, k, v) {
+      var nf = st.nf;
+      if (!nf.symbols[i]) return;
+      nf.symbols[i][k] = v;
+      nf.normalExpr = global.FormulaSys.writeBack(nf.normalExpr, nf.symbols);
+      var el = rootEl().querySelector('[data-nf-expr]');
+      if (el) el.textContent = nf.normalExpr;
+    };
     global.FormulaPicker._nfImg = function (inp) {
       var file = inp.files && inp.files[0];
       if (!file) return;
@@ -709,10 +757,11 @@
       var nf = st.nf;
       if (nf.mode === 'text' && !nf.text.trim()) { toast('请输入公式原文'); return; }
       if (nf.mode === 'image' && !nf.image) { toast('请先上传或粘贴公式图片'); return; }
-      nf.translating = true; paint();
+      nf.translating = true; nf.sysError = ''; paint();
       global.FormulaAI.translate({ mode: nf.mode, text: nf.text, imageDataUrl: nf.image, name: nf.name, standardNo: nf.standardNo, clause: nf.clause })
         .then(function (res) {
           nf.translating = false;
+          nf.translateMode = 'ai'; nf.sysText = '';
           nf.normalExpr = res.data.normalExpr || '';
           nf.humanExpr = res.data.humanExpr || '';
           nf.symbols = (res.data.symbols || []).map(function (s) { s.confirmed = true; return s; });
@@ -722,7 +771,14 @@
     };
     global.FormulaPicker._nfCommit = function () {
       var nf = st.nf;
-      if (!nf.name.trim() || !nf.normalExpr) { toast('请先填写名称并完成 AI 转译'); return; }
+      if (!nf.name.trim() || !nf.normalExpr) { toast(nf.mode === 'text' && global.FormulaSys ? '请先填写名称并完成转译' : '请先填写名称并完成 AI 转译'); return; }
+      if (nf.translateMode === 'system') {
+        if (nf.text !== nf.sysText) { toast('公式原文已修改，请重新转译'); return; }
+        var lack = nf.symbols.filter(function (s) { return !global.FormulaSys.cleanMeaning(s.meaning); });
+        if (lack.length) { toast('请补充符号 ' + lack.map(function (s) { return s.key; }).join('、') + ' 的业务含义'); return; }
+        nf.symbols.forEach(function (s) { s.meaning = global.FormulaSys.cleanMeaning(s.meaning); s.unit = String(s.unit || '').trim(); s.confirmed = true; });
+        nf.normalExpr = global.FormulaSys.writeBack(nf.normalExpr, nf.symbols);
+      }
       var created = global.FormulaStore.create({
         name: nf.name.trim(),
         standardNo: nf.standardNo.trim(),
@@ -733,6 +789,7 @@
         normalExpr: nf.normalExpr,
         humanExpr: nf.humanExpr,
         symbols: nf.symbols,
+        translateMode: nf.translateMode,
         asDraft: false
       });
       st.selectedId = created.formula.id;

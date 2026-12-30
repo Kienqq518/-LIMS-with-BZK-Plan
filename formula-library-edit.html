@@ -27,6 +27,10 @@
     .btn-primary:disabled { opacity: .55; cursor: not-allowed; }
     .btn-outline { border: 1px solid #cbd5e1; border-radius: 4px; background: #fff; color: #334155; padding: 6px 14px; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
     .btn-outline:hover { background: #f8fafc; }
+    .btn-sys { border-color: #2563eb; color: #2563eb; }
+    .btn-sys:hover { background: #eff6ff; }
+    .btn-sys:disabled { opacity: .55; cursor: not-allowed; }
+    .fe-err { margin-top: 8px; padding: 8px 12px; border: 1px solid #fecaca; background: #fef2f2; color: #b91c1c; border-radius: 4px; font-size: 12px; }
     .drop-zone { border: 2px dashed #cbd5e1; border-radius: 6px; padding: 24px; text-align: center; cursor: pointer; background: #f8fafc; transition: .15s; }
     .drop-zone:hover { border-color: #2563eb; background: #eff6ff; }
     .sym-tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -71,6 +75,7 @@
 <script src="js/prototype-annotation.js"></script>
 <script src="js/formula-library-store.js"></script>
 <script src="js/formula-ai.js"></script>
+<script src="js/formula-sys-translate.js"></script>
 <script>
 (function () {
   var params = new URLSearchParams(location.search);
@@ -106,6 +111,11 @@
     step: bootHasAi ? 1 : 0,
     translating: false,
     aiNotice: '',
+    translateMode: existing && existing.currentVer.translateMode === 'system' ? 'system' : 'ai',
+    sysError: '',
+    sysText: existing && existing.currentVer.translateMode === 'system' ? (existing.currentVer.sourceText || '') : '',
+    resultKey: '',
+    percent: false,
     sampleCat: bootCat,
     name: existing ? existing.formula.name : '',
     standardNo: existing ? existing.formula.standardNo : '',
@@ -122,7 +132,12 @@
     origExpr: existing ? (existing.currentVer.normalExpr || '') : '',
     origSymsJson: existing ? JSON.stringify((existing.currentVer.symbols || []).map(function (x) { return x.key + '|' + x.kind; })) : ''
   };
-  if (bootHasAi && FormulaStore.syncSymbolsWithExpr) {
+  function isSys() { return S.translateMode === 'system'; }
+  if (isSys()) {
+    var bootMeta = FormulaSys.metaFromHuman(S.humanExpr);
+    S.resultKey = bootMeta.resultKey;
+    S.percent = bootMeta.percent;
+  } else if (bootHasAi && FormulaStore.syncSymbolsWithExpr) {
     S.symbols = FormulaStore.syncSymbolsWithExpr(S.symbols, S.normalExpr, S.humanExpr);
   }
 
@@ -158,6 +173,7 @@
   function renderSteps() {
     document.getElementById('stepsBar').innerHTML = STEP_NAMES.map(function (n, i) {
       var cls = i === S.step ? 'active' : (i < S.step ? 'done' : '');
+      if (i === 1 && isSys()) n = '② 系统转译核对';
       return '<div class="step ' + cls + '" onclick="goStep(' + i + ')"><span class="num">' + (i + 1) + '</span><span>' + n + '</span></div>' +
         (i < STEP_NAMES.length - 1 ? '<div class="step-line"></div>' : '');
     }).join('');
@@ -165,6 +181,30 @@
 
   window.goStep = function (i) {
     if (i > 0 && !S.name.trim()) { toast('请先填写公式名称'); return; }
+    if (isSys()) {
+      if (S.step === 2) {
+        var seenK = {};
+        for (var n = 0; n < S.symbols.length; n++) {
+          var kk = String(S.symbols[n].key || '').trim();
+          if (kk && seenK['k' + kk]) { toast('符号「' + kk + '」重复，请修改'); return; }
+          seenK['k' + kk] = 1;
+        }
+        applySymEdits();
+      }
+      if (i > 1 && S.step <= 1) {
+        var chk = FormulaSys.check(S.normalExpr, S.symbols, S.resultKey);
+        if (!chk.ok) { S.sysError = chk.error; S.step = 1; render(); return; }
+        S.normalExpr = chk.normalExpr;
+        S.symbols = chk.symbols;
+        S.resultKey = chk.resultKey;
+        S.percent = S.percent || chk.percent;
+        S.humanExpr = humanFromNormal(S.normalExpr);
+      }
+      S.sysError = '';
+      S.step = i;
+      render();
+      return;
+    }
     /* 离开转译核对步时，固化人可读式并按公式纠偏符号清单 */
     if (S.step === 1 && i !== 1 && S.normalExpr) {
       S.humanExpr = humanFromNormal(S.normalExpr);
@@ -205,11 +245,16 @@
               : '<i class="fa fa-image text-3xl text-slate-300"></i><div class="text-sm text-slate-600 mt-2">点击上传标准公式截图，或直接 <b>Ctrl/Cmd + V</b> 粘贴</div><div class="text-xs text-slate-400 mt-1">支持 PNG / JPG / WebP，AI 将自动识别并转译</div>') +
           '</div>'
         : '<div class="mb-4"><label class="fi-label">公式原文文本</label>' +
-            '<textarea class="fi-textarea" rows="3" placeholder="例如：ρ = (m_S,A × ρ_w) / (m_S,A - m_S,IL)" oninput="S.sourceText=this.value">' + esc(S.sourceText) + '</textarea></div>') +
-      '<div class="flex justify-end gap-2 pt-3 border-t border-slate-200">' +
+            '<textarea class="fi-textarea" rows="4" placeholder="例如：ρ = (m_S,A × ρ_w) / (m_S,A - m_S,IL)" oninput="S.sourceText=this.value;clearSysError()">' + esc(S.sourceText) + '</textarea>' +
+            '<div class="text-xs text-slate-400 mt-1">无法使用 AI 时可选择「系统转译并进入核对」。' + esc(FormulaSys.HINT) + '</div>' +
+            errHtml() + '</div>') +
+      '<div class="flex flex-wrap justify-end gap-2 pt-3 border-t border-slate-200">' +
         '<a href="' + listUrl() + '" class="btn-outline">取消</a>' +
         (editId && (S.normalExpr || S.humanExpr || (S.symbols && S.symbols.length))
           ? '<button type="button" class="btn-outline" onclick="goStep(1)"><i class="fa fa-arrow-right"></i> 使用已有转译进入核对</button>'
+          : '') +
+        (S.sourceMode === 'text'
+          ? '<button type="button" id="btnSysTranslate" class="btn-outline btn-sys" title="由系统按规则解析公式，不调用 AI" ' + (S.translating ? 'disabled' : '') + ' onclick="runSysTranslate()"><i class="fa fa-cogs"></i> 系统转译并进入核对</button>'
           : '') +
         '<button type="button" class="btn-primary" ' + (S.translating ? 'disabled' : '') + ' onclick="runAiTranslate()">' +
           '<i class="fa ' + (S.translating ? 'fa-spinner fa-spin' : 'fa-magic') + '"></i> ' +
@@ -218,6 +263,47 @@
       '</div>'
     );
   }
+
+  function errHtml() {
+    return '<div id="sysErr" class="fe-err" role="alert"' + (S.sysError ? '' : ' style="display:none;"') + '>' + esc(S.sysError) + '</div>';
+  }
+  window.clearSysError = function () {
+    S.sysError = '';
+    var el = document.getElementById('sysErr');
+    if (el) el.style.display = 'none';
+  };
+
+  window.runSysTranslate = function () {
+    if (!S.name.trim()) { toast('请先填写公式名称'); return; }
+    if (!S.sourceText.trim()) { toast('请先输入公式原文'); return; }
+    var res = FormulaSys.translate({
+      text: S.sourceText,
+      standardNo: S.standardNo,
+      excludeId: editId,
+      prevSymbols: S.symbols,
+      prevText: S.sysText
+    });
+    if (!res.ok) {
+      S.sysError = '系统转译失败：' + res.error;
+      S.step = 0;
+      render();
+      return;
+    }
+    S.translateMode = 'system';
+    S.sysError = '';
+    S.sysText = S.sourceText;
+    S.sourceMode = 'text';
+    S.normalExpr = res.normalExpr;
+    S.humanExpr = res.humanExpr;
+    S.resultKey = res.resultKey;
+    S.percent = res.percent;
+    S.uncertain = false;
+    S.uncertainNote = '';
+    S.symbols = res.symbols;
+    S.aiNotice = FormulaSys.summary(res);
+    S.step = 1;
+    render();
+  };
 
   function dupBanner(dup) {
     return '<div class="mb-3 px-3 py-2 rounded border border-amber-300 bg-amber-50 text-xs text-amber-800 flex items-center justify-between">' +
@@ -278,6 +364,7 @@
     if (S.sourceMode === 'image' && !S.sourceImage) { toast('请先上传或粘贴公式图片'); return; }
     if (S.sourceMode === 'text' && !S.sourceText.trim()) { toast('请先输入公式原文'); return; }
     S.translating = true;
+    S.sysError = '';
     render();
     FormulaAI.translate({
       mode: S.sourceMode,
@@ -289,6 +376,8 @@
       note: S.note
     }).then(function (res) {
       S.translating = false;
+      S.translateMode = 'ai';
+      S.sysText = '';
       S.normalExpr = res.data.normalExpr || '';
       S.humanExpr = res.data.humanExpr || '';
       S.uncertain = !!res.data.uncertain;
@@ -300,12 +389,13 @@
     }).catch(function (err) {
       S.translating = false;
       render();
-      toast('AI 转译失败：' + (err.message || err));
+      toast('AI 转译失败：' + (err.message || err) + (S.sourceMode === 'text' ? '，可改用系统转译' : ''));
     });
   };
 
   /** 规范公式 → 人可读：抽出 {名称|符号} 中的符号，乘法 * 显示为 × */
   function humanFromNormal(expr) {
+    if (isSys()) return FormulaSys.humanFrom(expr, S.resultKey, S.percent);
     return String(expr || '')
       .replace(/\{[^{}|]*\|([^{}]+)\}/g, '$1')
       .replace(/\s*\*\s*/g, ' × ')
@@ -321,31 +411,33 @@
     S.humanExpr = humanFromNormal(S.normalExpr);
     var hum = document.getElementById('flHumanExpr');
     if (hum) hum.value = S.humanExpr;
+    if (isSys()) { clearSysError(); return; }
     syncSymbolsFromExpr();
   }
   window.onNormalExprInput = onNormalExprInput;
 
   function renderStep1() {
+    var sys = isSys();
     return (
       (S.aiNotice ? '<div class="mb-4 px-3 py-2 rounded border border-blue-200 bg-blue-50 text-xs text-blue-700"><i class="fa fa-info-circle mr-1"></i>' + esc(S.aiNotice) + '</div>' : '') +
       '<div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">' +
         '<div class="border border-slate-200 rounded p-3 bg-slate-50">' +
           '<div class="text-xs font-semibold text-slate-600 mb-2">原图 / 原文对照</div>' +
-          (S.sourceImage
+          (S.sourceImage && !sys
             ? '<img src="' + S.sourceImage + '" alt="原图" style="max-height:220px;margin:0 auto;border-radius:4px;border:1px solid #e2e8f0;background:#fff;" />'
-            : '<div class="p-3 bg-white border border-slate-200 rounded font-mono text-sm text-slate-800">' + esc(S.sourceText || '（无原文）') + '</div>') +
+            : '<div class="p-3 bg-white border border-slate-200 rounded font-mono text-sm text-slate-800"' + (sys ? ' style="white-space:pre-wrap;word-break:break-word;"' : '') + '>' + esc(S.sourceText || '（无原文）') + '</div>') +
         '</div>' +
         '<div class="border border-slate-200 rounded p-3">' +
           '<div class="flex items-center justify-between mb-2">' +
-            '<span class="text-xs font-semibold text-slate-600">AI 转译结果（可人工修正）</span>' +
-            '<button type="button" class="btn-outline" style="padding:3px 10px;font-size:12px;" onclick="runAiTranslate()"><i class="fa fa-refresh"></i> 重新转译</button>' +
+            '<span class="text-xs font-semibold text-slate-600">' + (sys ? '系统' : 'AI ') + '转译结果（可人工修正）</span>' +
+            '<button type="button" class="btn-outline" style="padding:3px 10px;font-size:12px;" onclick="' + (sys ? 'runSysTranslate()' : 'runAiTranslate()') + '"><i class="fa fa-refresh"></i> 重新转译</button>' +
           '</div>' +
           '<div class="mb-3"><label class="fi-label">规范公式（机器可读，变量写成 <code>{参数名称|符号}</code>）</label>' +
-            '<textarea class="fi-textarea font-mono text-xs" rows="3" oninput="onNormalExprInput(this)">' + esc(S.normalExpr) + '</textarea></div>' +
+            '<textarea class="fi-textarea font-mono text-xs" rows="3" oninput="onNormalExprInput(this)">' + esc(S.normalExpr) + '</textarea>' + (sys ? errHtml() : '') + '</div>' +
           '<div class="mb-3"><label class="fi-label">人可读数学式（由规范公式自动生成，只读）</label>' +
             '<input id="flHumanExpr" class="fi-input font-mono text-xs" value="' + esc(S.humanExpr) + '" readonly tabindex="-1" /></div>' +
           '<label class="inline-flex items-center gap-2 text-xs text-amber-700 cursor-pointer">' +
-            '<input type="checkbox" ' + (S.uncertain ? 'checked' : '') + ' onchange="S.uncertain=this.checked;render()" /> 与原图不一致 / 存疑（标记存疑后只能保存为草稿，不可上架引用）' +
+            '<input type="checkbox" ' + (S.uncertain ? 'checked' : '') + ' onchange="S.uncertain=this.checked;render()" /> 与' + (sys ? '原文' : '原图') + '不一致 / 存疑（标记存疑后只能保存为草稿，不可上架引用）' +
           '</label>' +
           (S.uncertain ? '<input class="fi-input mt-2 text-xs" value="' + esc(S.uncertainNote) + '" placeholder="请说明存疑点" oninput="S.uncertainNote=this.value" />' : '') +
         '</div>' +
@@ -357,7 +449,25 @@
     );
   }
 
+  /* 系统转译：离开符号步时把含义与改名写回规范公式 */
+  var exprKeys = [];
+  function applySymEdits() {
+    var rename = {};
+    S.symbols.forEach(function (sym, idx) {
+      var from = exprKeys[idx];
+      var to = String(sym.key || '').replace(/[{}|]/g, '').trim();
+      if (!from) return;
+      if (!to) { sym.key = from; return; }
+      sym.key = to;
+      if (to !== from) rename[from] = to;
+    });
+    S.normalExpr = FormulaSys.writeBack(S.normalExpr, S.symbols, rename);
+    S.humanExpr = humanFromNormal(S.normalExpr);
+    exprKeys = [];
+  }
+
   function renderStep2() {
+    exprKeys = S.symbols.map(function (sym) { return sym.key; });
     var rows = S.symbols.map(function (sym, idx) {
       var ok = sym.confirmed && sym.key && sym.meaning && sym.kind;
       return '<tr class="' + (ok ? '' : 'unconfirmed') + '">' +
@@ -375,7 +485,9 @@
 
     return (
       '<div class="flex items-center justify-between mb-3">' +
-        '<div class="text-xs text-slate-500">请逐行确认 AI 拆解出的全部符号（含下标、条件变量、单位、常量）。全部勾选「已确认」且无存疑后方可上架。</div>' +
+        '<div class="text-xs text-slate-500">' + (isSys()
+          ? '请逐行补充并确认系统拆解出的全部符号，填写的业务含义会自动写回规范公式。全部勾选「已确认」且无存疑后方可上架。'
+          : '请逐行确认 AI 拆解出的全部符号（含下标、条件变量、单位、常量）。全部勾选「已确认」且无存疑后方可上架。') + '</div>' +
         '<button type="button" class="btn-outline" style="padding:4px 10px;font-size:12px;" onclick="addSym()"><i class="fa fa-plus"></i> 新增符号</button>' +
       '</div>' +
       '<div class="overflow-x-auto mb-4">' +
@@ -390,12 +502,26 @@
     );
   }
 
-  window.updSym = function (i, k, v) { S.symbols[i][k] = v; if (k === 'confirmed') render(); };
+  window.updSym = function (i, k, v) {
+    if (isSys() && k === 'confirmed') {
+      if (v && !String(S.symbols[i].meaning || '').trim()) { toast('请先填写「' + S.symbols[i].key + '」的业务含义'); render(); return; }
+      applySymEdits();
+    }
+    S.symbols[i][k] = v; if (k === 'confirmed') render();
+  };
   window.addSym = function () {
+    if (isSys()) applySymEdits();
     S.symbols.push({ key: '', kind: '参数变量', meaning: '', unit: '', defaultType: '实测值', constValue: '', bindLevel: '', confirmed: false });
     render();
   };
-  window.delSym = function (i) { S.symbols.splice(i, 1); render(); };
+  window.delSym = function (i) {
+    if (isSys()) {
+      applySymEdits();
+      var key = S.symbols[i].key;
+      if (key && S.normalExpr.indexOf('|' + key + '}') >= 0) { toast('符号「' + key + '」仍在公式中使用，请返回上一步修改公式'); return; }
+    }
+    S.symbols.splice(i, 1); render();
+  };
 
   function renderStep3() {
     var stats = FormulaStore.symbolStats({ symbols: S.symbols });
@@ -433,7 +559,8 @@
       uncertain: S.uncertain,
       uncertainNote: S.uncertainNote,
       symbols: S.symbols,
-      asDraft: asDraft
+      asDraft: asDraft,
+      translateMode: S.translateMode
     };
     if (!existing) {
       var res = FormulaStore.create(payload);
@@ -444,6 +571,22 @@
 
     var curSymsJson = JSON.stringify(S.symbols.map(function (x) { return x.key + '|' + x.kind; }));
     var exprChanged = payload.normalExpr !== S.origExpr || curSymsJson !== S.origSymsJson;
+    if (isSys() || existing.currentVer.translateMode === 'system') {
+      var cur = existing.currentVer;
+      var modeChanged = (cur.translateMode || 'ai') !== S.translateMode;
+      var detailChanged = modeChanged || payload.sourceText !== (cur.sourceText || '') || payload.humanExpr !== (cur.humanExpr || '') ||
+        !!payload.uncertain !== !!cur.uncertain || (payload.uncertainNote || '') !== (cur.uncertainNote || '') ||
+        JSON.stringify(S.symbols) !== JSON.stringify(cur.symbols || []) ||
+        (existing.formula.status === '草稿') !== !!asDraft;
+      /* 未被引用的草稿补全符号后直接覆盖，无需选择版本策略 */
+      if (isSys() && existing.formula.status === '草稿' && !(existing.refs || []).length && (exprChanged || detailChanged)) {
+        FormulaStore.updateFormula(editId, payload, 'overwrite');
+        toast(asDraft ? '已保存为草稿' : '已上架公式（' + editId + '）');
+        setTimeout(function () { location.href = listUrl(); }, 600);
+        return;
+      }
+      if (detailChanged) exprChanged = true;
+    }
     if (!exprChanged) {
       FormulaStore.updateMeta(editId, payload);
       toast('已更新公式基础信息');
@@ -531,7 +674,7 @@
           wide: true,
           tag: '四步入库',
           title: '公式入库四步向导',
-          content: '<strong>需求逻辑：</strong>将标准公式沉淀拆解为「① 录入原图/原文 → ② AI 转译核对 → ③ 符号清单确认 → ④ 上架/保存」四步，确保人可读、机器可读且符号无遗漏。<br>' +
+          content: '<strong>需求逻辑：</strong>将标准公式沉淀拆解为「① 录入原图/原文 → ② AI / 系统转译核对 → ③ 符号清单确认 → ④ 上架/保存」四步，确保人可读、机器可读且符号无遗漏。<br>' +
             '<strong>展示规则：</strong>顶部步骤条标示当前步、已完成步与待完成步。<br>' +
             '<strong>交互逻辑：</strong>填写公式名称后可点击步骤条自由回退核对。'
         },
@@ -542,7 +685,7 @@
           wide: true,
           tag: '核心工作区',
           title: '查重、并排核对、符号确认与 H3 变更分流',
-          content: '<strong>需求逻辑：</strong>① 录入步仅在「标准号 + 条款 + 名称」完全一致时提示命中并建议直接引用；同一条款下已有其他名称的公式时，列出全部候选供查看，不拦截新建；支持上传/Ctrl+V 粘贴公式截图或手输文本；② 核对步将原图/原文与规范公式（{参数名称|符号}）并排展示，支持标记「存疑」（存疑仅可存草稿）；③ 符号步逐行确认含义、种类、单位、常量值与条件变量绑定说明；④ 编辑已有公式改动表达式或符号时，按 H3 弹出 3 选 1（已引用）或 2 选 1（未引用）确认弹窗。<br>' +
+          content: '<strong>需求逻辑：</strong>① 录入步仅在「标准号 + 条款 + 名称」完全一致时提示命中并建议直接引用；同一条款下已有其他名称的公式时，列出全部候选供查看，不拦截新建；支持上传/Ctrl+V 粘贴公式截图或手输文本；手输文本时额外提供「系统转译并进入核对」，由系统在本地按规则解析公式并拆解符号，不调用 AI，适用于私有化部署等无法使用 AI 的环境；符号含义优先取原文中的符号说明，其次参考同标准或相同公式的库内含义，其余在符号步人工补充；② 核对步将原图/原文与规范公式（{参数名称|符号}）并排展示，支持标记「存疑」（存疑仅可存草稿）；③ 符号步逐行确认含义、种类、单位、常量值与条件变量绑定说明；④ 编辑已有公式改动表达式或符号时，按 H3 弹出 3 选 1（已引用）或 2 选 1（未引用）确认弹窗。<br>' +
             '<strong>交互逻辑：</strong>符号全部确认且无存疑时「确认上架」按钮解锁，上架后即可在试验项抽屉被引用。'
         }
       ]

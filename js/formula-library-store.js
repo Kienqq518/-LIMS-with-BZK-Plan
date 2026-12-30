@@ -1066,6 +1066,7 @@
       createdAt: ts,
       symbols: clone(payload.symbols || [])
     };
+    if (payload.translateMode === 'system') ver.translateMode = 'system';
     var stats = symbolStats(ver);
     var status = payload.asDraft || !stats.complete || ver.uncertain ? '草稿' : '启用';
     var f = {
@@ -1137,6 +1138,8 @@
       createdAt: ts,
       symbols: clone(payload.symbols || [])
     };
+    /* 转译方式：system = 系统规则转译；未传时沿用当前版本 */
+    if ((payload.translateMode != null ? payload.translateMode : cur.translateMode) === 'system') nextVerData.translateMode = 'system';
     var stats = symbolStats(nextVerData);
     f.status = payload.asDraft || !stats.complete || nextVerData.uncertain ? '草稿' : (f.status === '停用' ? '停用' : '启用');
 
