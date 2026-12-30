@@ -189,6 +189,13 @@
     return 'sample-data-detail.html?cat=' + encodeURIComponent(cat) + '&id=' + encodeURIComponent(sess.sampleId) +
       '&model=' + encodeURIComponent(sess.modelCode);
   }
+  function syncBtn(sess) {
+    var v = Object.keys(registry).map(function (k) { return registry[k]; }).filter(function (x) { return x.sess === sess; })[0];
+    var on = v && sess.tests.length;
+    var tip = !on ? '没有可同步的试验项' : '同步数采系统回传的试验数据' + (sess.syncedAt ? '（最近同步：' + sess.syncedAt + '）' : '');
+    return '<button type="button" class="ctv-link" data-ctv-act="sync"' + (v ? ' data-ctv="' + v.id + '"' : '') +
+      (on ? '' : ' disabled') + ' title="' + esc(tip) + '"><i class="fa fa-exchange"></i> 同步</button>';
+  }
   function headHtml(sess) {
     var n = sess.specs.length;
     var h = '<div class="ctv-head" data-annotate="cable-head">';
@@ -198,7 +205,7 @@
         '<tr>' + sess.specs.map(function (s) { return '<th>' + esc(s.label) + '</th>'; }).join('') + '</tr></thead><tbody><tr>' +
         sess.specs.map(function (s) { return '<td>' + esc(s.value || '—') + '</td>'; }).join('') +
         '<td><span class="ctv-issued">已下发</span></td><td>' + esc((sess.receiveDate || '—') + (sess.receiveDate ? ' 09:30:00' : '')) + '</td>' +
-        '<td><a class="ctv-link" href="' + esc(configHref(sess)) + '" target="_blank" rel="noopener"><i class="fa fa-sliders"></i> 查看样品配置</a></td>' +
+        '<td>' + syncBtn(sess) + '</td>' +
         '</tr></tbody></table></div>';
     }
     var facts = [['委托编号', sess.code], ['样品名称', sess.mark || sess.name], ['型号', sess.modelCode || '—'],
@@ -632,6 +639,58 @@
     });
   }
 
+  var toastTimer = 0;
+  function toast(msg) {
+    var old = doc.querySelector('.ctv-toast');
+    if (old) old.remove();
+    var el = doc.createElement('div');
+    el.className = 'ctv-toast';
+    el.setAttribute('role', 'status');
+    el.innerHTML = '<i class="fa fa-check-circle"></i> ' + esc(msg);
+    doc.body.appendChild(el);
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.remove(); }, 3000);
+  }
+  function nowText() {
+    var d = new Date();
+    function p(n) { return n < 10 ? '0' + n : String(n); }
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+  }
+  function openSync(v) {
+    var sess = v.sess, plan = sess.syncPlan(), cells = 0, changes = [];
+    plan.forEach(function (g) { cells += g.cells; changes = changes.concat(g.changes); });
+    function names(list) { return esc(list.map(function (P) { return P.name; }).join('、')); }
+    var body = '<p>从数采系统拉取该样品的试验数据。各试验项「采集配置」中开启「是否覆盖LIMS参数」的实测值会被回传数据覆盖，其余参数保留当前值；同步后计算值和结论自动重算。</p>' +
+      '<div class="ctv-rule-meta ctv-sync-meta"><span>样品：<b>' + esc(sess.mark || sess.name) + '</b></span><span>最近同步：<b>' + esc(sess.syncedAt || '尚未同步') + '</b></span></div>' +
+      '<table class="ctv-table ctv-sync"><thead><tr><th>试验项</th><th>同步参数</th><th>保留当前值</th><th>待更新</th></tr></thead><tbody>' +
+      plan.map(function (g) {
+        var keep = g.kept.concat(g.missing);
+        return '<tr><td>' + esc(g.T.name) + '</td><td title="' + names(g.synced) + '">' + g.synced.length + ' 项</td>' +
+          '<td' + (keep.length ? ' title="' + names(keep) + '"' : '') + '>' + (keep.length ? keep.length + ' 项' : '<span class="ctv-muted">—</span>') + '</td>' +
+          '<td>' + (g.changes.length ? '<b class="ctv-sync-n">' + g.changes.length + ' 处</b>' : '<span class="ctv-muted">' + (g.cells ? '已一致' : '—') + '</span>') + '</td></tr>';
+      }).join('') + '</tbody></table>';
+    if (!cells) body += '<p class="ctv-sync-note">没有可同步的实测值，请检查各试验项的采集配置。</p>';
+    else if (!changes.length) body += '<p class="ctv-sync-note">当前 ' + cells + ' 处实测值与数采系统回传数据一致。</p>';
+    else {
+      body += '<h5>待更新 ' + changes.length + ' 处</h5><table class="ctv-table ctv-sync"><thead><tr><th>试验项</th><th>试样编号</th><th>参数</th><th>当前值</th><th>同步后</th></tr></thead><tbody>' +
+        changes.slice(0, 50).map(function (x) {
+          return '<tr><td>' + esc(x.g.T.name) + '</td><td>' + esc(x.row.specimen) + '</td><td>' + esc(plainLabel(x.P)) + '</td>' +
+            '<td class="ctv-sync-old">' + esc(x.before || '—') + '</td><td><b>' + esc(x.value) + '</b></td></tr>';
+        }).join('') + '</tbody></table>' +
+        (changes.length > 50 ? '<p class="ctv-sync-note">仅列出前 50 处，确认后全部更新。</p>' : '');
+    }
+    if (!cells) { openModal('同步试验数据', body, '<button type="button" class="ctv-btn is-main" data-ctv-close>关闭</button>'); return; }
+    openModal('同步试验数据', body,
+      '<button type="button" class="ctv-btn" data-ctv-close>取消</button><button type="button" class="ctv-btn is-main" data-ctv-ok>确认同步</button>',
+      function () {
+        sess.applySync(plan, nowText());
+        commit(v);
+        var b = doc.querySelector('[data-ctv-act="sync"][data-ctv="' + v.id + '"]');
+        if (b) b.title = '同步数采系统回传的试验数据（最近同步：' + sess.syncedAt + '）';
+        toast(changes.length ? '同步成功，已更新 ' + changes.length + ' 处实测值' : '同步成功，' + cells + ' 处实测值已是最新');
+      });
+  }
+
   /* ── 事件 ─────────────────────────────────────────────── */
   function ctxOf(el) {
     var v = registry[el.getAttribute('data-ctv')];
@@ -656,7 +715,8 @@
       if (!b) return;
       var c = ctxOf(b), act = b.getAttribute('data-ctv-act');
       if (!c) return;
-      if (act === 'jump') jump(c.v, c.T, true);
+      if (act === 'sync') openSync(c.v);
+      else if (act === 'jump') jump(c.v, c.T, true);
       else if (act === 'rule') openRule(c.v, c.T, b.getAttribute('data-j'));
       else if (act === 'edit') openEdit(c.v, c.T, c.row);
       else if (act === 'copy') openCopy(c.v, c.T, c.row);
@@ -710,7 +770,8 @@
         '<strong>展示规则：</strong>规格列取规格参数，样品名称按产品标记规则生成；只展示启用的试验项，每个试验子项一张表。按芯检测展开红黄绿 × 试样数量，整缆只展开一组且不显示相别。' +
         '多次测量用 | 分隔，设为不显示的参数不出列，勾选显示的预设值放在表上方。计算值和结论按绑定层级合并单元格，整项结果判定放在子项表下方。<br>' +
         '<strong>交互逻辑：</strong>' + (edit ? '直接在格内录入或点编辑，计算值、标称值和结论即时重算；录入不全时状态为检测中。' : '审核页只读，数值与试验检测页一致。') +
-        '点「判定规则」查看配置的条件和结论，悬停计算列头查看公式。'
+        '点「判定规则」查看配置的条件和结论，悬停计算列头查看公式。<br>' +
+        '<strong>同步：</strong>拉取数采系统回传的试验数据。按各试验项「采集配置」的「是否覆盖LIMS参数」决定哪些实测值被覆盖，确认前可预览将更新的值，同步后计算值和结论自动重算。'
     };
   }
 

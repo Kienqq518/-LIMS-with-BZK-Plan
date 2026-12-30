@@ -2598,6 +2598,12 @@
       '<span class="pg" onclick="TIDC.page(1)">›</span>' +
       '<select class="tid-page-size" aria-label="每页条数"><option>10条/页</option><option>20条/页</option><option>30条/页</option><option>50条/页</option></select></div>';
   }
+  /* 下游页面读取「是否覆盖LIMS参数」，口径与采集配置 Tab 一致 */
+  C.coverOf = function (st, type, name, def) {
+    var k = type + '|' + name, hit = (st.collectCfg || {})[k], seed = (SEED_COLLECT[st.name] || {})[k];
+    if (hit && hit.cover != null) return !!hit.cover;
+    return seed && seed.cover != null ? !!seed.cover : def;
+  };
   C.query = function () { C.q = { type: $('cqT').value, name: $('cqN').value.trim(), code: $('cqC').value.trim(), symbol: $('cqS').value.trim(), cover: $('cqV').value }; C.page = 1; renderCollect(); };
   C.reset = function () { C.q = { type: '', name: '', code: '', symbol: '', cover: '' }; C.page = 1; renderCollect(); };
   C.page = function (d) { C.page += d; renderCollect(); };

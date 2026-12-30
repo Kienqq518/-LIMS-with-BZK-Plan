@@ -303,6 +303,7 @@
         var sess = CableTestEngine.createSession(demoStage ? Object.assign({}, o, { ephemeral: true }) : o);
         var staged = demoStage ? CableTestView.stageDemo(sess) : null;
         var view = CableTestView.create(sess, cableHooks());
+        view.staged = staged;
         view.groups = sess.tests.map(function (T) {
           var time = isDemo ? '2026-12-21 08:40' : CableTestView.detectTime(sess);
           return {
@@ -377,6 +378,10 @@
       return {
         mode: 'audit',
         tableClass: 'audit-table',
+        onChange: function (v) {
+          v.groups.forEach(function (grp) { grp.diff = cableDiff(v.sess, grp.cable, v.staged, demoStage); });
+          renderGroups();
+        },
         diff: function (T) { return g(T).diff; },
         meta: function (T) { return window.ReturnUI ? ReturnUI.testerMeta(entrustCode, T.name, g(T).tester, g(T).detectTime) : ''; },
         status: function (T, row, rec) { return statusHtml(g(T).rows[row.ri].status, rec); },

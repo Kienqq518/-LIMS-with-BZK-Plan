@@ -7,6 +7,14 @@
 .ctv-issued { display: inline-block; padding: 0 8px; border: 1px solid #86efac; border-radius: 4px; background: #f0fdf4; color: #15803d; line-height: 20px; }
 .ctv-link { color: #2563eb; font-size: 12px; font-weight: 400; white-space: nowrap; background: none; border: 0; padding: 0; cursor: pointer; }
 .ctv-link:hover { text-decoration: underline; }
+.ctv-link:disabled { color: #94a3b8; cursor: not-allowed; text-decoration: none; }
+.ctv-sync-meta { margin: 8px 0 10px; font-size: 12px; }
+table.ctv-sync td { white-space: normal; overflow-wrap: anywhere; }
+table.ctv-sync td:first-child { text-align: left; }
+.ctv-sync-n { color: #b45309; font-weight: 600; }
+.ctv-sync-old { color: #94a3b8; text-decoration: line-through; }
+.ctv-sync-note { margin-top: 10px; color: #64748b; font-size: 12px; }
+.ctv-toast { position: fixed; top: 64px; left: 50%; z-index: 90; transform: translateX(-50%); padding: 8px 16px; border: 1px solid #bbf7d0; border-radius: 6px; background: #f0fdf4; color: #15803d; font-size: 13px; box-shadow: 0 6px 16px rgba(15, 23, 42, .12); white-space: nowrap; }
 
 .ctv-root { min-width: 0; }
 .ctv-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 12px; padding: 8px 12px; border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; font-size: 12px; }

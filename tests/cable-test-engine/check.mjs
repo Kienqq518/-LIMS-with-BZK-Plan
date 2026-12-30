@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const store = {};
-const ctx = { console, setTimeout, clearTimeout, location: { search: '' } };
+const ctx = { console, setTimeout, clearTimeout, location: { search: '' }, addEventListener() {} };
 ctx.window = ctx;
 ctx.globalThis = ctx;
 ctx.localStorage = {
@@ -67,6 +67,38 @@ assert.equal(s.cell(param(sh, '绝缘收缩率'), r0).v, 5);
 assert.equal(s.judge(sh, '__self__', r0).value, '不合格');
 s.setInput(L1, r0, '');
 assert.equal(s.rowDone(r0), false);
+
+// 数采同步：开启覆盖的实测值回到回传值，关闭覆盖的保留
+{
+  const sample = ctx.SampleDataStore.getSample('cu6-3c');
+  const model = ctx.SampleDataStore.modelOf(sample, 'YJV');
+  const c = { sample, model, sampleId: 'cu6-3c', modelCode: 'YJV', tests: model.tests };
+  const cfg = ctx.TID.loadConfig(c, model.tests.findIndex(t => t.name === '导体直流电阻'));
+  cfg.collectCfg = { '测量参数|试验温度': { order: 4, cover: false } };
+  ctx.TIDPersist.save(cfg, c);
+  const s3 = E.createSession({ code: 'SC2026/9998', sampleId: 'cu6-3c', modelCode: 'YJV', specValues: ['95', '8.7/10'], qty: 1 });
+  const count = plan => plan.reduce((n, g) => n + g.changes.length, 0);
+  assert.equal(count(s3.syncPlan()), 0);
+  const A = test(s3, 'sssy'), D = test(s3, 'dcdz');
+  const len = param(A, '处理后标志间长'), temp = param(D, '试验温度');
+  const orig = s3.input(len, A.rows[0]);
+  s3.setInput(len, A.rows[0], '190');
+  s3.setInput(temp, D.rows[0], '30');
+  const plan = s3.syncPlan();
+  assert.equal(count(plan), 1);
+  assert.equal(plan[D.index].kept[0].name, '试验温度');
+  s3.applySync(plan, '2026-12-30 16:00:00');
+  s3.save();
+  assert.equal(s3.input(len, A.rows[0]), orig);
+  assert.equal(s3.judge(A, '__self__', A.rows[0]).value, '合格');
+  assert.equal(s3.input(temp, D.rows[0]), '30');
+  const again = E.createSession({ code: 'SC2026/9998', sampleId: 'cu6-3c', modelCode: 'YJV', specValues: ['95', '8.7/10'], qty: 1 });
+  assert.equal(again.syncedAt, '2026-12-30 16:00:00');
+  const view = V.create(again, { mode: 'edit' });
+  assert.match(V.headHtml(again), new RegExp(`data-ctv-act="sync" data-ctv="${view.id}"`));
+  delete store[ctx.TIDPersist.STORAGE_KEY];
+  delete store[E.STORE_KEY];
+}
 
 // 公式库「系统转译」产出的函数
 {

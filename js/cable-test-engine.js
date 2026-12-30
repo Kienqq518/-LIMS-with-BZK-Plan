@@ -382,7 +382,7 @@
       mark: st.markOf(opts.sampleId, modelCode, opts.specValues),
       specText: specs.map(function (s) { return s.value; }).filter(Boolean).join(' '),
       acceptDate: opts.acceptDate || '', receiveDate: opts.receiveDate || opts.acceptDate || '', sampleNos: sampleNos.map(function (s) { return s.no; }),
-      values: saved.values || {}, manual: saved.manual || {}, tests: []
+      values: saved.values || {}, manual: saved.manual || {}, syncedAt: saved.syncedAt || '', tests: []
     };
     var multi = sample.isCable && sample.cableStruct !== '单芯';
     var phases = (sample.phases && sample.phases.length) ? sample.phases : ['红', '黄', '绿'];
@@ -540,6 +540,10 @@
       var k = inputKey(P, row);
       if (k in overrides) return overrides[k];
       if (k in sess.values) return sess.values[k];
+      return collected(P, row);
+    }
+    /* 原型里数采系统回传的实测值，也是未录入时的初始值 */
+    function collected(P, row) {
       var c = P.cfg;
       if (c.type === '下拉选项') return c.defVal || (c.options || [])[0] || '';
       if (!blank(c.defVal)) return str(c.defVal);
@@ -549,6 +553,49 @@
       var out = [];
       for (var i = 0; i < P.times; i++) out.push(demoValue(c, S, row.i, i, P.test.key));
       return out.join('|');
+    }
+    function sameInput(a, b) {
+      var x = str(a).split('|'), y = str(b).split('|');
+      return x.length === y.length && x.every(function (v, i) { return same(v, y[i]); });
+    }
+    function covered(P) {
+      var def = P.cfg.type !== '文字';
+      return global.TIDC && TIDC.coverOf ? TIDC.coverOf(P.test.cfg, '测量参数', P.name, def) : def;
+    }
+    /** 数采同步预览：按采集配置「是否覆盖LIMS参数」决定哪些实测值被回传值覆盖 */
+    function syncPlan() {
+      var all = [];
+      var plan = sess.tests.map(function (T) {
+        var g = { T: T, synced: [], kept: [], missing: [], cells: 0, changes: [] };
+        T.tables.forEach(function (tb) {
+          tb.measured.forEach(function (P) {
+            if (P.hidden) return;
+            if (!covered(P)) { g.kept.push(P); return; }
+            if (blank(collected(P, tb.rows[0]).replace(/\|/g, ''))) { g.missing.push(P); return; }
+            g.synced.push(P);
+            tb.rows.forEach(function (row) {
+              all.push({ g: g, P: P, row: row, before: str(rawInput(P, row)), value: str(collected(P, row)) });
+            });
+          });
+        });
+        return g;
+      });
+      /* 条件显示按同步后的取值判断 */
+      sess.withInputs(all, function () {
+        all.forEach(function (x) {
+          if (!condMet(x.P, x.row)) return;
+          x.g.cells++;
+          if (!sameInput(x.before, x.value)) x.g.changes.push(x);
+        });
+      });
+      return plan;
+    }
+    function applySync(plan, time) {
+      plan.forEach(function (g) {
+        g.changes.forEach(function (x) { sess.values[inputKey(x.P, x.row)] = x.value; });
+      });
+      sess.syncedAt = time;
+      reset();
     }
     function condMet(P, row) {
       var c = P.cfg;
@@ -1094,7 +1141,7 @@
     function persist() {
       if (opts.ephemeral) return;
       var db = readStore();
-      db[storeId] = { values: sess.values, manual: sess.manual };
+      db[storeId] = { values: sess.values, manual: sess.manual, syncedAt: sess.syncedAt };
       writeStore(db);
     }
 
@@ -1103,6 +1150,8 @@
     sess.setInput = function (P, row, v) { sess.values[inputKey(P, row)] = str(v).trim(); reset(); };
     sess.setManual = function (T, jk, row, v) { sess.manual[manualKey(T, jk, row)] = str(v).trim(); reset(); };
     sess.save = persist;
+    sess.syncPlan = syncPlan;
+    sess.applySync = applySync;
     sess.judge = judge;
     sess.judgeLevel = judgeLevel;
     sess.configured = configured;
