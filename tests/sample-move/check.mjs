@@ -82,4 +82,9 @@ S.getSample('ds-k').name = S.getSample('ds-s').name;
 assert.ok(S.moveSample('ds-s', 'al6').ok);
 assert.equal(S.checkTarget('ds-s', 'dlt803').code, 'dup');
 
+// 农产品检测无标准节点
+S.getTree('ncpjc').push({ id: 'z', label: '水果', children: [] });
+assert.equal(S.moveSample('qincai', 'z').stdChanged, false);
+assert.equal(S.getSample('qincai').category, '农产品检测 / 水果');
+
 console.log('sample-move: all checks passed');

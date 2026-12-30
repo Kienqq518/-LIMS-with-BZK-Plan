@@ -149,6 +149,7 @@
     loc.path.forEach(function (n) { S.open[n.id] = true; });
     $('smName').textContent = loc.node.label;
     $('smFrom').textContent = st.pathText(loc.path);
+    $('smSearch').placeholder = loc.cat === 'ncpjc' ? '搜索分类' : '搜索分类或标准号';
     $('smScope').textContent = '仅限「' + st.CAT_LABELS[loc.cat] + '」内';
   }
   function close() {
@@ -267,7 +268,7 @@
       if (pv.versionOnly) items.push('这是同一标准的不同年份版本。如为标准换版，建议用「复制样品」新建，保留旧标准下的数据');
       h += '<div class="sm-note warn"><div class="t"><i class="fa fa-exclamation-triangle"></i> 标准号将变更</div>' +
         '<div>' + change(pv.fromStd, pv.toStd) + '</div><ul><li>' + items.join('</li><li>') + '</li></ul></div>';
-    } else {
+    } else if (pv.toStd) {
       h += kv('标准号', esc(pv.toStd) + '（不变）');
     }
     var cfg = [];

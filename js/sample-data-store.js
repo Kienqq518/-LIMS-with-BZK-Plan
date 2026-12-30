@@ -725,6 +725,8 @@
    * 移动记录按顺序落 localStorage，各页面加载时回放，委托登记等下游看到同一棵树。 */
   var MOVE_KEY = 'lims.sampleMoves.v1';
   var SEED_PLACE = {};
+  // 农产品检测的业务树不含标准节点，方法与限量标准分开维护，移动时不要求标准文件节点
+  var NO_STD_CATS = { ncpjc: true };
 
   function pathOf(nodes, id, trail) {
     trail = trail || [];
@@ -749,6 +751,7 @@
   function pathText(path) { return (path || []).map(function (n) { return n.label; }).join(' / '); }
   function categoryOfPath(cat, path) {
     var parts = path.filter(function (n) { return !isStd(n); }).map(function (n) { return n.label; });
+    if (NO_STD_CATS[cat]) parts.unshift(CAT_LABELS[cat]);
     return parts.length ? parts.join(' / ') : (CAT_LABELS[cat] || '');
   }
   function subCats(n) { return (n.children || []).filter(function (c) { return !c.leaf; }); }
@@ -840,7 +843,7 @@
     if (!t || t.leaf) return { ok: false, code: 'missing', reason: '目标分类已不存在，请重新选择' };
     if (t === loc.parent) return { ok: false, code: 'current', reason: '样品已在该分类下' };
     if (subCats(t).length) return { ok: false, code: 'branch', reason: '样品只能挂在最底层分类下' };
-    if (!stdOfPath(path)) return { ok: false, code: 'nostd', reason: '该分类及其上级没有标准文件节点，请先在「样品分类」中关联标准文件' };
+    if (!NO_STD_CATS[loc.cat] && !stdOfPath(path)) return { ok: false, code: 'nostd', reason: '该分类及其上级没有标准文件节点，请先在「样品分类」中关联标准文件' };
     var dup = subSamples(t).some(function (o) { return nameOf(o) === nameOf(loc.node) || o.label === loc.node.label; });
     if (dup) return { ok: false, code: 'dup', reason: '目标分类下已有同名样品「' + nameOf(loc.node) + '」，请先修改样品名称' };
     return { ok: true, code: '', reason: '' };
