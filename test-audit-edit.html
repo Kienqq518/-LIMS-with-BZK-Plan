@@ -147,8 +147,12 @@
     /* 跨试验项审核：底栏 */
     #auditBar.has-scopes { flex-wrap: wrap; justify-content: flex-start; gap: 10px 14px; padding: 10px 16px; }
     .bar-sec { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; }
-    .bar-sec + .bar-sec { padding-left: 14px; border-left: 1px solid #e2e8f0; }
-    .bar-sec[data-bar="all"] { margin-left: auto; padding-left: 0; border-left: 0; }
+    /* 进度靠左，审批按钮成组放在中间偏右 */
+    .bar-sec[data-bar="progress"] { order: -1; min-height: 34px; }
+    #auditBar.has-scopes::before { content: ''; flex: 3 1 0; }
+    #auditBar.has-scopes::after { content: ''; flex: 1 1 0; }
+    .bar-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 24px; }
+    .bar-actions .bar-sec + .bar-sec { padding-left: 24px; border-left: 1px solid #e2e8f0; }
     /* 需求文档开关让到整单按钮上方 */
     html:not(.pa-doc-open) body.has-audit-scopes .pa-toggle { bottom: var(--audit-bar-top, 67px); }
     .bar-k { color: #64748b; white-space: nowrap; }
@@ -794,7 +798,8 @@
       var catInfo = '<span class="bar-v">' + escAttr(c.label) + '</span>' +
         '<span class="bar-n" title="已审完的样品数 / 样品总数">已审 ' + catProgress(c) + '</span>';
       /* 类别名和进度固定在底栏最左侧 */
-      if (show.category && show.wholeSample) h += '<div class="bar-sec" data-bar="progress">' + catInfo + '</div>';
+      if (show.category) h += '<div class="bar-sec" data-bar="progress">' + catInfo + '</div>';
+      h += '<div class="bar-actions">';
       if (show.wholeSample) {
         if (!c.picked) c.picked = c.sampleNos[0];
         var tip1 = '样品 ' + c.picked + ' 在全部试验项下的数据';
@@ -806,12 +811,12 @@
       }
       if (show.category) {
         var tip2 = c.label + ' 下 ' + c.sampleNos.length + ' 个样品在全部试验项下的数据';
-        h += '<div class="bar-sec" data-bar="category" role="group" aria-label="本类审核">' + (show.wholeSample ? '' : catInfo) +
+        h += '<div class="bar-sec" data-bar="category" role="group" aria-label="本类审核">' +
           barBtn('category', false, '本类全部不通过', '退回' + tip2) + barBtn('category', true, '本类全部通过', '通过' + tip2) + '</div>';
       }
       h += '<div class="bar-sec" data-bar="all">' +
         '<button type="button" class="bar-btn plain" onclick="auditAll(false)" title="退回本委托全部样品">整单不通过</button>' +
-        '<button type="button" class="bar-btn main" onclick="auditAll(true)" title="通过本委托全部样品">整单通过</button></div>';
+        '<button type="button" class="bar-btn main" onclick="auditAll(true)" title="通过本委托全部样品">整单通过</button></div></div>';
       if (barToast) h += '<div class="bar-toast' + (barToast.back ? ' is-back' : '') + '" role="status">' + escAttr(barToast.msg) + '</div>';
       bar.classList.add('has-scopes');
       bar.innerHTML = h;
@@ -1039,7 +1044,7 @@
         title: '跨试验项审核',
         wide: true,
         content: '<strong>需求逻辑：</strong>一个委托只属于一个样品大类，委托里的每一条样品（样品名称 / 型号）算一类。审核员可以一次处理一个样品或一整类样品在全部试验项下的数据。<br>' +
-        '<strong>展示规则：</strong>入口都在页底固定栏，类别名和审核进度在最左侧，单样品审核和本类审核靠左，整单审核靠右。本类样品数大于 1 时显示单样品审核，下拉选择样品编号并显示该样品的审核状态；委托有多类样品时显示本类审核，底栏显示已审完的样品数 / 样品总数。只有一类样品时不出本类审核。<br>' +
+        '<strong>展示规则：</strong>入口都在页底固定栏，类别名和审核进度在最左侧，单样品、本类、整单三组审批按钮依次排在中间偏右，组间留出间隔。本类样品数大于 1 时显示单样品审核，下拉选择样品编号并显示该样品的审核状态；委托有多类样品时显示本类审核，底栏显示已审完的样品数 / 样品总数。只有一类样品时不出本类审核。<br>' +
         '<strong>交互逻辑：</strong>单样品和本类审核完成后留在当前页；整单审核处理本委托所有类别，完成后返回列表。不通过时只填一次原因，每个试验项各记一条退回记录，退回记录时间轴合并显示为一次，试验检测页只标记所选范围内的行。',
         tag: listTitle
       });
