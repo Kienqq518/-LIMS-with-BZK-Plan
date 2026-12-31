@@ -293,15 +293,16 @@
     var cats = [];
     var catIdx = 0;
     var demoStage = isDemo && isReReview;
-    /* 跨试验项影响演示：检测页改过数就看实际修改，否则看预置场景 */
+    /* 跨试验项影响演示：从检测页带着修改过来就看实际修改，从列表进入看预置场景 */
     var isImpactDemo = !!window.CableImpact && entrustCode === CableTestEngine.IMPACT_DEMO.code && cableOpts.length > 0;
     var impactStage = '', impactLive = false;
     if (isImpactDemo) {
       var liveSess = CableTestEngine.createSession(cableOpts[0]);
       CableImpact.attach(liveSess);
-      impactLive = CableImpact.hasEdits(liveSess);
-      impactStage = params.get('impact') || (impactLive ? 'live' : 'large');
-      if (['small', 'large', 'live', 'none'].indexOf(impactStage) < 0) impactStage = 'large';
+      if (!CableTestView.keepDemo('audit')) { CableImpact.resetDemo(liveSess); liveSess.save(); }
+      impactLive = CableImpact.touched(liveSess);
+      impactStage = params.get('impact') || 'large';
+      if (['small', 'large', 'live', 'none'].indexOf(impactStage) < 0 || (impactStage === 'live' && !impactLive)) impactStage = 'large';
       if (!params.get('tester')) defaultTester = CableTestEngine.IMPACT_DEMO.tester;
     }
     var impactStaged = isImpactDemo && impactStage !== 'live';
@@ -505,15 +506,15 @@
       function link(label, k) {
         var q = new URLSearchParams(location.search), on = impactStage === k;
         q.set('impact', k);
-        return '<a href="test-audit-edit.html?' + escAttr(q.toString()) + '" data-impact="' + k + '"' + (on ? ' aria-current="page"' : '') +
+        return '<a href="test-audit-edit.html?' + escAttr(q.toString()) + '" data-impact="' + k + '" data-ctv-flow' + (on ? ' aria-current="page"' : '') +
           ' class="px-3 py-1 ' + (on ? 'bg-blue-600 text-white' : 'bg-white text-slate-600 hover:bg-slate-50') + '">' + label + '</a>';
       }
       head.insertAdjacentHTML('beforeend',
         '<div class="ml-auto flex flex-wrap items-center gap-2 text-xs text-slate-500" data-annotate="demo-switch">' +
         '<span>原型演示：</span>' +
         '<span class="inline-flex overflow-hidden rounded border border-slate-300">' + link('首次审核', 'none') + link('仅提示', 'small') + link('强制重审', 'large') +
-        (impactLive || impactStage === 'live' ? link('我的修改', 'live') : '') + '</span>' +
-        '<a href="test-detect-edit.html?code=' + encodeURIComponent(entrustCode) + '" class="ml-2 text-blue-600 hover:underline">查看试验检测页</a>' +
+        (impactLive ? link('我的修改', 'live') : '') + '</span>' +
+        '<a data-ctv-flow href="test-detect-edit.html?code=' + encodeURIComponent(entrustCode) + '" class="ml-2 text-blue-600 hover:underline">查看试验检测页</a>' +
         '</div>');
     }
 
@@ -700,7 +701,7 @@
         snapshot: persistOnce ? snapshotFor(firstG, rowsByHit(firstG.rows, firstHit)) : allSnap,
         specimen: (expandOpts.specimen) || '',
         phase: (expandOpts.phase) || '',
-        persist: persistOnce && !impactStaged,
+        persist: persistOnce && !isImpactDemo,
         notice: persistOnce && firstG.cable && window.CableImpact
           ? CableImpact.returnNotice(firstG.sess, firstG.cable, rowsByHit(firstG.rows, firstHit).map(function (r) { return r.src; })) : '',
         baseline: persistOnce ? baselineFor(firstG) : null,
@@ -708,7 +709,7 @@
           applyIdxs.forEach(function (idx) {
             var g = list[idx];
             var hit = hitOf(g);
-            if (!persistOnce && window.ReturnStore && !impactStaged) {
+            if (!persistOnce && window.ReturnStore && !isImpactDemo) {
               ReturnStore.push({
                 code: entrustCode, from: from, to: '试验检测', reason: reason, kind: '人工',
                 item: g.title, sample: persistSample('item', sampleShort), scope: 'item',
@@ -1066,7 +1067,7 @@
         tag: '组内审核'
       });
     }
-    if (cableViews.length) annotations.unshift(CableTestView.annotation(listTitle), CableTestView.presetAnnotation(listTitle), CableTestView.calcVisAnnotation(listTitle));
+    if (cableViews.length) annotations.unshift(CableTestView.annotation(listTitle), CableTestView.presetAnnotation(listTitle), CableTestView.calcVisAnnotation(listTitle), CableTestView.judgeAnnotation(listTitle));
     if (isImpactDemo) annotations.unshift(CableTestView.impactAnnotation(listTitle));
     if (barOn()) {
       annotations.unshift({

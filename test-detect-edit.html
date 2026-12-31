@@ -1614,7 +1614,7 @@
     }
 
     PrototypeAnnotation.init({
-      annotations: (cableSamples.some(function (s) { return CableImpact.isDemo(s.cable.sess); }) ? [CableTestView.impactAnnotation('试验检测')] : []).concat(cableSamples.length ? [CableTestView.annotation('试验检测'), CableTestView.presetAnnotation('试验检测'), CableTestView.calcVisAnnotation('试验检测')] : []).concat([
+      annotations: (cableSamples.some(function (s) { return CableImpact.isDemo(s.cable.sess); }) ? [CableTestView.impactAnnotation('试验检测')] : []).concat(cableSamples.length ? [CableTestView.annotation('试验检测'), CableTestView.presetAnnotation('试验检测'), CableTestView.calcVisAnnotation('试验检测'), CableTestView.judgeAnnotation('试验检测')] : []).concat([
         {
           id: 'detect-tab-progress',
           selector: '#sampleTabs .sample-tab:last-child',

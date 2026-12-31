@@ -145,4 +145,76 @@ assert.match(h, /本轮 1 处修改，影响 1 个试验项/);
 assert.match(h, /本项无人工修改/);
 assert.ok(h.indexOf('data-test="jgcc2"') < h.indexOf('data-test="jgcc3a"') && h.indexOf('data-test="jgcc3a"') < h.indexOf('data-test="dcdz"'));
 
+// 判定明细与不合格原因
+{
+  const q = E.createSession({ code: 'SC2026/8888', sampleId: 'cu6-3c', modelCode: 'YJV22', specValues: ['50', '8.7/10'], qty: 1 });
+  for (const T of q.tests) for (const tb of T.tables) for (const r of tb.rows) {
+    const e = q.explain(T, tb.judgeKey, r);
+    assert.equal(e.hit.value, '合格');
+    assert.ok(e.req && e.basis.length);
+    for (const c of e.conds) for (const x of c.items) assert.ok(x.ok === true && x.actual && x.need, T.name);
+  }
+  const sh = test(q, D.down).rows[1];
+  q.setInput(param(sh.table.test, '外护套各测量点厚度'), sh, '2.00|2.24|2.31|2.27|2.35|2.22');
+  let e = q.explain(sh.table.test, sh.table.judgeKey, sh);
+  assert.equal(e.value, '不合格');
+  assert.equal(e.fails.length, 1);
+  const f = e.fails[0];
+  assert.deepEqual([f.no, f.left.name, f.actual, f.need, f.gap, f.expr, f.calc], [1, '外护套厚度最小值', '2.00', '≥ 2.12', '低于下限 0.12', '外护套标称厚度 × 80% − 0.2', '2.9 × 80% − 0.2']);
+  const C = test(q, 'jgcc1'), cr = C.tables[0].rows[1];
+  q.setInput(param(C, '导体直径'), cr, '9');
+  e = q.explain(C, '导体', cr);
+  assert.equal(e.conds[1].branches.filter(b => b.hit).length, 1);
+  assert.deepEqual([e.fails[0].no, e.fails[0].need, e.fails[0].gap, e.fails[0].when], [2, '7.7 ~ 8.6', '超出上限 0.4', '导体结构 为 紧压绞合圆形']);
+  const R = test(q, 'dcdz');
+  q.setInput(param(R, '正向测量'), R.rows[1], '600'); q.setInput(param(R, '反向测量'), R.rows[1], '600');
+  e = q.explain(R, '__self__', R.rows[0]);
+  assert.equal(e.conds[0].items.length, 3);
+  assert.equal(e.fails[0].row.phase, '黄');
+  assert.match(V.create(q, { mode: 'audit' }).html(), /data-ctv-why="__self__"/);
+  const cs = [{ value: '合格', logic: '当满足所有条件时' }, { value: '不合格', logic: '不满足任一条件时' }];
+  const opt = R.tables[0].measured.find(p => p.cfg.type === '下拉选项');
+  q.setJudge(R.tables[0], { path: '计数判定', countRules: [{ obj: '试验', field: opt.label, target: opt.cfg.options[0], op: '≥', n: '5' }], conclusions: cs });
+  e = q.explain(R, '__self__', R.rows[0]);
+  assert.deepEqual([e.value, e.fails[0].actual, e.fails[0].need], ['不合格', '3', '≥ 5']);
+  q.setJudge(C.tables[1], { level: '试验', conditions: [{ source: '导体-结论', op: '包含', values: ['合格'] }], conclusions: cs });
+  e = q.explain(C, C.tables[1].judgeKey, C.tables[1].rows[0]);
+  assert.deepEqual([e.fails.length, e.fails[0].actual, e.fails[0].need], [1, '不合格', '为 合格']);
+  // 人工判定原因随结论保存
+  const man = { method: '人工判定', level: '试验', paramType: '下拉选项', options: ['合格', '不合格'] };
+  q.setJudge(R.tables[0], man);
+  q.setManual(R, '__self__', R.rows[0], '不合格', ' 读数异常 ');
+  q.save();
+  const q2 = E.createSession({ code: 'SC2026/8888', sampleId: 'cu6-3c', modelCode: 'YJV22', specValues: ['50', '8.7/10'], qty: 1 });
+  const R2 = test(q2, 'dcdz');
+  q2.setJudge(R2.tables[0], man);
+  e = q2.explain(R2, '__self__', R2.rows[0]);
+  assert.deepEqual([e.manual, e.value, e.why], [true, '不合格', '读数异常']);
+  assert.match(V.create(q2, { mode: 'edit' }).html(), /data-ctv-act="why"/);
+  q2.setManual(R2, '__self__', R2.rows[0], '合格');
+  assert.equal(q2.judge(R2, '__self__', R2.rows[0]).why, '');
+}
+
+// 演示单：重新进入检测页恢复初始数据，往返审核页时保留
+{
+  const mem = {};
+  ctx.sessionStorage = { getItem: k => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; } };
+  let type = 'navigate';
+  ctx.performance = { getEntriesByType: () => [{ type }] };
+  const enter = () => V.detectSamples(D.code)[0].cable.sess;
+  const a = enter(), at = I.demoTarget(a);
+  a.setInput(at.P, at.row, D.large); a.save();
+  mem['lims-cable-demo-flow'] = 'go';
+  assert.ok(V.keepDemo('audit'));
+  type = 'back_forward';
+  assert.ok(I.hasEdits(enter()));
+  type = 'reload';
+  assert.ok(V.keepDemo('audit'));
+  assert.equal(I.touched(enter()), false);
+  type = 'navigate';
+  const b = enter(), bt = I.demoTarget(b);
+  b.setInput(bt.P, bt.row, D.large); b.save();
+  assert.equal(I.touched(enter()), false);
+}
+
 console.log('✅ cable impact check passed');

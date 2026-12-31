@@ -349,11 +349,13 @@
   }
 
   /* ── 存档 ─────────────────────────────────────────────── */
-  function readStore() {
-    try { return JSON.parse(global.localStorage.getItem(STORE_KEY) || '{}') || {}; } catch (e) { return {}; }
+  /* 演示单的修改只在本轮演示内保留，关掉标签页即失效 */
+  function boxOf(temp) { return temp && global.sessionStorage ? global.sessionStorage : global.localStorage; }
+  function readStore(temp) {
+    try { return JSON.parse(boxOf(temp).getItem(STORE_KEY) || '{}') || {}; } catch (e) { return {}; }
   }
-  function writeStore(db) {
-    try { global.localStorage.setItem(STORE_KEY, JSON.stringify(db)); } catch (e) { /* 原型忽略 */ }
+  function writeStore(db, temp) {
+    try { boxOf(temp).setItem(STORE_KEY, JSON.stringify(db)); } catch (e) { /* 原型忽略 */ }
   }
 
   var KIND = { '预设值': 'preset', '控制参数': 'preset', preset: 'preset', '实测值': 'measured', '测量参数': 'measured', measured: 'measured',
@@ -388,14 +390,14 @@
     for (var q = 1; q <= qty; q++) sampleNos.push({ no: 'DLWZ' + tail + pad(q + (opts.idx || 0) * 10), short: tail + pad(q + (opts.idx || 0) * 10) });
     var isImpactDemo = opts.code === IMPACT_DEMO.code;
     var storeId = opts.code + '|' + (opts.idx || 0) + '|' + modelCode + (isImpactDemo ? '|impact1' : '');
-    var saved = opts.ephemeral ? {} : (readStore()[storeId] || {});
+    var saved = opts.ephemeral ? {} : (readStore(isImpactDemo)[storeId] || {});
     var sess = {
       code: opts.code, sampleId: opts.sampleId, modelCode: modelCode, modelName: model ? model.name : '',
       name: opts.name || sample.name, masterName: sample.name, specs: specs, qty: qty, unit: opts.unit || sample.unit || '',
       mark: st.markOf(opts.sampleId, modelCode, opts.specValues),
       specText: specs.map(function (s) { return s.value; }).filter(Boolean).join(' '),
       acceptDate: opts.acceptDate || '', receiveDate: opts.receiveDate || opts.acceptDate || '', sampleNos: sampleNos.map(function (s) { return s.no; }),
-      values: saved.values || {}, manual: saved.manual || {}, syncedAt: saved.syncedAt || '', impact: saved.impact || {}, tests: []
+      values: saved.values || {}, manual: saved.manual || {}, reasons: saved.reasons || {}, syncedAt: saved.syncedAt || '', impact: saved.impact || {}, tests: []
     };
     var multi = sample.isCable && sample.cableStruct !== '单芯';
     var phases = (sample.phases && sample.phases.length) ? sample.phases : ['红', '黄', '绿'];
@@ -1001,11 +1003,6 @@
       if (j.path === '计数判定') return (j.countRules || []).some(function (r) { return r.field; });
       return !!((j.conditions || []).length && (j.conclusions || []).length);
     }
-    function cmpText(c) {
-      var right = c.rightWhat === '自定义数值' ? str(c.rightVal) : str(c.right) + modText(c.rightPct);
-      return str(c.left) + modText(c.leftPct) + ' ' + str(c.cmp) + ' ' + right;
-    }
-    function ifText(f) { return str(f.v) + ' ' + str(f.op) + ' ' + ((f.values && f.values.length) ? f.values.join('、') : str(f.target)); }
     function evalCmp(T, tb, row, c, why) {
       var L = resolve(T, tb, '', c.leftType || '计算值', c.left);
       if (!L) return null;
@@ -1097,33 +1094,13 @@
       if (j.method === '人工判定') {
         var mk = manualKey(T, jk, row);
         value = mk in sess.manual ? sess.manual[mk] : (j.paramType === '文本' ? '' : (j.options || [])[0] || '');
+        if (sess.reasons[mk]) why.push(sess.reasons[mk]);
       } else if (j.path === '计数判定') {
         var res = (j.countRules || []).map(function (r) {
-          var cnt = 0, miss = false;
-          if (r.field === '行结论') {
-            T.tables.forEach(function (t) {
-              if (t.judgeKey === jk) return;
-              var sl = judgeLevel(T, t.judge), seen = {};
-              t.rows.forEach(function (x) {
-                if (scopeOf(level, x) !== scopeOf(level, row) || seen[scopeOf(sl, x)]) return;
-                seen[scopeOf(sl, x)] = 1;
-                var v = judge(T, t.judgeKey, x).value;
-                if (!v) miss = true; else if (v === r.target) cnt++;
-              });
-            });
-          } else {
-            var Q = findParam(T, 'measured', r.field, tb);
-            if (!Q) return null;
-            Q.table.rows.forEach(function (x) {
-              if (scopeOf(level, x) !== scopeOf(level, row)) return;
-              var cv = cell(Q, x);
-              if (cv.muted) return;
-              if (cv.v == null) miss = true; else if (str(cv.v) === str(r.target)) cnt++;
-            });
-          }
-          if (miss) return null;
-          var ok = compare(cnt, r.op || '≥', r.n);
-          if (ok === false) why.push(r.field + '=' + r.target + ' 的条数为 ' + cnt + '，应 ' + r.op + ' ' + r.n);
+          var k = countOf(T, tb, jk, level, row, r);
+          if (k.miss) return null;
+          var ok = compare(k.cnt, r.op || '≥', r.n);
+          if (ok === false) why.push(r.field + '=' + r.target + ' 的条数为 ' + k.cnt + '，应 ' + (r.op || '≥') + ' ' + r.n);
           return ok;
         });
         var all = and3(res), cs = j.conclusions || [];
@@ -1142,22 +1119,240 @@
       var uniq = why.filter(function (w, i) { return why.indexOf(w) === i; });
       return (memo[k] = { value: value || '', why: uniq.slice(0, 4).join('；') });
     }
-    function describe(j) {
-      if (!j) return { meta: [], conds: [], concls: [] };
-      var meta = [['判定方式', j.method || '系统判定'], ['判断层级', j.level || '试验']];
-      if (j.method === '人工判定') return { meta: meta, conds: ['由检测员手工录入结论'], concls: [] };
-      meta.push(['判定路径', j.path || '条件判定']);
-      var conds;
-      if (j.path === '计数判定') conds = (j.countRules || []).map(function (r) { return r.field + ' = ' + r.target + ' 的条数 ' + r.op + ' ' + r.n; });
-      else conds = (j.conditions || []).map(function (c) {
-        if (c.source) return c.source + ' ' + c.op + ' ' + (c.values || []).join('、');
-        if (!c.branch) return cmpText(c);
-        function chain(list, fn) { return (list || []).map(function (x, i) { return (i ? (/or|或/.test(x.join) ? ' 或 ' : ' 且 ') : '') + fn(x); }).join(''); }
-        return (c.branches || []).map(function (b) {
-          return (b.kind === 'ELSE' ? '否则' : (b.kind === 'IF' ? '当 ' : '否则当 ') + chain(b.ifs, ifText)) + '：' + chain(b.thens, cmpText);
-        }).join('\n');
+    /* ── 判定明细：不合格原因提示和判定规则弹窗共用 ── */
+    function modExpr(base, m) {
+      if (!modText(m)) return base;
+      return base + (m.pct ? ' × ' + m.pct + '%' : '') + (m.sign && !blank(m.val) ? ' ' + (/[-−]/.test(m.sign) ? '−' : '+') + ' ' + m.val : '');
+    }
+    function decimals(s) { var m = /\.(\d+)$/.exec(str(s)); return m ? m[1].length : 0; }
+    function fmtLike(x, like) {
+      var n = num(x);
+      if (n == null) return str(x);
+      var d = Math.min(6, Math.max(decimals(clean(n)), decimals(like)));
+      return Number(n).toFixed(d);
+    }
+    function opText(op, target) {
+      var one = splitList(target).length <= 1;
+      return ({ '!=': '≠', '==': '=', '<=': '≤', '>=': '≥', 'in': one ? '为' : '包含', '符合': one ? '为' : '包含', '包含': one ? '为' : '包含',
+        'not in': one ? '不为' : '不包含', '不符合': one ? '不为' : '不包含', '不包含': one ? '不为' : '不包含',
+        'between': '介于', 'is null': '为空', 'is not null': '不为空' })[op] || str(op);
+    }
+    function paramInfo(ref, fallback, kind) {
+      var P = ref && ref.P;
+      if (P) return { P: P, name: P.name, symbol: P.symbol && P.name.indexOf(P.symbol) < 0 ? P.symbol : '', unit: P.unit, kind: P.kind };
+      if (ref && ref.spec) return { P: null, name: ref.spec.name, symbol: ref.spec.symbol, unit: ref.spec.unit, kind: 'spec' };
+      return { P: null, name: str(fallback), symbol: '', unit: '', kind: KIND[kind] || 'computed' };
+    }
+    function rangeText(n) {
+      if (n.lo != null && n.hi != null && n.loOp === '≥' && n.hiOp === '≤') return n.lo + ' ~ ' + n.hi;
+      return [n.lo != null ? n.loOp + ' ' + n.lo : '', n.hi != null ? n.hiOp + ' ' + n.hi : ''].filter(Boolean).join(' 且 ');
+    }
+    function explainCmp(T, tb, row, c) {
+      var L = resolve(T, tb, '', c.leftType || '计算值', c.left);
+      var side = c.side || '标称值对比', custom = side !== '标称值对比' && c.rightWhat === '自定义数值';
+      var R = custom ? null : resolve(T, tb, '', side === '标称值对比' ? 'nominal' : (c.rightParamType || 'measured'), c.right);
+      var left = paramInfo(L, c.left, c.leftType || '计算值');
+      var right = custom ? { P: null, name: '固定值', symbol: '', unit: left.unit, kind: 'const' } : paramInfo(R, c.right, side === '标称值对比' ? 'nominal' : c.rightParamType || 'measured');
+      var lc = refCell(L, row), rc = custom ? { v: c.rightVal, text: str(c.rightVal) } : refCell(R, row);
+      var n = side === '标称值对比' ? rc.nom : null;
+      var rtype = side !== '标称值对比' ? '' : right.P && right.kind === 'nominal' ? right.P.cfg.type : (c.rightKind || c.rightType || '');
+      var locked = n ? !!n.op : (rtype === '最大值' || rtype === '最小值');
+      var ranged = n ? (n.type === '范围' || n.type === '公差') : (rtype === '范围' || rtype === '公差');
+      var rmod = custom || locked || ranged ? null : (modText(c.rightPct) ? c.rightPct : null);
+      var lmod = modText(c.leftPct) ? c.leftPct : null;
+      var op = n && n.op ? n.op : c.cmp;
+      var out = { left: left, right: right, rtype: rtype, op: ranged ? '' : opText(op, rc.v), ranged: ranged, row: row,
+        level: left.P ? left.P.level : 'row', unit: left.unit || right.unit, ok: evalCmp(T, tb, row, c, null),
+        lexpr: lmod ? modExpr(left.name, lmod) : '',
+        expr: rmod ? modExpr(right.name, rmod) : '',
+        calc: rmod && rc.v != null ? modExpr(rc.text || str(rc.v), rmod) : '',
+        actual: '', need: '', gap: '' };
+      if (lc.muted || rc.muted) out.actual = '/';
+      else if (rc.na) out.na = true;
+      var texts = str(lc.text).split('|');
+      var vals = lc.v == null ? [] : lc.list.map(function (x, i) {
+        var lv = applyMod(x, lmod), raw = texts.length === lc.list.length ? texts[i] : str(x);
+        return { v: lv, t: lmod ? fmtLike(lv, raw) : raw };
       });
-      return { meta: meta, conds: conds, concls: (j.conclusions || []).map(function (c) { return c.logic + ' → ' + c.value; }) };
+      if (vals.length) out.actual = vals.map(function (x) { return x.t; }).join(' | ');
+      if (rc.v == null) return out;
+      var like = vals[0] ? vals[0].t : '';
+      if (ranged && n) {
+        out.need = rangeText(n);
+        if (n.type === '公差') out.calc = rc.text;
+        vals.forEach(function (x) {
+          if (out.gap) return;
+          if (n.lo != null && compare(x.v, n.loOp, n.lo) === false) out.gap = gapText(x.v, n.lo, like, 'lo');
+          else if (n.hi != null && compare(x.v, n.hiOp, n.hi) === false) out.gap = gapText(x.v, n.hi, like, 'hi');
+        });
+        return out;
+      }
+      var rv = applyMod(rc.v, rmod);
+      out.need = out.op + ' ' + (rmod ? fmtLike(rv, like) : (n && n.op ? (str(rc.text).slice(n.op.length) || str(rc.v)) : str(rc.text || rc.v)));
+      if (out.ok === false) {
+        var bad = vals.filter(function (x) { return compare(x.v, op, rv) === false; })[0];
+        if (bad && /^[<>≤≥]/.test(out.op)) out.gap = gapText(bad.v, rv, like, /[>≥]/.test(out.op) ? 'lo' : 'hi');
+      }
+      return out;
+    }
+    function gapText(v, lim, like, side) {
+      var a = num(v), b = num(lim);
+      if (a == null || b == null) return '';
+      var d = clean(Math.abs(a - b));
+      if (!d) return '等于限值';
+      return (side === 'lo' ? '低于下限 ' : '超出上限 ') + fmtLike(d, like);
+    }
+    function ifWords(T, tb, f) {
+      var tgt = (f.values && f.values.length) ? f.values.join('、') : str(f.target);
+      var op = { '符合': '为', '包含': '为', 'in': '为', '=': '为', '不符合': '不为', '不包含': '不为', 'not in': '不为', '!=': '不为', '≠': '不为' }[f.op] || opText(f.op);
+      var r = resolve(T, tb, '', f.type, f.v);
+      return (r && r.P ? r.P.name : str(f.v)) + ' ' + op + (tgt ? ' ' + tgt : '');
+    }
+    function joinWord(x) { return /^(or|或)$/i.test(str(x.join)) ? '或' : '且'; }
+    function ifHit(T, tb, row, level, f) {
+      if (f.type === '下拉选项' && subOf(T, f.v)) return evalSource(T, row, level, { source: f.v, op: f.op, values: f.values });
+      var v = refCell(resolve(T, tb, '', f.type, f.v), row).v;
+      return compare(v, f.op, (f.values && f.values.length) ? f.values : f.target);
+    }
+    /* 同一判定范围内多行取值相同时只留一条，否则按左侧参数的粒度各留一条 */
+    function perRow(rows, fn) {
+      var seen = {}, out = [], alike = true;
+      rows.forEach(function (r) {
+        var x = fn(r), k = scopeOf(x.level, r);
+        if (seen[k]) return;
+        seen[k] = 1;
+        if (out.length && (x.actual !== out[0].actual || x.need !== out[0].need || x.ok !== out[0].ok)) alike = false;
+        out.push(x);
+      });
+      if (alike) return out.slice(0, 1);
+      out.forEach(function (x) { x.multi = true; });
+      return out;
+    }
+    function explainCond(T, tb, rows, level, c, i) {
+      var out = { no: i + 1 };
+      if (c.source) {
+        var sb = subOf(T, c.source);
+        out.type = 'cmp';
+        out.ok = evalSource(T, rows[0], level, c);
+        var sop = c.op || '包含', sl = sb ? judgeLevel(T, sb.judge) : 'sample';
+        var srows = sb ? scopeRows(sb, level, mapRowIn(sb, rows[0])) : [rows[0]];
+        out.items = perRow(srows, function (r) {
+          var val = sb ? judge(T, sb.sub, r).value : '';
+          return { left: { name: sb ? sb.sub + ' · ' + str(c.source).slice(sb.sub.length + 1) : str(c.source), kind: 'conclusion' }, right: { name: '', kind: 'const' },
+            op: opText(sop, c.values), need: opText(sop, c.values) + ' ' + (c.values || []).join('、'), actual: val,
+            ok: val ? compare(val, sop, c.values || []) : null, row: r, level: sl, unit: '', gap: '' };
+        });
+        return out;
+      }
+      out.ok = and3(rows.map(function (r) { return evalCond(T, tb, r, level, c); }));
+      if (!c.branch) {
+        out.type = 'cmp';
+        out.items = perRow(rows, function (r) { return explainCmp(T, tb, r, c); });
+        return out;
+      }
+      out.type = 'branch';
+      var picked = rows.map(function (r) {
+        var bs = c.branches || [];
+        for (var k = 0; k < bs.length; k++) {
+          var hit = bs[k].kind === 'ELSE' ? true : join3(bs[k].ifs || [], function (f) { return ifHit(T, tb, r, level, f); });
+          if (hit === null) return -1;
+          if (hit === true) return k;
+        }
+        return -1;
+      });
+      out.branches = (c.branches || []).map(function (b, k) {
+        var mine = rows.filter(function (r, n) { return picked[n] === k; });
+        var when = b.kind === 'ELSE' ? '其他情况' : (b.ifs || []).map(function (f, n) { return (n ? ' ' + joinWord(f) + ' ' : '') + ifWords(T, tb, f); }).join('');
+        var items = [];
+        (b.thens || []).forEach(function (t, n) {
+          perRow(mine.length ? mine : [rows[0]], function (r) { return explainCmp(T, tb, r, t); }).forEach(function (x, m) {
+            x.link = n && !m ? joinWord(t) : '';
+            if (!mine.length) { x.ok = 'skip'; x.actual = ''; x.gap = ''; }
+            items.push(x);
+          });
+        });
+        var now = (b.ifs || []).map(function (f) {
+          var r = resolve(T, tb, '', f.type, f.v), cv = r ? refCell(r, (mine[0] || rows[0])) : null;
+          return cv && cv.v != null ? refName(r, f.v) + ' = ' + cv.text : '';
+        }).filter(Boolean).join('，');
+        return { when: when, now: now, other: b.kind === 'ELSE', hit: mine.length > 0, items: items };
+      });
+      out.items = [].concat.apply([], out.branches.filter(function (b) { return b.hit; }).map(function (b) {
+        return b.items.map(function (x) { x.when = b.when; return x; });
+      }));
+      return out;
+    }
+    function mapRowIn(tb, row) {
+      return tb.rows.filter(function (r) { return r.si === row.si && r.ci === row.ci; })[0] || tb.rows.filter(function (r) { return r.si === row.si; })[0] || tb.rows[0];
+    }
+    function countOf(T, tb, jk, level, row, r) {
+      var cnt = 0, miss = false;
+      if (r.field === '行结论') {
+        T.tables.forEach(function (t) {
+          if (t.judgeKey === jk) return;
+          var sl = judgeLevel(T, t.judge), seen = {};
+          t.rows.forEach(function (x) {
+            if (scopeOf(level, x) !== scopeOf(level, row) || seen[scopeOf(sl, x)]) return;
+            seen[scopeOf(sl, x)] = 1;
+            var v = judge(T, t.judgeKey, x).value;
+            if (!v) miss = true; else if (v === r.target) cnt++;
+          });
+        });
+      } else {
+        var Q = findParam(T, 'measured', r.field, tb);
+        if (!Q) return { cnt: 0, miss: true, none: true };
+        Q.table.rows.forEach(function (x) {
+          if (scopeOf(level, x) !== scopeOf(level, row)) return;
+          var cv = cell(Q, x);
+          if (cv.muted) return;
+          if (cv.v == null) miss = true; else if (str(cv.v) === str(r.target)) cnt++;
+        });
+      }
+      return { cnt: cnt, miss: miss };
+    }
+    function explain(T, jk, row) {
+      var j = (T.cfg.judges || {})[jk];
+      if (!configured(j)) return null;
+      var level = judgeLevel(T, j);
+      var tb = T.tables.filter(function (t) { return t.judgeKey === jk; })[0] || T.tables[0];
+      var rows = scopeRows(tb, level, tb.rows.filter(function (r) { return scopeOf(level, r) === scopeOf(level, row); })[0] || row);
+      var res = judge(T, jk, row);
+      var sub = (T.cfg.subItems || []).filter(function (s) { return s.name === tb.sub; })[0];
+      var out = { method: j.method || '系统判定', manual: j.method === '人工判定', level: level, levelName: (j.path === '计数判定' && j.countRules && j.countRules[0] && j.countRules[0].obj) || j.level || '试验',
+        path: j.path || '条件判定', param: j.param || '结论', paramType: j.paramType || '', options: (j.options || []).slice(),
+        value: res.value, why: res.why, rows: rows, conds: [], concls: [], fails: [],
+        req: str((sub && sub.req) || T.cfg.req).trim(),
+        basis: (T.cfg.basis || []).filter(function (b) { return b && b.std; }).map(function (b) { return { std: str(b.std), clause: str(b.clause) }; }) };
+      if (out.manual) return out;
+      var cs = j.conclusions || [];
+      if (j.path === '计数判定') {
+        out.count = true;
+        out.conds = (j.countRules || []).filter(function (r) { return r.field; }).map(function (r, i) {
+          var k = countOf(T, tb, jk, level, row, r), ok = k.miss ? null : compare(k.cnt, r.op || '≥', r.n);
+          var Q = r.field === '行结论' ? null : findParam(T, 'measured', r.field, tb);
+          return { no: i + 1, type: 'cmp', ok: ok, items: [{ left: { P: Q, name: (Q ? Q.name : r.field) + ' 为「' + r.target + '」的条数', kind: 'count' },
+            right: { name: '', kind: 'const' }, op: r.op || '≥', need: (r.op || '≥') + ' ' + r.n, actual: k.miss ? '' : String(k.cnt), unit: '条', ok: ok, row: rows[0], gap: '' }] };
+        });
+        var all = and3((j.countRules || []).map(function (r) { var k = countOf(T, tb, jk, level, row, r); return k.miss ? null : compare(k.cnt, r.op || '≥', r.n); }));
+        out.concls = cs.slice(0, 2).map(function (c, i) { return { value: c.value, logic: i ? '不满足计数规则时' : '满足计数规则时', hit: all === !i }; });
+      } else {
+        out.conds = (j.conditions || []).map(function (c, i) { return explainCond(T, tb, rows, level, c, i); });
+        var results = out.conds.map(function (c) { return c.ok; }), done = and3(results) === 'skip';
+        out.concls = cs.map(function (c) {
+          var hit = !done && logicHit(c.logic, results);
+          if (hit) done = true;
+          return { value: c.value, logic: c.logic, hit: hit };
+        });
+      }
+      /* 导致当前结论的条件：通常是不满足的那些；结论配成「满足条件即不合格」时取满足的那些 */
+      var hitC = out.concls.filter(function (c) { return c.hit; })[0];
+      out.hit = hitC || null;
+      var want = !!hitC && !out.count && /^当满足/.test(hitC.logic);
+      out.conds.forEach(function (c) {
+        if (c.ok !== want) return;
+        c.items.forEach(function (x) { if (x.ok === want) out.fails.push(Object.assign({ no: c.no }, x)); });
+      });
+      return out;
     }
     function refName(ref, fallback) {
       if (!ref) return fallback;
@@ -1313,22 +1508,27 @@
     }
     function persist() {
       if (opts.ephemeral) return;
-      var db = readStore();
-      db[storeId] = { values: sess.values, manual: sess.manual, syncedAt: sess.syncedAt, impact: sess.impact };
-      writeStore(db);
+      var db = readStore(isImpactDemo);
+      db[storeId] = { values: sess.values, manual: sess.manual, reasons: sess.reasons, syncedAt: sess.syncedAt, impact: sess.impact };
+      writeStore(db, isImpactDemo);
     }
 
     sess.cell = cell;
     sess.input = rawInput;
     sess.setInput = function (P, row, v) { sess.values[inputKey(P, row)] = str(v).trim(); reset(); };
-    sess.setManual = function (T, jk, row, v) { sess.manual[manualKey(T, jk, row)] = str(v).trim(); reset(); };
+    sess.setManual = function (T, jk, row, v, reason) {
+      var mk = manualKey(T, jk, row);
+      sess.manual[mk] = str(v).trim();
+      if (str(reason).trim()) sess.reasons[mk] = str(reason).trim(); else delete sess.reasons[mk];
+      reset();
+    };
     sess.save = persist;
     sess.syncPlan = syncPlan;
     sess.applySync = applySync;
     sess.judge = judge;
     sess.judgeLevel = judgeLevel;
     sess.configured = configured;
-    sess.describe = describe;
+    sess.explain = explain;
     sess.calcInfo = calcInfo;
     sess.depsOf = depsOf;
     sess.judgeDeps = judgeDeps;
@@ -1338,7 +1538,7 @@
     sess.setJudge = setJudge;
     sess.sameInput = sameInput;
     sess.mapRow = mapRow;
-    sess.clearInputs = function () { sess.values = {}; sess.manual = {}; sess.syncedAt = ''; reset(); };
+    sess.clearInputs = function () { sess.values = {}; sess.manual = {}; sess.reasons = {}; sess.syncedAt = ''; reset(); };
     sess.rowDone = rowDone;
     sess.scopeOf = scopeOf;
     /** 临时覆盖若干实测值执行 fn，不落盘 */

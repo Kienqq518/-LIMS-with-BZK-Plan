@@ -53,14 +53,55 @@
     if (/合格|符合|通过|正常|是/.test(v)) return 'pass';
     return 'other';
   }
-  function whyIcon(why) {
-    return '<i class="fa fa-question-circle ctv-why" tabindex="0" role="img" aria-label="不合格原因：' + esc(why) + '" title="不合格原因：' + esc(why) + '"></i>';
+  /* ── 不合格原因 ───────────────────────────────────────── */
+  var KIND_NAME = { measured: '实测值', computed: '计算值', nominal: '标称值', preset: '预设值', spec: '规格参数', conclusion: '子项结论', count: '计数' };
+  var LOGIC_TEXT = { '当满足所有条件时': '全部条件都满足', '当满足任一条件时': '满足任意一个条件', '不满足任一条件时': '有任意一个条件不满足',
+    '不满足所有条件时': '全部条件都不满足', '满足计数规则时': '计数规则满足', '不满足计数规则时': '计数规则不满足' };
+  function logicText(l, e) {
+    if (e && !e.count && e.conds.length === 1) return /^不满足/.test(l) ? '条件不满足' : '条件满足';
+    return LOGIC_TEXT[l] || l || '全部条件都满足';
   }
-  function conclHtml(r) {
+  function withUnit(s, unit) { return s ? s + (unit ? (unit === '%' ? '' : ' ') + unit : '') : ''; }
+  function needText(x) { return x.need ? (x.ranged ? '在 ' + withUnit(x.need, x.unit) + ' 内' : withUnit(x.need, x.unit)) : ''; }
+  function whereOf(x) {
+    if (!x.multi) return '';
+    return x.level === 'core' && x.row.phase ? x.row.phase + '相' : x.level === 'seg' ? (x.row.phase ? x.row.phase + '相 ' : '') + '样段' + (x.row.gi + 1) : x.row.specimen;
+  }
+  function limitFrom(x) {
+    if (x.expr) return x.expr + (x.calc ? '（' + x.calc + '）' : '');
+    return x.right && x.right.kind !== 'const' ? x.right.name + (x.calc ? '（' + x.calc + '）' : '') : '';
+  }
+  function whyTipHtml(e) {
+    var h = '<div class="ctv-tip-t"><span><i class="fa fa-exclamation-circle"></i> ' + esc(e.value || '不合格') + '原因</span><em>' + esc(e.method) + '</em></div>';
+    if (e.manual) return h + '<div class="ctv-why-m">' + esc(e.why || '未填写不合格原因') + '</div>';
+    if (!e.fails.length) return h + '<div class="ctv-why-m">' + esc(e.why || (e.hit ? '命中结论规则：' + logicText(e.hit.logic, e) : '未找到具体原因')) + '</div>';
+    var max = 4;
+    h += '<ul class="ctv-why-l">' + e.fails.slice(0, max).map(function (x) {
+      var where = whereOf(x), from = limitFrom(x);
+      function line(k, val) { return val ? '<span class="ctv-tip-k">' + k + '</span><span>' + val + '</span>' : ''; }
+      return '<li><div class="ctv-why-h"><span class="ctv-why-no">条件 ' + x.no + '</span><b>' + esc((where ? where + ' · ' : '') + (x.lexpr || x.left.name)) + '</b>' +
+        '<i>' + (x.ok ? '已满足' : '不满足') + '</i></div><div class="ctv-tip-g">' +
+        line(KIND_NAME[x.left.kind] || '当前值', '<strong>' + esc(withUnit(x.actual, x.unit)) + '</strong>' + (x.gap ? '<span class="ctv-why-gap">' + esc(withUnit(x.gap, x.unit)) + '</span>' : '')) +
+        line('要求', esc(needText(x))) + line('限值来源', esc(from)) + line('适用情形', esc(x.when || '')) + '</div></li>';
+    }).join('') + '</ul>';
+    if (e.fails.length > max) h += '<div class="ctv-why-f">另有 ' + (e.fails.length - max) + ' 项，点「判定规则」查看全部</div>';
+    if (e.hit) h += '<div class="ctv-why-f">' + esc(logicText(e.hit.logic, e)) + '，判定为' + esc(e.value) + '</div>';
+    return h;
+  }
+  /** draft：编辑弹窗里的预览，原因按草稿值预先算好 */
+  function whyIcon(v, T, jk, row, r, draft) {
+    var e = draft ? v.sess.explain(T, jk, row) : null;
+    var label = '不合格原因：' + (r.why || '悬停查看');
+    var j = T.cfg.judges[jk], canEdit = v.edit && !draft && j && j.method === '人工判定';
+    return '<i class="fa fa-question-circle ctv-why" tabindex="0" role="' + (canEdit ? 'button' : 'img') + '" aria-label="' + esc(label) + '" data-ctv-why="' + esc(jk) + '"' + attrs(v, T, row) +
+      (e ? ' data-html="' + esc(whyTipHtml(e)) + '"' : '') + (canEdit ? ' data-ctv-act="why"' : '') + '></i>';
+  }
+  function conclHtml(v, T, jk, row, draft) {
+    var r = v.sess.judge(T, jk, row);
     if (r.none) return '<span class="ctv-muted">—</span>';
     var t = tone(r.value);
     return '<span class="ctv-concl is-' + t + '">' + esc(r.value || '待判定') + '</span>' +
-      (t === 'fail' && r.why ? ' ' + whyIcon(r.why) : '');
+      (t === 'fail' ? ' ' + whyIcon(v, T, jk, row, r, draft) : '');
   }
   function phaseChip(ph, ring) {
     return global.ReturnUI ? ReturnUI.phaseChip(ph, ring) : esc(ph);
@@ -335,7 +376,24 @@
       imp().STATES.map(function (x) { return '<option' + (x === prior ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label>' +
       '<label>下游判定方式 <select class="ctv-in ctv-sel" data-ctv-imp="manual"' + a + '><option value="">系统判定</option><option value="1"' + (s.manual ? ' selected' : '') + '>人工判定</option></select></label>' +
       '<button type="button" class="ctv-link" data-ctv-act="demoreset"' + a + '><i class="fa fa-undo"></i> 重置演示</button>' +
-      '<a class="ctv-link ctv-demo-go" href="test-audit-edit.html?type=' + page + '&code=' + encodeURIComponent(v.sess.code) + (R.edits.length ? '&impact=live' : '') + '">查看重审页 <i class="fa fa-angle-right"></i></a></div></div>';
+      '<span class="ctv-imp-note">刷新或重新进入本页会恢复初始数据</span>' +
+      '<a class="ctv-link ctv-demo-go" data-ctv-flow href="test-audit-edit.html?type=' + page + '&code=' + encodeURIComponent(v.sess.code) + '&impact=' + (imp().touched(v.sess) ? 'live' : 'large') + '">查看重审页 <i class="fa fa-angle-right"></i></a></div></div>';
+  }
+  /* 演示单每次重新进入或刷新检测页都从初始数据开始，只在检测页和审核页之间来回切换时保留 */
+  var FLOW_KEY = 'lims-cable-demo-flow';
+  function flow(val) {
+    try {
+      if (val === undefined) return global.sessionStorage.getItem(FLOW_KEY) || '';
+      if (val) global.sessionStorage.setItem(FLOW_KEY, val); else global.sessionStorage.removeItem(FLOW_KEY);
+    } catch (e) { /* 原型忽略 */ }
+    return '';
+  }
+  function keepDemo(page) {
+    var nav = global.performance && performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+    var type = nav ? nav.type : 'navigate', f = flow();
+    var keep = type === 'back_forward' ? !!f : type === 'reload' ? page === 'audit' && !!f : f === 'go';
+    flow(keep ? 'on' : '');
+    return keep;
   }
   function gotoCell(v, ref) {
     var p = String(ref).split('~'), T = v.sess.tests[Number(p[0])], row = T && T.rows[Number(p[1])];
@@ -589,7 +647,7 @@
 
   function ruleLink(v, T, jk, j) {
     if (!v.sess.configured(j)) return '';
-    return '<button type="button" class="ctv-link" data-ctv-act="rule"' + attrs(v, T) + ' data-j="' + esc(jk) + '"><i class="fa fa-eye"></i> 判定规则</button>';
+    return '<button type="button" class="ctv-link" data-ctv-act="rule" data-annotate="cable-rule"' + attrs(v, T) + ' data-j="' + esc(jk) + '"><i class="fa fa-eye"></i> 判定规则</button>';
   }
   function diffOf(v, d, id, level, row) { return d ? d.byKey[id + '|' + v.sess.scopeOf(level, row)] || null : null; }
   function diffAttrs(f) {
@@ -647,14 +705,16 @@
 
   function judgeInner(v, T, jk, j, row, f) {
     var r = v.sess.judge(T, jk, row);
-    if (f) return '<span class="ctv-jdiff is-' + tone(r.value) + '">' + ReturnUI.diffCellHtml(f) + (tone(r.value) === 'fail' && r.why ? whyIcon(r.why) : '') + '</span>';
+    var why = tone(r.value) === 'fail' ? whyIcon(v, T, jk, row, r) : '';
+    if (f) return '<span class="ctv-jdiff is-' + tone(r.value) + '">' + ReturnUI.diffCellHtml(f) + why + '</span>';
     if (v.edit && j && j.method === '人工判定') {
       var a = ' data-ctv-judge="' + esc(jk) + '"' + attrs(v, T, row) + ' aria-label="' + esc(j.param || '结论') + '"';
-      if (j.paramType === '文本') return '<input type="text" class="ctv-in" style="--w:120px" value="' + esc(r.value) + '" placeholder="请输入"' + a + ' />';
-      return '<select class="ctv-in ctv-sel is-' + tone(r.value) + '"' + a + '>' + (r.value ? '' : '<option value="">待判定</option>') +
-        (j.options || []).map(function (o) { return '<option' + (o === r.value ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>';
+      var ctl = j.paramType === '文本' ? '<input type="text" class="ctv-in" style="--w:120px" value="' + esc(r.value) + '" placeholder="请输入"' + a + ' />'
+        : '<select class="ctv-in ctv-sel is-' + tone(r.value) + '"' + a + '>' + (r.value ? '' : '<option value="">待判定</option>') +
+          (j.options || []).map(function (o) { return '<option' + (o === r.value ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>';
+      return why ? '<span class="ctv-jman">' + ctl + why + '</span>' : ctl;
     }
-    return conclHtml(r);
+    return conclHtml(v, T, jk, row);
   }
 
   function tableHtml(v, T, tb, recs, d) {
@@ -762,8 +822,51 @@
       (n ? '<button type="button" class="op-btn" title="' + tip + '" aria-label="' + tip + '" data-ctv-act="copy"' + a + '><i class="fa fa-files-o"></i></button>' : '');
   }
 
+  /* ── 试验项导航吸顶，并标出当前所在的试验项 ───────────── */
+  var navHeld = '', navRaf = 0;
+  function navLayout(root, nav) {
+    var tabs = doc.getElementById('pageTabs');
+    var top = tabs && global.getComputedStyle(tabs).position === 'sticky' ? tabs.offsetHeight : 0;
+    root.style.setProperty('--nav-top', top + 'px');
+    return (parseFloat(global.getComputedStyle(nav).top) || top) + nav.offsetHeight;
+  }
+  function markNav(nav, id) {
+    Array.prototype.forEach.call(nav.querySelectorAll('.ctv-nav-i'), function (b) {
+      var on = b.getAttribute('data-ctv') + '-g' + b.getAttribute('data-t') === id;
+      b.classList.toggle('is-cur', on);
+      if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+    });
+  }
+  function syncNav() {
+    navRaf = 0;
+    Array.prototype.forEach.call(doc.querySelectorAll('.ctv-root'), function (root) {
+      var nav = root.querySelector('.ctv-nav');
+      if (!nav || !nav.offsetHeight) return;
+      var off = navLayout(root, nav);
+      var r = nav.getBoundingClientRect(), k = r.height / nav.offsetHeight || 1;
+      var sc = doc.getElementById('pa-scroll') || doc.scrollingElement || doc.documentElement;
+      var y0 = sc.id === 'pa-scroll' ? sc.getBoundingClientRect().top : 0;
+      var stuck = sc.scrollTop > 0 && (r.bottom - y0) / k <= off + 1;
+      nav.classList.toggle('is-stuck', stuck);
+      var cur = '';
+      if (navHeld && doc.getElementById(navHeld) && root.contains(doc.getElementById(navHeld))) { markNav(nav, navHeld); return; }
+      if (stuck) {
+        var groups = root.querySelectorAll('.ctv-group');
+        Array.prototype.forEach.call(groups, function (g) { if (g.getBoundingClientRect().top <= r.bottom + 24 * k) cur = g.id; });
+        /* 滚到底时最后几项顶不到导航下方，取最后一项 */
+        if (sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 2 && groups.length) cur = groups[groups.length - 1].id;
+      }
+      markNav(nav, cur);
+    });
+  }
+  function navSoon() {
+    if (navRaf || !global.requestAnimationFrame) return;
+    navRaf = global.requestAnimationFrame(syncNav);
+  }
+
   /* 右侧结论、状态、操作三列冻结，按实际列宽定位 */
   function pin(scope) {
+    navSoon();
     Array.prototype.forEach.call((scope || doc).querySelectorAll('.ctv-root table.ctv-table'), function (t) {
       var os = t.querySelectorAll('th.ctv-op'), s = t.querySelector('th.ctv-pin-s');
       if (!os.length || !s || !os[0].offsetWidth) return;
@@ -869,17 +972,180 @@
       if (e.target === el || e.target.closest('[data-ctv-close]')) { closeModal(); return; }
       if (e.target.closest('[data-ctv-ok]') && onOk && onOk(el) !== false) closeModal();
     });
-    var first = el.querySelector('.ctv-dlg-b input, .ctv-dlg-b select') || el.querySelector('.ctv-dlg-f button');
+    var first = el.querySelector('.ctv-dlg-b input, .ctv-dlg-b select, .ctv-dlg-b textarea') || el.querySelector('.ctv-dlg-f button');
     if (first) first.focus();
     return el;
   }
+  /* ── 判定规则弹窗 ─────────────────────────────────────── */
+  function okTone(ok) { return ok === true ? 'pass' : ok === false ? 'fail' : ok === 'skip' ? 'skip' : 'wait'; }
+  function okTag(ok) {
+    var m = { pass: ['check-circle', '满足'], fail: ['times-circle', '不满足'], skip: ['minus-circle', '不适用'], wait: ['clock-o', '待判定'] }[okTone(ok)];
+    return '<span class="ctv-ok is-' + okTone(ok) + '"><i class="fa fa-' + m[0] + '"></i> ' + m[1] + '</span>';
+  }
+  function conclPill(val) { return '<span class="ctv-pill is-' + tone(val) + '">' + esc(val || '待判定') + '</span>'; }
+  function fxOf(v, P) {
+    if (!P || (P.kind !== 'computed' && P.kind !== 'nominal')) return '';
+    return v.sess.calcInfo(P) ? calcIcon(v, P.test, P) : '';
+  }
+  function levelText(e) {
+    if (e.level === 'core') return '每个相别各出一个结论';
+    return e.levelName === '线芯' ? '整缆检测，每个样品出一个结论' : '每个样品出一个结论';
+  }
+  function paramCell(v, x) {
+    var L = x.left;
+    return '<div class="ctv-rl-p"><b>' + esc(x.lexpr || L.name) + '</b>' + (L.symbol ? '<span class="ctv-rl-sym">' + esc(L.symbol) + '</span>' : '') + fxOf(v, L.P) +
+      (KIND_NAME[L.kind] ? '<span class="ctv-kind is-' + L.kind + '">' + KIND_NAME[L.kind] + '</span>' : '') + '</div>';
+  }
+  function needCell(v, x) {
+    var R = x.right || {}, src = x.expr || (R.kind !== 'const' ? R.name : '');
+    var top = x.need ? '<b>' + esc(withUnit(x.need, x.unit)) + '</b>'
+      : x.na ? '<span class="ctv-muted">当前条件下无对应限值</span>'
+      : '<span class="ctv-muted">' + esc(x.ranged ? '在范围内' : x.op || '—') + '</span>';
+    return '<div class="ctv-rl-need">' + top + '</div>' + (src ? '<div class="ctv-rl-src">' + esc(src) + fxOf(v, R.P) +
+      (x.calc ? '<span class="ctv-rl-calc">' + esc(x.calc + (x.expr && x.need ? ' = ' + x.need.slice(x.op.length).trim() : '')) + '</span>' : '') + '</div>' : '');
+  }
+  function actualCell(x) {
+    if (x.actual === '' || x.actual == null) return '<span class="ctv-muted">—</span>';
+    return '<b class="ctv-rl-act is-' + okTone(x.ok) + '">' + esc(withUnit(x.actual, x.unit)) + '</b>' +
+      (x.gap ? '<div class="ctv-rl-gap">' + esc(withUnit(x.gap, x.unit)) + '</div>' : '');
+  }
+  function itemRows(v, items, lead) {
+    var out = '', i = 0;
+    while (i < items.length) {
+      var x = items[i], grp = [x];
+      while (x.multi && items[i + grp.length] && items[i + grp.length].multi && items[i + grp.length].left.name === x.left.name) grp.push(items[i + grp.length]);
+      var same = grp.every(function (g) { return g.need === x.need && g.calc === x.calc; });
+      grp.forEach(function (g, k) {
+        var span = ' rowspan="' + grp.length + '"';
+        out += '<tr class="is-' + okTone(g.ok) + '">' + (i === 0 && k === 0 ? lead : '') +
+          (k === 0 ? '<td class="ctv-rl-c1"' + span + '>' + (x.link ? '<span class="ctv-rl-join">' + x.link + '</span>' : '') + paramCell(v, x) + '</td>' : '') +
+          (k === 0 && same ? '<td' + span + '>' + needCell(v, x) + '</td>' : same ? '' : '<td>' + needCell(v, g) + '</td>') +
+          '<td>' + (g.multi ? '<span class="ctv-rl-where">' + esc(whereOf(g)) + '</span>' : '') + actualCell(g) + '</td><td class="ctv-rl-ok">' + okTag(g.ok) + '</td></tr>';
+      });
+      i += grp.length;
+    }
+    return out;
+  }
+  function whenText(b) { return b.other ? '其他情况' : '当 ' + b.when + ' 时'; }
+  function otherBranch(b) {
+    return '<li><span class="ctv-rl-when">' + esc(whenText(b)) + '</span><span>' + b.items.map(function (x, i) {
+      var src = x.expr || (x.right.kind !== 'const' ? x.right.name : x.need.slice(x.op.length).trim());
+      return (i ? ' ' + (x.link || '且') + ' ' : '') + esc(x.lexpr || x.left.name) + ' ' + (x.ranged ? '在 ' + esc(src) + ' 范围内' : esc(x.op) + ' ' + esc(src));
+    }).join('') + '</span></li>';
+  }
+  function condBody(v, c) {
+    var no = function (n) { return '<td class="ctv-rl-no" rowspan="' + n + '"><span class="is-' + okTone(c.ok) + '">' + c.no + '</span></td>'; };
+    if (c.type !== 'branch') return '<tbody data-cond="' + c.no + '">' + itemRows(v, c.items, no(c.items.length)) + '</tbody>';
+    var hit = c.branches.filter(function (b) { return b.hit; }), rest = c.branches.filter(function (b) { return !b.hit; });
+    var n = c.items.length + Math.max(1, hit.length) + (hit.length && rest.length ? 1 : 0);
+    var h = '<tbody data-cond="' + c.no + '" class="is-branch">';
+    if (!hit.length) {
+      return h + '<tr>' + no(1) + '<td colspan="3"><div class="ctv-rl-case">' + (c.ok === 'skip' ? '当前数据不在以下任何适用情形内，本条件不参与判定' : '适用情形所需的数据尚未录入') +
+        (rest[0] && rest[0].now ? '<em>当前 ' + esc(rest[0].now) + '</em>' : '') + '</div><ul class="ctv-rl-other">' + rest.map(otherBranch).join('') + '</ul></td>' +
+        '<td class="ctv-rl-ok">' + okTag(c.ok) + '</td></tr></tbody>';
+    }
+    hit.forEach(function (b, i) {
+      h += '<tr class="ctv-rl-caserow">' + (i ? '' : no(n)) + '<td colspan="4"><div class="ctv-rl-case"><i class="fa fa-code-fork"></i> 适用情形：<b>' + esc(whenText(b)) + '</b>' +
+        (b.now ? '<em>当前 ' + esc(b.now) + '</em>' : '') + '</div></td></tr>' + itemRows(v, b.items, '');
+    });
+    if (rest.length) h += '<tr><td colspan="4"><details class="ctv-rl-more"><summary>其他 ' + rest.length + ' 种情形（当前不适用）</summary><ul class="ctv-rl-other">' + rest.map(otherBranch).join('') + '</ul></details></td></tr>';
+    return h + '</tbody>';
+  }
+  function basisHtml(b) {
+    var m = /^([A-Za-z][A-Za-z\/]*\s*[\d.]+(?:\s*[-—–]\s*\d{4})?)\s*(.*)$/.exec(b.std.trim());
+    return '<li><b>' + esc(m ? m[1] : b.std) + '</b><span>' + esc(m ? m[2] : '') + '</span>' +
+      (b.clause ? '<em>条款 ' + esc(b.clause.replace(/\s*[,，]\s*/g, '、')) + '</em>' : '') + '</li>';
+  }
+  function ruleSummary(e) {
+    if (e.manual) return '由检测员人工给出结论';
+    var live = e.conds.filter(function (c) { return c.ok !== 'skip'; });
+    var n = function (ok) { return live.filter(function (c) { return c.ok === ok; }).length; };
+    if (!live.length) return '当前数据没有适用的判定条件';
+    if (live.length === 1) return live[0].ok === true ? '判定条件满足' : live[0].ok === false ? '判定条件不满足' : '判定条件待判定';
+    var bits = ['共 ' + live.length + ' 个条件'];
+    if (n(true)) bits.push(n(true) === live.length ? '全部满足' : n(true) + ' 个满足');
+    if (n(false)) bits.push(n(false) + ' 个不满足');
+    if (n(null)) bits.push(n(null) + ' 个待判定');
+    return bits.join('，');
+  }
+  function ruleBody(v, T, jk, scopes, cur) {
+    var sess = v.sess, row = scopes[cur], e = sess.explain(T, jk, row);
+    var facts = [['判定方式', e.method, e.manual ? '检测员给出结论' : '系统按规则自动判定'], ['判定层级', e.levelName, levelText(e)]];
+    if (!e.manual) facts.push(['判定路径', e.path, e.count ? '统计条数后与阈值比较' : '逐条比对参数与限值']);
+    else facts.push(['结论形式', e.paramType || '下拉选项', e.paramType === '文本' ? '自由填写' : '从可选项中选择']);
+    var h = '<div class="ctv-rl-top is-' + tone(e.value) + '"><div class="ctv-rl-res"><span>' + esc(scopeName(sess, e.level, row)) + ' 当前' + esc(e.param) + '</span>' +
+      '<strong>' + esc(e.value || '待判定') + '</strong><small>' + esc(ruleSummary(e)) + '</small></div><dl class="ctv-rl-facts">' +
+      facts.map(function (f) { return '<div><dt>' + f[0] + '</dt><dd>' + esc(f[1]) + (f[2] ? '<small>' + esc(f[2]) + '</small>' : '') + '</dd></div>'; }).join('') + '</dl></div>';
+    if (scopes.length > 1) {
+      h += '<div class="ctv-rl-scopes" role="tablist" aria-label="切换判定对象">' + scopes.map(function (r, i) {
+        var val = sess.judge(T, jk, r).value;
+        return '<button type="button" role="tab" aria-selected="' + (i === cur) + '" data-scope="' + i + '" class="' + (i === cur ? 'is-on' : '') + '"><i class="is-' + tone(val) + '"></i>' +
+          esc(scopeName(sess, e.level, r)) + '<span>' + esc(val || '待判定') + '</span></button>';
+      }).join('') + '</div>';
+    }
+    if (e.manual) {
+      h += '<h5>判定说明</h5><div class="ctv-rl-manual"><p>本项由检测员根据试验情况人工给出' + esc(e.param) + '，系统不做自动比对。判为不合格时须填写不合格原因。</p>' +
+        (e.paramType !== '文本' && e.options.length ? '<div><span>可选结论</span>' + e.options.map(conclPill).join('') + '</div>' : '') +
+        (tone(e.value) === 'fail' ? '<div><span>不合格原因</span><b>' + esc(e.why || '未填写') + '</b></div>' : '') + '</div>';
+    } else {
+      h += '<h5>判定条件' + (e.conds.some(function (c) { return c.ok === 'skip'; }) ? '<small>不适用的条件不计入</small>' : '') + '</h5>' +
+        '<div class="ctv-rl-wrap"><table class="ctv-rl"><colgroup><col style="width:44px"><col style="width:30%"><col><col style="width:21%"><col style="width:92px"></colgroup>' +
+        '<thead><tr><th>#</th><th>判定参数</th><th>要求</th><th>当前值</th><th>结果</th></tr></thead>' +
+        e.conds.map(function (c) { return condBody(v, c); }).join('') + '</table></div>';
+      h += '<h5>结论规则' + (e.concls.length > 2 ? '<small>按顺序匹配，取第一条命中的结论</small>' : '') + '</h5><ol class="ctv-rl-concls">' + e.concls.map(function (c) {
+        return '<li class="' + (c.hit ? 'is-hit is-' + tone(c.value) : '') + '"><span>' + esc(logicText(c.logic, e)) + '</span><i class="fa fa-long-arrow-right"></i>' + conclPill(c.value) +
+          (c.hit ? '<em><i class="fa fa-check"></i> 当前命中</em>' : '') + '</li>';
+      }).join('') + '</ol>';
+    }
+    if (e.req || e.basis.length) {
+      h += '<h5>标准要求与依据</h5><div class="ctv-rl-std">' + (e.req ? '<p>' + esc(e.req) + '</p>' : '') +
+        (e.basis.length ? '<ul>' + e.basis.map(basisHtml).join('') + '</ul>' : '') + '</div>';
+    }
+    return h;
+  }
   function openRule(v, T, jk) {
-    var d = v.sess.describe(T.cfg.judges[jk]);
-    var body = '<div class="ctv-rule-meta">' + d.meta.map(function (m) { return '<span>' + esc(m[0]) + '：<b>' + esc(m[1]) + '</b></span>'; }).join('') + '</div>' +
-      '<h5>判定条件</h5><ol class="ctv-rule">' + d.conds.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ol>' +
-      (d.concls.length ? '<h5>结论</h5><ul class="ctv-rule">' + d.concls.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ul>' : '');
+    var sess = v.sess, j = T.cfg.judges[jk];
+    if (!sess.configured(j)) return;
+    var tb = T.tables.filter(function (t) { return t.judgeKey === jk; })[0] || T.tables[0];
+    var lv = sess.judgeLevel(T, j), seen = {}, scopes = tb.rows.filter(function (r) {
+      var k = sess.scopeOf(lv, r);
+      if (seen[k]) return false;
+      return (seen[k] = true);
+    });
+    /* 默认展示第一个不合格的对象 */
+    var cur = 0;
+    scopes.some(function (r, i) { if (tone(sess.judge(T, jk, r).value) === 'fail') { cur = i; return true; } return false; });
     var name = jk === '__self__' ? T.name : T.name + ' / ' + jk;
-    openModal('判定规则 · ' + name, body, '<button type="button" class="ctv-btn is-main" data-ctv-close>关闭</button>');
+    var el = openModal('判定规则 · ' + name, ruleBody(v, T, jk, scopes, cur),
+      '<a class="ctv-link ctv-rl-cfg" href="' + esc(configHref(sess)) + '" target="_blank" rel="noopener"><i class="fa fa-cog"></i> 前往样品数据查看配置</a>' +
+      '<button type="button" class="ctv-btn is-main" data-ctv-close>关闭</button>');
+    el.querySelector('.ctv-dlg').classList.add('is-rule');
+    el.addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-scope]');
+      if (!b) return;
+      hideTip();
+      cur = Number(b.getAttribute('data-scope'));
+      el.querySelector('.ctv-dlg-b').innerHTML = ruleBody(v, T, jk, scopes, cur);
+      el.querySelector('[data-scope="' + cur + '"]').focus();
+    });
+  }
+  /** 人工判定为不合格时必须填写原因 */
+  function openReason(v, T, jk, row, value) {
+    var sess = v.sess, j = T.cfg.judges[jk], r = sess.judge(T, jk, row);
+    var body = '<div class="ctv-rule-meta"><span>试验项：<b>' + esc(T.name + (jk === '__self__' ? '' : ' / ' + jk)) + '</b></span>' +
+      '<span>判定对象：<b>' + esc(scopeName(sess, sess.judgeLevel(T, j), row)) + '</b></span><span>' + esc(j.param || '结论') + '：' + conclPill(value) + '</span></div>' +
+      '<label class="ctv-f ctv-reason"><span><i class="ctv-star">*</i>不合格原因</span><textarea class="ctv-in" maxlength="200" rows="4" placeholder="请填写判定为' + esc(value) + '的原因，审核时可悬停查看">' +
+      esc(r.value === value ? r.why : '') + '</textarea><small class="ctv-f-err"></small></label>';
+    var el = openModal('填写不合格原因', body,
+      '<button type="button" class="ctv-btn" data-ctv-close>取消</button><button type="button" class="ctv-btn is-main" data-ctv-ok>确定</button>',
+      function (m) {
+        var ta = m.querySelector('textarea'), why = ta.value.trim();
+        if (!why) { m.querySelector('.ctv-f-err').textContent = '请填写不合格原因'; ta.focus(); return false; }
+        sess.setManual(T, jk, row, value, why);
+        commit(v);
+      });
+    el.querySelector('.ctv-dlg').classList.add('is-narrow');
+    el.querySelector('textarea').addEventListener('input', function () { el.querySelector('.ctv-f-err').textContent = ''; });
   }
   /* fill：快捷演示预填的值，影响预览从初始值算起 */
   function openEdit(v, T, row, fill) {
@@ -902,7 +1168,7 @@
         if (tipIcon && el.contains(tipIcon)) hideTip();
         el.querySelector('.ctv-prev').innerHTML = C.map(function (P) {
           return '<div><span>' + esc(plainLabel(P)) + calcIcon(v, T, P) + '</span><b>' + valueHtml(sess.cell(P, row)) + '</b></div>';
-        }).join('') + '<div><span>' + esc(judgeCol(tb)) + '</span><b>' + conclHtml(sess.judge(T, tb.judgeKey, row)) + '</b></div>';
+        }).join('') + '<div><span>' + esc(judgeCol(tb)) + '</span><b>' + conclHtml(v, T, tb.judgeKey, row, true) + '</b></div>';
       });
       if (side) el.querySelector('[data-imp-slot]').innerHTML = previewHtml(v, T, list, !!fill);
     }
@@ -1047,23 +1313,34 @@
   function showTip(icon) {
     var c = ctxOf(icon);
     if (!c) return;
-    var src = icon.hasAttribute('data-ctv-src') ? srcOf(icon) : null;
-    var P = src ? null : c.T.params[Number(icon.getAttribute('data-ctv-tip'))];
-    if (!P && !src) return;
+    var html = '';
+    if (icon.hasAttribute('data-ctv-why')) {
+      html = icon.getAttribute('data-html');
+      if (!html) {
+        var e = c.v.sess.explain(c.T, icon.getAttribute('data-ctv-why'), c.row);
+        if (e) html = whyTipHtml(e) + (icon.hasAttribute('data-ctv-act') ? '<div class="ctv-why-f">点击修改原因</div>' : '');
+      }
+    } else if (icon.hasAttribute('data-ctv-src')) {
+      var src = srcOf(icon);
+      if (src) html = srcTipHtml(src);
+    } else {
+      var P = c.T.params[Number(icon.getAttribute('data-ctv-tip'))], info = P && c.v.sess.calcInfo(P);
+      if (info) html = calcTipHtml(P, info);
+    }
+    if (!html) return;
     if (!tipEl) {
       tipEl = doc.createElement('div');
       tipEl.className = 'ctv-tip';
       tipEl.setAttribute('role', 'tooltip');
       (doc.getElementById('pa-canvas') || doc.body).appendChild(tipEl);
     }
-    var info = src ? null : c.v.sess.calcInfo(P);
-    if (!info && !src) return;
-    tipEl.innerHTML = src ? srcTipHtml(src) : calcTipHtml(P, info);
+    tipEl.classList.toggle('is-why', icon.hasAttribute('data-ctv-why'));
+    tipEl.innerHTML = html;
     tipEl.hidden = false;
     tipIcon = icon;
     placeTip();
   }
-  function tipOf(e) { return e.target && e.target.closest ? e.target.closest('[data-ctv-tip],[data-ctv-src]') : null; }
+  function tipOf(e) { return e.target && e.target.closest ? e.target.closest('[data-ctv-tip],[data-ctv-src],[data-ctv-why]') : null; }
 
   /* ── 事件 ─────────────────────────────────────────────── */
   function ctxOf(el) {
@@ -1074,8 +1351,20 @@
   }
   function jump(v, T, smooth) {
     var el = doc.getElementById(v.id + '-g' + T.index);
-    if (el && el.querySelector('[data-imp-strip].is-box')) el = el.querySelector('[data-imp-strip].is-box').parentNode;
-    if (el) el.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
+    if (!el) return;
+    var nav = el.parentNode.querySelector('.ctv-nav'), off = 40;
+    if (nav) {
+      off = navLayout(el.parentNode, nav);
+      markNav(nav, el.id);
+      /* 点选的试验项保持高亮，直到用户自己滚动 */
+      navHeld = el.id;
+    }
+    if (el.querySelector('[data-imp-strip].is-box')) el = el.querySelector('[data-imp-strip].is-box').parentNode;
+    /* 停在吸顶导航下方；批注画布有缩放，按比例换算 */
+    var sc = doc.getElementById('pa-scroll'), box = sc ? sc.getBoundingClientRect() : { top: 0 };
+    var k = sc && sc.offsetWidth ? box.width / sc.offsetWidth : 1;
+    var y = (sc ? sc.scrollTop : global.pageYOffset) + (el.getBoundingClientRect().top - box.top) / k - off - 8;
+    (sc || global).scrollTo({ top: Math.max(0, y), behavior: smooth ? 'smooth' : 'auto' });
   }
   var bound = false;
   function bind() {
@@ -1086,6 +1375,7 @@
     global.addEventListener('resize', pinSoon);
     doc.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.pa-toggle, .pa-stage-btn, [data-ratio]')) setTimeout(pin, 300); });
     doc.addEventListener('click', function (e) {
+      if (e.target.closest && e.target.closest('[data-ctv-flow]')) flow('go');
       var b = e.target.closest && e.target.closest('[data-ctv-act]');
       if (!b) return;
       var c = ctxOf(b), act = b.getAttribute('data-ctv-act');
@@ -1093,6 +1383,7 @@
       if (act === 'sync') openSync(c.v);
       else if (act === 'jump') jump(c.v, c.T, true);
       else if (act === 'rule') openRule(c.v, c.T, b.getAttribute('data-j'));
+      else if (act === 'why') { var jk = b.getAttribute('data-ctv-why'); openReason(c.v, c.T, jk, c.row, c.v.sess.judge(c.T, jk, c.row).value); }
       else if (act === 'edit') openEdit(c.v, c.T, c.row);
       else if (act === 'copy') openCopy(c.v, c.T, c.row);
       else if (act === 'goto') gotoCell(c.v, b.getAttribute('data-to'));
@@ -1119,20 +1410,34 @@
       doc.addEventListener(ev, function (e) { var i = tipOf(e); if (i && !(e.relatedTarget && i.contains(e.relatedTarget))) hideTip(); });
     });
     doc.addEventListener('scroll', followTip, true);
+    doc.addEventListener('scroll', navSoon, true);
+    ['wheel', 'touchmove', 'keydown', 'mousedown'].forEach(function (ev) {
+      doc.addEventListener(ev, function (e) {
+        if (e.target.closest && e.target.closest('.ctv-nav')) return;
+        navHeld = '';
+      }, { capture: true, passive: true });
+    });
     doc.addEventListener('change', function (e) {
       var el = e.target;
       if (!el.hasAttribute) return;
       if (el.hasAttribute('data-ctv-imp')) {
         var m = ctxOf(el), key = el.getAttribute('data-ctv-imp'), patch = {};
         patch[key] = key === 'manual' ? !!el.value : el.value;
-        if (key === 'manual') m.v.sess.manual = {};
+        if (key === 'manual') { m.v.sess.manual = {}; m.v.sess.reasons = {}; }
         imp().configure(m.v.sess, patch);
         commit(m.v);
         return;
       }
       if (el.hasAttribute('data-ctv-judge')) {
-        var k = ctxOf(el);
-        k.v.sess.setManual(k.T, el.getAttribute('data-ctv-judge'), k.row, el.value);
+        var k = ctxOf(el), jk = el.getAttribute('data-ctv-judge'), val = el.value.trim();
+        var prev = k.v.sess.judge(k.T, jk, k.row);
+        if (tone(val) === 'fail') {
+          /* 原因确认前先退回原结论，取消即保持不变 */
+          el.value = prev.value;
+          openReason(k.v, k.T, jk, k.row, val);
+          return;
+        }
+        k.v.sess.setManual(k.T, jk, k.row, val);
         commit(k.v);
       }
     });
@@ -1140,7 +1445,7 @@
       if (e.key === 'Escape') hideTip();
       if (e.key === 'Escape' && modal) { closeModal(); return; }
       if (e.key === 'Enter' && e.target.matches && e.target.matches('input[data-ctv-judge]')) e.target.blur();
-      if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-ctv-src]')) { e.preventDefault(); e.target.click(); }
+      if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-ctv-src], [data-ctv-act="why"]')) { e.preventDefault(); e.target.click(); }
     });
   }
 
@@ -1149,6 +1454,10 @@
     if (!engine()) return [];
     return engine().cableSamples(code).map(function (o, i) {
       var sess = engine().createSession(o);
+      if (imp() && imp().isDemo(sess)) {
+        imp().attach(sess);
+        if (!keepDemo('detect')) { imp().resetDemo(sess); sess.save(); }
+      } else if (imp()) imp().attach(sess);
       var s = { id: 'cable' + i, name: sess.name, model: sess.modelCode, category: '电网物资', templateKey: 'cable', qty: sess.qty, groups: [] };
       function sync() {
         s.groups = sess.tests.map(function (T) {
@@ -1157,7 +1466,6 @@
         });
       }
       sync();
-      if (imp()) imp().attach(sess);
       s.cable = create(sess, { mode: 'edit', tableClass: 'detect-table', onChange: function () { sync(); if (onChange) onChange(); } });
       return s;
     });
@@ -1172,7 +1480,7 @@
         '<strong>展示规则：</strong>规格列取规格参数，样品名称按产品标记规则生成；只展示启用的试验项，每个试验子项一张表。按芯检测展开红黄绿 × 试样数量，整缆只展开一组且不显示相别。' +
         '参数列依次为标称值、实测值、计算值，每个参数单独一列，同类参数的先后跟随样品数据里各页签的顺序。整张表都不适用的标称值不出列，部分试样不适用时显示 /，取值相同的标称值按样品或线芯合并。多次测量用 | 分隔，显示条件为「不显示」的参数不出列，只有开启「试验检测显示」的预设值才放在表上方。计算值和结论按绑定层级合并单元格。<br>' +
         '<strong>交互逻辑：</strong>' + (edit ? '表内实测值（含下拉类型）只以文本展示，点编辑在弹窗中录入或选择；保存后计算值、标称值和结论即时重算；录入不全时状态为检测中。' : '审核页只读，数值与试验检测页一致。') +
-        '点「判定规则」查看配置的条件和结论，悬停计算列头的问号查看汇总方式或计算公式；公式型标称值的列头同样显示问号，悬停查看计算公式、符号对应的参数、公式来源和修约，其他类型的标称值不显示问号。<br>' +
+        '试验项多于 1 个时顶部显示试验项导航，向下滚动后吸顶并标出当前所在的试验项，点击跳到对应试验项。悬停计算列头的问号查看汇总方式或计算公式；公式型标称值的列头同样显示问号，悬停查看计算公式、符号对应的参数、公式来源和修约，其他类型的标称值不显示问号。<br>' +
         '<strong>同步：</strong>拉取数采系统回传的试验数据。按各试验项「采集配置」的「是否覆盖LIMS参数」决定哪些实测值被覆盖，确认前可预览将更新的值，同步后计算值和结论自动重算。'
     };
   }
@@ -1214,12 +1522,25 @@
         '<strong>交互逻辑：</strong>' + (edit
           ? '编辑弹窗在保存前列出受影响的试验项、参数和新旧值，结论变化突出显示。'
           : '退回被引用的数据时弹窗提示影响范围，下游不随之退回。上下游试验项可互相跳转。') +
-        '悬停下游变化格查看来源路径，点击回到源头。原型演示控件仅用于切换场景。'
+        '悬停下游变化格查看来源路径，点击回到源头。原型演示控件仅用于切换场景，刷新或从列表重新进入检测页时演示数据恢复初始状态。'
+    };
+  }
+
+  function judgeAnnotation(tag) {
+    var edit = tag === '试验检测';
+    return {
+      id: 'cable-judge-rule', selector: '[data-annotate="cable-rule"]', position: 'top-left', dynamic: true,
+      title: '结果判定 · 不合格原因与判定规则', wide: true, tag: tag,
+      content: '<strong>需求逻辑：</strong>结论为不合格时，旁边显示问号，悬停说明不合格的原因；点「判定规则」对照当前数据查看判定过程。<br>' +
+        '<strong>展示规则：</strong>系统判定逐条列出导致不合格的条件，含条件序号、参数、当前值、要求、偏差和限值来源，超过 4 条时提示到判定规则里查看。人工判定展示检测员填写的不合格原因。' +
+        '判定规则弹窗依次为当前结论与判定设置、逐条条件的要求和结果、结论规则、标准要求与依据。分情形的条件展开当前适用的情形，其余情形折叠。<br>' +
+        '<strong>交互逻辑：</strong>' + (edit ? '人工判定选择不合格时弹出原因填写框，必填，取消则保持原结论；点击问号可修改原因。' : '') +
+        '一张表有多个判定对象时，弹窗默认展示第一个不合格的对象，可切换查看。'
     };
   }
 
   global.CableTestView = {
-    impTag: impTag, impactAnnotation: impactAnnotation,
+    impTag: impTag, impactAnnotation: impactAnnotation, judgeAnnotation: judgeAnnotation, keepDemo: keepDemo,
     create: create, headHtml: headHtml, detectSamples: detectSamples, snapshot: snapshot, diff: diff,
     stageDemo: stageDemo, demoTest: demoTest, returnsOf: returnsOf, detectTime: detectTime, pin: pin, annotation: annotation, presetAnnotation: presetAnnotation, calcVisAnnotation: calcVisAnnotation
   };

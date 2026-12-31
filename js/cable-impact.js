@@ -489,12 +489,16 @@
     invalidate(sess);
   }
   function hasEdits(sess) { return editsNow(sess).length > 0; }
+  /** 本轮演示是否动过任何数据或开关 */
+  function touched(sess) {
+    return [sess.values, sess.manual, sess.impact].some(function (o) { return Object.keys(o || {}).length > 0; });
+  }
 
   global.CableImpact = {
     STATES: STATES, RE_REVIEW: RE_REVIEW, KIND: KIND,
     downstream: downstream, returnNotice: returnNotice, outcome: outcome, baseline: baseline,
     attach: attach, active: active, invalidate: invalidate, round: round, of: of, isDemo: isDemo, demoTarget: demoTarget,
     rowState: rowState, approve: approve, pending: pending, regenerate: regenerate, preview: preview,
-    log: log, logOf: logOf, configure: configure, resetDemo: resetDemo, hasEdits: hasEdits, quote: quote, testerOf: testerOf
+    log: log, logOf: logOf, configure: configure, resetDemo: resetDemo, hasEdits: hasEdits, touched: touched, quote: quote, testerOf: testerOf
   };
 })(typeof window !== 'undefined' ? window : globalThis);
