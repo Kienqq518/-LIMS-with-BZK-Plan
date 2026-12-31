@@ -80,4 +80,14 @@ Store.updateFormula(c.formula.id, { normalExpr: '{长度|a}', symbols: [] }, 'ov
 assert.equal(Store.get(c.formula.id).currentVer.translateMode, 'system');
 Store.updateFormula(c.formula.id, { normalExpr: '{长度|a}', symbols: [], translateMode: 'ai' }, 'overwrite');
 assert.equal(Store.get(c.formula.id).currentVer.translateMode, undefined);
+/* 旧库里挂在标称值下的 F-006 引用迁到计算参数 */
+{
+  const key = Object.keys(mem).find((k) => k.startsWith('lims_formula_library_'));
+  const db = JSON.parse(mem[key]);
+  const ref = db.refs.find((x) => x.formulaId === 'F-006');
+  ref.slot = '标称值'; ref.refKey = ref.refKey.replace('计算参数', '标称值');
+  delete mem[key];
+  mem.lims_formula_library_v11 = JSON.stringify(db);
+  assert.deepEqual(Store.listRefs('F-006').map((x) => x.slot), ['计算参数']);
+}
 console.log('formula-sys: all passed');

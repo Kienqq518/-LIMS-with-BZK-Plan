@@ -102,10 +102,12 @@
       nominal: ['最大允许收缩率上限(%)']
     },
     '结构尺寸检查— 非金属护套': {
-      measured: ['金属屏蔽绕包方式', '金属屏蔽层根数n_s(根)', '外护套各点厚度t_n(mm)'],
-      computed: ['绝缘线芯假设直径D_c(mm)', '缆芯假设直径D_f(mm)', '挤包外护套前假设直径D_os(mm)', '外护套厚度最小值t_s,min(mm)'],
-      preset: ['导体假设直径d_L(mm)', '线缆成缆系数K', '屏蔽总厚度t_s_total(mm)', '金属屏蔽层直径增量Δd_S(mm)', '绝缘标称厚度t_in(mm)'],
-      nominal: ['金属屏蔽标称截面积S_m(mm²)', '外护套标称厚度t_os(mm)']
+      measured: ['金属屏蔽层金属带包裹方式', '金属带根数n_s(根)', '外护套各测量点厚度tₛᵢ(mm)'],
+      computed: ['金属屏蔽标称截面积S_m(mm²)', '绝缘线芯假设直径D_c(mm)', '缆芯假设直径D_f(mm)', '内衬层假设直径D_B(mm)',
+        '挤包外护套前假设直径D_os(mm)', '外护套厚度最小值t_s,min(mm)'],
+      preset: ['导体假设直径d_L(mm)', '线缆成缆系数K', '屏蔽总厚度t_s_total(mm)', '金属屏蔽层直径增量Δd_S(mm)',
+        '绝缘标称厚度t_in(mm)', '内衬层厚度系数t_B(mm)'],
+      nominal: ['外护套标称厚度t_os(mm)']
     },
     '结构尺寸检查— 非金属护套&钢带铠装': {
       measured: ['钢带实测厚度t_a(mm)', '铠装宽度(mm)', '钢带间隙宽度 1(mm)', '钢带间隙宽度 2(mm)', '钢带间隙宽度 3(mm)',
@@ -219,7 +221,7 @@
     ['25', '1.2'], ['35', '1.4'], ['50', '1.7'], ['70', '2.0'], ['95', '2.4'],
     ['120', '2.7'], ['150', '3.0'], ['185', '4.0'], ['240', '5.0'], ['300', '6.0']
   ];
-  /* 线上 YJV22 铠装项：Δd_S 按本项「金属屏蔽标称截面积」离散映射 */
+  /* 线上 YJV22 铠装项：Δd_S 按本项「金属屏蔽标称截面积」离散映射（YJV 同样适用） */
   var ROWS_SM_DS = [
     ['1.5', '0.5'], ['2.5', '0.5'], ['4', '0.5'], ['6', '0.6'], ['10', '0.8'], ['16', '1.1'],
     ['25', '1.2'], ['35', '1.4'], ['50', '1.7'], ['70', '2.0'], ['95', '2.4'],
@@ -240,18 +242,18 @@
       rows: rows.map(function (r) { return r.slice(); })
     };
   }
-  /** 屏蔽总厚度 · 条件映射演示规则（绕包方式 + 搭盖率均值分支 → 公式计算） */
+  /** 屏蔽总厚度 · 条件映射规则（包裹方式 + 搭盖率均值分支 → 公式计算） */
   function shieldThicknessCondRules(wrapTest, rateTest) {
     var wrap = wrapTest || '结构尺寸检查— 非金属护套';
     var rate = rateTest || '结构尺寸检查— 金属屏蔽';
-    var round = { mode: '四舍五入', digits: 2, interval: '0.01', direct: '' };
+    var round = { mode: '四舍六入五成双', digits: 1, interval: '0.01', direct: '' };
     return [
       {
         logic: '当满足所有条件时',
         ifs: [{
-          test: wrap, kind: '实测值', varName: '金属屏蔽绕包方式', op: '符合',
-          targets: ['单根金属带重叠绕包', '两层金属带间隙绕包'],
-          target: '单根金属带重叠绕包、两层金属带间隙绕包'
+          test: wrap, kind: '实测值', varName: '金属屏蔽层金属带包裹方式', op: '符合',
+          targets: ['单根金属带重叠绕包', '双层金属带间隙绕包'],
+          target: '单根金属带重叠绕包、双层金属带间隙绕包'
         }],
         thenVar: '屏蔽总厚度', thenMode: '公式计算', thenValue: '', formula: '2*t_s_nom(mm)', round: Object.assign({}, round)
       },
@@ -259,7 +261,7 @@
         logic: '按条件连接',
         ifs: [
           {
-            test: wrap, kind: '实测值', varName: '金属屏蔽绕包方式', op: '符合',
+            test: wrap, kind: '实测值', varName: '金属屏蔽层金属带包裹方式', op: '符合',
             targets: ['金属带纵包'], target: '金属带纵包'
           },
           {
@@ -272,7 +274,7 @@
         logic: '按条件连接',
         ifs: [
           {
-            test: wrap, kind: '实测值', varName: '金属屏蔽绕包方式', op: '符合',
+            test: wrap, kind: '实测值', varName: '金属屏蔽层金属带包裹方式', op: '符合',
             targets: ['金属带纵包'], target: '金属带纵包'
           },
           {
@@ -291,6 +293,23 @@
       rows: [],
       vars: { spec: [], preset: { test: '', params: [] }, measured: { test: '', params: [] }, computed: { test: '', params: [] } }
     }, extra || {});
+  }
+
+  /** 内衬层厚度系数 t_B：D_f ≤ 40 取 0.4，> 40 取 0.6（GB/T 12706.2 附录 A.2.4） */
+  function innerCoveringCond(testName, extra) {
+    function rule(op, val) {
+      return {
+        logic: '当满足所有条件时',
+        ifs: [{ test: testName, kind: '计算值', varName: '缆芯假设直径D_f(mm)', op: op, target: '40' }],
+        thenVar: '内衬层厚度系数', thenMode: '固定值', thenValue: val, formula: '',
+        round: { mode: '四舍六入五成双', digits: 1, interval: '0.01', direct: '' }
+      };
+    }
+    return Object.assign({ name: '内衬层厚度系数', symbol: 't_B', unit: 'mm', show: true, remark: '',
+      mappingOn: true, mappingType: '条件映射', fixedValue: '', rows: [],
+      vars: { spec: [], preset: { test: '', params: [] }, measured: { test: '', params: [] },
+        computed: { test: testName, params: ['缆芯假设直径D_f(mm)'] } },
+      rules: [rule('≤', '0.4'), rule('>', '0.6')] }, extra || {});
   }
 
   /* ── 演示种子：与真实系统截图 / 参数配置文档一致 ─────────────────── */
@@ -325,17 +344,18 @@
         remark: 'DL/T 1476 表16：试验电流 ≥30A；环境 5℃~35℃、电缆温平衡后测量',
         mappingOn: false, fixedValue: '30', rows: [] }
     ],
-    /* 线上 YJV「结构尺寸检查— 非金属护套」控制参数 */
+    /* YJV「结构尺寸检查— 非金属护套」：沿用 YJV22 到内衬层为止的控制参数，无铠装故不设附加垫层 */
     '结构尺寸检查— 非金属护套': [
-      Object.assign({ name: '导体假设直径', symbol: 'd_L', unit: 'mm', show: true, sort: 3, remark: '' },
+      Object.assign({ name: '导体假设直径', symbol: 'd_L', unit: 'mm', show: true, sort: 4, remark: '' },
         mapSpecS(ROWS_DL)),
-      { name: '线缆成缆系数', symbol: 'K', unit: '', show: true, sort: 4, remark: '',
+      { name: '线缆成缆系数', symbol: 'K', unit: '', show: true, sort: 5, remark: '',
         mappingOn: false, fixedValue: '2.16', rows: [] },
-      shieldThicknessCond({ sort: 5 }),
-      Object.assign({ name: '金属屏蔽层直径增量', symbol: 'Δd_S', unit: 'mm', show: true, sort: 7, remark: '' },
-        mapSpecS(ROWS_DS)),
-      { name: '绝缘标称厚度', symbol: 't_in', unit: 'mm', show: true, sort: 8, remark: '',
-        mappingOn: false, fixedValue: '4.5', rows: [] }
+      shieldThicknessCond({ sort: 6 }),
+      Object.assign({ name: '金属屏蔽层直径增量', symbol: 'Δd_S', unit: 'mm', show: true, sort: 8, remark: '' },
+        mapComputed(ROWS_SM_DS, '结构尺寸检查— 非金属护套', '金属屏蔽标称截面积S_m(mm²)')),
+      { name: '绝缘标称厚度', symbol: 't_in', unit: 'mm', show: true, sort: 9, remark: '',
+        mappingOn: false, fixedValue: '4.5', rows: [] },
+      innerCoveringCond('结构尺寸检查— 非金属护套', { sort: 12 })
     ],
     /* 线上 YJV「结构尺寸检查— 导体&绝缘厚度」：导体子项无控制参数 */
     '结构尺寸检查— 导体&绝缘厚度': [],

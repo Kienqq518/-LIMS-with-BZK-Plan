@@ -178,12 +178,15 @@
     'XLPE绝缘的收缩试验': [{ sub: '', params: [
       P1('处理后标志间长', 'xls_L1', { symbol: 'L₁', unit: 'mm', times: 1, round: mkRound('四舍六入五成双', 1) })
     ] }],
-    /* 图9：金属屏蔽绕包方式（下拉）+ 根数 + 外护套各点厚度 6 次测量 */
+    /* YJV jgcc3a：与 YJV22「非金属护套厚度测量」子项同一套实测参数 */
     '结构尺寸检查— 非金属护套': [{ sub: '', params: [
-      P1('金属屏蔽绕包方式', 'jgcc3a', { type: '下拉选项',
-        options: ['单根金属带重叠绕包', '两层金属带间隙绕包', '金属带纵包'], defVal: '单根金属带重叠绕包', unit: '' }),
-      P1('金属屏蔽层根数', 'jgcc3a', { symbol: 'n_s', unit: '根', times: 1 }),
-      P1('外护套各点厚度', 'jgcc3a', { symbol: 't_n', unit: 'mm', times: 6, round: mkRound('四舍六入五成双') })
+      P1('金属屏蔽层金属带包裹方式', 'jgcc3a_shield_wrap', {
+        type: '下拉选项',
+        options: ['单根金属带重叠绕包', '金属带纵包', '双层金属带间隙绕包'],
+        defVal: '双层金属带间隙绕包', unit: ''
+      }),
+      P1('金属带根数', 'jgcc3a_shield_n', { symbol: 'n_s', unit: '根', times: 1, round: mkRound('四舍六入五成双', 1) }),
+      P1('外护套各测量点厚度', 'jgcc3_ts_i', { symbol: 'tₛᵢ', unit: 'mm', times: 6, round: mkRound('四舍六入五成双', 2) })
     ] }],
     /* 线上 YJV22 jgcc3b：金属铠装 + 非金属护套厚度测量 */
     '结构尺寸检查— 非金属护套&钢带铠装': [
@@ -301,16 +304,27 @@
       C1('冷却后永久伸长率平均值', 'rysj_eps_perm_avg', { symbol: 'ε_perm_avg', unit: '%', bind: '线芯', calcType: '汇总统计型',
         stat: { kind: '算术平均值', sources: ['冷却后永久伸长率ε_perm(%)'], source: '冷却后永久伸长率ε_perm(%)' }, round: mkRound('四舍六入五成双', 1) })
     ] }],
-    /* 图10：四条计算参数，前三条按试验、最后一条按试样取最小值 */
+    /* YJV jgcc3a：沿用 YJV22 的 S_m→D_c→D_f→D_B；无铠装，去掉隔离套、包带垫层、附加垫层和铠装层，D_os 直接取 D_B */
     '结构尺寸检查— 非金属护套': [{ sub: '', params: [
-      C1('绝缘线芯假设直径', 'jgcc3a', { symbol: 'D_c', unit: 'mm', bind: '试验',
-        calcType: '算术表达式型', expr: { binding: '计算参数层级', formula: 'd_L(mm)+2*t_in(mm)+3.0+Δd_S(mm)' } }),
-      C1('缆芯假设直径', 'jgcc3a', { symbol: 'D_f', unit: 'mm', bind: '试验',
-        calcType: '算术表达式型', expr: { binding: '计算参数层级', formula: 'K*D_c(mm)' } }),
-      C1('挤包外护套前假设直径', 'jgcc3a', { symbol: 'D_os', unit: 'mm', bind: '试验',
-        calcType: '算术表达式型', expr: { binding: '计算参数层级', formula: 'D_f(mm)' } }),
-      C1('外护套厚度最小值', 'jgcc3a', { symbol: 't_s,min', unit: 'mm', bind: '试样',
-        stat: { source: '外护套各点厚度t_n(mm)', kind: '最小值' } })
+      C1('金属屏蔽标称截面积', 'jgcc3a_Sm', { symbol: 'S_m', unit: 'mm²', bind: '试验', calcType: '算术表达式型',
+        expr: { binding: '计算参数层级', formula: '[F-006 v1] 金属屏蔽标称截面积：S_m = n_s × t_s_total × b_w_avg',
+          formulaRef: { formulaId: 'F-006', version: 1, formulaName: '金属屏蔽标称截面积',
+            mapping: {
+              n_s: { targetTest: '结构尺寸检查— 非金属护套', targetKind: '实测值', targetName: '金属带根数n_s(根)', status: '已映射' },
+              t_s_total: { targetTest: '结构尺寸检查— 非金属护套', targetKind: '预设值', targetName: '屏蔽总厚度t_s_total(mm)', status: '已映射' },
+              b_w_avg: { targetTest: '结构尺寸检查— 金属屏蔽', targetKind: '计算值', targetName: '铜带宽度均值b_w_avg(mm)', status: '已映射' }
+            } } },
+        round: mkRound('四舍六入五成双', 2) }),
+      C1('绝缘线芯假设直径', 'jgcc3a_Dc', { symbol: 'D_c', unit: 'mm', bind: '试验', calcType: '算术表达式型',
+        expr: { binding: '计算参数层级', formula: 'd_L(mm)+2*t_in(mm)+3.0+Δd_S(mm)' }, round: mkRound('四舍六入五成双', 1) }),
+      C1('缆芯假设直径', 'jgcc3a_Df', { symbol: 'D_f', unit: 'mm', bind: '试验', calcType: '算术表达式型',
+        expr: { binding: '计算参数层级', formula: 'K*D_c(mm)' }, round: mkRound('四舍六入五成双', 1) }),
+      C1('内衬层假设直径', 'jgcc3a_DB', { symbol: 'D_B', unit: 'mm', bind: '试验', calcType: '算术表达式型',
+        expr: { binding: '计算参数层级', formula: 'D_f(mm)+2*t_B(mm)' }, round: mkRound('四舍六入五成双', 2) }),
+      C1('挤包外护套前假设直径', 'jgcc3a_Dos', { symbol: 'D_os', unit: 'mm', bind: '试验', calcType: '算术表达式型',
+        expr: { binding: '计算参数层级', formula: 'D_B(mm)' }, round: mkRound('四舍六入五成双', 1) }),
+      C1('外护套厚度最小值', 'jgcc3a_tsmin', { symbol: 't_s,min', unit: 'mm', bind: '试验', calcType: '汇总统计型',
+        stat: { source: '外护套各测量点厚度tₛᵢ(mm)', kind: '最小值' }, round: mkRound('四舍六入五成双', 2) })
     ] }],
     '结构尺寸检查— 导体&绝缘厚度&金属屏蔽': [{ sub: '导体', params: [] }, { sub: '绝缘厚度测量', params: [
       C1('绝缘厚度最小值', 'jgcc1_tmin', { unit: 'mm', bind: '线芯', calcType: '汇总统计型', stat: { source: '绝缘各测量点厚度(mm)', kind: '最小值' } }),

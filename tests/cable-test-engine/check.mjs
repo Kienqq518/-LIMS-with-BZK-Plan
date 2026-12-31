@@ -179,6 +179,46 @@ assert.equal(diff.strip.conclusions[0].after, '不合格');
   assert.ok(s5n.calcInfo(param(test(s5n, 'jgcc3b'), '外护套标称厚度')).vars.length);
 }
 
+// YJV 非金属护套：到内衬层为止与 YJV22 一致，D_os 取 D_B
+{
+  const shared = ['金属屏蔽标称截面积', '金属屏蔽层直径增量', '绝缘线芯假设直径', '缆芯假设直径', '内衬层厚度系数', '内衬层假设直径'];
+  for (const S of ['25', '95', '240', '400', '1000']) {
+    const a = make('YJV', S), b = make('YJV22', S), A = test(a, 'jgcc3a'), B = test(b, 'jgcc3b');
+    const va = n => a.cell(param(A, n), A.rows[0]), vb = n => b.cell(param(B, n), B.tables[1].rows[0]);
+    for (const n of shared) assert.equal(va(n).text, vb(n).text, `${S} ${n}`);
+    assert.ok(Math.abs(va('挤包外护套前假设直径').v - va('内衬层假设直径').v) < 1e-9);
+    assert.ok(Math.abs(va('外护套标称厚度').v - (0.035 * va('内衬层假设直径').v + 1)) <= 0.0501);
+    assert.equal(a.judge(A, '__self__', A.rows[0]).value, '合格', S);
+  }
+  const y = make('YJV', '95'), Y = test(y, 'jgcc3a'), r = Y.rows[0], U = test(y, 'jgcc2');
+  const v = n => y.cell(param(Y, n), r).v;
+  assert.deepEqual(Array.from(Y.tables[0].nominal, p => p.name), ['外护套标称厚度']);
+  assert.equal(param(Y, '金属屏蔽标称截面积').kind, 'computed');
+  assert.ok(!Y.params.some(p => /铠装|隔离套|垫层/.test(p.name)));
+  assert.equal(v('金属屏蔽层直径增量'), 1.1);
+  assert.equal(v('内衬层厚度系数'), 0.6);
+  const before = v('挤包外护套前假设直径');
+  U.params.filter(p => p.kind === 'measured' && /^铜带宽度/.test(p.name)).forEach(p => y.setInput(p, U.rows[0], '62.5'));
+  assert.equal(v('金属屏蔽层直径增量'), 1.2);
+  assert.ok(v('挤包外护套前假设直径') > before);
+  y.setInput(param(Y, '金属带根数'), r, '1');
+  y.setInput(param(Y, '金属屏蔽层金属带包裹方式'), r, '金属带纵包');
+  assert.equal(v('金属屏蔽层直径增量'), 0.8);
+
+  // 旧存档一次性重灌，之后的改动保留
+  const smp = ctx.SampleDataStore.getSample('cu6-3c'), mdl = ctx.SampleDataStore.modelOf(smp, 'YJV');
+  const c = { sample: smp, model: mdl, sampleId: 'cu6-3c', modelCode: 'YJV', tests: mdl.tests };
+  const idx = mdl.tests.findIndex(t => t.name === Y.name);
+  store[ctx.TIDPersist.STORAGE_KEY] = JSON.stringify({ items: { 'cu6-3c::YJV::jgcc3a': { updatedAt: 1, state: {
+    name: Y.name, code: 'jgcc3a', _calcFixRev: 1, controls: [], calcs: [{ sub: '', params: [] }] } } } });
+  const cfg = ctx.TID.loadConfig(c, idx);
+  assert.equal(cfg.calcs[0].params.length, 6);
+  cfg.controls.find(x => x.symbol === 't_in').fixedValue = '5';
+  ctx.TIDPersist.save(cfg, c);
+  assert.equal(ctx.TID.loadConfig(c, idx).controls.find(x => x.symbol === 't_in').fixedValue, '5');
+  delete store[ctx.TIDPersist.STORAGE_KEY];
+}
+
 // 表内实测值（含下拉类型）只展示值；不展示技术要求
 {
   const s7 = make('YJV', '95');
@@ -300,7 +340,9 @@ assert.equal(diff.strip.conclusions[0].after, '不合格');
     }
   }
   assert.ok(order.sssy['处理后标志间长'] < order.sssy['绝缘收缩率']);
-  assert.ok(order.jgcc3a['金属屏蔽绕包方式'] < order.jgcc3a['屏蔽总厚度']);
+  assert.ok(order.jgcc3a['金属屏蔽层金属带包裹方式'] < order.jgcc3a['屏蔽总厚度']);
+  assert.ok(order.jgcc3a['金属屏蔽标称截面积'] < order.jgcc3a['金属屏蔽层直径增量']);
+  assert.ok(order.jgcc3a['缆芯假设直径'] < order.jgcc3a['内衬层厚度系数'] && order.jgcc3a['内衬层厚度系数'] < order.jgcc3a['内衬层假设直径']);
   assert.ok(order.jgcc3b['金属屏蔽标称截面积'] < order.jgcc3b['金属屏蔽层直径增量']);
   // 无种子的试验同样自动排序
   const c = E.loadConfigs('cu6-3c', 'YJV22').find(x => x.code === 'jgcc3b');

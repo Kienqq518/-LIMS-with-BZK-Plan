@@ -10,8 +10,9 @@
 (function (global) {
   'use strict';
 
-  var STORAGE_KEY = 'lims_formula_library_v11';
+  var STORAGE_KEY = 'lims_formula_library_v12';
   var LEGACY_KEYS = [
+    'lims_formula_library_v11',
     'lims_formula_library_v10',
     'lims_formula_library_v9',
     'lims_formula_library_v8',
@@ -204,7 +205,7 @@
         name: '金属屏蔽标称截面积',
         standardNo: 'GB/T 12706.2-2020',
         clause: '§10.2',
-        note: '公式型标称值：铜带金属屏蔽截面积计算',
+        note: '铜带金属屏蔽截面积计算，用于查取金属屏蔽层直径增量',
         status: '启用',
         currentVersion: 1,
         createdBy: '李工',
@@ -502,16 +503,16 @@
         updatedAt: '2026-12-10 14:06'
       },
       {
-        refKey: '电力电缆|结构尺寸检查— 非金属护套|标称值|金属屏蔽标称截面积',
+        refKey: '电力电缆|结构尺寸检查— 非金属护套|计算参数|金属屏蔽标称截面积',
         formulaId: 'F-006',
         version: 1,
         sampleName: '电力电缆',
         testItemName: '结构尺寸检查— 非金属护套',
-        slot: '标称值',
+        slot: '计算参数',
         targetName: '金属屏蔽标称截面积',
         status: '有效',
         mapping: {
-          n_s: { targetTest: '结构尺寸检查— 非金属护套', targetKind: '实测值', targetName: '金属屏蔽层根数n_s(根)', status: '已映射' },
+          n_s: { targetTest: '结构尺寸检查— 非金属护套', targetKind: '实测值', targetName: '金属带根数n_s(根)', status: '已映射' },
           t_s_total: { targetTest: '结构尺寸检查— 非金属护套', targetKind: '预设值', targetName: '屏蔽总厚度t_s_total(mm)', status: '已映射' },
           b_w_avg: { targetTest: '结构尺寸检查— 金属屏蔽', targetKind: '计算值', targetName: '铜带宽度均值b_w_avg(mm)', status: '已映射' }
         },
@@ -717,6 +718,10 @@
         changed = true;
       }
     });
+    if (byId['F-006'] && byId['F-006'].note === '公式型标称值：铜带金属屏蔽截面积计算') {
+      byId['F-006'].note = '铜带金属屏蔽截面积计算，用于查取金属屏蔽层直径增量';
+      changed = true;
+    }
     /* 旧库里仍是种子默认映射的 F-002 / F-006 引用，换成修正后的映射；用户改过的不动 */
     var STALE_REF = { 'F-002': { R_t: '正向测量(μΩ)' }, 'F-006': { n_s: '铜带根数(根)', t_s_total: '铜带总厚度(mm)', b_w_avg: '铜带平均宽度(mm)' } };
     db.refs.forEach(function (r) {
@@ -754,6 +759,7 @@
   function load() {
     try {
       var raw = localStorage.getItem(STORAGE_KEY);
+      var legacy = !raw;
       if (!raw) {
         for (var i = 0; i < LEGACY_KEYS.length; i++) {
           raw = localStorage.getItem(LEGACY_KEYS[i]);
@@ -766,6 +772,11 @@
           if (!f.sampleCat) f.sampleCat = 'dlwz';
         });
         if (!Array.isArray(db.refs)) db.refs = [];
+        /* v12：金属屏蔽标称截面积从标称值移到计算参数，旧引用由下方种子合并补回 */
+        if (legacy) db.refs = db.refs.filter(function (r) {
+          return !(r && r.formulaId === 'F-006' && r.slot === '标称值' && r.targetName === '金属屏蔽标称截面积' &&
+            normalizeTestItemName(r.testItemName) === '结构尺寸检查— 非金属护套');
+        });
         scrubDirtyRefs(db);
         var merged = mergeSeedFormulas(db);
         var maxSeq = db.seq || 1;
@@ -1432,6 +1443,8 @@
           var st = rec && rec.state;
           if (!st) return;
           if (liveTests[st.name || '']) return;
+          /* 待重灌的 YJV 护套旧存档不再计入引用 */
+          if (normalizeTestItemName(st.name) === '结构尺寸检查— 非金属护套' && !st._seedPackRev) return;
           var sample = String(scope).split('::')[0] || '电力电缆';
           walkState(st, sample);
         });

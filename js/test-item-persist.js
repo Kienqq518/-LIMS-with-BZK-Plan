@@ -49,6 +49,9 @@
     'XLPE绝缘的收缩试验': 1,
     '结构尺寸检查— 非金属护套&钢带铠装': 1,
     '结构尺寸检查—非金属护套&钢带铠装': 1,
+    /* 2026-12-31：YJV 护套项按 YJV22 补全计算链，此前未打版本号的旧存档一次性重灌 */
+    '结构尺寸检查— 非金属护套': 1,
+    '结构尺寸检查—非金属护套': 1,
     '颜色外观检查': 1,
     '尺寸检查': 1,
     '密度测量': 1,
@@ -100,23 +103,6 @@
           if (v && v.kind === '规格参数' && v.label === '导体结构') { v.kind = 'measured'; v.test = name; }
         });
       });
-    }
-    if (name === '结构尺寸检查— 非金属护套') {
-      var fixed = false;
-      calcs.forEach(function (p) {
-        if (p.expr && p.expr.formula === '导体假设直径') fixed = true;
-        fixF(p, '导体假设直径', 'd_L(mm)+2*t_in(mm)+3.0+Δd_S(mm)');
-        fixF(p, '线缆成缆系数', 'K*D_c(mm)');
-        fixF(p, '缆芯假设直径', 'D_f(mm)');
-      });
-      (st.controls || []).forEach(function (c) {
-        if (c.name !== '屏蔽总厚度') return;
-        (c.rules || []).forEach(function (r) { if (r.thenMode === '公式计算' && !r.formula) r.formula = '2*t_s_nom(mm)'; });
-      });
-      if (fixed && st.controls && !st.controls.some(function (c) { return c.symbol === 't_in'; })) {
-        st.controls.push({ name: '绝缘标称厚度', symbol: 't_in', unit: 'mm', show: true, sort: 8, remark: '',
-          mappingOn: false, fixedValue: '4.5', rows: [] });
-      }
     }
     if (/^老化前绝缘的机械性能/.test(name)) {
       var moved = false;

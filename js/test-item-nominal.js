@@ -340,23 +340,19 @@
           v: { maxOp: '≤', max: '15' } }
       ] }
     ],
-    /* 图11-图13：两条公式型标称值，外护套标称厚度带条件修约 */
+    /* YJV：S_m 移到计算参数供 Δd_S 查表；只留外护套标称厚度，带条件修约 */
     '结构尺寸检查— 非金属护套': [
       { sub: '', items: [
-        { name: '金属屏蔽标称截面积', symbol: 'S_m', unit: 'mm²', remark: '', multi: false, type: '公式',
-          v: { formula: '[F-006 v1] 金属屏蔽标称截面积：S_m = n_s × t_s_total × b_w_avg',
-               formulaRef: { formulaId: 'F-006', version: 1, formulaName: '金属屏蔽标称截面积',
-                 mapping: {
-                   n_s: { targetTest: '结构尺寸检查— 非金属护套', targetKind: '实测值', targetName: '金属屏蔽层根数n_s(根)', status: '已映射' },
-                   t_s_total: { targetTest: '结构尺寸检查— 非金属护套', targetKind: '预设值', targetName: '屏蔽总厚度t_s_total(mm)', status: '已映射' },
-                   b_w_avg: { targetTest: '结构尺寸检查— 金属屏蔽', targetKind: '计算值', targetName: '铜带宽度均值b_w_avg(mm)', status: '已映射' }
-                 } },
-               round: { condOn: false, base: { mode: '四舍六入五成双', digits: 2, interval: '0.01', direct: '' }, rules: [] } } },
         { name: '外护套标称厚度', symbol: 't_os', unit: 'mm',
           remark: 't_os = 0.035×D_os + 1.0（mm）',
           multi: false, type: '公式',
           v: { formula: '[F-007 v1] 外护套标称厚度：t_os = 0.035 × D_os + 1.0',
-               formulaRef: { formulaId: 'F-007', version: 1, formulaName: '外护套标称厚度' },
+               formulaRef: { formulaId: 'F-007', version: 1, formulaName: '外护套标称厚度',
+                 mapping: {
+                   '0.035': { targetKind: '常量', targetName: '0.035', status: '常量' },
+                   D_os: { targetTest: '结构尺寸检查— 非金属护套', targetKind: '计算值', targetName: '挤包外护套前假设直径D_os(mm)', status: '自动匹配' },
+                   '1.0': { targetKind: '常量', targetName: '1.0', status: '常量' }
+                 } },
                round: { condOn: true, base: { mode: '四舍六入五成双', digits: 1, interval: '0.01', direct: '' }, rules: [
                  { logic: '当满足所有条件时', ifs: [{ kind: '标称值', varName: '外护套标称厚度t_os(mm)', op: '<', target: '1.8' }],
                    then: { mode: '直接取值', digits: 1, interval: '0.01', direct: '1.8' } },
@@ -2363,22 +2359,24 @@
       '测量参数|处理后标志间长': { order: 5, cover: true },
       '计算参数|绝缘收缩率': { order: 6, cover: true }
     },
-    /* 非金属护套：标称值置顶；t_s_total 依赖绕包方式，其余按 D_c→D_f→D_os 依赖序 */
+    /* 非金属护套：标称值置顶，其余沿用 YJV22 护套子项的依赖顺序 */
     '结构尺寸检查— 非金属护套': {
-      '标称值|金属屏蔽标称截面积': { order: 1, cover: false },
-      '标称值|外护套标称厚度': { order: 2, cover: false },
-      '预设值|导体假设直径': { order: 3, cover: false },
-      '预设值|线缆成缆系数': { order: 4, cover: false },
-      '测量参数|金属屏蔽绕包方式': { order: 5, cover: true },
+      '标称值|外护套标称厚度': { order: 1, cover: false },
+      '测量参数|金属屏蔽层金属带包裹方式': { order: 2, cover: true },
+      '测量参数|金属带根数': { order: 3, cover: true },
+      '预设值|导体假设直径': { order: 4, cover: false },
+      '预设值|线缆成缆系数': { order: 5, cover: false },
       '预设值|屏蔽总厚度': { order: 6, cover: false },
-      '预设值|金属屏蔽层直径增量': { order: 7, cover: false },
-      '预设值|绝缘标称厚度': { order: 8, cover: false },
-      '测量参数|金属屏蔽层根数': { order: 9, cover: true },
-      '测量参数|外护套各点厚度': { order: 10, cover: true },
-      '计算参数|绝缘线芯假设直径': { order: 11, cover: false },
-      '计算参数|缆芯假设直径': { order: 12, cover: false },
-      '计算参数|挤包外护套前假设直径': { order: 13, cover: false },
-      '计算参数|外护套厚度最小值': { order: 14, cover: false }
+      '计算参数|金属屏蔽标称截面积': { order: 7, cover: false },
+      '预设值|金属屏蔽层直径增量': { order: 8, cover: false },
+      '预设值|绝缘标称厚度': { order: 9, cover: false },
+      '计算参数|绝缘线芯假设直径': { order: 10, cover: false },
+      '计算参数|缆芯假设直径': { order: 11, cover: false },
+      '预设值|内衬层厚度系数': { order: 12, cover: false },
+      '计算参数|内衬层假设直径': { order: 13, cover: false },
+      '计算参数|挤包外护套前假设直径': { order: 14, cover: false },
+      '测量参数|外护套各测量点厚度': { order: 15, cover: true },
+      '计算参数|外护套厚度最小值': { order: 16, cover: false }
     },
     /* 非金属护套&钢带铠装：标称值置顶，按子项分组，组内沿用线上的依赖顺序 */
     '结构尺寸检查— 非金属护套&钢带铠装': {
