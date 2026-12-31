@@ -3,7 +3,7 @@
  * { from, to, by, time, reason, kind }  kind = 人工 / AI / 系统
  */
 (function (global) {
-  var STORAGE_KEY = 'lims-returns-v17';
+  var STORAGE_KEY = 'lims-returns-v18';
 
   function pad(n) { return n < 10 ? '0' + n : '' + n; }
   function now() {
@@ -77,6 +77,15 @@
       scope: 'row',
       rows: [
         { specimen: '041001-01', phase: '红' }
+      ]
+    },
+    {
+      code: 'SC2026/0430', from: '数据审核', to: '试验检测', by: '李数据', time: '2026-12-30 09:15',
+      reason: '铜带宽度 1 与原始记录不符，请复核', kind: '人工',
+      item: '结构尺寸检查— 金属屏蔽', sample: 'DLWZ043001', tester: '李四', detectTime: '2026-12-28 15:10',
+      scope: 'row',
+      rows: [
+        { specimen: '043001-01', phase: '' }
       ]
     },
     {
@@ -215,6 +224,8 @@
       scope: normalizeScope(entry.scope),
       snapshot: normalizeSnapshot(entry.snapshot)
     };
+    /* 退回时上游实测值的基线，用来推算对下游试验项的连带影响 */
+    if (entry.baseline) rec.baseline = entry.baseline;
     /* 一次跨试验项退回拆成每个试验项一条，batch 相同的在时间轴上合成一次 */
     if (entry.batch) {
       rec.batch = entry.batch;

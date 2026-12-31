@@ -426,3 +426,4 @@ ctx.TIDPersist.setEnabled({ sample, model, sampleId: 'cu6-3c', modelCode: 'YJV',
 assert.ok(!test(make('YJV', '95'), 'dcdz'));
 
 console.log('✅ cable-test-engine check passed');
+await import('./impact.mjs');

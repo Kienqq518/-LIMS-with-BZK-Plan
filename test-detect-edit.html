@@ -618,6 +618,7 @@
   <script src="js/test-item-nominal.js"></script>
   <script src="js/test-item-persist.js"></script>
   <script src="js/cable-test-engine.js"></script>
+  <script src="js/cable-impact.js"></script>
   <script src="js/cable-test-view.js"></script>
   <script>
     var params = new URLSearchParams(location.search);
@@ -1613,7 +1614,7 @@
     }
 
     PrototypeAnnotation.init({
-      annotations: (cableSamples.length ? [CableTestView.annotation('试验检测'), CableTestView.presetAnnotation('试验检测'), CableTestView.calcVisAnnotation('试验检测')] : []).concat([
+      annotations: (cableSamples.some(function (s) { return CableImpact.isDemo(s.cable.sess); }) ? [CableTestView.impactAnnotation('试验检测')] : []).concat(cableSamples.length ? [CableTestView.annotation('试验检测'), CableTestView.presetAnnotation('试验检测'), CableTestView.calcVisAnnotation('试验检测')] : []).concat([
         {
           id: 'detect-tab-progress',
           selector: '#sampleTabs .sample-tab:last-child',

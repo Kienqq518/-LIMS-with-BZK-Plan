@@ -74,7 +74,9 @@
     '.diff-badge{position:absolute;top:0;right:0;padding:0 5px;border-radius:0 0 0 4px;font-size:10px;font-weight:700;line-height:1.5;color:#fff}',
     '.diff-badge-active{background:#ea580c}',
     '.diff-badge-passive{background:#0284c7}',
-    '.diff-badge-orphan{background:#ca8a04}'
+    '.diff-badge-orphan{background:#ca8a04}',
+    '.diff-strip-line.is-extra{margin-top:6px;padding-top:6px;border-top:1px dashed #fde68a}',
+    '.ret-notice{padding:8px 12px;border:1px solid #bae6fd;border-radius:6px;background:#f0f9ff;color:#075985;font-size:13px;line-height:1.6}'
   ].join('\n');
 
   function esc(s) {
@@ -421,6 +423,7 @@
         : opts.reportNos && opts.reportNos.length
         ? '<p class="text-slate-600">按报告退回，本次 <b>' + opts.reportNos.map(esc).join('、') + '</b>。未勾选的报告留在「' + esc(from) + '」。</p>'
         : (code ? '<p class="text-slate-600">确认退回委托 <b>' + esc(code) + '</b>？</p>' : '')) +
+      (opts.notice ? '<p class="ret-notice" data-ret-notice><i class="fa fa-link"></i> ' + esc(opts.notice) + '</p>' : '') +
       '<div class="flex items-center gap-3"><label class="w-20 text-right text-slate-600">退回节点</label>' +
       '<input readonly class="flex-1 rounded border border-slate-200 bg-slate-50 px-3 py-1.5 text-slate-600" value="' + esc(from) + ' → ' + esc(to) + '" /></div>' +
       '<div class="flex items-start gap-3"><label class="mt-2 w-20 text-right text-slate-600"><span class="text-red-500">*</span> 原因</label>' +
@@ -444,7 +447,7 @@
         code: code, from: from, to: to, reason: reason, kind: opts.kind || '人工',
         testers: opts.testers, item: opts.item, tester: opts.tester, reportNo: opts.reportNo,
         sample: opts.sample, rows: opts.rows, specimen: opts.specimen, phase: opts.phase,
-        scope: opts.scope, snapshot: opts.snapshot
+        scope: opts.scope, snapshot: opts.snapshot, baseline: opts.baseline
       };
       if (opts.persist !== false && store()) rec = store().push(rec);
       closeModal();
@@ -599,7 +602,7 @@
   function diffCellHtml(field) {
     if (!field || field.change === 'none') return '';
     var title = diffTip(field);
-    return '<div class="diff-cell" title="' + esc(title) + '">' +
+    return '<div class="diff-cell"' + (field.attr ? field.attr : ' title="' + esc(title) + '"') + '>' +
       diffBadge(field.change, field.kind) +
       '<span class="diff-old">' + esc(field.before) + '</span>' +
       '<strong class="diff-new">' + esc(field.after) + '</strong></div>';
@@ -631,7 +634,8 @@
     });
     if (!lines.length) return '';
     return '<div class="diff-strip" data-diff-strip="1">' +
-      '<div class="diff-strip-head">本轮变更</div>' + lines.join('') + '</div>';
+      '<div class="diff-strip-head">本轮变更</div>' + lines.join('') +
+      (strip.extraHtml ? '<div class="diff-strip-line is-extra">' + strip.extraHtml + '</div>' : '') + '</div>';
   }
 
   function logLine(log) {

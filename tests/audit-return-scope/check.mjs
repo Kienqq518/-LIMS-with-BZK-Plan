@@ -192,7 +192,7 @@ assert.equal(
   true
 );
 
-assert.equal(RS.STORAGE_KEY, 'lims-returns-v17');
+assert.equal(RS.STORAGE_KEY, 'lims-returns-v18');
 const seed62 = RS.all().find(r => r.code === 'SC2026/0062');
 assert.ok(seed62);
 assert.equal(seed62.scope, undefined);

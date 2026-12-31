@@ -147,7 +147,8 @@
   /* 电缆演示委托固定型号与规格，试验检测 / 审核页按这里取「样品数据」配置 */
   var CABLE_PICK = {
     'SC2026/0410': { modelCode: 'YJV', specValues: ['95', '8.7/10'] },
-    'SC2026/0430': { modelCode: 'YJV22', specValues: ['240', '8.7/10'] }
+    /* 50 mm²：S_m 跨过 10 mm² 时外护套标称厚度 2.9 → 3.0，供跨试验项影响演示 */
+    'SC2026/0430': { modelCode: 'YJV22', specValues: ['50', '8.7/10'] }
   };
   var EXACT = {
     'SC2026/0212': { customerDate: '', requireDate: '2026-04-09', receiveDate: '2026-04-07', taskType: '电气（输配电类）', testType: '常规', priority: '常规' },

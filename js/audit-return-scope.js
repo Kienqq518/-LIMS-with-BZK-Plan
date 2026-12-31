@@ -172,7 +172,7 @@
     if (before !== after) {
       if (kind === 'measured') {
         change = 'active';
-      } else if (kind === 'computed' || kind === 'conclusion') {
+      } else if (kind === 'computed' || kind === 'conclusion' || kind === 'nominal' || kind === 'preset') {
         change = activeKeys.length > 0 ? 'passive' : 'orphan';
       }
     }

@@ -130,3 +130,69 @@ ul.ctv-rule { list-style: disc; padding-left: 20px; }
 .ctv-prev { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px 16px; padding: 10px 12px; border-radius: 6px; background: #f8fafc; font-size: 12px; }
 .ctv-prev div { display: flex; justify-content: space-between; gap: 8px; color: #64748b; }
 .ctv-prev b { color: #1e3a8a; font-weight: 600; text-align: right; }
+
+/* 跨试验项连带影响 */
+table.ctv-table.detect-table tbody tr td.diff-td-active, table.ctv-table.detect-table tbody tr.ret-row td.diff-td-active, table.ctv-table.detect-table tbody tr.ret-row:hover td.diff-td-active { background: #fff7ed; position: relative; }
+table.ctv-table.detect-table tbody tr td.diff-td-passive, table.ctv-table.detect-table tbody tr.ret-row td.diff-td-passive, table.ctv-table.detect-table tbody tr.ret-row:hover td.diff-td-passive { background: #f0f9ff; position: relative; }
+.ctv-nav-i.is-imp { border-color: #7dd3fc; background: #f0f9ff; color: #0369a1; }
+.ctv-nav-m { margin-left: 6px; padding: 0 5px; border-radius: 3px; background: #0284c7; color: #fff; font-size: 11px; }
+.ctv-nav-m.is-bad { background: #dc2626; }
+.ctv-imp { padding: 10px 14px 12px; border-bottom: 1px solid #bae6fd; background: #f0f9ff; color: #0c4a6e; font-size: 12px; line-height: 1.6; text-align: left; }
+.ctv-imp.is-box { margin-bottom: 8px; border: 1px solid #bae6fd; border-radius: 6px; }
+.ctv-imp.is-box.is-bad { border-color: #fca5a5; }
+.ctv-imp-h { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 6px; }
+.ctv-imp-h > .fa { color: #0284c7; }
+.ctv-imp-t { margin-right: auto; font-size: 13px; font-weight: 600; color: #075985; }
+.ctv-imp-t span { margin-left: 10px; font-size: 12px; font-weight: 400; }
+.ctv-imp-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.ctv-imp-i { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px 1px 4px; border: 1px solid #e0f2fe; border-radius: 4px; background: #fff; color: #475569; font-size: 12px; line-height: 20px; }
+button.ctv-imp-i { cursor: pointer; }
+button.ctv-imp-i:hover { border-color: #38bdf8; }
+.ctv-imp-i em { padding: 0 4px; border-radius: 3px; background: #e0f2fe; color: #0369a1; font-style: normal; font-size: 11px; line-height: 16px; }
+.ctv-imp-i b { color: #0f172a; }
+.ctv-imp-concl { padding: 5px 10px; border: 1px solid #fca5a5; border-radius: 4px; background: #fef2f2; color: #b91c1c; font-weight: 600; }
+.ctv-imp-concl b { color: #dc2626; }
+.ctv-imp-lim { margin-left: 16px; color: #7f1d1d; font-weight: 400; }
+.ctv-imp-manual { padding: 5px 10px; border: 1px solid #fcd34d; border-radius: 4px; background: #fffbeb; color: #92400e; font-weight: 600; }
+.ctv-imp-same { color: #475569; }
+.ctv-imp-out { color: #334155; }
+.ctv-imp-out .ctv-imp-tag { margin-right: 6px; }
+.ctv-imp-tag { display: inline-block; padding: 0 6px; border: 1px solid #fca5a5; border-radius: 3px; background: #fef2f2; color: #dc2626; font-size: 11px; font-weight: 600; line-height: 18px; white-space: nowrap; }
+.ctv-imp-st { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; }
+.ctv-imp-bad { margin-left: 4px; color: #dc2626; font-weight: 600; }
+.ctv-imp-rec { margin-top: 6px; padding-top: 6px; border-top: 1px dashed #bae6fd; color: #475569; }
+.ctv-imp-stale, .ctv-imp-ok { margin: 0 4px; padding: 0 6px; border-radius: 3px; font-weight: 600; }
+.ctv-imp-stale { background: #fee2e2; color: #b91c1c; }
+.ctv-imp-ok { background: #dcfce7; color: #15803d; }
+.ctv-imp-btn { margin-left: 4px; padding: 1px 10px; border: 1px solid #93c5fd; border-radius: 4px; background: #fff; color: #2563eb; font-size: 12px; line-height: 20px; cursor: pointer; white-space: nowrap; }
+.ctv-imp-btn:hover { background: #eff6ff; }
+.ctv-imp-btn.is-bad { border-color: #fca5a5; color: #dc2626; }
+.ctv-imp-btn.is-bad:hover { background: #fef2f2; }
+.ctv-imp-sum { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-bottom: 12px; padding: 10px 14px; border: 1px solid #bae6fd; border-radius: 8px; background: #f0f9ff; color: #075985; font-size: 13px; }
+.ctv-imp-sum .ctv-link { font-size: 13px; }
+.ctv-imp-note { color: #64748b; font-size: 12px; }
+.ctv-imp-none { color: #64748b; font-size: 12px; }
+.ctv-demo { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; padding: 10px 14px; border: 1px dashed #93c5fd; border-radius: 8px; background: #fff; color: #475569; font-size: 12px; }
+.ctv-demo-r { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.ctv-demo-r > b { color: #1e293b; font-size: 13px; }
+.ctv-demo-go { margin-left: auto; }
+[data-ctv-src] { cursor: pointer; }
+[data-ctv-src]:focus-visible { outline: 2px solid #0284c7; outline-offset: 1px; }
+.ctv-chip.is-diff { display: inline-flex; align-items: center; gap: 4px; background: #e0f2fe; box-shadow: inset 0 0 0 1px #7dd3fc; }
+.ctv-chip.is-diff .diff-badge { position: static; border-radius: 3px; }
+.ctv-path { margin: 8px 0 0 4px; padding: 0 0 0 12px; border-left: 1px solid #475569; list-style: none; }
+.ctv-path li { position: relative; padding: 1px 0; }
+.ctv-path li::before { content: ''; position: absolute; left: -16px; top: 8px; width: 7px; height: 7px; border-radius: 50%; background: #38bdf8; }
+.ctv-path li.is-src::before { background: #fb923c; }
+.ctv-path em { display: block; color: #93c5fd; font-style: normal; }
+.ctv-path b { margin-left: 4px; color: #fff; white-space: nowrap; }
+.ctv-f .ctv-in.is-fill { border-color: #f59e0b; background: #fffbeb; }
+.ctv-flash { animation: ctv-flash 1.2s ease-in-out 2; }
+@keyframes ctv-flash { 0%, 100% { box-shadow: inset 0 0 0 0 transparent; } 40% { box-shadow: inset 0 0 0 3px #f59e0b; } }
+.ctv-sub { scroll-margin-top: 48px; }
+.ctv-dlg.is-wide { width: 1120px; }
+.ctv-split { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 18px; align-items: start; }
+.ctv-split-r { position: sticky; top: 0; }
+.ctv-split-r > h5:first-child { margin-top: 0; }
+@media (max-width: 960px) { .ctv-split { grid-template-columns: 1fr; } .ctv-split-r { position: static; } }
+.ctv-split-r .ctv-imp-lim { display: block; margin-left: 0; }

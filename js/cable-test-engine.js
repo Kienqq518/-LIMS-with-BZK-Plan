@@ -11,6 +11,17 @@
   /* 退回重审演示：首个样品红相的断裂伸长率贴近限值，041001-01 恰为中间值，改这一格即可带动中间值和结论 */
   var DEMO = { code: 'SC2026/0410', test: 'lhjx_insul', specimen: '041001-01', field: '断裂时标距长度',
     before: ['60.8', '57.6', '58.8', '62.4', '63.6'], after: '59.4' };
+  /* 跨试验项影响演示：铜带宽度贴近 S_m = 10 的分档，外护套最小厚度 2.16 落在两档判定限值（2.12 / 2.20）之间 */
+  var IMPACT_DEMO = { code: 'SC2026/0430', up: 'jgcc2', down: 'jgcc3b', sub: '非金属护套厚度测量', specimen: '043001-01',
+    field: '铜带宽度 1', small: '50.3', large: '51.3', tester: '李四', detectTime: '2026-12-28 15:10', editTime: '2026-12-30 10:20' };
+  function impactDemoValue(testCode, name, times) {
+    if (testCode === IMPACT_DEMO.up) {
+      if (/^铜带宽度/.test(name)) return '49.8';
+      if (/^搭盖宽度/.test(name)) return '10.0';
+    }
+    if (testCode === IMPACT_DEMO.down && /^外护套各/.test(name) && times === 6) return '2.16|2.24|2.31|2.27|2.35|2.22';
+    return '';
+  }
 
   /* ── 基础工具 ─────────────────────────────────────────── */
   function str(v) { return v == null ? '' : String(v); }
@@ -375,7 +386,8 @@
     var tail = (str(opts.code).split('/').pop() || '0000');
     var sampleNos = [];
     for (var q = 1; q <= qty; q++) sampleNos.push({ no: 'DLWZ' + tail + pad(q + (opts.idx || 0) * 10), short: tail + pad(q + (opts.idx || 0) * 10) });
-    var storeId = opts.code + '|' + (opts.idx || 0) + '|' + modelCode;
+    var isImpactDemo = opts.code === IMPACT_DEMO.code;
+    var storeId = opts.code + '|' + (opts.idx || 0) + '|' + modelCode + (isImpactDemo ? '|impact1' : '');
     var saved = opts.ephemeral ? {} : (readStore()[storeId] || {});
     var sess = {
       code: opts.code, sampleId: opts.sampleId, modelCode: modelCode, modelName: model ? model.name : '',
@@ -383,7 +395,7 @@
       mark: st.markOf(opts.sampleId, modelCode, opts.specValues),
       specText: specs.map(function (s) { return s.value; }).filter(Boolean).join(' '),
       acceptDate: opts.acceptDate || '', receiveDate: opts.receiveDate || opts.acceptDate || '', sampleNos: sampleNos.map(function (s) { return s.no; }),
-      values: saved.values || {}, manual: saved.manual || {}, syncedAt: saved.syncedAt || '', tests: []
+      values: saved.values || {}, manual: saved.manual || {}, syncedAt: saved.syncedAt || '', impact: saved.impact || {}, tests: []
     };
     var multi = sample.isCable && sample.cableStruct !== '单芯';
     var phases = (sample.phases && sample.phases.length) ? sample.phases : ['红', '黄', '绿'];
@@ -549,6 +561,7 @@
       if (c.type === '下拉选项') return c.defVal || (c.options || [])[0] || '';
       if (!blank(c.defVal)) return str(c.defVal);
       if (c.type === '文字') return '';
+      if (isImpactDemo) { var iv = impactDemoValue(P.test.key, c.name || '', P.times); if (iv) return iv; }
       if (opts.code === DEMO.code && P.test.key === DEMO.test && P.name === DEMO.field && row.si === 0 && row.ci === 0 &&
           row.gi === 0 && DEMO.before[row.ni]) return DEMO.before[row.ni];
       var out = [];
@@ -825,6 +838,13 @@
       return rounded(P, row, stat(stt.kind, all), c.round);
     }
 
+    function isShieldIncrement(P, src) {
+      return P.symbol === 'Δd_S' || (/直径(的)?增(量|加值)/.test(P.name) && /屏蔽|同心导体/.test(P.name)) ||
+        src.symbol === 'S_m' || /(金属屏蔽|同心导体).*截面积/.test(src.name);
+    }
+    function shieldTotal(T) {
+      return bySymbol(T, 't_s_total') || T.params.filter(function (Q) { return /屏蔽(层)?总厚度/.test(Q.name); })[0] || null;
+    }
     function evalPreset(P, row) {
       var c = P.cfg;
       if (!c.mappingOn) return scalar(c.fixedValue);
@@ -877,10 +897,9 @@
       hit = rows.filter(function (r) { return same(xs[0], r[0]); })[0];
       var byCalc = x != null && pts.length && vars[0].P && vars[0].P.kind === 'computed';
       /* GB/T 12706.2 附录 A 金属屏蔽直径增量（线上为硬编码） */
-      if (byCalc && (P.symbol === 'Δd_S' || (/直径(的)?增(量|加值)/.test(P.name) && /屏蔽|同心导体/.test(P.name)) ||
-          vars[0].P.symbol === 'S_m' || /(金属屏蔽|同心导体).*截面积/.test(vars[0].P.name))) {
+      if (byCalc && isShieldIncrement(P, vars[0].P)) {
         /* 金属带屏蔽：屏蔽总厚度 < 0.15 mm 时直径增量为 0；未配置屏蔽总厚度（如金属丝屏蔽）时直接查表 */
-        var total = bySymbol(P.test, 't_s_total') || P.test.params.filter(function (Q) { return /屏蔽(层)?总厚度/.test(Q.name); })[0];
+        var total = shieldTotal(P.test);
         if (total && total !== P) {
           var tc = cell(total, row), t = num(tc.v);
           if (tc.v == null) return tc.muted ? muted() : empty(tc.err);
@@ -1191,6 +1210,96 @@
       });
       return info;
     }
+    /* ── 依赖关系：参数直接引用了哪些参数 ── */
+    function collector(self) {
+      var out = [];
+      function add(r) { var Q = r && r.P ? r.P : r; if (Q && Q.test && Q !== self && out.indexOf(Q) < 0) out.push(Q); }
+      function formula(P, h) { if (h) (compile(P, h).tokens || []).forEach(function (t) { if (t.t === 'var') add(t.ref); }); }
+      function ifs(P, list) { (list || []).forEach(function (f) { add(resolve(P.test, P.table, f.test, f.kind, f.varName)); }); }
+      function round(P, rc) { if (rc && rc.condOn) (rc.rules || []).forEach(function (r) { ifs(P, r.ifs); }); }
+      return { out: out, add: add, formula: formula, ifs: ifs, round: round };
+    }
+    function depsOf(P) {
+      if (P._deps) return P._deps;
+      var c = P.cfg, k = collector(P);
+      if (c.visibility === 'when' && c.when && c.when.source) k.add(findParam(P.test, 'measured', c.when.source, P.table));
+      if (P.kind === 'computed') {
+        k.round(P, c.round);
+        if (c.calcType === '算术表达式型') k.formula(P, c.expr);
+        else {
+          var stt = c.stat || {};
+          ((stt.sources && stt.sources.length) ? stt.sources : str(stt.source).split('、').filter(Boolean)).forEach(function (s) {
+            k.add(matchIn(P.test.params.filter(function (x) { return x !== P && (x.kind === 'measured' || x.kind === 'computed'); }), s));
+          });
+        }
+      } else if (P.kind === 'measured') k.round(P, c.round);
+      else if (P.kind === 'preset' && c.mappingOn) {
+        if (c.mappingType === '条件映射') (c.rules || []).forEach(function (r) {
+          k.ifs(P, r.ifs);
+          if (r.thenMode === '公式计算') { k.formula(P, r); k.round(P, r.round); }
+        });
+        else ['preset', 'measured', 'computed'].forEach(function (g) {
+          var vs = (c.vars || {})[g] || {};
+          (vs.params || []).forEach(function (l) {
+            var r = resolve(P.test, P.table, vs.test, g, l);
+            k.add(r);
+            if (g === 'computed' && r && r.P && isShieldIncrement(P, r.P)) k.add(shieldTotal(P.test));
+          });
+        });
+      } else if (P.kind === 'nominal') {
+        if (c.type === '公式') { k.formula(P, c.v); k.round(P, (c.v || {}).round); }
+        else if (c.multi) (c.vars || []).forEach(function (d) {
+          k.add(resolve(P.test, P.table, d.test || ((c.varsByKind || {})[d.kind] || {}).test || '', d.kind, d.label));
+        });
+      }
+      return (P._deps = k.out);
+    }
+    function judgeDeps(tb) {
+      if (tb._jdeps) return tb._jdeps;
+      var j = tb.judge, T = tb.test, k = collector(null);
+      function cmp(c) {
+        k.add(resolve(T, tb, '', c.leftType || '计算值', c.left));
+        var side = c.side || '标称值对比';
+        if (side === '标称值对比' || c.rightWhat !== '自定义数值') k.add(resolve(T, tb, '', side === '标称值对比' ? 'nominal' : (c.rightParamType || 'measured'), c.right));
+      }
+      if (configured(j) && j.method !== '人工判定') {
+        if (j.path === '计数判定') (j.countRules || []).forEach(function (r) { if (r.field && r.field !== '行结论') k.add(findParam(T, 'measured', r.field, tb)); });
+        else (j.conditions || []).forEach(function (c) {
+          if (c.source) return;
+          if (!c.branch) { cmp(c); return; }
+          (c.branches || []).forEach(function (b) {
+            (b.ifs || []).forEach(function (f) { k.add(resolve(T, tb, '', f.type, f.v)); });
+            (b.thens || []).forEach(cmp);
+          });
+        });
+      }
+      return (tb._jdeps = k.out);
+    }
+
+    /** 判定条件右侧经过折算的限值，如 80%×t_os−0.2 */
+    function judgeLimits(tb, row) {
+      var j = tb.judge, out = [];
+      if (!configured(j) || j.method === '人工判定' || j.path === '计数判定') return out;
+      (j.conditions || []).forEach(function (c) {
+        if (c.source || c.branch || !modText(c.rightPct) || (c.side || '标称值对比') !== '标称值对比') return;
+        var L = resolve(tb.test, tb, '', c.leftType || '计算值', c.left), R = resolve(tb.test, tb, '', 'nominal', c.right);
+        if (!R || !R.P) return;
+        var rc = refCell(R, row);
+        if (rc.v == null || (rc.nom && rc.nom.op)) return;
+        var x = num(applyMod(rc.v, c.rightPct));
+        if (x == null) return;
+        out.push({ P: R.P, left: L && L.P ? L.P.name : str(c.left), text: c.cmp + ' ' + x.toFixed(2) });
+      });
+      return out;
+    }
+    function setJudge(tb, j) {
+      tb.judge = j;
+      tb.test.cfg.judges = Object.assign({}, tb.test.cfg.judges);
+      tb.test.cfg.judges[tb.judgeKey] = j;
+      tb._jdeps = null;
+      reset();
+    }
+
     function rowDone(row) {
       var tb = row.table;
       var filled = tb.measured.every(function (P) {
@@ -1205,7 +1314,7 @@
     function persist() {
       if (opts.ephemeral) return;
       var db = readStore();
-      db[storeId] = { values: sess.values, manual: sess.manual, syncedAt: sess.syncedAt };
+      db[storeId] = { values: sess.values, manual: sess.manual, syncedAt: sess.syncedAt, impact: sess.impact };
       writeStore(db);
     }
 
@@ -1221,6 +1330,15 @@
     sess.configured = configured;
     sess.describe = describe;
     sess.calcInfo = calcInfo;
+    sess.depsOf = depsOf;
+    sess.judgeDeps = judgeDeps;
+    sess.collected = collected;
+    sess.inputKey = inputKey;
+    sess.judgeLimits = judgeLimits;
+    sess.setJudge = setJudge;
+    sess.sameInput = sameInput;
+    sess.mapRow = mapRow;
+    sess.clearInputs = function () { sess.values = {}; sess.manual = {}; sess.syncedAt = ''; reset(); };
     sess.rowDone = rowDone;
     sess.scopeOf = scopeOf;
     /** 临时覆盖若干实测值执行 fn，不落盘 */
@@ -1252,7 +1370,7 @@
   }
 
   global.CableTestEngine = {
-    STORE_KEY: STORE_KEY, DEMO: DEMO,
+    STORE_KEY: STORE_KEY, DEMO: DEMO, IMPACT_DEMO: IMPACT_DEMO,
     cableSamples: cableSamples, createSession: createSession, loadConfigs: loadConfigs,
     roundNum: roundNum, compare: compare, label: label
   };

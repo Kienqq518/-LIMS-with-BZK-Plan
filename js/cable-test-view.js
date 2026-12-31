@@ -158,6 +158,249 @@
     return sess.tests.filter(function (t) { return t.key === D.test; })[0] || null;
   }
 
+  /* ── 跨试验项连带影响 ─────────────────────────────────── */
+  function imp() { return global.CableImpact; }
+  function tracked(v) { return !!(imp() && imp().active(v.sess)); }
+  function shownVal(x) { return x === '' || x == null ? '空' : x; }
+  function arrow(f) { return '<span class="diff-old">' + esc(shownVal(f.before)) + '</span> → <b>' + esc(shownVal(f.after)) + '</b>'; }
+  function shortName(T) { var p = T.name.split(/[—–]/); return (p[p.length - 1] || T.name).trim(); }
+  function cellRef(T, f) { return T.index + '~' + f.row.ri + '~' + (f.P ? T.params.indexOf(f.P) : 'j'); }
+
+  /** 把连带变化并入本试验项的对比结果 */
+  function mergeDiff(v, T, d) {
+    if (!tracked(v)) return d;
+    var sess = v.sess, R = imp().round(sess), loc = R.local[T.key], x = R.byTest[T.key];
+    if (!loc && !x) return d;
+    var out = { byKey: {}, strip: { active: [], passive: [], conclusions: [], orphans: [] }, impact: x, local: loc };
+    var rec = returnsOf(sess, T)[0] || {}, D = engine().IMPACT_DEMO, isD = imp().isDemo(sess);
+    var meta = { by: imp().testerOf(sess, T), time: isD ? (sess.impact.editedAt || D.editTime) : '', reason: rec.reason ? '退回原因：' + rec.reason : '' };
+    if (d) {
+      Object.keys(d.byKey).forEach(function (k) { out.byKey[k] = d.byKey[k]; });
+      ['active', 'passive', 'conclusions', 'orphans'].forEach(function (k) { out.strip[k] = (d.strip[k] || []).slice(); });
+    }
+    if (loc) {
+      var cause = loc.edits[0];
+      loc.list.forEach(function (f) {
+        if (out.byKey[f.key]) return;
+        var where = scopeName(sess, f.level, f.row), label = (f.tb.sub ? f.tb.sub + '·' : '') + f.label;
+        var act = f.kind === 'measured';
+        var c = { key: f.key, kind: f.kind, specimen: where, label: f.kind === 'conclusion' ? where + ' ' + label : label,
+          change: act ? 'active' : 'passive', before: f.before, after: f.after, causedBy: act ? [] : [cause.P.name],
+          causeBefore: cause.before, causeAfter: cause.after, by: meta.by, time: meta.time, reason: meta.reason };
+        f.keys.forEach(function (k) { out.byKey[k] = c; });
+        out.strip[f.kind === 'conclusion' ? 'conclusions' : act ? 'active' : 'passive'].push(c);
+      });
+      if (loc.affects.length) {
+        out.strip.extraHtml = '<i class="fa fa-link"></i> 同时影响：' + loc.affects.map(function (a) {
+          var first = a.list[0], more = a.values.length - 1;
+          return '<button type="button" class="ctv-link" data-ctv-act="goto"' + attrs(v, a.T) + ' data-to="' + cellRef(a.T, first) + '">' +
+            esc(shortName(a.T) + ' · ' + first.label) + '</button>' + (more > 0 ? ' 等 ' + a.values.length + ' 项' : '') +
+            (a.conclusions.length ? ' <span class="ctv-imp-bad">结论 ' + esc(shownVal(a.conclusions[0].before)) + ' → ' + esc(shownVal(a.conclusions[0].after)) + '</span>' : '');
+        }).join('；');
+      }
+    }
+    if (x) {
+      var gone = {};
+      x.list.forEach(function (f, i) {
+        var c = Object.assign({}, f, { before: shownVal(f.before), after: shownVal(f.after),
+          attr: ' data-ctv-src="' + i + '"' + attrs(v, T) + ' data-ctv-act="src" tabindex="0" role="button" aria-label="' + esc(f.tip + '，点击回到源头') + '"' });
+        f.keys.forEach(function (k) {
+          /* 本项也有人工修改时，快照里的旧值才是退回前的值 */
+          var old = out.byKey[k];
+          if (old && out.strip.active.length) { c.before = old.before; }
+          if (old) gone[old.key] = 1;
+          out.byKey[k] = c;
+        });
+      });
+      ['passive', 'conclusions', 'orphans'].forEach(function (k) { out.strip[k] = out.strip[k].filter(function (c) { return !gone[c.key]; }); });
+    }
+    return out;
+  }
+  function diffFor(v, T) {
+    if (v._diffs && T.key in v._diffs) return v._diffs[T.key];
+    var d = mergeDiff(v, T, v.o.diff ? v.o.diff(T) : null);
+    if (v._diffs) v._diffs[T.key] = d;
+    return d;
+  }
+
+  function chipsHtml(v, x, link) {
+    var multi = x.tables.length > 1;
+    return '<div class="ctv-imp-list">' + x.values.map(function (f) {
+      var where = (multi && f.tb.sub ? f.tb.sub + '·' : '') + (f.tb.rows.length > 1 && f.level !== 'sample' ? scopeName(v.sess, f.level, f.row) + ' ' : '');
+      var inner = '<em>' + imp().KIND[f.kind] + '</em>' + esc(where + f.label) + ' ' + arrow(f);
+      return link ? '<button type="button" class="ctv-imp-i" data-ctv-act="goto"' + attrs(v, x.T) + ' data-to="' + cellRef(x.T, f) + '" title="' + esc(f.tip) + '">' + inner + '</button>'
+        : '<span class="ctv-imp-i" title="' + esc(f.tip) + '">' + inner + '</span>';
+    }).join('') + '</div>';
+  }
+  function conclLine(v, x) {
+    var lim = x.limits.map(function (l) { return esc(l.left) + '判定限值 ' + arrow(l); }).join('；');
+    if (x.conclusions.length) {
+      return '<div class="ctv-imp-concl"><i class="fa fa-exclamation-circle"></i> 结论变化：' + x.conclusions.map(function (f) {
+        var where = (f.tb.sub ? f.tb.sub + ' ' : '') + (x.conclusions.length > 1 ? scopeName(v.sess, f.level, f.row) + ' ' : '');
+        return esc(where + f.label) + ' ' + arrow(f);
+      }).join('；') + (lim ? '<span class="ctv-imp-lim">' + lim + '</span>' : '') + '</div>';
+    }
+    if (x.manual) return '<div class="ctv-imp-manual"><i class="fa fa-hand-pointer-o"></i> 本项为人工判定，请确认结论</div>';
+    return '<div class="ctv-imp-same">结论未变' + (lim ? '（' + lim + '）' : '') + '</div>';
+  }
+  function outcomeLine(x, done) {
+    if (!x.tracked && !done) return '';
+    var o = x.outcome, bits = [];
+    var text = o.text.replace(/^结论未变，/, '');
+    if (x.manual) text = text.replace(/，仅提示变化$/, '');
+    bits.push(o.reReview ? '<span class="ctv-imp-tag">' + imp().RE_REVIEW + '</span>' + esc(text) : '处理：' + esc(text));
+    if (x.record && x.record.invalid && !done) bits.push('覆盖本项的原始记录单将失效，需重新生成');
+    if (x.notify) bits.push((done ? '已通知' : '保存后将通知') + '检测员' + esc(x.notify) + '确认');
+    return '<div class="ctv-imp-out">' + bits.filter(Boolean).join('<span class="ctv-sep">|</span>') + '</div>';
+  }
+  function impactStrip(v, T, d) {
+    var x = d && d.impact;
+    if (!x) return '';
+    var ups = esc(imp().quote(x.ups)), src = x.list[0].src;
+    var back = '<button type="button" class="ctv-link" data-ctv-act="goto"' + attrs(v, src.P.test) + ' data-to="' + cellRef(src.P.test, src) + '"><i class="fa fa-level-up"></i> 查看来源</button>';
+    var head = v.edit ? '以下数据因' + ups + '修改而重算'
+      : '<b>本轮变更</b><span>' + (d.strip.active.length ? '以下变化来自' + ups : '本项无人工修改，以下变化来自' + ups) + '</span>';
+    var logs = imp().logOf(v.sess, T);
+    var h = '<div class="ctv-imp' + (x.conclusions.length ? ' is-bad' : '') + (stripHost(d) ? ' is-box' : '') + '" data-imp-strip="' + esc(T.key) + '">' +
+      '<div class="ctv-imp-h"><i class="fa fa-link"></i><span class="ctv-imp-t">' + head + '</span>' + back +
+      (logs.length ? '<button type="button" class="ctv-link" data-ctv-act="implog"' + attrs(v, T) + '><i class="fa fa-history"></i> 变更记录</button>' : '') + '</div>' +
+      conclLine(v, x) + chipsHtml(v, x, true);
+    if (x.outcome.reReview && !imp().pending(v.sess, x)) h += '<div class="ctv-imp-out">处理：受影响数据已重新审核</div>';
+    else h += outcomeLine(x, true);
+    if (x.record) {
+      h += '<div class="ctv-imp-rec' + (x.record.invalid ? ' is-bad' : '') + '" data-imp-rec><i class="fa fa-file-word-o"></i> ' + esc(x.record.name) +
+        (x.record.invalid ? ' <span class="ctv-imp-stale">已失效</span> 数据已重算，需重新生成' +
+          (v.edit ? ' <button type="button" class="ctv-imp-btn" data-ctv-act="regen"' + attrs(v, T) + '>重新生成</button>'
+            : v.o.onRecords ? ' <button type="button" class="ctv-link" data-ctv-act="records"' + attrs(v, T) + '>查看原始记录表</button>' : '')
+          : ' <span class="ctv-imp-ok">有效</span> 已于 ' + esc(x.record.at) + ' 重新生成') + '</div>';
+    }
+    return h + '</div>';
+  }
+  /** 只影响一个试验子项时，提示条放在该子表上方 */
+  function stripHost(d) {
+    var x = d && d.impact;
+    return x && x.tables.length === 1 && x.T.tables.length > 1 ? x.tables[0] : null;
+  }
+  function summaryHtml(v) {
+    if (v.edit || !tracked(v)) return '';
+    var R = imp().round(v.sess);
+    if (!R.list.length) return '';
+    var again = R.list.filter(function (x) { return imp().pending(v.sess, x); }).length;
+    var stale = R.list.filter(function (x) { return x.record && x.record.invalid; }).length;
+    return '<div class="ctv-imp-sum" data-imp-sum><i class="fa fa-link"></i><b>本轮 ' + R.edits.length + ' 处修改，影响 ' + R.list.length + ' 个试验项</b>' +
+      R.list.map(function (x) {
+        return '<button type="button" class="ctv-link" data-ctv-act="jump"' + attrs(v, x.T) + '>' + esc(x.T.name) + '</button>';
+      }).join('') +
+      (again ? '<span class="ctv-imp-tag">' + again + ' 项' + imp().RE_REVIEW + '</span>' : '<span class="ctv-imp-note">' + (R.list.some(function (x) { return x.conclusions.length; }) ? '无需额外重审' : '结论未变，仅提示') + '</span>') +
+      (stale ? '<span class="ctv-imp-note">' + stale + ' 份原始记录单已失效</span>' : '') + '</div>';
+  }
+  function previewHtml(v, T, list, fromInitial) {
+    var downs = imp() ? imp().downstream(v.sess, T) : [];
+    if (!downs.length) return '';
+    var pv = imp().preview(v.sess, list.filter(function (x) { return !x.chk.err; }), fromInitial);
+    var h = '<h5>对其他试验项的影响</h5>';
+    if (!pv.edits.length) return h + '<p class="ctv-imp-none"><i class="fa fa-link"></i> 本项数据被' + esc(imp().quote(downs)) + '引用，修改后在这里预览影响。</p>';
+    if (!pv.list.length) return h + '<p class="ctv-imp-none">下游试验项修约后的结果没有变化，不受影响。</p>';
+    return h + pv.list.map(function (x) {
+      return '<div class="ctv-imp is-box' + (x.conclusions.length ? ' is-bad' : '') + '" data-imp-prev="' + esc(x.T.key) + '">' +
+        '<div class="ctv-imp-h"><i class="fa fa-link"></i><span class="ctv-imp-t">' + esc(x.T.name) + '</span>' +
+        (x.tracked ? '<span class="ctv-imp-note">原状态：' + esc(x.prior) + '</span>' : '') + '</div>' +
+        conclLine(v, x) + chipsHtml(v, x, false) + outcomeLine(x, false) + '</div>';
+    }).join('');
+  }
+  function impStatus(v, T, row, rec) {
+    if (!tracked(v) || rec) return '';
+    var s = imp().rowState(v.sess, T, row);
+    if (!s || !s.managed) return '';
+    return impTag(s);
+  }
+  function impTag(s) {
+    if (!s.reReview) return statusTag(s.status);
+    return '<span class="ctv-imp-st">' + statusTag(s.status) + '<span class="ctv-imp-tag" title="原状态：' + esc(s.prior) + '">' + imp().RE_REVIEW + '</span></span>';
+  }
+  function demoBar(v) {
+    if (!v.edit || !tracked(v) || !imp().isDemo(v.sess)) return '';
+    var D = engine().IMPACT_DEMO, t = imp().demoTarget(v.sess);
+    if (!t) return '';
+    var s = v.sess.impact, prior = s.prior || '已审核', a = attrs(v, t.T);
+    var R = imp().round(v.sess);
+    var page = R.list.some(function (x) { return imp().pending(v.sess, x); }) ? 'group' : 'data';
+    function btn(k, label) {
+      return '<button type="button" class="ctv-imp-btn' + (k === 'large' ? ' is-bad' : '') + '" data-ctv-act="demo" data-k="' + k + '"' + a + '>' +
+        esc(D.field) + ' 改为 ' + D[k] + '（' + label + '）</button>';
+    }
+    return '<div class="ctv-demo" data-annotate="cable-impact"><div class="ctv-demo-r"><b>原型演示 · 跨试验项影响</b>' +
+      '<span>修改「金属屏蔽」的铜带宽度，观察「非金属护套&amp;钢带铠装」的连带变化。</span>' + btn('small', '结论不变') + btn('large', s.manual ? '数值大改' : '结论变化') + '</div>' +
+      '<div class="ctv-demo-r"><label>下游原状态 <select class="ctv-in ctv-sel" data-ctv-imp="prior"' + a + '>' +
+      imp().STATES.map(function (x) { return '<option' + (x === prior ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label>' +
+      '<label>下游判定方式 <select class="ctv-in ctv-sel" data-ctv-imp="manual"' + a + '><option value="">系统判定</option><option value="1"' + (s.manual ? ' selected' : '') + '>人工判定</option></select></label>' +
+      '<button type="button" class="ctv-link" data-ctv-act="demoreset"' + a + '><i class="fa fa-undo"></i> 重置演示</button>' +
+      '<a class="ctv-link ctv-demo-go" href="test-audit-edit.html?type=' + page + '&code=' + encodeURIComponent(v.sess.code) + (R.edits.length ? '&impact=live' : '') + '">查看重审页 <i class="fa fa-angle-right"></i></a></div></div>';
+  }
+  function gotoCell(v, ref) {
+    var p = String(ref).split('~'), T = v.sess.tests[Number(p[0])], row = T && T.rows[Number(p[1])];
+    var g = T && doc.getElementById(v.id + '-g' + T.index);
+    if (!g || !row) return;
+    var sub = g.querySelectorAll('.ctv-sub')[row.table.index], el = null;
+    function find(attr, name) {
+      var list = Array.prototype.filter.call(sub.querySelectorAll('[' + attr + ']'), function (e) { return e.getAttribute(attr) === name; });
+      return list.filter(function (e) { var tr = e.closest('tr'); return tr && tr.getAttribute('data-specimen') === row.specimen; })[0] ||
+        list.filter(function (e) { return e.hasAttribute('data-diff-change'); })[0] || list[0];
+    }
+    if (p[2] === 'j') el = sub.querySelector('td.ctv-diff-concl') || sub.querySelector('td.ctv-j');
+    else {
+      var P = T.params[Number(p[2])];
+      if (P) el = find(P.kind === 'preset' ? 'data-pre' : P.kind === 'nominal' ? 'data-nom' : 'data-col', P.name);
+    }
+    hideTip();
+    (el || sub || g).scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+    if (el) {
+      el.classList.remove('ctv-flash');
+      void el.offsetWidth;
+      el.classList.add('ctv-flash');
+      setTimeout(function () { el.classList.remove('ctv-flash'); }, 2400);
+    }
+  }
+  function srcOf(el) {
+    var c = ctxOf(el), x = c && imp() && imp().of(c.v.sess, c.T);
+    return x ? x.list[Number(el.getAttribute('data-ctv-src'))] : null;
+  }
+  function srcTipHtml(f) {
+    var s = f.src;
+    var steps = ['<li class="is-src"><em>「' + esc(s.P.test.name) + '」</em>' + esc(s.P.name) + ' 修改 <b>' + esc(shownVal(s.before)) + ' → ' + esc(shownVal(s.after)) + '</b></li>'];
+    var prev = s.P.test;
+    f.path.slice(1, f.P ? -1 : undefined).forEach(function (P) {
+      steps.push('<li>' + (P.test !== prev ? '<em>「' + esc(P.test.name) + '」</em>' : '') + esc(P.name) + ' 变化</li>');
+      prev = P.test;
+    });
+    steps.push('<li class="is-end">' + (f.tb.test !== prev ? '<em>「' + esc(f.tb.test.name) + '」</em>' : '') + esc(f.label) + (f.P ? ' 重算' : ' 重新判定') +
+      ' <b>' + esc(shownVal(f.before)) + ' → ' + esc(shownVal(f.after)) + '</b></li>');
+    return '<div class="ctv-tip-t">连带变化来源<em>点击回到源头</em></div><ol class="ctv-path">' + steps.join('') + '</ol>';
+  }
+  function openLog(v, T) {
+    var body = imp().logOf(v.sess, T).map(function (e) {
+      return '<h5>' + esc(e.time) + ' · ' + esc(e.by) + ' 修改「' + esc(e.items[0].source) + '」</h5><table class="ctv-table ctv-sync"><thead><tr><th>参数</th><th>变化</th><th>传递路径</th></tr></thead><tbody>' +
+        e.items.map(function (i) {
+          return '<tr><td>' + esc(i.label) + '</td><td class="ctv-nw">' + arrow(i) + '</td><td>' + esc(i.path) + '</td></tr>';
+        }).join('') + '</tbody></table>';
+    }).join('');
+    openModal('变更记录 · ' + T.name, body, '<button type="button" class="ctv-btn is-main" data-ctv-close>关闭</button>');
+  }
+  /** 写入前记下这次修改的连带影响，写入后留痕并提示 */
+  function beforeEdit(v, list, fromInitial) { return tracked(v) ? imp().preview(v.sess, list, fromInitial) : null; }
+  function afterEdit(v, pv) {
+    if (pv && pv.tracked) {
+      var t = nowText().slice(0, 16);
+      imp().log(v.sess, pv, t);
+      v.sess.impact.editedAt = t;
+    }
+    commit(v);
+    if (pv && pv.tracked && pv.list.length) {
+      var again = pv.list.filter(function (x) { return x.outcome && x.outcome.reReview; });
+      toast('已保存，' + imp().quote(pv.list.map(function (x) { return x.T; })) + '已重算' + (again.length ? '，结论变化需重审' : ''));
+    }
+  }
+
   /* ── 退回记录 ─────────────────────────────────────────── */
   function returnsOf(sess, T) {
     if (!global.ReturnStore) return [];
@@ -252,14 +495,16 @@
     if (sess.tests.length < 2) return '';
     return '<nav class="ctv-nav" aria-label="试验项导航"><span class="ctv-nav-k">试验项 ' + sess.tests.length + ' 项</span>' +
       order(v).map(function (T) {
-        var flag = navFlag(v, T);
-        return '<button type="button" class="ctv-nav-i' + (flag ? ' is-' + flag : '') + '" data-ctv-act="jump"' + attrs(v, T) + '>' + esc(T.name) + '</button>';
+        var flag = navFlag(v, T), x = tracked(v) && imp().of(v.sess, T);
+        var mark = x ? '<span class="ctv-nav-m' + (x.conclusions.length ? ' is-bad' : '') + '"><i class="fa fa-link"></i> ' + (imp().pending(v.sess, x) ? '待重审' : '已重算') + '</span>' : '';
+        return '<button type="button" class="ctv-nav-i' + (flag ? ' is-' + flag : '') + '" data-ctv-act="jump"' + attrs(v, T) + '>' + esc(T.name) + mark + '</button>';
       }).join('') + '</nav>';
   }
   function navFlag(v, T) {
     var sess = v.sess;
     if (v.edit && returnsOf(sess, T).some(function (r) { return T.rows.some(function (row) { return returnOf([r], row); }); })) return 'back';
-    var d = v.o.diff && v.o.diff(T);
+    var d = diffFor(v, T);
+    if (d && d.impact && !d.strip.active.length) return d.impact.conclusions.length ? 'fail' : 'imp';
     if (d && Object.keys(d.byKey).length) return 'back';
     var bad = T.tables.some(function (tb) {
       return tb.rows.some(function (r) { return tone(sess.judge(T, tb.judgeKey, r).value) === 'fail'; });
@@ -268,6 +513,22 @@
   }
   /* 有本轮变更的试验项排在最前，审核员进页即可看到 */
   function order(v) {
+    if (tracked(v) && (!v.edit || imp().isDemo(v.sess))) {
+      /* 受影响的试验项紧跟在被修改的试验项后面 */
+      var R = imp().round(v.sess), out = [];
+      var put = function (T) { if (out.indexOf(T) < 0) out.push(T); };
+      v.sess.tests.forEach(function (T) {
+        var loc = R.local[T.key], d = v.o.diff && v.o.diff(T);
+        var changed = loc || (d && Object.keys(d.byKey).length && !R.byTest[T.key]) || (v.edit && returnsOf(v.sess, T).length);
+        if (!changed) return;
+        put(T);
+        if (loc) loc.affects.forEach(function (a) { put(a.T); });
+        else if (v.edit) imp().downstream(v.sess, T).forEach(put);
+      });
+      R.list.forEach(function (a) { put(a.T); });
+      v.sess.tests.forEach(put);
+      return out;
+    }
     if (!v.o.diff) return v.sess.tests;
     function has(T) { var d = v.o.diff(T); return d && Object.keys(d.byKey).length ? 0 : 1; }
     return v.sess.tests.slice().sort(function (a, b) { return has(a) - has(b) || a.index - b.index; });
@@ -277,8 +538,11 @@
     if (!sess.tests.length) {
       return '<div class="ctv-empty">该样品型号下没有启用的试验项。<a class="ctv-link" href="' + esc(configHref(sess)) + '" target="_blank" rel="noopener">去样品数据配置</a></div>';
     }
-    return '<div class="ctv-root ' + (v.edit ? 'is-edit' : 'is-audit') + '" data-ctv-root="' + v.id + '">' + navHtml(v) +
+    v._diffs = {};
+    var h = '<div class="ctv-root ' + (v.edit ? 'is-edit' : 'is-audit') + '" data-ctv-root="' + v.id + '">' + demoBar(v) + summaryHtml(v) + navHtml(v) +
       order(v).map(function (T) { return groupHtml(v, T); }).join('') + '</div>';
+    v._diffs = null;
+    return h;
   }
 
   function groupMeta(v, T) {
@@ -287,7 +551,7 @@
     return who + '已完成 ' + doneCount(v, T) + ' / ' + T.rows.length;
   }
   function groupHtml(v, T) {
-    var sess = v.sess, d = v.o.diff ? v.o.diff(T) : null, recs = returnsOf(sess, T);
+    var sess = v.sess, d = diffFor(v, T), recs = returnsOf(sess, T);
     var isDemo = demoTest(sess) === T;
     var h = '<section class="test-group ctv-group" id="' + v.id + '-g' + T.index + '" data-test="' + esc(T.key) + '"' +
       (isDemo ? ' data-ctv-demo="1"' : '') + '>';
@@ -296,6 +560,7 @@
       '<span>' + esc(T.name) + '</span></div>' +
       '<div class="' + (v.edit ? 'group-meta' : 'group-tester') + '" data-ctv-meta>' + groupMeta(v, T) + '</div></div>';
     if (d && global.ReturnUI) h += ReturnUI.diffStripHtml(d.strip) || '';
+    if (!stripHost(d)) h += impactStrip(v, T, d);
     h += '<div class="ctv-body">';
     T.tables.forEach(function (tb) { h += tableHtml(v, T, tb, recs, d); });
     h += '</div>';
@@ -304,7 +569,7 @@
   }
 
   function sortRank(P) { var n = parseFloat(P.cfg.sort); return isNaN(n) ? Infinity : n; }
-  function presetHtml(v, tb) {
+  function presetHtml(v, tb, d) {
     var list = tb.preset.filter(function (P) { return P.cfg.show; }).slice()
       .sort(function (a, b) { return (sortRank(a) - sortRank(b)) || 0; });
     if (!list.length) return '';
@@ -312,7 +577,13 @@
       var vals = [];
       tb.rows.forEach(function (r) { var c = v.sess.cell(P, r); if (!vals.some(function (x) { return x.text === c.text; })) vals.push(c); });
       var shown = vals.length > 1 ? esc(vals.map(function (c) { return c.text || '—'; }).join(' / ')) : valueHtml(vals[0]);
-      return '<span class="ctv-chip"' + (P.cfg.remark ? ' title="' + esc(P.cfg.remark) + '"' : '') + '>' + esc(plainLabel(P)) + '：<b>' + shown + '</b></span>';
+      var f = null;
+      if (d) tb.rows.some(function (r) { f = diffOf(v, d, P.id, P.level, r); return !!f; });
+      if (f) {
+        return '<span class="ctv-chip is-diff" data-pre="' + esc(P.name) + '"' + (f.attr || ' title="' + esc(f.tip || '') + '"') + ' data-diff-change="passive">' +
+          '<span class="diff-badge diff-badge-passive">算</span>' + esc(plainLabel(P)) + '：' + arrow(f) + '</span>';
+      }
+      return '<span class="ctv-chip" data-pre="' + esc(P.name) + '"' + (P.cfg.remark ? ' title="' + esc(P.cfg.remark) + '"' : '') + '>' + esc(plainLabel(P)) + '：<b>' + shown + '</b></span>';
     }).join('') + '</div>';
   }
 
@@ -336,8 +607,11 @@
   function nomHtml(c) {
     return c.na ? '<span class="ctv-muted" title="当前条件下不适用">/</span>' : valueHtml(c);
   }
-  function nomSpans(sess, tb, P) {
-    var sig = tb.rows.map(function (r) { var c = sess.cell(P, r); return nomHtml(c); });
+  function nomSpans(sess, tb, P, d) {
+    var sig = tb.rows.map(function (r) {
+      var c = sess.cell(P, r), f = d && d.byKey[P.id + '|' + sess.scopeOf(P.level, r)];
+      return nomHtml(c) + (f ? '<' + f.before : '');
+    });
     function uniform(level) {
       var m = {};
       return tb.rows.every(function (r, i) {
@@ -389,7 +663,8 @@
     var jl = sess.judgeLevel(T, tb.judge), hasJ = sess.configured(tb.judge);
     var h = '<div class="ctv-sub" data-sub="' + esc(tb.sub) + '">';
     if (tb.sub) h += '<h4 class="ctv-sub-t">试验子项：' + esc(tb.sub) + '</h4>';
-    h += presetHtml(v, tb);
+    if (stripHost(d) === tb) h += impactStrip(v, T, d);
+    h += presetHtml(v, tb, d);
     if (!M.length && !C.length && !hasN && !hasJ) return h + '<div class="ctv-empty">该试验项尚未配置实测值、计算值或判定规则。</div></div>';
 
     var two = ' rowspan="2"';
@@ -424,7 +699,7 @@
     var sP = spans(tb.rows, function (r) { return sess.scopeOf('core', r); });
     var sG = spans(tb.rows, function (r) { return sess.scopeOf('seg', r); });
     var sC = C.map(function (P) { return spans(tb.rows, function (r) { return sess.scopeOf(P.level, r); }); });
-    var sN = N.map(function (P) { return nomSpans(sess, tb, P); });
+    var sN = N.map(function (P) { return nomSpans(sess, tb, P, d); });
     var sJ = spans(tb.rows, function (r) { return sess.scopeOf(jl, r); });
 
     tb.rows.forEach(function (row, i) {
@@ -442,7 +717,10 @@
       }
       if (seg && sG[i]) h += '<td class="ctv-fixed"' + rs(sG[i]) + '>' + (row.gi + 1) + '</td>';
       N.forEach(function (P, k) {
-        if (sN[k][i]) h += '<td class="ctv-n" data-nom="' + esc(P.name) + '"' + rs(sN[k][i]) + '>' + nomHtml(sess.cell(P, row)) + '</td>';
+        if (!sN[k][i]) return;
+        var f = diffOf(v, d, P.id, P.level, row), da = diffAttrs(f);
+        h += '<td class="ctv-n' + (f ? ' ' + da.cls : '') + '" data-nom="' + esc(P.name) + '"' + rs(sN[k][i]) + da.attr + '>' +
+          (f ? ReturnUI.diffCellHtml(f) : nomHtml(sess.cell(P, row))) + '</td>';
       });
       M.forEach(function (P) {
         /* 表内实测值（含下拉类型）只展示值，统一在编辑弹窗录入 */
@@ -463,8 +741,8 @@
         h += '<td class="ctv-j ctv-pin-j ' + ja.cls + '"' + rs(sJ[i]) + ja.attr + '>' + judgeInner(v, T, tb.judgeKey, tb.judge, row, jf) + '</td>';
       }
       var st = o.status ? o.status(T, row, rec)
-        : hit ? statusTag('已退回', global.ReturnUI ? ReturnUI.warnIcon(rec.reason, rec) : '')
-          : statusTag(sess.rowDone(row) ? '已完成' : '检测中');
+        : impStatus(v, T, row, rec) || (hit ? statusTag('已退回', global.ReturnUI ? ReturnUI.warnIcon(rec.reason, rec) : '')
+          : statusTag(sess.rowDone(row) ? '已完成' : '检测中'));
       h += '<td class="ctv-st ctv-pin-s">' + st + '</td>';
       h += '<td class="' + opCls(opCols - 1) + '">' + (o.ops ? o.ops(T, row) : editOps(v, T, row)) + '</td>' +
         (pOps && sP[i] ? '<td class="' + opCls(sOps ? 1 : 0) + ' ctv-op-p"' + rs(sP[i]) + '>' + o.phaseOps(T, row) + '</td>' : '') +
@@ -512,6 +790,18 @@
     var tmp = doc.createElement('div');
     tmp.innerHTML = bodyHtml(v);
     var next = tmp.firstChild;
+    if (tracked(v)) {
+      /* 连带影响会增删提示条和单元格标记，整体替换并保留横向滚动 */
+      var lefts = {};
+      var keyOf = function (el) { return el.closest('.ctv-group').id + '|' + el.closest('.ctv-sub').getAttribute('data-sub'); };
+      Array.prototype.forEach.call(root.querySelectorAll('.ctv-scroll'), function (el) { lefts[keyOf(el)] = el.scrollLeft; });
+      hideTip();
+      root.parentNode.replaceChild(next, root);
+      pin(next);
+      Array.prototype.forEach.call(next.querySelectorAll('.ctv-scroll'), function (el) { if (lefts[keyOf(el)]) el.scrollLeft = lefts[keyOf(el)]; });
+      if (global.PrototypeAnnotation && PrototypeAnnotation.refresh) PrototypeAnnotation.refresh();
+      return;
+    }
     var a = root.querySelector('.ctv-nav'), b = next.querySelector('.ctv-nav');
     if (a && b) a.innerHTML = b.innerHTML;
     var act = doc.activeElement;
@@ -548,6 +838,7 @@
     pin(root);
   }
   function commit(v) {
+    if (imp()) imp().invalidate(v.sess);
     v.sess.save();
     refresh(v);
     if (v.o.onChange) v.o.onChange(v);
@@ -590,7 +881,8 @@
     var name = jk === '__self__' ? T.name : T.name + ' / ' + jk;
     openModal('判定规则 · ' + name, body, '<button type="button" class="ctv-btn is-main" data-ctv-close>关闭</button>');
   }
-  function openEdit(v, T, row) {
+  /* fill：快捷演示预填的值，影响预览从初始值算起 */
+  function openEdit(v, T, row, fill) {
     var sess = v.sess, tb = row.table, M = visible(tb.measured);
     function draft(el) {
       return Array.prototype.map.call(el.querySelectorAll('[data-f]'), function (x) {
@@ -612,26 +904,35 @@
           return '<div><span>' + esc(plainLabel(P)) + calcIcon(v, T, P) + '</span><b>' + valueHtml(sess.cell(P, row)) + '</b></div>';
         }).join('') + '<div><span>' + esc(judgeCol(tb)) + '</span><b>' + conclHtml(sess.judge(T, tb.judgeKey, row)) + '</b></div>';
       });
+      if (side) el.querySelector('[data-imp-slot]').innerHTML = previewHtml(v, T, list, !!fill);
     }
+    var side = !!(imp() && imp().downstream(sess, T).length);
     var body = '<div class="ctv-rule-meta"><span>样品编号：<b>' + esc(row.sampleNo) + '</b></span><span>试样编号：<b>' + esc(row.specimen) + '</b></span>' +
       (row.phase ? '<span>相别：' + phaseChip(row.phase) + '</span>' : '') + '</div>' +
       '<h5>实测值</h5><div class="ctv-form">' + (M.length ? M.map(function (P) {
         return '<label class="ctv-f"><span>' + (P.cfg.required !== false ? '<i class="ctv-star">*</i>' : '') + esc(plainLabel(P)) +
           (P.times > 1 ? '<small>（' + P.times + ' 次，用 | 分隔）</small>' : '') + '</span>' +
-          inputHtml(P, sess.input(P, row), 'data-f="' + tb.measured.indexOf(P) + '"') + '<small class="ctv-f-err"></small></label>';
+          inputHtml(P, fill && fill.P === P ? fill.value : sess.input(P, row), 'data-f="' + tb.measured.indexOf(P) + '"') + '<small class="ctv-f-err"></small></label>';
       }).join('') : '<span class="ctv-muted">无可录入的实测值</span>') + '</div><h5>计算与判定</h5><div class="ctv-prev"></div>';
+    if (side) body = '<div class="ctv-split"><div>' + body + '</div><div class="ctv-split-r" data-imp-slot aria-live="polite"></div></div>';
     var el = openModal('编辑 · ' + T.name + (tb.sub ? ' / ' + tb.sub : ''), body,
       '<button type="button" class="ctv-btn" data-ctv-close>取消</button><button type="button" class="ctv-btn is-main" data-ctv-ok>保存</button>',
       function (m) {
         var list = draft(m).filter(function (x) { return !x.el.closest('.ctv-f').classList.contains('is-off'); });
         var bad = list.filter(function (x) { return x.chk.err; })[0];
         if (bad) { bad.el.focus(); return false; }
+        var pv = beforeEdit(v, list, !!fill);
         list.forEach(function (x) { if (x.value !== String(sess.input(x.P, row))) sess.setInput(x.P, row, x.value); });
-        commit(v);
+        afterEdit(v, pv);
       });
     el.addEventListener('input', function () { preview(el); });
     el.addEventListener('change', function () { preview(el); });
+    if (side) el.querySelector('.ctv-dlg').classList.add('is-wide');
     preview(el);
+    if (fill) {
+      var box = el.querySelector('[data-f="' + tb.measured.indexOf(fill.P) + '"]');
+      if (box) { box.focus(); box.classList.add('is-fill'); }
+    }
   }
   function openCopy(v, T, row) {
     var list = peers(v, row);
@@ -639,11 +940,14 @@
       ' 个试样（' + esc(list.map(function (r) { return r.specimen; }).join('、')) + '），原有数据会被覆盖。</p>',
     '<button type="button" class="ctv-btn" data-ctv-close>取消</button><button type="button" class="ctv-btn is-main" data-ctv-ok>确认复制</button>',
     function () {
+      var todo = [];
       visible(row.table.measured).forEach(function (P) {
         var val = v.sess.input(P, row);
-        list.forEach(function (r) { v.sess.setInput(P, r, val); });
+        list.forEach(function (r) { todo.push({ P: P, row: r, value: val }); });
       });
-      commit(v);
+      var pv = beforeEdit(v, todo);
+      todo.forEach(function (x) { v.sess.setInput(x.P, x.row, x.value); });
+      afterEdit(v, pv);
     });
   }
 
@@ -691,6 +995,8 @@
     openModal('同步试验数据', body,
       '<button type="button" class="ctv-btn" data-ctv-close>取消</button><button type="button" class="ctv-btn is-main" data-ctv-ok>确认同步</button>',
       function () {
+        var pv = beforeEdit(v, changes);
+        if (pv && pv.tracked) imp().log(sess, pv, nowText().slice(0, 16));
         sess.applySync(plan, nowText());
         commit(v);
         var b = doc.querySelector('[data-ctv-act="sync"][data-ctv="' + v.id + '"]');
@@ -741,22 +1047,23 @@
   function showTip(icon) {
     var c = ctxOf(icon);
     if (!c) return;
-    var P = c.T.params[Number(icon.getAttribute('data-ctv-tip'))];
-    if (!P) return;
+    var src = icon.hasAttribute('data-ctv-src') ? srcOf(icon) : null;
+    var P = src ? null : c.T.params[Number(icon.getAttribute('data-ctv-tip'))];
+    if (!P && !src) return;
     if (!tipEl) {
       tipEl = doc.createElement('div');
       tipEl.className = 'ctv-tip';
       tipEl.setAttribute('role', 'tooltip');
       (doc.getElementById('pa-canvas') || doc.body).appendChild(tipEl);
     }
-    var info = c.v.sess.calcInfo(P);
-    if (!info) return;
-    tipEl.innerHTML = calcTipHtml(P, info);
+    var info = src ? null : c.v.sess.calcInfo(P);
+    if (!info && !src) return;
+    tipEl.innerHTML = src ? srcTipHtml(src) : calcTipHtml(P, info);
     tipEl.hidden = false;
     tipIcon = icon;
     placeTip();
   }
-  function tipOf(e) { return e.target && e.target.closest ? e.target.closest('[data-ctv-tip]') : null; }
+  function tipOf(e) { return e.target && e.target.closest ? e.target.closest('[data-ctv-tip],[data-ctv-src]') : null; }
 
   /* ── 事件 ─────────────────────────────────────────────── */
   function ctxOf(el) {
@@ -767,6 +1074,7 @@
   }
   function jump(v, T, smooth) {
     var el = doc.getElementById(v.id + '-g' + T.index);
+    if (el && el.querySelector('[data-imp-strip].is-box')) el = el.querySelector('[data-imp-strip].is-box').parentNode;
     if (el) el.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
   }
   var bound = false;
@@ -787,6 +1095,19 @@
       else if (act === 'rule') openRule(c.v, c.T, b.getAttribute('data-j'));
       else if (act === 'edit') openEdit(c.v, c.T, c.row);
       else if (act === 'copy') openCopy(c.v, c.T, c.row);
+      else if (act === 'goto') gotoCell(c.v, b.getAttribute('data-to'));
+      else if (act === 'src') { var f = srcOf(b); if (f) gotoCell(c.v, cellRef(f.src.P.test, f.src)); }
+      else if (act === 'implog') openLog(c.v, c.T);
+      else if (act === 'records') c.v.o.onRecords(c.T);
+      else if (act === 'regen') {
+        var x = imp().of(c.v.sess, c.T);
+        imp().regenerate(c.v.sess, c.T, nowText());
+        commit(c.v);
+        toast('已重新生成「' + x.record.name + '」');
+      } else if (act === 'demo') {
+        var t = imp().demoTarget(c.v.sess);
+        openEdit(c.v, t.T, t.row, { P: t.P, value: engine().IMPACT_DEMO[b.getAttribute('data-k')] });
+      } else if (act === 'demoreset') { imp().resetDemo(c.v.sess); commit(c.v); toast('演示数据已重置'); }
     });
     ['mouseover', 'focusin', 'click'].forEach(function (ev) {
       doc.addEventListener(ev, function (e) {
@@ -795,12 +1116,20 @@
       });
     });
     ['mouseout', 'focusout'].forEach(function (ev) {
-      doc.addEventListener(ev, function (e) { if (tipOf(e)) hideTip(); });
+      doc.addEventListener(ev, function (e) { var i = tipOf(e); if (i && !(e.relatedTarget && i.contains(e.relatedTarget))) hideTip(); });
     });
     doc.addEventListener('scroll', followTip, true);
     doc.addEventListener('change', function (e) {
       var el = e.target;
       if (!el.hasAttribute) return;
+      if (el.hasAttribute('data-ctv-imp')) {
+        var m = ctxOf(el), key = el.getAttribute('data-ctv-imp'), patch = {};
+        patch[key] = key === 'manual' ? !!el.value : el.value;
+        if (key === 'manual') m.v.sess.manual = {};
+        imp().configure(m.v.sess, patch);
+        commit(m.v);
+        return;
+      }
       if (el.hasAttribute('data-ctv-judge')) {
         var k = ctxOf(el);
         k.v.sess.setManual(k.T, el.getAttribute('data-ctv-judge'), k.row, el.value);
@@ -811,6 +1140,7 @@
       if (e.key === 'Escape') hideTip();
       if (e.key === 'Escape' && modal) { closeModal(); return; }
       if (e.key === 'Enter' && e.target.matches && e.target.matches('input[data-ctv-judge]')) e.target.blur();
+      if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-ctv-src]')) { e.preventDefault(); e.target.click(); }
     });
   }
 
@@ -827,6 +1157,7 @@
         });
       }
       sync();
+      if (imp()) imp().attach(sess);
       s.cable = create(sess, { mode: 'edit', tableClass: 'detect-table', onChange: function () { sync(); if (onChange) onChange(); } });
       return s;
     });
@@ -871,7 +1202,24 @@
     };
   }
 
+  function impactAnnotation(tag) {
+    var edit = tag === '试验检测';
+    return {
+      id: 'cable-impact', selector: edit ? '[data-annotate="cable-impact"]' : '[data-imp-sum], [data-annotate="demo-switch"]', position: 'bottom', dynamic: true,
+      title: '跨试验项连带影响', wide: true, tag: tag,
+      content: '<strong>需求逻辑：</strong>一个试验项的数据被其他试验项引用时，修改后下游数据自动重算。依赖关系取自公式映射、汇总数据源、条件映射和判定规则，可多级传递。只看修约后的显示值，下游结果没变就不提示。公式型标称值和随数据变化的预设值也参与对比。<br>' +
+        '<strong>展示规则：</strong>检测中：提示变化，随正常流程提交。待审核：显示新旧值，照常审核。已审核、已复审：结论未变时保持原状态，仅提示；结论变化时回到待审核并标记「受上游影响待重审」，已复审的需重新走组内审核和数据审核。下游数值一变，覆盖它的原始记录单即失效，需重新生成，与是否重审无关。下游为人工判定时注明「本项为人工判定，请确认结论」。<br>' +
+        (edit ? '保存后下游试验项在导航上标记，表上方列出重算内容。' : '重审时页顶汇总影响，受影响的试验项紧跟被修改的试验项。') +
+        '下游变化格标蓝色「算」。<br>' +
+        '<strong>交互逻辑：</strong>' + (edit
+          ? '编辑弹窗在保存前列出受影响的试验项、参数和新旧值，结论变化突出显示。'
+          : '退回被引用的数据时弹窗提示影响范围，下游不随之退回。上下游试验项可互相跳转。') +
+        '悬停下游变化格查看来源路径，点击回到源头。原型演示控件仅用于切换场景。'
+    };
+  }
+
   global.CableTestView = {
+    impTag: impTag, impactAnnotation: impactAnnotation,
     create: create, headHtml: headHtml, detectSamples: detectSamples, snapshot: snapshot, diff: diff,
     stageDemo: stageDemo, demoTest: demoTest, returnsOf: returnsOf, detectTime: detectTime, pin: pin, annotation: annotation, presetAnnotation: presetAnnotation, calcVisAnnotation: calcVisAnnotation
   };
