@@ -257,6 +257,11 @@
     var P = row && row.table.measured.filter(function (p) { return p.name === D.field; })[0];
     return P ? { T: T, row: row, P: P } : null;
   }
+  /** 演示开关作用的下游子表 */
+  function demoDown(sess) {
+    var T = byKey(sess, demo().down);
+    return T ? T.tables.filter(function (tb) { return tb.sub === demo().sub; })[0] || null : null;
+  }
   function recsOf(sess, T) {
     if (!global.ReturnStore) return [];
     return ReturnStore.listByItem(sess.code, T.name).filter(function (r) {
@@ -293,14 +298,14 @@
   function applyManual(sess) {
     var st = sess._imp;
     if (!st.demo) return;
-    var D = byKey(sess, demo().down);
-    D.tables.forEach(function (tb) {
-      if (tb.sub !== demo().sub) return;
+    var tb = demoDown(sess);
+    if (tb) {
       if (!tb._sys) tb._sys = tb.judge;
       var want = !!sess.impact.manual;
-      if (want === !!(tb.judge && tb.judge.method === '人工判定')) return;
-      sess.setJudge(tb, want ? { method: '人工判定', level: tb._sys.level, param: tb._sys.param, paramType: '下拉选项', options: ['合格', '不合格'] } : tb._sys);
-    });
+      if (want !== !!(tb.judge && tb.judge.method === '人工判定')) {
+        sess.setJudge(tb, want ? { method: '人工判定', level: tb._sys.level, param: tb._sys.param, paramType: '下拉选项', options: ['合格', '不合格'] } : tb._sys);
+      }
+    }
     sess._graph = null;
   }
   /** opts: { stage:'small'|'large'|'none' } 预置演示场景 */
@@ -497,7 +502,7 @@
   global.CableImpact = {
     STATES: STATES, RE_REVIEW: RE_REVIEW, KIND: KIND,
     downstream: downstream, returnNotice: returnNotice, outcome: outcome, baseline: baseline,
-    attach: attach, active: active, invalidate: invalidate, round: round, of: of, isDemo: isDemo, demoTarget: demoTarget,
+    attach: attach, active: active, invalidate: invalidate, round: round, of: of, isDemo: isDemo, demoTarget: demoTarget, demoDown: demoDown,
     rowState: rowState, approve: approve, pending: pending, regenerate: regenerate, preview: preview,
     log: log, logOf: logOf, configure: configure, resetDemo: resetDemo, hasEdits: hasEdits, touched: touched, quote: quote, testerOf: testerOf
   };

@@ -106,6 +106,25 @@ x = I.of(s, down);
 assert.ok(x.manual && x.notify && !x.conclusions.length);
 assert.equal(I.rowState(s, down, sheath).status, '已复审');
 I.resetDemo(s);
+{
+  I.configure(s, { manual: true, prior: '已复审' });
+  const fx = () => V.create(s, { mode: 'edit' }).html().match(/<div[^>]*data-demo-fx[\s\S]*?定位到表格/)[0];
+  assert.equal(I.demoDown(s), sheath.table);
+  assert.match(fx(), /（人工判定） <select[^>]*data-ctv-judge/);
+  assert.match(fx(), /已复审/);
+  I.configure(s, { manual: false, prior: '待审核' });
+  assert.match(fx(), /（系统判定） <span class="ctv-concl/);
+  assert.match(fx(), /data-fx="prior">状态 待审核/);
+  const html = V.create(s, { mode: 'edit' }).html();
+  assert.match(html, /class="ctv-demo" data-annotate="demo-switch"/);
+  assert.match(html, /class="group-title" data-annotate="cable-impact"/);
+  for (const [tag, kind] of [['试验检测', 'impact'], ['组内审核', 'impact'], ['组内审核', 'diff']]) {
+    const a = V.demoAnnotation(tag, kind);
+    assert.equal(a.selector, '[data-annotate="demo-switch"]');
+    assert.match(a.title, /不属于页面设计/);
+  }
+}
+I.resetDemo(s);
 assert.equal(I.of(s, down), null);
 assert.notEqual(sheath.table.judge.method, '人工判定');
 
@@ -215,6 +234,14 @@ assert.ok(h.indexOf('data-test="jgcc2"') < h.indexOf('data-test="jgcc3a"') && h.
   const b = enter(), bt = I.demoTarget(b);
   b.setInput(bt.P, bt.row, D.large); b.save();
   assert.equal(I.touched(enter()), false);
+}
+
+// 标称值、实测值、计算值列统一配色
+{
+  const css = fs.readFileSync(path.join(root, 'css', 'cable-test-view.css'), 'utf8');
+  const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(m => /ctv-g-[nmc]\b|td\.ctv-[nmc]\b/.test(m[1]) && /color|background/.test(m[2]));
+  assert.equal(rules.length, 1);
+  for (const k of 'nmc') assert.ok(rules[0][1].includes('td.ctv-' + k));
 }
 
 console.log('✅ cable impact check passed');

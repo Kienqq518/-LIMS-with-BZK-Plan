@@ -370,14 +370,45 @@
       return '<button type="button" class="ctv-imp-btn' + (k === 'large' ? ' is-bad' : '') + '" data-ctv-act="demo" data-k="' + k + '"' + a + '>' +
         esc(D.field) + ' 改为 ' + D[k] + '（' + label + '）</button>';
     }
-    return '<div class="ctv-demo" data-annotate="cable-impact"><div class="ctv-demo-r"><b>原型演示 · 跨试验项影响</b>' +
+    return '<div class="ctv-demo" data-annotate="demo-switch"><div class="ctv-demo-r"><b>原型演示 · 跨试验项影响</b>' +
       '<span>修改「金属屏蔽」的铜带宽度，观察「非金属护套&amp;钢带铠装」的连带变化。</span>' + btn('small', '结论不变') + btn('large', s.manual ? '数值大改' : '结论变化') + '</div>' +
       '<div class="ctv-demo-r"><label>下游原状态 <select class="ctv-in ctv-sel" data-ctv-imp="prior"' + a + '>' +
       imp().STATES.map(function (x) { return '<option' + (x === prior ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label>' +
       '<label>下游判定方式 <select class="ctv-in ctv-sel" data-ctv-imp="manual"' + a + '><option value="">系统判定</option><option value="1"' + (s.manual ? ' selected' : '') + '>人工判定</option></select></label>' +
       '<button type="button" class="ctv-link" data-ctv-act="demoreset"' + a + '><i class="fa fa-undo"></i> 重置演示</button>' +
       '<span class="ctv-imp-note">刷新或重新进入本页会恢复初始数据</span>' +
-      '<a class="ctv-link ctv-demo-go" data-ctv-flow href="test-audit-edit.html?type=' + page + '&code=' + encodeURIComponent(v.sess.code) + '&impact=' + (imp().touched(v.sess) ? 'live' : 'large') + '">查看重审页 <i class="fa fa-angle-right"></i></a></div></div>';
+      '<a class="ctv-link ctv-demo-go" data-ctv-flow href="test-audit-edit.html?type=' + page + '&code=' + encodeURIComponent(v.sess.code) + '&impact=' + (imp().touched(v.sess) ? 'live' : 'large') + '">查看重审页 <i class="fa fa-angle-right"></i></a></div>' +
+      demoEffect(v, R) + '</div>';
+  }
+  /* 下游子表在首屏之外，开关的效果在演示栏里同步显示一份 */
+  function demoEffect(v, R) {
+    var tb = imp().demoDown(v.sess);
+    if (!tb || !tb.judge) return '';
+    var T = tb.test, row = tb.rows[0], s = imp().rowState(v.sess, T, row), x = R.byTest[T.key];
+    var manual = tb.judge.method === '人工判定';
+    var note = x ? (x.manual && !x.conclusions.length ? '数据已重算，请确认结论' : x.outcome.reReview && !imp().pending(v.sess, x) ? '受影响数据已重新审核' : x.outcome.text)
+      : manual ? '结论改由检测员手工选择，选「不合格」需填写原因' : '结论由系统按判定规则自动给出';
+    return '<div class="ctv-demo-r ctv-demo-fx" data-demo-fx aria-live="polite"><span class="ctv-imp-note">下游当前效果</span>' +
+      '<b>' + esc(shortName(T) + ' / ' + tb.sub) + '</b>' +
+      '<span class="ctv-demo-kv" data-fx="prior">状态 ' + (s ? impTag(s) : '—') + '</span>' +
+      '<span class="ctv-demo-kv" data-fx="manual">' + esc(judgeCol(tb)) + '（' + esc(tb.judge.method || '系统判定') + '） ' + judgeInner(v, T, tb.judgeKey, tb.judge, row, null) + '</span>' +
+      '<span class="ctv-imp-note">' + esc(note) + '</span>' +
+      '<button type="button" class="ctv-link ctv-demo-loc" data-ctv-act="locate"' + attrs(v, T, row) + '>定位到表格 <i class="fa fa-arrow-down"></i></button></div>';
+  }
+  function flash(el) {
+    if (!el) return;
+    el.classList.remove('ctv-flash');
+    void el.offsetWidth;
+    el.classList.add('ctv-flash');
+    setTimeout(function () { el.classList.remove('ctv-flash'); }, 2400);
+  }
+  function locate(v, T, row) {
+    var g = doc.getElementById(v.id + '-g' + T.index), sub = g && g.querySelectorAll('.ctv-sub')[row.table.index];
+    if (!sub) return;
+    jump(v, T, true, sub);
+    var tr = sub.querySelector('tr[data-specimen="' + row.specimen + '"]');
+    flash(tr && tr.querySelector('td.ctv-j'));
+    flash(tr && tr.querySelector('td.ctv-st'));
   }
   /* 演示单每次重新进入或刷新检测页都从初始数据开始，只在检测页和审核页之间来回切换时保留 */
   var FLOW_KEY = 'lims-cable-demo-flow';
@@ -412,12 +443,7 @@
     }
     hideTip();
     (el || sub || g).scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
-    if (el) {
-      el.classList.remove('ctv-flash');
-      void el.offsetWidth;
-      el.classList.add('ctv-flash');
-      setTimeout(function () { el.classList.remove('ctv-flash'); }, 2400);
-    }
+    flash(el);
   }
   function srcOf(el) {
     var c = ctxOf(el), x = c && imp() && imp().of(c.v.sess, c.T);
@@ -611,9 +637,10 @@
   function groupHtml(v, T) {
     var sess = v.sess, d = diffFor(v, T), recs = returnsOf(sess, T);
     var isDemo = demoTest(sess) === T;
+    var isUp = imp() && imp().isDemo(v.sess) && T.key === engine().IMPACT_DEMO.up;
     var h = '<section class="test-group ctv-group" id="' + v.id + '-g' + T.index + '" data-test="' + esc(T.key) + '"' +
       (isDemo ? ' data-ctv-demo="1"' : '') + '>';
-    h += '<div class="test-group-header"><div class="group-title">' +
+    h += '<div class="test-group-header"><div class="group-title"' + (isUp ? ' data-annotate="cable-impact"' : isDemo ? ' data-annotate="cable-demo"' : '') + '>' +
       (v.edit ? '<span class="sample-tag">' + esc(sess.name) + '</span><span class="divider">/</span>' : '') +
       '<span>' + esc(T.name) + '</span></div>' +
       '<div class="' + (v.edit ? 'group-meta' : 'group-tester') + '" data-ctv-meta>' + groupMeta(v, T) + '</div></div>';
@@ -994,7 +1021,7 @@
   function paramCell(v, x) {
     var L = x.left;
     return '<div class="ctv-rl-p"><b>' + esc(x.lexpr || L.name) + '</b>' + (L.symbol ? '<span class="ctv-rl-sym">' + esc(L.symbol) + '</span>' : '') + fxOf(v, L.P) +
-      (KIND_NAME[L.kind] ? '<span class="ctv-kind is-' + L.kind + '">' + KIND_NAME[L.kind] + '</span>' : '') + '</div>';
+      (KIND_NAME[L.kind] ? '<span class="ctv-kind">' + KIND_NAME[L.kind] + '</span>' : '') + '</div>';
   }
   function needCell(v, x) {
     var R = x.right || {}, src = x.expr || (R.kind !== 'const' ? R.name : '');
@@ -1349,7 +1376,7 @@
     var T = v.sess.tests[Number(el.getAttribute('data-t'))];
     return { v: v, T: T, row: el.hasAttribute('data-r') ? T.rows[Number(el.getAttribute('data-r'))] : null };
   }
-  function jump(v, T, smooth) {
+  function jump(v, T, smooth, target) {
     var el = doc.getElementById(v.id + '-g' + T.index);
     if (!el) return;
     var nav = el.parentNode.querySelector('.ctv-nav'), off = 40;
@@ -1359,7 +1386,8 @@
       /* 点选的试验项保持高亮，直到用户自己滚动 */
       navHeld = el.id;
     }
-    if (el.querySelector('[data-imp-strip].is-box')) el = el.querySelector('[data-imp-strip].is-box').parentNode;
+    if (target) el = target;
+    else if (el.querySelector('[data-imp-strip].is-box')) el = el.querySelector('[data-imp-strip].is-box').parentNode;
     /* 停在吸顶导航下方；批注画布有缩放，按比例换算 */
     var sc = doc.getElementById('pa-scroll'), box = sc ? sc.getBoundingClientRect() : { top: 0 };
     var k = sc && sc.offsetWidth ? box.width / sc.offsetWidth : 1;
@@ -1386,6 +1414,7 @@
       else if (act === 'why') { var jk = b.getAttribute('data-ctv-why'); openReason(c.v, c.T, jk, c.row, c.v.sess.judge(c.T, jk, c.row).value); }
       else if (act === 'edit') openEdit(c.v, c.T, c.row);
       else if (act === 'copy') openCopy(c.v, c.T, c.row);
+      else if (act === 'locate') locate(c.v, c.T, c.row);
       else if (act === 'goto') gotoCell(c.v, b.getAttribute('data-to'));
       else if (act === 'src') { var f = srcOf(b); if (f) gotoCell(c.v, cellRef(f.src.P.test, f.src)); }
       else if (act === 'implog') openLog(c.v, c.T);
@@ -1426,6 +1455,9 @@
         if (key === 'manual') { m.v.sess.manual = {}; m.v.sess.reasons = {}; }
         imp().configure(m.v.sess, patch);
         commit(m.v);
+        var down = imp().demoDown(m.v.sess);
+        flash(doc.querySelector('[data-ctv-root="' + m.v.id + '"] [data-fx="' + key + '"]'));
+        if (down) toast(key === 'manual' ? '「' + down.sub + '」已切换为' + (patch.manual ? '人工判定' : '系统判定') : '「' + shortName(down.test) + '」原状态已切换为' + patch.prior);
         return;
       }
       if (el.hasAttribute('data-ctv-judge')) {
@@ -1478,7 +1510,7 @@
       title: '电缆试验项按样品数据配置生成', wide: true, tag: tag,
       content: '<strong>需求逻辑：</strong>电缆样品的试验检测、组内审核、数据审核共用「样品数据」里该型号的试验项配置，配置改完刷新本页即生效。<br>' +
         '<strong>展示规则：</strong>规格列取规格参数，样品名称按产品标记规则生成；只展示启用的试验项，每个试验子项一张表。按芯检测展开红黄绿 × 试样数量，整缆只展开一组且不显示相别。' +
-        '参数列依次为标称值、实测值、计算值，每个参数单独一列，同类参数的先后跟随样品数据里各页签的顺序。整张表都不适用的标称值不出列，部分试样不适用时显示 /，取值相同的标称值按样品或线芯合并。多次测量用 | 分隔，显示条件为「不显示」的参数不出列，只有开启「试验检测显示」的预设值才放在表上方。计算值和结论按绑定层级合并单元格。<br>' +
+        '参数列依次为标称值、实测值、计算值，每个参数单独一列，同类参数的先后跟随样品数据里各页签的顺序。三类参数的表头和数值使用统一配色，只靠分组表头区分。整张表都不适用的标称值不出列，部分试样不适用时显示 /，取值相同的标称值按样品或线芯合并。多次测量用 | 分隔，显示条件为「不显示」的参数不出列，只有开启「试验检测显示」的预设值才放在表上方。计算值和结论按绑定层级合并单元格。<br>' +
         '<strong>交互逻辑：</strong>' + (edit ? '表内实测值（含下拉类型）只以文本展示，点编辑在弹窗中录入或选择；保存后计算值、标称值和结论即时重算；录入不全时状态为检测中。' : '审核页只读，数值与试验检测页一致。') +
         '试验项多于 1 个时顶部显示试验项导航，向下滚动后吸顶并标出当前所在的试验项，点击跳到对应试验项。悬停计算列头的问号查看汇总方式或计算公式；公式型标称值的列头同样显示问号，悬停查看计算公式、符号对应的参数、公式来源和修约，其他类型的标称值不显示问号。<br>' +
         '<strong>同步：</strong>拉取数采系统回传的试验数据。按各试验项「采集配置」的「是否覆盖LIMS参数」决定哪些实测值被覆盖，确认前可预览将更新的值，同步后计算值和结论自动重算。'
@@ -1513,7 +1545,7 @@
   function impactAnnotation(tag) {
     var edit = tag === '试验检测';
     return {
-      id: 'cable-impact', selector: edit ? '[data-annotate="cable-impact"]' : '[data-imp-sum], [data-annotate="demo-switch"]', position: 'bottom', dynamic: true,
+      id: 'cable-impact', selector: edit ? '[data-annotate="cable-impact"]' : ['[data-imp-sum]', '[data-annotate="cable-impact"]'], position: 'right', dynamic: true,
       title: '跨试验项连带影响', wide: true, tag: tag,
       content: '<strong>需求逻辑：</strong>一个试验项的数据被其他试验项引用时，修改后下游数据自动重算。依赖关系取自公式映射、汇总数据源、条件映射和判定规则，可多级传递。只看修约后的显示值，下游结果没变就不提示。公式型标称值和随数据变化的预设值也参与对比。<br>' +
         '<strong>展示规则：</strong>检测中：提示变化，随正常流程提交。待审核：显示新旧值，照常审核。已审核、已复审：结论未变时保持原状态，仅提示；结论变化时回到待审核并标记「受上游影响待重审」，已复审的需重新走组内审核和数据审核。下游数值一变，覆盖它的原始记录单即失效，需重新生成，与是否重审无关。下游为人工判定时注明「本项为人工判定，请确认结论」。<br>' +
@@ -1522,7 +1554,42 @@
         '<strong>交互逻辑：</strong>' + (edit
           ? '编辑弹窗在保存前列出受影响的试验项、参数和新旧值，结论变化突出显示。'
           : '退回被引用的数据时弹窗提示影响范围，下游不随之退回。上下游试验项可互相跳转。') +
-        '悬停下游变化格查看来源路径，点击回到源头。原型演示控件仅用于切换场景，刷新或从列表重新进入检测页时演示数据恢复初始状态。'
+        '悬停下游变化格查看来源路径，点击回到源头。'
+    };
+  }
+
+  /** 只为方便演示而放在页面上的控件，单独一条批注说明 */
+  function demoAnnotation(tag, kind) {
+    var edit = tag === '试验检测', D = engine().IMPACT_DEMO;
+    var items, acts;
+    if (edit) {
+      items = ['试验项导航上方的<b>「原型演示 · 跨试验项影响」虚线框整块</b>，包括：',
+        '· 「' + D.field + ' 改为 ' + D.small + ' / ' + D.large + '」两个快捷改数按钮',
+        '· 「下游原状态」下拉：正式系统里状态取自下游数据的实际流转状态',
+        '· 「下游判定方式」下拉：正式系统里判定方式取自样品数据的试验项配置',
+        '· 「重置演示」和「刷新或重新进入本页会恢复初始数据」提示',
+        '· 「查看重审页」链接',
+        '· 「下游当前效果」一行及「定位到表格」',
+        '· 切换上述下拉、点「重置演示」时弹出的提示',
+        '· 点快捷按钮后编辑弹窗里预填的值和输入框的黄色底色'];
+      acts = '快捷按钮打开编辑弹窗并预填数值；切换下拉后在「下游当前效果」即时看到变化，点「定位到表格」跳到下游子表。刷新或从列表重新进入检测页时演示数据恢复初始状态，只在检测页和审核页之间往返时保留；正式系统的数据正常保存。检测页把被退回的试验项和它的下游排在最前，也只是演示安排。';
+    } else if (kind === 'impact') {
+      items = ['页头右侧的<b>「原型演示」区域整块</b>，包括：',
+        '· 「首次审核 / 仅提示 / 强制重审 / 我的修改」场景切换',
+        '· 「查看试验检测页」链接'];
+      acts = '切换场景查看同一张演示单在不同情况下的效果，从列表进入默认展示「强制重审」；在检测页改过数再过来时多出「我的修改」。本演示单在审核页的退回不落库。正式系统按实际数据展示，没有这些入口。';
+    } else {
+      items = ['页头右侧的<b>「原型演示」区域整块</b>，包括：',
+        '· 「首次审核 / 退回后重审」场景切换',
+        '· 「查看试验检测页」链接'];
+      acts = '在同一张演示单的首次审核和退回后重审之间切换。正式系统按实际数据展示，没有这些入口。';
+    }
+    return {
+      id: 'cable-demo-only', selector: '[data-annotate="demo-switch"]', position: edit ? 'top-right' : 'left', dynamic: true,
+      title: '原型演示专用（不属于页面设计）', wide: true, tag: '原型演示',
+      content: '<strong>需求逻辑：</strong>以下内容<b>只为方便原型演示而加，不属于页面设计，正式开发不需要实现</b>。除此之外页面上的内容均为正式设计。<br>' +
+        '<strong>展示规则：</strong>' + items.join('<br>') + '<br>' +
+        '<strong>交互逻辑：</strong>' + acts
     };
   }
 
@@ -1540,7 +1607,7 @@
   }
 
   global.CableTestView = {
-    impTag: impTag, impactAnnotation: impactAnnotation, judgeAnnotation: judgeAnnotation, keepDemo: keepDemo,
+    impTag: impTag, impactAnnotation: impactAnnotation, demoAnnotation: demoAnnotation, judgeAnnotation: judgeAnnotation, keepDemo: keepDemo,
     create: create, headHtml: headHtml, detectSamples: detectSamples, snapshot: snapshot, diff: diff,
     stageDemo: stageDemo, demoTest: demoTest, returnsOf: returnsOf, detectTime: detectTime, pin: pin, annotation: annotation, presetAnnotation: presetAnnotation, calcVisAnnotation: calcVisAnnotation
   };

@@ -77,7 +77,7 @@
 
   function renderHint(group) {
     if (!group || group.key !== 'dcR') return '';
-    return '<div class="mb-2 rounded border border-sky-200 bg-sky-50 px-3 py-2 text-[12px] text-sky-900 leading-relaxed">' +
+    return '<div data-annotate="demo-hint" class="mb-2 rounded border border-sky-200 bg-sky-50 px-3 py-2 text-[12px] text-sky-900 leading-relaxed">' +
       '<i class="fa fa-info-circle mr-1"></i>' + esc(group.note || '') +
       ' 限值按 25mm²：&lt; ' + LIMIT + ' mΩ/m。' +
       '</div>';

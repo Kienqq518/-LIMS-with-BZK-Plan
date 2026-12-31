@@ -1614,7 +1614,13 @@
     }
 
     PrototypeAnnotation.init({
-      annotations: (cableSamples.some(function (s) { return CableImpact.isDemo(s.cable.sess); }) ? [CableTestView.impactAnnotation('试验检测')] : []).concat(cableSamples.length ? [CableTestView.annotation('试验检测'), CableTestView.presetAnnotation('试验检测'), CableTestView.calcVisAnnotation('试验检测'), CableTestView.judgeAnnotation('试验检测')] : []).concat([
+      annotations: (cableSamples.some(function (s) { return CableImpact.isDemo(s.cable.sess); }) ? [CableTestView.demoAnnotation('试验检测', 'impact'), CableTestView.impactAnnotation('试验检测')] : []).concat(window.DetectGroundwireDemo && DetectGroundwireDemo.isGroundwireEntrust(entrustCode) ? [{
+        id: 'detect-demo-only', selector: '[data-annotate="demo-hint"]', position: 'top-right', dynamic: true,
+        title: '原型演示专用（不属于页面设计）', wide: true, tag: '原型演示',
+        content: '<strong>需求逻辑：</strong>「线缆成组直流电阻试验」表格上方的<b>蓝色说明条只为解释原型的配置方式，不属于页面设计，正式开发不需要实现</b>。除此之外页面上的内容均为正式设计。<br>' +
+          '<strong>展示规则：</strong>说明条写明试样数量与行数的对应关系、参数配置方式和本例限值。<br>' +
+          '<strong>交互逻辑：</strong>只读说明，无交互。'
+      }] : []).concat(cableSamples.length ? [CableTestView.annotation('试验检测'), CableTestView.presetAnnotation('试验检测'), CableTestView.calcVisAnnotation('试验检测'), CableTestView.judgeAnnotation('试验检测')] : []).concat([
         {
           id: 'detect-tab-progress',
           selector: '#sampleTabs .sample-tab:last-child',

@@ -1068,7 +1068,7 @@
       });
     }
     if (cableViews.length) annotations.unshift(CableTestView.annotation(listTitle), CableTestView.presetAnnotation(listTitle), CableTestView.calcVisAnnotation(listTitle), CableTestView.judgeAnnotation(listTitle));
-    if (isImpactDemo) annotations.unshift(CableTestView.impactAnnotation(listTitle));
+    if (isImpactDemo) annotations.unshift(CableTestView.demoAnnotation(listTitle, 'impact'), CableTestView.impactAnnotation(listTitle));
     if (barOn()) {
       annotations.unshift({
         id: 'audit-across',
@@ -1095,15 +1095,16 @@
         tag: listTitle
       }, {
         id: 'audit-diff',
-        selector: (isReReview && groups.some(function (g) { return g.diff; })) ? '[data-diff-strip]' : '[data-annotate="demo-switch"]',
+        selector: (isReReview && groups.some(function (g) { return g.diff; })) ? '[data-diff-strip]' : '[data-annotate="cable-demo"]',
         position: 'bottom',
         title: '重审新旧值对比',
         wide: true,
         content: '<strong>需求逻辑：</strong>检测员改数后重新提审，审核员要分清哪些是人手改的、哪些是跟着算出来的。<br>' +
         '<strong>展示规则：</strong>实测改动标「改」，公式和中间值等连带变化标「算」，都显示旧值 → 新值。表上方「本轮变更」依次列出主动改、被动改和结论变化。结论翻转时，结论格和相别格同步显示。<br>' +
-        '<strong>交互逻辑：</strong>悬停在变化的格子上可看修改信息或触发重算的字段。页头「原型演示」切换仅用于演示。在本页退回某行、再到试验检测页改数后回到本页，也会按退回时的快照显示对比。',
+        '<strong>交互逻辑：</strong>悬停在变化的格子上可看修改信息或触发重算的字段。在本页退回某行、再到试验检测页改数后回到本页，也会按退回时的快照显示对比。',
         tag: listTitle
       });
+      annotations.unshift(CableTestView.demoAnnotation(listTitle, 'diff'));
     }
     annotations.push({
       id: 'audit-tab-progress',
