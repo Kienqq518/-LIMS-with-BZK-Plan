@@ -2538,6 +2538,12 @@
             var v = (p.vars || {})[k];
             ((v && v.params) || []).forEach(function (l) { ref(v.test, k, l); });
           });
+          /* 硬编码依赖：屏蔽总厚度 < 0.15 mm 时直径增量取 0（见 cable-test-engine.js） */
+          var cv = (p.vars || {}).computed, src = cv && (cv.params || [])[0];
+          if (src && (r.symbol === 'Δd_S' || (/直径(的)?增(量|加值)/.test(r.name) && /屏蔽|同心导体/.test(r.name)) ||
+              /(金属屏蔽|同心导体).*截面积/.test(src))) {
+            add(bySym('t_s_total') || rows.filter(function (x) { return /屏蔽(层)?总厚度/.test(x.name); })[0]);
+          }
         }
       }
     });

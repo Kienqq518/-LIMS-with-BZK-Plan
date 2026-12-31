@@ -221,7 +221,8 @@
     ['25', '1.2'], ['35', '1.4'], ['50', '1.7'], ['70', '2.0'], ['95', '2.4'],
     ['120', '2.7'], ['150', '3.0'], ['185', '4.0'], ['240', '5.0'], ['300', '6.0']
   ];
-  /* GB/T 12706.2 表 A.2：Δd_S 按本项「金属屏蔽标称截面积」离散映射，YJV / YJV22 共用；介于两档之间取较大一档 */
+  /* GB/T 12706.2 表 A.2：Δd_S 按本项「金属屏蔽标称截面积」离散映射，YJV / YJV22 共用；介于两档之间取较大一档；
+     屏蔽总厚度 < 0.15 mm 时取 0（两条判断都在 cable-test-engine.js 里硬编码） */
   var ROWS_SM_DS = [
     ['1.5', '0.5'], ['2.5', '0.5'], ['4', '0.5'], ['6', '0.6'], ['10', '0.8'], ['16', '1.1'],
     ['25', '1.2'], ['35', '1.4'], ['50', '1.7'], ['70', '2.0'], ['95', '2.4'],
@@ -242,11 +243,11 @@
       rows: rows.map(function (r) { return r.slice(); })
     };
   }
-  /** 屏蔽总厚度 · 条件映射规则（包裹方式 + 搭盖率均值分支 → 公式计算） */
+  /** 屏蔽总厚度 · 条件映射规则：纵包且搭盖率 < 30% 取单根厚度，其余取两倍；保留 2 位小数以便与 0.15 比较 */
   function shieldThicknessCondRules(wrapTest, rateTest) {
     var wrap = wrapTest || '结构尺寸检查— 非金属护套';
     var rate = rateTest || '结构尺寸检查— 金属屏蔽';
-    var round = { mode: '四舍六入五成双', digits: 1, interval: '0.01', direct: '' };
+    var round = { mode: '四舍六入五成双', digits: 2, interval: '0.01', direct: '' };
     return [
       {
         logic: '当满足所有条件时',
@@ -281,7 +282,7 @@
             join: '且', test: rate, kind: '计算值', varName: '搭盖率平均值η_avg(%)', op: '<', target: '30'
           }
         ],
-        thenVar: '屏蔽总厚度', thenMode: '公式计算', thenValue: '', formula: '2*t_s_nom(mm)', round: Object.assign({}, round)
+        thenVar: '屏蔽总厚度', thenMode: '公式计算', thenValue: '', formula: 't_s_nom(mm)', round: Object.assign({}, round)
       }
     ];
   }
@@ -434,7 +435,7 @@
               target: '单根金属带重叠绕包、双层金属带间隙绕包'
             }],
             thenVar: '屏蔽总厚度', thenMode: '公式计算', thenValue: '',
-            formula: '2*t_s_nom(mm)', round: { mode: '四舍六入五成双', digits: 1, interval: '0.01', direct: '' }
+            formula: '2*t_s_nom(mm)', round: { mode: '四舍六入五成双', digits: 2, interval: '0.01', direct: '' }
           },
           {
             logic: '按条件连接',
@@ -450,7 +451,7 @@
               }
             ],
             thenVar: '屏蔽总厚度', thenMode: '公式计算', thenValue: '',
-            formula: '2*t_s_nom(mm)', round: { mode: '四舍六入五成双', digits: 1, interval: '0.01', direct: '' }
+            formula: '2*t_s_nom(mm)', round: { mode: '四舍六入五成双', digits: 2, interval: '0.01', direct: '' }
           },
           {
             logic: '按条件连接',
@@ -466,7 +467,7 @@
               }
             ],
             thenVar: '屏蔽总厚度', thenMode: '公式计算', thenValue: '',
-            formula: '2*t_s_nom(mm)', round: { mode: '四舍六入五成双', digits: 1, interval: '0.01', direct: '' }
+            formula: 't_s_nom(mm)', round: { mode: '四舍六入五成双', digits: 2, interval: '0.01', direct: '' }
           }
         ]
       }),

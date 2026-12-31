@@ -306,12 +306,13 @@
     ] }],
     /* YJV jgcc3a：沿用 YJV22 的 S_m→D_c→D_f→D_B；无铠装，去掉隔离套、包带垫层、附加垫层和铠装层，D_os 直接取 D_B */
     '结构尺寸检查— 非金属护套': [{ sub: '', params: [
+      /* GB/T 12706.2 附录 A：S_m = 金属带根数 × 单根金属带标称厚度 × 单根金属带宽度 */
       C1('金属屏蔽标称截面积', 'jgcc3a_Sm', { symbol: 'S_m', unit: 'mm²', bind: '试验', calcType: '算术表达式型',
-        expr: { binding: '计算参数层级', formula: '[F-006 v1] 金属屏蔽标称截面积：S_m = n_s × t_s_total × b_w_avg',
+        expr: { binding: '计算参数层级', formula: '[F-006 v1] 金属屏蔽标称截面积：S_m = n_s × t_s_nom × b_w_avg',
           formulaRef: { formulaId: 'F-006', version: 1, formulaName: '金属屏蔽标称截面积',
             mapping: {
               n_s: { targetTest: '结构尺寸检查— 非金属护套', targetKind: '实测值', targetName: '金属带根数n_s(根)', status: '已映射' },
-              t_s_total: { targetTest: '结构尺寸检查— 非金属护套', targetKind: '预设值', targetName: '屏蔽总厚度t_s_total(mm)', status: '已映射' },
+              t_s_nom: { targetTest: '结构尺寸检查— 金属屏蔽', targetKind: '标称值', targetName: '铜带标称厚度t_s_nom(mm)', status: '已映射' },
               b_w_avg: { targetTest: '结构尺寸检查— 金属屏蔽', targetKind: '计算值', targetName: '铜带宽度均值b_w_avg(mm)', status: '已映射' }
             } } },
         round: mkRound('四舍六入五成双', 2) }),
@@ -440,8 +441,9 @@
           round: mkRound('四舍五入', 1) })
       ] },
       { sub: '非金属护套厚度测量', params: [
+        /* GB/T 12706.2 附录 A：S_m 取单根金属带标称厚度 */
         C1('金属屏蔽标称截面积', 'jgcc3b_Sm', { symbol: 'S_m', unit: 'mm²', bind: '试验', calcType: '算术表达式型',
-          expr: { binding: '计算参数层级', formula: 'n_s(根)*t_s_total(mm)*b_w_avg(mm)' }, round: mkRound('四舍六入五成双', 2) }),
+          expr: { binding: '计算参数层级', formula: 'n_s(根)*t_s_nom(mm)*b_w_avg(mm)' }, round: mkRound('四舍六入五成双', 2) }),
         C1('绝缘线芯假设直径', 'jgcc3b_Dc', { symbol: 'D_c', unit: 'mm', bind: '试验', calcType: '算术表达式型',
           expr: { binding: '计算参数层级', formula: 'd_L(mm)+2*t_in(mm)+3.0+Δd_S(mm)' }, round: mkRound('四舍六入五成双', 1) }),
         C1('缆芯假设直径', 'jgcc3b_Df', { symbol: 'D_f', unit: 'mm', bind: '试验', calcType: '算术表达式型',

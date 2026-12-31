@@ -70,10 +70,51 @@
   ];
 
   /* 2026-12-30：试验检测页按配置实时计算，一次性修正旧存档里仍是坏默认值的字段；用户改过的不动 */
-  var CALC_FIX_REV = 1;
+  var CALC_FIX_REV = 2;
+  /* 2026-12-31：S_m 改用单根金属带标称厚度；屏蔽总厚度的纵包 < 30% 分支取单根厚度、修约改 2 位。只修旧种子默认值 */
+  function repairShieldCalc(st) {
+    var OLD_EXPR = 'S_m = n_s × t_s_total × b_w_avg', NEW_EXPR = 'S_m = n_s × t_s_nom × b_w_avg';
+    var OLD_NORMAL = '{铜带根数|n_s} * {铜带总厚度|t_s_total} * {铜带平均宽度|b_w_avg}';
+    var NEW_NORMAL = '{铜带根数|n_s} * {铜带标称厚度|t_s_nom} * {铜带平均宽度|b_w_avg}';
+    (st.calcs || []).forEach(function (g) {
+      ((g && g.params) || []).forEach(function (p) {
+        var ex = p && p.expr;
+        if (!ex) return;
+        var f = String(ex.formula || '').trim();
+        if (f === 'n_s(根)*t_s_total(mm)*b_w_avg(mm)') { ex.formula = 'n_s(根)*t_s_nom(mm)*b_w_avg(mm)'; return; }
+        var ref = ex.formulaRef;
+        if (!ref || ref.formulaId !== 'F-006' || !global.FormulaStore) return;
+        var item = global.FormulaStore.get('F-006');
+        var ver = item && global.FormulaStore.getVer(item.formula, ref.version);
+        if (!ver || ver.normalExpr !== NEW_NORMAL) return;
+        [ref.mapping, ex.mapping].forEach(function (m) {
+          if (!m || !m.t_s_total) return;
+          if (!m.t_s_nom) m.t_s_nom = global.FormulaStore.shieldNomMapping();
+          delete m.t_s_total;
+        });
+        if (ex.formula) ex.formula = String(ex.formula).replace(OLD_EXPR, NEW_EXPR);
+        ['formula', 'humanExpr'].forEach(function (k) { if (ref[k]) ref[k] = String(ref[k]).replace(OLD_EXPR, NEW_EXPR); });
+        if (ref.normalExpr === OLD_NORMAL) ref.normalExpr = NEW_NORMAL;
+      });
+    });
+    (st.controls || []).forEach(function (c) {
+      if (!c || c.symbol !== 't_s_total' || !c.rules || c.rules.length !== 3) return;
+      var pristine = c.rules.every(function (r) {
+        return r && !r.formulaRef && r.thenMode === '公式计算' && r.formula === '2*t_s_nom(mm)' &&
+          r.round && r.round.mode === '四舍六入五成双' && Number(r.round.digits) === 1;
+      });
+      var low = c.rules[2];
+      if (!pristine || !(low.ifs || []).some(function (x) { return x.op === '<' && Number(x.target) === 30; })) return;
+      low.formula = 't_s_nom(mm)';
+      c.rules.forEach(function (r) { r.round.digits = 2; });
+    });
+  }
   function repairCalcDefaults(st) {
     if (!st || st._calcFixRev === CALC_FIX_REV) return;
+    var prev = st._calcFixRev || 0;
     st._calcFixRev = CALC_FIX_REV;
+    repairShieldCalc(st);
+    if (prev >= 1) return;
     var name = String(st.name || '').replace(/结构尺寸检查\s*[—–-]\s*/, '结构尺寸检查— ');
     var calcs = [], noms = [];
     (st.calcs || []).forEach(function (g) { calcs = calcs.concat((g && g.params) || []); });

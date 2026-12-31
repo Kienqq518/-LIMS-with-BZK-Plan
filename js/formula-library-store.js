@@ -10,8 +10,9 @@
 (function (global) {
   'use strict';
 
-  var STORAGE_KEY = 'lims_formula_library_v12';
+  var STORAGE_KEY = 'lims_formula_library_v13';
   var LEGACY_KEYS = [
+    'lims_formula_library_v12',
     'lims_formula_library_v11',
     'lims_formula_library_v10',
     'lims_formula_library_v9',
@@ -215,16 +216,16 @@
           {
             version: 1,
             sourceMode: 'text',
-            sourceText: 'S_m = n_s × t_s_total × b_w_avg',
+            sourceText: 'S_m = n_s × t_s_nom × b_w_avg',
             sourceImage: '',
-            normalExpr: '{铜带根数|n_s} * {铜带总厚度|t_s_total} * {铜带平均宽度|b_w_avg}',
-            humanExpr: 'S_m = n_s × t_s_total × b_w_avg',
+            normalExpr: '{铜带根数|n_s} * {铜带标称厚度|t_s_nom} * {铜带平均宽度|b_w_avg}',
+            humanExpr: 'S_m = n_s × t_s_nom × b_w_avg',
             uncertain: false,
             uncertainNote: '',
             createdAt: '2026-12-10 14:10',
             symbols: [
               { key: 'n_s', kind: '参数变量', meaning: '铜带根数', unit: '根', defaultType: '实测值', constValue: '', bindLevel: '', confirmed: true },
-              { key: 't_s_total', kind: '参数变量', meaning: '铜带总厚度', unit: 'mm', defaultType: '计算值', constValue: '', bindLevel: '', confirmed: true },
+              { key: 't_s_nom', kind: '参数变量', meaning: '铜带标称厚度', unit: 'mm', defaultType: '标称值', constValue: '', bindLevel: '', confirmed: true },
               { key: 'b_w_avg', kind: '参数变量', meaning: '铜带平均宽度', unit: 'mm', defaultType: '计算值', constValue: '', bindLevel: '', confirmed: true }
             ]
           }
@@ -513,7 +514,7 @@
         status: '有效',
         mapping: {
           n_s: { targetTest: '结构尺寸检查— 非金属护套', targetKind: '实测值', targetName: '金属带根数n_s(根)', status: '已映射' },
-          t_s_total: { targetTest: '结构尺寸检查— 非金属护套', targetKind: '预设值', targetName: '屏蔽总厚度t_s_total(mm)', status: '已映射' },
+          t_s_nom: { targetTest: '结构尺寸检查— 金属屏蔽', targetKind: '标称值', targetName: '铜带标称厚度t_s_nom(mm)', status: '已映射' },
           b_w_avg: { targetTest: '结构尺寸检查— 金属屏蔽', targetKind: '计算值', targetName: '铜带宽度均值b_w_avg(mm)', status: '已映射' }
         },
         updatedAt: '2026-12-10 14:12'
@@ -698,6 +699,9 @@
     return db.refs.length !== before;
   }
 
+  function shieldNomMapping() {
+    return { targetTest: '结构尺寸检查— 金属屏蔽', targetKind: '标称值', targetName: '铜带标称厚度t_s_nom(mm)', status: '已映射' };
+  }
   var FORCE_REFRESH_FORMULA_IDS = { 'F-003': 1, 'F-008': 1 };
   function mergeSeedFormulas(db) {
     if (!db.formulas) db.formulas = [];
@@ -722,8 +726,30 @@
       byId['F-006'].note = '铜带金属屏蔽截面积计算，用于查取金属屏蔽层直径增量';
       changed = true;
     }
+    /* v13：F-006 的厚度改用单根金属带标称厚度；只修仍是旧种子表达式的版本 */
+    var f6 = byId['F-006'];
+    var f6Seed = SEED.formulas.filter(function (sf) { return sf.id === 'F-006'; })[0];
+    var f6Fixed = {};
+    ((f6 && f6.versions) || []).forEach(function (v) {
+      var seedVer = f6Seed.versions[0];
+      if (v.normalExpr === '{铜带根数|n_s} * {铜带总厚度|t_s_total} * {铜带平均宽度|b_w_avg}') {
+        ['sourceText', 'normalExpr', 'humanExpr', 'symbols'].forEach(function (k) { v[k] = clone(seedVer[k]); });
+        changed = true;
+      }
+      if (v.normalExpr === seedVer.normalExpr) f6Fixed[v.version] = 1;
+    });
+    db.refs.forEach(function (r) {
+      if (!r || r.formulaId !== 'F-006' || !r.mapping || !r.mapping.t_s_total || !f6Fixed[r.version || 1]) return;
+      var next = {};
+      Object.keys(r.mapping).forEach(function (k) {
+        if (k === 't_s_total') next.t_s_nom = r.mapping.t_s_nom || shieldNomMapping();
+        else next[k] = r.mapping[k];
+      });
+      r.mapping = next;
+      changed = true;
+    });
     /* 旧库里仍是种子默认映射的 F-002 / F-006 引用，换成修正后的映射；用户改过的不动 */
-    var STALE_REF = { 'F-002': { R_t: '正向测量(μΩ)' }, 'F-006': { n_s: '铜带根数(根)', t_s_total: '铜带总厚度(mm)', b_w_avg: '铜带平均宽度(mm)' } };
+    var STALE_REF = { 'F-002': { R_t: '正向测量(μΩ)' }, 'F-006': { n_s: '铜带根数(根)', b_w_avg: '铜带平均宽度(mm)' } };
     db.refs.forEach(function (r) {
       var stale = r && STALE_REF[r.formulaId];
       if (!stale || !r.mapping) return;
@@ -1488,6 +1514,7 @@
     reconcileUsageRefs: reconcileUsageRefs,
     collectUsagesFromTid: collectUsagesFromTid,
     syncRefsFromTid: syncRefsFromTid,
+    shieldNomMapping: shieldNomMapping,
     scrubDirtyRefs: scrubDirtyRefsPublic
   };
 })(typeof window !== 'undefined' ? window : globalThis);

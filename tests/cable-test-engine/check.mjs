@@ -195,21 +195,56 @@ assert.equal(diff.strip.conclusions[0].after, '不合格');
   assert.deepEqual(Array.from(Y.tables[0].nominal, p => p.name), ['外护套标称厚度']);
   assert.equal(param(Y, '金属屏蔽标称截面积').kind, 'computed');
   assert.ok(!Y.params.some(p => /铠装|隔离套|垫层/.test(p.name)));
-  assert.equal(v('金属屏蔽层直径增量'), 1.2);
+  const each = (re, val) => U.params.filter(p => p.kind === 'measured' && re.test(p.name)).forEach(p => y.setInput(p, U.rows[0], val));
+  const wrap = val => y.setInput(param(Y, '金属屏蔽层金属带包裹方式'), r, val);
+  // S_m = 根数 × 单根标称厚度 × 宽度
+  assert.equal(v('金属屏蔽标称截面积'), 8.02);
+  assert.equal(v('金属屏蔽层直径增量'), 0.8);
   assert.equal(v('内衬层厚度系数'), 0.6);
+  assert.match(y.calcInfo(param(Y, '金属屏蔽标称截面积')).formula, /n_s × t_s_nom × b_w_avg/);
   const before = v('挤包外护套前假设直径');
-  U.params.filter(p => p.kind === 'measured' && /^铜带宽度/.test(p.name)).forEach(p => y.setInput(p, U.rows[0], '65'));
+  each(/^铜带宽度/, '130');
   assert.equal(v('金属屏蔽层直径增量'), 1.4);
   assert.ok(v('挤包外护套前假设直径') > before);
+  // 纵包且搭盖率 < 30%：总厚度取单根 0.10 < 0.15，直径增量为 0（含恰好命中表内档位）
   y.setInput(param(Y, '金属带根数'), r, '1');
-  y.setInput(param(Y, '金属屏蔽层金属带包裹方式'), r, '金属带纵包');
+  wrap('金属带纵包');
+  assert.equal(v('屏蔽总厚度'), 0.1);
+  assert.equal(v('金属屏蔽标称截面积'), 13);
+  assert.equal(v('金属屏蔽层直径增量'), 0);
+  each(/^铜带宽度/, '160');
+  assert.equal(v('金属屏蔽层直径增量'), 0);
+  assert.equal(v('绝缘线芯假设直径'), 23);
+  // 纵包且搭盖率 ≥ 30%：总厚度取两倍
+  each(/^搭盖宽度/, '48');
+  assert.equal(v('屏蔽总厚度'), 0.2);
   assert.equal(v('金属屏蔽层直径增量'), 1.1);
+  // 0.15 为分界；缺屏蔽总厚度取值时不出结果
+  const nomT = param(U, '铜带标称厚度').cfg.v;
+  each(/^搭盖宽度/, '8');
+  nomT.single = '0.14'; wrap('金属带纵包');
+  assert.equal(v('金属屏蔽层直径增量'), 0);
+  nomT.single = '0.15'; wrap('金属带纵包');
+  assert.equal(v('金属屏蔽层直径增量'), 1.2);
+  nomT.single = '0.10'; wrap('');
+  assert.equal(v('金属屏蔽层直径增量'), null);
+  wrap('单根金属带重叠绕包');
   // 表 A.2：恰好命中取本档，介于两档之间取较大一档，超出范围取边界档
   for (const [area, want] of [[1, 0.5], [16, 1.1], [16.04, 1.2], [25, 1.2], [182, 4], [185, 4], [186, 5], [400, 6]]) {
-    U.params.filter(p => p.kind === 'measured' && /^铜带宽度/.test(p.name)).forEach(p => y.setInput(p, U.rows[0], String(area * 5)));
+    each(/^铜带宽度/, String(area * 10));
     assert.equal(v('金属屏蔽标称截面积'), area);
     assert.equal(v('金属屏蔽层直径增量'), want, String(area));
   }
+  // 没有屏蔽总厚度参数时直接查表
+  Y.params.splice(Y.params.indexOf(param(Y, '屏蔽总厚度')), 1);
+  wrap('');
+  assert.equal(v('金属屏蔽层直径增量'), 6);
+  // YJV22 同一套规则
+  const z = make('YJV22', '240'), Z = test(z, 'jgcc3b'), zr = Z.tables[1].rows[0];
+  assert.equal(z.cell(param(Z, '金属屏蔽标称截面积'), zr).v, 8.02);
+  z.setInput(param(Z, '金属屏蔽层金属带包裹方式'), zr, '金属带纵包');
+  assert.equal(z.cell(param(Z, '屏蔽总厚度'), zr).v, 0.1);
+  assert.equal(z.cell(param(Z, '金属屏蔽层直径增量'), zr).v, 0);
 
   // 旧存档一次性重灌，之后的改动保留
   const smp = ctx.SampleDataStore.getSample('cu6-3c'), mdl = ctx.SampleDataStore.modelOf(smp, 'YJV');
@@ -224,6 +259,21 @@ assert.equal(diff.strip.conclusions[0].after, '不合格');
   ctx.TIDPersist.save(cfg, c);
   assert.ok(ctx.TID.loadConfig(c, idx).controls.find(x => x.symbol === 'Δd_S').rows.some(x => x[0] === '185'));
   assert.equal(ctx.TID.loadConfig(c, idx).controls.find(x => x.symbol === 't_in').fixedValue, '5');
+  // 已存的旧种子公式一次性修正
+  const old = ctx.TID.loadConfig(c, idx), ex = old.calcs[0].params[0].expr;
+  ex.formula = ex.formula.replace('t_s_nom', 't_s_total');
+  delete ex.formulaRef.mapping.t_s_nom;
+  ex.formulaRef.mapping.t_s_total = { targetTest: Y.name, targetKind: '预设值', targetName: '屏蔽总厚度t_s_total(mm)', status: '已映射' };
+  old.controls.find(x => x.symbol === 't_s_total').rules.forEach(x => { x.formula = '2*t_s_nom(mm)'; x.round.digits = 1; });
+  ctx.TIDPersist.save(old, c);
+  const db = JSON.parse(store[ctx.TIDPersist.STORAGE_KEY]);
+  db.items['cu6-3c::YJV::jgcc3a'].state._calcFixRev = 1;
+  store[ctx.TIDPersist.STORAGE_KEY] = JSON.stringify(db);
+  const fixed = ctx.TID.loadConfig(c, idx), fx = fixed.calcs[0].params[0].expr;
+  assert.match(fx.formula, /t_s_nom/);
+  assert.ok(fx.formulaRef.mapping.t_s_nom && !fx.formulaRef.mapping.t_s_total);
+  assert.equal(fixed.controls.find(x => x.symbol === 't_s_total').rules[2].formula, 't_s_nom(mm)');
+  assert.equal(fixed.controls.find(x => x.symbol === 't_in').fixedValue, '5');
   delete store[ctx.TIDPersist.STORAGE_KEY];
 }
 
@@ -352,6 +402,7 @@ assert.equal(diff.strip.conclusions[0].after, '不合格');
   assert.ok(order.jgcc3a['金属屏蔽标称截面积'] < order.jgcc3a['金属屏蔽层直径增量']);
   assert.ok(order.jgcc3a['缆芯假设直径'] < order.jgcc3a['内衬层厚度系数'] && order.jgcc3a['内衬层厚度系数'] < order.jgcc3a['内衬层假设直径']);
   assert.ok(order.jgcc3b['金属屏蔽标称截面积'] < order.jgcc3b['金属屏蔽层直径增量']);
+  assert.ok(order.jgcc3a['屏蔽总厚度'] < order.jgcc3a['金属屏蔽层直径增量'] && order.jgcc3b['屏蔽总厚度'] < order.jgcc3b['金属屏蔽层直径增量']);
   // 无种子的试验同样自动排序
   const c = E.loadConfigs('cu6-3c', 'YJV22').find(x => x.code === 'jgcc3b');
   delete ctx.TIDN.SEED_COLLECT[c.name]; c.collectCfg = { _autoOrdered: true, '计算参数|缆芯假设直径': { order: 1 } };

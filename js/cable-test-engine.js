@@ -875,14 +875,25 @@
         }
       }
       hit = rows.filter(function (r) { return same(xs[0], r[0]); })[0];
-      if (hit) return scalar(hit[1]);
-      if (x != null && pts.length && vars[0].P && vars[0].P.kind === 'computed') {
-        /* GB/T 12706.2 表 A.2：屏蔽截面积介于两档之间时取较大一档（线上为硬编码）；超出表范围取边界档 */
-        if (P.symbol === 'Δd_S' || (/直径(的)?增(量|加值)/.test(P.name) && /屏蔽|同心导体/.test(P.name)) ||
-            vars[0].P.symbol === 'S_m' || /(金属屏蔽|同心导体).*截面积/.test(vars[0].P.name)) {
-          var up = pts.filter(function (p) { return p[0] >= x; })[0] || pts[pts.length - 1];
-          return scalar(up[1]);
+      var byCalc = x != null && pts.length && vars[0].P && vars[0].P.kind === 'computed';
+      /* GB/T 12706.2 附录 A 金属屏蔽直径增量（线上为硬编码） */
+      if (byCalc && (P.symbol === 'Δd_S' || (/直径(的)?增(量|加值)/.test(P.name) && /屏蔽|同心导体/.test(P.name)) ||
+          vars[0].P.symbol === 'S_m' || /(金属屏蔽|同心导体).*截面积/.test(vars[0].P.name))) {
+        /* 金属带屏蔽：屏蔽总厚度 < 0.15 mm 时直径增量为 0；未配置屏蔽总厚度（如金属丝屏蔽）时直接查表 */
+        var total = bySymbol(P.test, 't_s_total') || P.test.params.filter(function (Q) { return /屏蔽(层)?总厚度/.test(Q.name); })[0];
+        if (total && total !== P) {
+          var tc = cell(total, row), t = num(tc.v);
+          if (tc.v == null) return tc.muted ? muted() : empty(tc.err);
+          if (t == null) return empty('「' + tc.v + '」不是数值');
+          if (clean(t) < 0.15) return scalar(0);
         }
+        /* 表 A.2：截面积介于两档之间时取较大一档；超出表范围取边界档 */
+        if (hit) return scalar(hit[1]);
+        var up = pts.filter(function (p) { return p[0] >= x; })[0] || pts[pts.length - 1];
+        return scalar(up[1]);
+      }
+      if (hit) return scalar(hit[1]);
+      if (byCalc) {
         /* 其他由计算值驱动的离散表取最接近的一档 */
         var near = pts.reduce(function (a, b) { return Math.abs(b[0] - x) < Math.abs(a[0] - x) ? b : a; });
         return scalar(near[1]);

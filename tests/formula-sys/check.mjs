@@ -90,4 +90,21 @@ assert.equal(Store.get(c.formula.id).currentVer.translateMode, undefined);
   mem.lims_formula_library_v11 = JSON.stringify(db);
   assert.deepEqual(Store.listRefs('F-006').map((x) => x.slot), ['计算参数']);
 }
+/* F-006 的厚度从屏蔽总厚度迁到单根标称厚度 */
+{
+  const key = Store.STORAGE_KEY;
+  const db = JSON.parse(mem[key]);
+  const v = db.formulas.find((x) => x.id === 'F-006').versions[0];
+  v.normalExpr = '{铜带根数|n_s} * {铜带总厚度|t_s_total} * {铜带平均宽度|b_w_avg}';
+  v.sourceText = v.humanExpr = 'S_m = n_s × t_s_total × b_w_avg';
+  const ref = db.refs.find((x) => x.formulaId === 'F-006');
+  delete ref.mapping.t_s_nom;
+  ref.mapping.t_s_total = { targetTest: ref.testItemName, targetKind: '预设值', targetName: '铜带总厚度(mm)', status: '已映射' };
+  delete mem[key];
+  mem.lims_formula_library_v12 = JSON.stringify(db);
+  const f = Store.get('F-006');
+  assert.equal(f.currentVer.humanExpr, 'S_m = n_s × t_s_nom × b_w_avg');
+  assert.deepEqual(Object.keys(f.refs[0].mapping).sort(), ['b_w_avg', 'n_s', 't_s_nom']);
+  assert.equal(f.refs[0].mapping.t_s_nom.targetKind, '标称值');
+}
 console.log('formula-sys: all passed');
