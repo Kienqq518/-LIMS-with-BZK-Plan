@@ -116,6 +116,16 @@
     }
   }
 
+  /* 2026-12-31：表 A.2 的 185 曾误录为 180，只修仍是该误录的那一行 */
+  function repairShieldTable(st) {
+    (st.controls || []).forEach(function (c) {
+      var src = c && c.vars && c.vars.computed && (c.vars.computed.params || [])[0];
+      if (c.symbol !== 'Δd_S' || !/金属屏蔽标称截面积/.test(src || '') || !c.rows) return;
+      if (c.rows.some(function (r) { return String(r[0]) === '185'; })) return;
+      c.rows.forEach(function (r) { if (String(r[0]) === '180' && Number(r[1]) === 4) r[0] = '185'; });
+    });
+  }
+
   function clone(o) {
     return o == null ? o : JSON.parse(JSON.stringify(o));
   }
@@ -331,7 +341,7 @@
     var saved = load(ctx, st);
     if (!saved || !st) return false;
     var needReseed = !!RESEED_TESTS[st.name] && saved._seedPackRev !== SEED_PACK_REV;
-    if (!needReseed) repairCalcDefaults(saved);
+    if (!needReseed) { repairCalcDefaults(saved); repairShieldTable(saved); }
     SLICE_KEYS.forEach(function (k) {
       if (needReseed && RESEED_SLICES.indexOf(k) >= 0) return;
       if (saved[k] !== undefined) st[k] = clone(saved[k]);

@@ -195,15 +195,21 @@ assert.equal(diff.strip.conclusions[0].after, '不合格');
   assert.deepEqual(Array.from(Y.tables[0].nominal, p => p.name), ['外护套标称厚度']);
   assert.equal(param(Y, '金属屏蔽标称截面积').kind, 'computed');
   assert.ok(!Y.params.some(p => /铠装|隔离套|垫层/.test(p.name)));
-  assert.equal(v('金属屏蔽层直径增量'), 1.1);
+  assert.equal(v('金属屏蔽层直径增量'), 1.2);
   assert.equal(v('内衬层厚度系数'), 0.6);
   const before = v('挤包外护套前假设直径');
-  U.params.filter(p => p.kind === 'measured' && /^铜带宽度/.test(p.name)).forEach(p => y.setInput(p, U.rows[0], '62.5'));
-  assert.equal(v('金属屏蔽层直径增量'), 1.2);
+  U.params.filter(p => p.kind === 'measured' && /^铜带宽度/.test(p.name)).forEach(p => y.setInput(p, U.rows[0], '65'));
+  assert.equal(v('金属屏蔽层直径增量'), 1.4);
   assert.ok(v('挤包外护套前假设直径') > before);
   y.setInput(param(Y, '金属带根数'), r, '1');
   y.setInput(param(Y, '金属屏蔽层金属带包裹方式'), r, '金属带纵包');
-  assert.equal(v('金属屏蔽层直径增量'), 0.8);
+  assert.equal(v('金属屏蔽层直径增量'), 1.1);
+  // 表 A.2：恰好命中取本档，介于两档之间取较大一档，超出范围取边界档
+  for (const [area, want] of [[1, 0.5], [16, 1.1], [16.04, 1.2], [25, 1.2], [182, 4], [185, 4], [186, 5], [400, 6]]) {
+    U.params.filter(p => p.kind === 'measured' && /^铜带宽度/.test(p.name)).forEach(p => y.setInput(p, U.rows[0], String(area * 5)));
+    assert.equal(v('金属屏蔽标称截面积'), area);
+    assert.equal(v('金属屏蔽层直径增量'), want, String(area));
+  }
 
   // 旧存档一次性重灌，之后的改动保留
   const smp = ctx.SampleDataStore.getSample('cu6-3c'), mdl = ctx.SampleDataStore.modelOf(smp, 'YJV');
@@ -214,7 +220,9 @@ assert.equal(diff.strip.conclusions[0].after, '不合格');
   const cfg = ctx.TID.loadConfig(c, idx);
   assert.equal(cfg.calcs[0].params.length, 6);
   cfg.controls.find(x => x.symbol === 't_in').fixedValue = '5';
+  cfg.controls.find(x => x.symbol === 'Δd_S').rows.find(x => x[0] === '185')[0] = '180';
   ctx.TIDPersist.save(cfg, c);
+  assert.ok(ctx.TID.loadConfig(c, idx).controls.find(x => x.symbol === 'Δd_S').rows.some(x => x[0] === '185'));
   assert.equal(ctx.TID.loadConfig(c, idx).controls.find(x => x.symbol === 't_in').fixedValue, '5');
   delete store[ctx.TIDPersist.STORAGE_KEY];
 }
